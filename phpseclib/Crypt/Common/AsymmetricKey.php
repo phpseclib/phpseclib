@@ -121,7 +121,7 @@ abstract class AsymmetricKey implements \Stringable
         self::$configFile ??= __DIR__ . '/../../openssl.cnf';
 
         self::loadPlugins('Keys');
-        if (static::ALGORITHM != 'RSA' && static::ALGORITHM != 'DH') {
+        if (static::ALGORITHM != 'RSA' && static::ALGORITHM != 'DH' && static::ALGORITHM != 'MLDSA') {
             self::loadPlugins('Signature');
         }
     }
