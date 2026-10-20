@@ -240,7 +240,7 @@ abstract class PKCS8 extends PKCS
      */
     protected static function wrapPrivateKey(
         #[\SensitiveParameter] string $key,
-        Element|BaseType $params = new ExplicitNull(),
+        Element|BaseType|null $params = new ExplicitNull(),
         #[\SensitiveParameter] ?string $password = null,
         ?string $oid = null,
         array $options = []
@@ -254,7 +254,8 @@ abstract class PKCS8 extends PKCS
              ],
             'privateKey' => $key,
         ];
-        if (!in_array($oid, ['id-Ed25519', 'id-Ed448', 'id-X25519', 'id-X448'], true)) {
+        // ML-DSA keys pass null for $params since their AlgorithmIdentifier has no parameters (RFC 9881)
+        if (isset($params) && !in_array($oid, ['id-Ed25519', 'id-Ed448', 'id-X25519', 'id-X448'], true)) {
             $key['privateKeyAlgorithm']['parameters'] = $params;
         }
         // TODO: support these. $attr and $publicKey would need to be passed in and $publicKey, being a
@@ -303,7 +304,7 @@ abstract class PKCS8 extends PKCS
      */
     protected static function wrapPublicKey(
         string $key,
-        Element|BaseType $params = new ExplicitNull(),
+        Element|BaseType|null $params = new ExplicitNull(),
         ?string $oid = null,
         array $options = []
     ): string {
@@ -316,7 +317,7 @@ abstract class PKCS8 extends PKCS
             'publicKey' => "\0" . $key,
         ];
 
-        if (!in_array($oid, ['id-Ed25519', 'id-Ed448', 'id-X25519', 'id-X448'], true)) {
+        if (isset($params) && !in_array($oid, ['id-Ed25519', 'id-Ed448', 'id-X25519', 'id-X448'], true)) {
             $key['publicKeyAlgorithm']['parameters'] = $params;
         }
 
