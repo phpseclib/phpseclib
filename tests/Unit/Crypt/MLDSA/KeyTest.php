@@ -325,15 +325,6 @@ final class KeyTest extends TestCase
         $key->getFingerprint('sha256');
     }
 
-    public function testSignableNotSupportedYet(): void
-    {
-        $key = MLDSA::loadFormat('Raw', ['parameterSet' => 'ML-DSA-44', 'seed' => str_repeat("\0", 32)]);
-        $this->assertInstanceOf(PrivateKey::class, $key);
-
-        $this->expectException(BadMethodCallException::class);
-        $key->sign(new CSR());
-    }
-
     /**
      * Without an engine keys can still be loaded and saved; everything else throws a clear exception
      */
@@ -353,6 +344,7 @@ final class KeyTest extends TestCase
             $operations = [
                 'createKey' => fn (): PrivateKey => MLDSA::createKey('ML-DSA-44'),
                 'sign' => fn (): string|array => $private->sign('phpseclib'),
+                'sign CSR' => fn (): string|array => $private->sign(new CSR()),
                 'getPublicKey' => fn (): PublicKey => $private->getPublicKey(),
                 'verify' => fn (): bool => $public->verify('phpseclib', str_repeat("\0", 2420)),
             ];
