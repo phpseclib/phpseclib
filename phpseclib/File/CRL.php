@@ -1051,7 +1051,7 @@ class CRL extends NonExpandableStructure implements Signable
         // the signature is checked first so that the entries of a CRL that the CA didn't sign aren't decoded
         $signatureResult = self::validateSignatureHelper(
             $signingCert->getPublicKey(),
-            $this->constructed['signatureAlgorithm']['algorithm'],
+            $this->constructed['signatureAlgorithm'],
             $this->constructed['signature'],
             $this->constructed['tbsCertList']->getEncoded()
         );
