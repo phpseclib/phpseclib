@@ -208,7 +208,7 @@ class Hash
     public function setNonce(?string $nonce = null): void
     {
         switch (true) {
-            case !is_string($nonce):
+            case !isset($this->key):
             case strlen($nonce) > 0 && strlen($nonce) <= 16:
                 $this->recomputeAESKey = true;
                 $this->nonce = $nonce;
@@ -900,7 +900,7 @@ class Hash
             }
             $constZero = "\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0";
             if ($this->recomputeAESKey) {
-                if (!is_string($this->key)) {
+                if (!isset($this->key)) {
                     throw new InvalidStateException('No key has been set');
                 }
                 if (strlen($this->key) != 16) {
@@ -962,10 +962,10 @@ class Hash
                 throw new UnexpectedValueException('umac only works with strings');
             }
             if ($this->recomputeAESKey) {
-                if (!is_string($this->nonce)) {
+                if (!isset($this->nonce)) {
                     throw new InvalidStateException('No nonce has been set');
                 }
-                if (!is_string($this->key)) {
+                if (!isset($this->key)) {
                     throw new InvalidStateException('No key has been set');
                 }
                 if (strlen($this->key) != 16) {
@@ -1016,7 +1016,7 @@ class Hash
             if (is_resource($text)) {
                 throw new UnsupportedValueException($this->hashParam . ' only works with strings');
             }
-            if (empty($this->key)) {
+            if (!isset($this->key)) {
                 return substr($algo($text, ...array_values($this->parameters)), 0, $this->length);
             }
 
@@ -1036,14 +1036,14 @@ class Hash
         if (is_resource($text)) {
             $pos = ftell($text);
             rewind($text);
-            $ctx = !empty($this->key) || is_string($this->key) ?
+            $ctx = isset($this->key) ?
                 hash_init($algo, HASH_HMAC, $this->computedKey) :
                 hash_init($algo);
             hash_update_stream($ctx, $text);
             fseek($text, $pos);
             $output = hash_final($ctx, true);
         } else {
-            $output = !empty($this->key) || is_string($this->key) ?
+            $output = isset($this->key) ?
                 hash_hmac($algo, $text, $this->computedKey, true) :
                 hash($algo, $text, true);
         }
