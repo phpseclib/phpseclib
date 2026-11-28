@@ -149,22 +149,6 @@ final class PrivateKey extends DSA implements Common\PrivateKey
             }
         }
 
-        // the following is an RFC6979 compliant implementation of deterministic DSA
-        // it's unused because it's mainly intended for use when a good CSPRNG isn't
-        // available. if phpseclib's CSPRNG isn't good then even key generation is
-        // suspect
-        /*
-        $h1 = $this->hash->hash($message);
-        $k = $this->computek($h1);
-        $r = $this->g->powMod($k, $this->p);
-        [, $r] = $r->divide($this->q);
-        $kinv = $k->modInverse($this->q);
-        $h1 = $this->bits2int($h1);
-        $temp = $h1->add($this->x->multiply($r));
-        $temp = $kinv->multiply($temp);
-        [, $s] = $temp->divide($this->q);
-        */
-
         $signature = $format::save($r, $s);
         if ($source instanceof Signable) {
             $source->setSignature($signature);

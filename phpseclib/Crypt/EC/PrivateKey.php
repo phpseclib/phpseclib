@@ -305,27 +305,6 @@ final class PrivateKey extends EC implements Common\PrivateKey
             }
         }
 
-        // the following is an RFC6979 compliant implementation of deterministic ECDSA
-        // it's unused because it's mainly intended for use when a good CSPRNG isn't
-        // available. if phpseclib's CSPRNG isn't good then even key generation is
-        // suspect
-        /*
-        // if this were actually being used it'd probably be better if this lived in load() and createKey()
-        $q = $this->curve->getOrder();
-        $x = $this->dA->toBigInteger();
-
-        $h1 = $this->hash->hash($message);
-        $k = $this->computek($h1);
-        [$x, $y] = $this->curve->multiplyPoint($this->curve->getBasePoint(), $k);
-        $x = $x->toBigInteger();
-        [, $r] = $x->divide($q);
-        $kinv = $k->modInverse($q);
-        $h1 = $this->bits2int($h1);
-        $temp = $h1->add($dA->multiply($r));
-        $temp = $kinv->multiply($temp);
-        [, $s] = $temp->divide($q);
-        */
-
         $signature = $this->formatSignature($r, $s);
 
         if ($source instanceof Signable) {

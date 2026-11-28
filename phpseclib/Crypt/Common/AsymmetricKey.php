@@ -53,11 +53,6 @@ abstract class AsymmetricKey
     protected Hash $hash;
 
     /**
-     * HMAC function
-     */
-    private Hash $hmac;
-
-    /**
      * Supported plugins (lower case)
      *
      * @see self::initialize_static_variables()
@@ -106,7 +101,6 @@ abstract class AsymmetricKey
         self::initialize_static_variables();
 
         $this->hash = new Hash('sha256');
-        $this->hmac = new Hash('sha256');
     }
 
     /**
@@ -453,7 +447,6 @@ abstract class AsymmetricKey
         $new = clone $this;
 
         $new->hash = new Hash($hash);
-        $new->hmac = new Hash($hash);
 
         return $new;
     }
@@ -464,100 +457,5 @@ abstract class AsymmetricKey
     public function getHash(): Hash
     {
         return clone $this->hash;
-    }
-
-    /**
-     * Compute the pseudorandom k for signature generation,
-     * using the process specified for deterministic DSA.
-     *
-     * Not currently used but the method exists in case we do
-     * want to use it at some point
-     *
-     * @return BigInteger
-     */
-    protected function computek(string $h1): BigInteger
-    {
-        $v = str_repeat("\1", strlen($h1));
-
-        $k = str_repeat("\0", strlen($h1));
-
-        // @phpstan-ignore property.notFound (Private scalar belongs to the signing subclass, not every asymmetric key.)
-        $x = $this->int2octets($this->x);
-        $h1 = $this->bits2octets($h1);
-
-        $this->hmac->setKey($k);
-        $k = $this->hmac->hash($v . "\0" . $x . $h1);
-        $this->hmac->setKey($k);
-        $v = $this->hmac->hash($v);
-        $k = $this->hmac->hash($v . "\1" . $x . $h1);
-        $this->hmac->setKey($k);
-        $v = $this->hmac->hash($v);
-
-        // @phpstan-ignore property.notFound (Subgroup order belongs to the signing subclass.)
-        $qlen = $this->q->getLengthInBytes();
-
-        while (true) {
-            $t = '';
-            while (strlen($t) < $qlen) {
-                $v = $this->hmac->hash($v);
-                $t = $t . $v;
-            }
-            $k = $this->bits2int($t);
-
-            // @phpstan-ignore property.notFound (Subgroup order belongs to the signing subclass.)
-            if (!$k->equals(self::$zero) && $k->compare($this->q) < 0) {
-                break;
-            }
-            $k = $this->hmac->hash($v . "\0");
-            $this->hmac->setKey($k);
-            $v = $this->hmac->hash($v);
-        }
-
-        return $k;
-    }
-
-    /**
-     * Integer to Octet String
-     */
-    private function int2octets(BigInteger $v): string
-    {
-        $out = $v->toBytes();
-        // @phpstan-ignore property.notFound (Subgroup order belongs to the signing subclass.)
-        $rolen = $this->q->getLengthInBytes();
-        if (strlen($out) < $rolen) {
-            return str_pad($out, $rolen, "\0", STR_PAD_LEFT);
-        } elseif (strlen($out) > $rolen) {
-            return substr($out, -$rolen);
-        } else {
-            return $out;
-        }
-    }
-
-    /**
-     * Bit String to Integer
-     */
-    protected function bits2int(string $in): BigInteger
-    {
-        $v = new BigInteger($in, 256);
-        $vlen = strlen($in) << 3;
-        // @phpstan-ignore property.notFound (Subgroup order belongs to the signing subclass.)
-        $qlen = $this->q->getLength();
-        if ($vlen > $qlen) {
-            return $v->bitwise_rightShift($vlen - $qlen);
-        }
-        return $v;
-    }
-
-    /**
-     * Bit String to Octet String
-     */
-    private function bits2octets(string $in): string
-    {
-        $z1 = $this->bits2int($in);
-        // @phpstan-ignore property.notFound (Subgroup order belongs to the signing subclass.)
-        $z2 = $z1->subtract($this->q);
-        return $z2->compare(self::$zero) < 0 ?
-            $this->int2octets($z1) :
-            $this->int2octets($z2);
     }
 }
