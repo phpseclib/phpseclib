@@ -683,6 +683,9 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
 
         $list_cache_disabled = $sftp->rawlist('.', true);
 
+        // '..' is the home directory, which the other test processes use too, so its times can change between the two listings
+        unset($list_cache_enabled['..'], $list_cache_disabled['..']);
+
         $this->assertEquals(
             $list_cache_enabled,
             $list_cache_disabled,
