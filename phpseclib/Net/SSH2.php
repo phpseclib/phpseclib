@@ -3792,10 +3792,7 @@ class SSH2
             } catch (TimeoutException) {
                 return true;
             }
-            [$type] = Strings::unpackSSH2('C', $response);
-            if (strlen($response) >= 4) {
-                [$channel] = Strings::unpackSSH2('N', $response);
-            }
+            [$type, $channel] = Strings::unpackSSH2('CN', $response);
 
             // will not be setup yet on incoming channel open request
             if (isset($channel) && isset($this->channel_status[$channel]) && isset($this->window_size_server_to_client[$channel])) {
@@ -3954,7 +3951,6 @@ class SSH2
                     */
                     [$data] = Strings::unpackSSH2('s', $response);
 
-                    // @phpstan-ignore variable.undefined (the 's' decode above throws unless the packet carries a full data string, impossible without the channel field that assigned $channel)
                     if ($channel == self::CHANNEL_AGENT_FORWARD) {
                         $agent_response = $this->agent->forwardData($data);
                         if (isset($agent_response)) {
@@ -3969,14 +3965,6 @@ class SSH2
                     $this->channel_buffers[$channel][] = chr($type) . $data;
                     break;
                 case MessageType::CHANNEL_CLOSE:
-                    if (!isset($channel)) {
-                        $this->disconnect_helper(DisconnectReason::PROTOCOL_ERROR);
-                        throw new UnexpectedValueException('SSH_MSG_CHANNEL_CLOSE packet is missing a recipient channel');
-                    }
-                    if (!isset($this->channel_status[$channel])) {
-                        $this->disconnect_helper(DisconnectReason::PROTOCOL_ERROR);
-                        throw new UnexpectedValueException('SSH_MSG_CHANNEL_CLOSE received for an unknown channel');
-                    }
                     $this->curTimeout = 5;
 
                     $this->close_channel_bitmap($channel);
