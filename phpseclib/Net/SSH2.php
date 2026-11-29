@@ -3826,7 +3826,8 @@ class SSH2
                         }
                         */
                         // currently, there's only one possible value for $data_type_code: NET_SSH2_EXTENDED_DATA_STDERR
-                        [, $data] = Strings::unpackSSH2('Ns', $response);
+                        [$data_type_code, $data] = Strings::unpackSSH2('Ns', $response);
+                        unset($data_type_code); // suppress static analysis error
 
                         $this->stdErrorLog .= $data;
                         if ($skip_extended || $this->quiet_mode) {
