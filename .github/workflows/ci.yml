@@ -200,6 +200,101 @@ jobs:
                     echo "PHPSECLIB_SSH_KBDINT_PORT=23" >> $GITHUB_ENV
                     echo "PHPSECLIB_SSH_2FA_PORT=24" >> $GITHUB_ENV
                     echo "SSH_AUTH_SOCK=$SSH_AUTH_SOCK" >> $GITHUB_ENV
+            -   name: Setup Secure Shell Functional Tests on macOS
+                if: matrix.os == 'macos-latest'
+                run: |
+                    PHPSECLIB_SSH_USERNAME='phpseclib'
+                    PHPSECLIB_SSH_PASSWORD='EePoov8po1aethu2kied1ne0'
+                    PHPSECLIB_SSH_HOME="/Users/$PHPSECLIB_SSH_USERNAME"
+
+                    sudo sysadminctl -addUser "$PHPSECLIB_SSH_USERNAME" -password "$PHPSECLIB_SSH_PASSWORD" -home "$PHPSECLIB_SSH_HOME" -shell /bin/bash
+                    sudo createhomedir -c -u "$PHPSECLIB_SSH_USERNAME"
+                    # the runner image has Remote Login turned on, for members of this group only
+                    sudo dseditgroup -o edit -a "$PHPSECLIB_SSH_USERNAME" -t user com.apple.access_ssh
+                    mkdir -p "$HOME/.ssh"
+                    ssh-keygen -t rsa -b 1024 -f "$HOME/.ssh/id_rsa" -q -N ""
+                    eval "$(ssh-agent -s)"
+                    ssh-add "$HOME/.ssh/id_rsa"
+                    sudo mkdir -p "$PHPSECLIB_SSH_HOME/.ssh/"
+                    sudo cp "$HOME/.ssh/id_rsa.pub" "$PHPSECLIB_SSH_HOME/.ssh/authorized_keys"
+
+                    # unlike Ubuntu's, macOS's sshd also offers keyboard-interactive logins, where a wrong password
+                    # gets no answer for a minute
+                    printf '%s\n' 'PasswordAuthentication yes' 'KbdInteractiveAuthentication no' | sudo tee /etc/ssh/sshd_config.d/00-phpseclib.conf
+                    # OpenSSH 10.0+ doesn't offer Diffie-Hellman key exchanges by default. turn on the ones Ubuntu's sshd
+                    # offers, so testCryptoAlgorithms covers the same ones on every OS
+                    echo 'KexAlgorithms +diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256' | sudo tee -a /etc/ssh/sshd_config.d/00-phpseclib.conf
+                    # OpenSSH 9.8+ penalizes sources that make lots of connections without authenticating (eg.
+                    # testCryptoAlgorithms with algorithms the server doesn't support) and then refuses all
+                    # connections from that source, localhost included. older sshd versions don't know the option
+                    if sudo sshd -T 2>/dev/null | grep -qi '^persourcepenalties '; then
+                        echo 'PerSourcePenalties no' | sudo tee -a /etc/ssh/sshd_config.d/00-phpseclib.conf
+                    fi
+                    sudo sshd -t
+                    sudo sshd -T | grep -i '^kexalgorithms .*diffie-hellman-group-exchange-sha256'
+                    # launchd starts an sshd for each connection, so the config above needs no restart. newer
+                    # versions of sshd -T don't print the options in lowercase
+                    sudo sshd -T -C "user=$PHPSECLIB_SSH_USERNAME,host=localhost,addr=127.0.0.1" | grep -ix 'passwordauthentication yes'
+
+                    sudo ssh-keyscan -t rsa localhost > "/tmp/known_hosts"
+                    sudo cp "/tmp/known_hosts" "$PHPSECLIB_SSH_HOME/.ssh/known_hosts"
+                    sudo chown -R "$PHPSECLIB_SSH_USERNAME:staff" "$PHPSECLIB_SSH_HOME/.ssh/"
+
+                    echo "PHPSECLIB_SSH_HOSTNAME=localhost" >> "$GITHUB_ENV"
+                    echo "PHPSECLIB_SSH_USERNAME=$PHPSECLIB_SSH_USERNAME" >> "$GITHUB_ENV"
+                    echo "PHPSECLIB_SSH_PASSWORD=$PHPSECLIB_SSH_PASSWORD" >> "$GITHUB_ENV"
+                    echo "PHPSECLIB_SSH_HOME=$PHPSECLIB_SSH_HOME" >> "$GITHUB_ENV"
+                    echo "SSH_AUTH_SOCK=$SSH_AUTH_SOCK" >> "$GITHUB_ENV"
+            -   name: Install Cygwin
+                # the tests run Unix commands like mkfifo and ping on the server, so Windows uses Cygwin's OpenSSH
+                # server instead of the native one, which runs them with cmd.exe
+                if: matrix.os == 'windows-latest'
+                uses: cygwin/cygwin-install-action@v7
+                with:
+                    packages: openssh ping
+                    add-to-path: false
+            -   name: Prepare Secure Shell Functional Tests on Windows
+                if: matrix.os == 'windows-latest'
+                shell: pwsh
+                run: |
+                    # the runner image runs Windows' own OpenSSH server on port 22
+                    Stop-Service sshd
+                    $password = ConvertTo-SecureString 'EePoov8po1aethu2kied1ne0' -AsPlainText -Force
+                    New-LocalUser -Name 'phpseclib' -Password $password -PasswordNeverExpires
+                    Add-LocalGroupMember -Group 'Users' -Member 'phpseclib'
+            -   name: Setup Secure Shell Functional Tests on Windows
+                if: matrix.os == 'windows-latest'
+                shell: C:\cygwin\bin\bash.exe --login -eo pipefail -o igncr '{0}'
+                run: |
+                    PHPSECLIB_SSH_USERNAME='phpseclib'
+                    PHPSECLIB_SSH_PASSWORD='EePoov8po1aethu2kied1ne0'
+                    PHPSECLIB_SSH_HOME="/home/$PHPSECLIB_SSH_USERNAME"
+
+                    ssh-host-config --yes
+                    # see the macOS step for these two
+                    echo 'KexAlgorithms +diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256' >> /etc/sshd_config
+                    if /usr/sbin/sshd -T 2>/dev/null | grep -qi '^persourcepenalties '; then
+                        echo 'PerSourcePenalties no' >> /etc/sshd_config
+                    fi
+                    /usr/sbin/sshd -t
+                    /usr/sbin/sshd -T | grep -i '^kexalgorithms .*diffie-hellman-group-exchange-sha256'
+
+                    mkdir -p "$PHPSECLIB_SSH_HOME"
+                    chown "$PHPSECLIB_SSH_USERNAME" "$PHPSECLIB_SSH_HOME"
+                    chmod 755 "$PHPSECLIB_SSH_HOME"
+                    cygrunsrv -S cygsshd
+
+                    # a new Windows user's first login takes 15 seconds or so, which is longer than phpseclib's default
+                    # timeout, so get it out of the way here. it also checks that password logins work
+                    printf '#!/bin/sh\necho %s\n' "$PHPSECLIB_SSH_PASSWORD" > /tmp/askpass
+                    chmod +x /tmp/askpass
+                    SSH_ASKPASS=/tmp/askpass SSH_ASKPASS_REQUIRE=force ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password "$PHPSECLIB_SSH_USERNAME@localhost" true
+
+                    GITHUB_ENV="$(cygpath -u "$GITHUB_ENV")"
+                    echo "PHPSECLIB_SSH_HOSTNAME=localhost" >> "$GITHUB_ENV"
+                    echo "PHPSECLIB_SSH_USERNAME=$PHPSECLIB_SSH_USERNAME" >> "$GITHUB_ENV"
+                    echo "PHPSECLIB_SSH_PASSWORD=$PHPSECLIB_SSH_PASSWORD" >> "$GITHUB_ENV"
+                    echo "PHPSECLIB_SSH_HOME=$PHPSECLIB_SSH_HOME" >> "$GITHUB_ENV"
             -   name: Enforce Test Time Limit
                 # the time limit makes a hung test fail by name instead of running until the job is cancelled. it needs
                 # pcntl, which Windows doesn't have, so it's only used on Ubuntu, and it only takes effect on PHPUnit 9+.
