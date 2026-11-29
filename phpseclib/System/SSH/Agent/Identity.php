@@ -299,6 +299,10 @@ class Identity implements PrivateKey
         throw new BadMethodCallException('ssh-agent does not provide a mechanism to get the private key');
     }
 
+    public function withoutPassword(): PrivateKey
+    {
+        throw new BadMethodCallException('ssh-agent does not provide a mechanism to get the private key');
+    }
     /**
      * Sets the comment
      */

@@ -369,7 +369,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator
             } else {
                 $obj = [
                     'bagId' => 'KeyBag',
-                    'bagValue' => $obj->withPassword(null),
+                    'bagValue' => $obj->withoutPassword(),
                 ] + $extra;
             }
             $this->pfx['authSafe']['content'][] = [
