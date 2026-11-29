@@ -566,12 +566,17 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable
             if ($total === 1) {
                 $addCert = false;
                 for ($i = 0; $i < count($this->cms['content']['certificates']); $i++) {
-                    if (!isset($this->cms['content']['certificates'][$i]['certificate'])) {
-                        continue;
+                    if (isset($this->cms['content']['certificates'][$i]['certificate'])) {
+                        $found = (string) $this->cms['content']['certificates'][$i]['certificate'];
+                        if ($found === $expected) {
+                            $this->cms['content']['certificates'][$i]['certificate'] = $x509;
+                        }
                     }
-                    $found = (string) $this->cms['content']['certificates'][$i]['certificate'];
-                    if ($found === $expected) {
-                        $this->cms['content']['certificates'][$i]['certificate'] = $x509;
+                    if (isset($this->cms['content']['certificates'][$i]['extendedCertificate']['certificate'])) {
+                        $found = (string) $this->cms['content']['certificates'][$i]['extendedCertificate']['certificate'];
+                        if ($found === $expected) {
+                            $this->cms['content']['certificates'][$i]['extendedCertificate']['certificate'] = $x509;
+                        }
                     }
                 }
             }
