@@ -431,9 +431,10 @@ trait Common
             $res = openssl_pkey_get_private($pem);
             if ($res !== false && ($details = openssl_pkey_get_details($res)) !== false) {
                 $index = $curve instanceof Curve25519 ? 'x25519' : 'x448';
+                // @phpstan-ignore return.type (fixed callers use Curve25519/Curve448; Base::convertInteger() exposes only the common integer type)
                 return isset($details[$index]['pub_key']) ?
                     [$curve->convertInteger(new BigInteger(strrev($details[$index]['pub_key']), 256))] :
-                    PKCS8::load($details['key'])['QA'];
+                    [$curve->convertInteger(PKCS8::load($details['key'])['QA'][0]->toBigInteger())];
             } elseif ($forcedEngine == 'OpenSSL') {
                 throw new BadConfigurationException('Engine OpenSSL is forced but was unable to derive the public key because of ' . openssl_error_string());
             }
