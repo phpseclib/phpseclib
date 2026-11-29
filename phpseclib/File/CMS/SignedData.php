@@ -188,10 +188,10 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable
         ASN1::disableCacheInvalidation();
         try {
             for ($i = 0; $i < count($crls); $i++) {
-                if (!isset($crls[$i]['crl'])) {
+                if ($crls[$i]->index != 'crl') {
                     continue;
                 }
-                $crls[$i] = CRL::load((string) $crls[$i]->getEncoded(), ASN1::FORMAT_DER);
+                $crls[$i]['crl'] = CRL::load((string) $crls[$i]->getEncoded(), ASN1::FORMAT_DER);
             }
         } finally {
             ASN1::enableCacheInvalidation();
@@ -281,7 +281,10 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable
         }
 
         foreach ($this->cms['content']['crls'] as $crl) {
-            $temp = $crl instanceof Choice && $crl->index === 'other' ? 5 : 1;
+            $temp = match ($crl->index) {
+                'other' => 5,
+                default => 1,
+            };
             if ($temp > $final) {
                 $final = $temp;
             }
