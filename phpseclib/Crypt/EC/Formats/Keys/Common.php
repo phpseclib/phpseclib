@@ -570,7 +570,7 @@ trait Common
                 $index = $curve instanceof Curve25519 ? 'x25519' : 'x448';
                 return isset($details[$index]['pub_key']) ?
                     [$curve->convertInteger(new BigInteger(strrev($details[$index]['pub_key']), 256))] :
-                    PKCS8::load($details['key'])['QA'];
+                    [$curve->convertInteger(PKCS8::load($details['key'])['QA'][0]->toBigInteger())];
             } elseif ($forcedEngine == 'OpenSSL') {
                 throw new BadConfigurationException('Engine OpenSSL is forced but was unable to derive the public key because of ' . openssl_error_string());
             }
