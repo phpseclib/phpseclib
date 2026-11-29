@@ -427,7 +427,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
         $publicKey = $publicKey->withHash($hash);
     }
 
-    public function setMFGHash(string $hash): void
+    public function setMGFHash(string $hash): void
     {
         $publicKey = &$this->cert['tbsCertificate']['subjectPublicKeyInfo'];
         if (!$publicKey instanceof RSA) {

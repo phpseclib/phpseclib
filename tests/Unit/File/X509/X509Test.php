@@ -268,12 +268,12 @@ aBtsWpliLSex/HHhtRW9AkBGcq67zKmEpJ9kXcYLEjJii3flFS+Ct/rNm+Hhm1l7
         $this->assertArrayHasKey('parameters', $cert['tbsCertificate']['signature']->toArray());
     }
 
-    public function testSetMFGHash(): void
+    public function testSetMGFHash(): void
     {
         $publicKey = RSA::createKey(512)->getPublicKey();
         $x509 = new X509($publicKey);
 
-        $x509->setMFGHash('sha1');
+        $x509->setMGFHash('sha1');
 
         $updatedPublicKey = $x509->getPublicKey();
         $this->assertInstanceOf(RSA::class, $updatedPublicKey);
@@ -282,7 +282,7 @@ aBtsWpliLSex/HHhtRW9AkBGcq67zKmEpJ9kXcYLEjJii3flFS+Ct/rNm+Hhm1l7
 
         $ec = new X509(EC::createKey('ed25519')->getPublicKey());
         $this->expectException(\phpseclib4\Exception\BadMethodCallException::class);
-        $ec->setMFGHash('sha1');
+        $ec->setMGFHash('sha1');
     }
 
     public function testGetOID(): void

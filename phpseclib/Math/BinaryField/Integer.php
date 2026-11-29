@@ -444,8 +444,6 @@ class Integer extends Base
 
     /**
      * Converts an Integer to a BigInteger
-     *
-     * @return BigInteger
      */
     public function toBigInteger(): BigInteger
     {

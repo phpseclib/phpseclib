@@ -1850,9 +1850,6 @@ class SSH2
 
     /**
      * Maps an encryption algorithm name to the number of key bytes.
-     *
-     * @param string $algorithm Name of the encryption algorithm
-     * @return int Number of key bytes
      */
     private function encryption_algorithm_to_key_size(string $algorithm): int
     {
