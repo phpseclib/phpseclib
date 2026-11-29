@@ -292,7 +292,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType
                 if (!$this->parent instanceof Constructed) {
                     throw new InvalidStateException('The only parent to a constructed time tag should be Constructed');
                 }
-                if (!isset($decoded[0])) {
+                if (!count($decoded)) {
                     throw new UnexpectedValueException('Constructed time without content');
                 }
                 $this->parent->decoded[$this->key] = ASN1::map($decoded[0], $mapping);
@@ -500,7 +500,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType
                             $map[$key] = self::fillInDefault($child);
                         } elseif (!isset($child['optional'])) {
                             if (ASN1::isBlobsOnBadDecodesEnabled()) {
-                                if (!$decoded) {
+                                if (!count($decoded)) {
                                     throw new UnexpectedValueException("Unable to find a matching element for $key in the SET");
                                 }
                                 $map[$key] = new MalformedData($decoded[count($decoded) - 1]['content']);
