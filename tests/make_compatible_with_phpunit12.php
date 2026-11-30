@@ -66,6 +66,20 @@ if ($config === false) {
     throw new RuntimeException('file_get_contents() failed: tests/phpunit.xml');
 }
 $config = str_replace(['<coverage>', '</coverage>'], ['<source>', '</source>'], $config);
+// PHPUnit 10 reports deprecations, notices and warnings instead of turning them into exceptions, and has no
+// convertDeprecationsToExceptions, so it fails on them with these instead
+require 'vendor/autoload.php';
+$failOn = [
+    'failOnDeprecation',
+    'failOnNotice',
+    'failOnPhpunitDeprecation',
+    'failOnPhpunitWarning',
+    'displayDetailsOnAllIssues',
+];
+if (version_compare(PHPUnit\Runner\Version::id(), '12', '>=')) {
+    $failOn[] = 'failOnPhpunitNotice';
+}
+$config = str_replace('convertDeprecationsToExceptions="true"', implode("=\"true\"\n    ", $failOn) . '="true"', $config);
 if (file_put_contents('tests/phpunit.xml', $config) === false) {
     throw new RuntimeException('file_put_contents() failed: tests/phpunit.xml');
 }
