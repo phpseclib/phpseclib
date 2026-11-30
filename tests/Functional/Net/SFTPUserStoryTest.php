@@ -761,9 +761,27 @@ class Functional_Net_SFTPUserStoryTest extends PhpseclibFunctionalTestCase
 
         $list_cache_disabled = $sftp->rawlist('.', true);
 
-        $this->assertEquals($list_cache_enabled, $list_cache_disabled, 'The files should be the same regardless of stat cache', 0.0, 10, true);
+        // reading a directory can update its access time, so the two listings can disagree on those
+        $this->assertEquals($this->withoutAccessTimes($list_cache_enabled), $this->withoutAccessTimes($list_cache_disabled), 'The files should be the same regardless of stat cache', 0.0, 10, true);
 
         return $sftp;
+    }
+
+    /**
+     * @param array $list a recursive rawlist()
+     * @return array
+     */
+    private function withoutAccessTimes($list)
+    {
+        foreach ($list as $name => $value) {
+            if (is_array($value)) {
+                $list[$name] = $this->withoutAccessTimes($value);
+            } else {
+                unset($value->atime);
+            }
+        }
+
+        return $list;
     }
 
     /**
