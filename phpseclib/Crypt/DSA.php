@@ -215,7 +215,7 @@ abstract class DSA extends AsymmetricKey
                     ->withHash($params->hash->getHash())
                     ->withSignatureFormat($params->shortFormat);
                 $key->format = null;
-                return $key;
+                return $key; // @phpstan-ignore return.type (OpenSSL exported private-key data loads as the concrete DSA private key.)
             } elseif (isset(self::$forcedEngine)) {
                 throw new BadConfigurationException('Engine OpenSSL is forced but unsupported for DSA');
             }
@@ -279,6 +279,20 @@ abstract class DSA extends AsymmetricKey
     }
 
     /**
+     * Bit String to Integer
+     */
+    protected function bits2int(string $in): BigInteger
+    {
+        $v = new BigInteger($in, 256);
+        $vlen = strlen($in) << 3;
+        $qlen = $this->q->getLength();
+        if ($vlen > $qlen) {
+            return $v->bitwise_rightShift($vlen - $qlen);
+        }
+        return $v;
+    }
+
+    /**
      * Constructor
      *
      * PublicKey and PrivateKey objects can only be created from abstract RSA class
@@ -313,7 +327,7 @@ abstract class DSA extends AsymmetricKey
         $type = self::validatePlugin('Keys', 'PKCS1', 'saveParameters');
 
         $key = $type::saveParameters($this->p, $this->q, $this->g);
-        return DSA::load($key, 'PKCS1')
+        return DSA::load($key, 'PKCS1') // @phpstan-ignore return.type (The fixed PKCS1 parameter encoding reloads as DSA\Parameters.)
             ->withHash($this->hash->getHash())
             ->withSignatureFormat($this->shortFormat);
     }
@@ -334,7 +348,6 @@ abstract class DSA extends AsymmetricKey
     /**
      * Returns the signature format currently being used
      *
-     * @psalm-api
      */
     public function getSignatureFormat(): string
     {

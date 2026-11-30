@@ -73,7 +73,6 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType
         $this->tag = $tag;
     }
 
-    /** @psalm-api */
     public function getTag(): int
     {
         return $this->tag;
@@ -160,7 +159,6 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType
             }
         }
 
-        /** @psalm-suppress NonVariableReferenceReturn */
         return $this->decoded[$offset];
     }
 
@@ -294,7 +292,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType
                 if (!$this->parent instanceof Constructed) {
                     throw new InvalidStateException('The only parent to a constructed time tag should be Constructed');
                 }
-                if (!isset($decoded[0])) {
+                if (!count($decoded)) {
                     throw new UnexpectedValueException('Constructed time without content');
                 }
                 $this->parent->decoded[$this->key] = ASN1::map($decoded[0], $mapping);
@@ -403,6 +401,14 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType
                             $map[$key] = $candidate;
                             if (isset($rules[$key]) && !$map[$key] instanceof Element) {
                                 if (!is_callable($rules[$key])) {
+                                    if (!$map[$key] instanceof Constructed && !$map[$key] instanceof Choice) {
+                                        $message = "Unable to propagate rule to '$key'";
+                                        $current = self::reconstituteKey();
+                                        if (strlen($current)) {
+                                            $message .= " from $current";
+                                        }
+                                        throw new UnexpectedValueException($message);
+                                    }
                                     $map[$key]->rules = $rules[$key];
                                 } else {
                                     $rules[$key]($map[$key]);
@@ -494,7 +500,10 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType
                             $map[$key] = self::fillInDefault($child);
                         } elseif (!isset($child['optional'])) {
                             if (ASN1::isBlobsOnBadDecodesEnabled()) {
-                                $map[$key] = new MalformedData($temp['content']);
+                                if (!count($decoded)) {
+                                    throw new UnexpectedValueException("Unable to find a matching element for $key in the SET");
+                                }
+                                $map[$key] = new MalformedData($decoded[count($decoded) - 1]['content']);
                                 break;
                             }
                             throw new UnexpectedValueException("Unable to find a matching element for $key in the SET");
@@ -714,7 +723,6 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType
         $this->invalidateCache();
     }
 
-    /** @psalm-api */
     public function firstKey(): mixed
     {
         if (!$this->mapping) {
