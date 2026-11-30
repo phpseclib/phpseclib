@@ -55,7 +55,7 @@ class SSH2UnitTest extends PhpseclibTestCase
     #[DataProvider('formatLogDataProvider')]
     public function testFormatLog(array $message_log, array $message_number_log, $expected): void
     {
-        $ssh = $this->createSSHMock();
+        $ssh = new SSH2('localhost');
 
         $result = self::callFunc($ssh, 'format_log', [$message_log, $message_number_log]);
         $this->assertEquals($expected, $result);
@@ -71,7 +71,7 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testGenerateIdentifier(): void
     {
-        $identifier = self::callFunc($this->createSSHMock(), 'generate_identifier');
+        $identifier = self::callFunc(new SSH2('localhost'), 'generate_identifier');
         $this->assertStringStartsWith('SSH-2.0-phpseclib_4.0', $identifier);
 
         if (function_exists('sodium_crypto_sign_keypair')) {
@@ -98,20 +98,20 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testGetExitStatusIfNotConnected(): void
     {
-        $ssh = $this->createSSHMock();
+        $ssh = new SSH2('localhost');
 
         $this->assertNull($ssh->getExitStatus());
     }
 
     public function testPTYIDefaultValue(): void
     {
-        $ssh = $this->createSSHMock();
+        $ssh = new SSH2('localhost');
         $this->assertFalse($ssh->isPTYEnabled());
     }
 
     public function testEnablePTY(): void
     {
-        $ssh = $this->createSSHMock();
+        $ssh = new SSH2('localhost');
 
         $ssh->enablePTY();
         $this->assertTrue($ssh->isPTYEnabled());
@@ -122,14 +122,14 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testQuietModeDefaultValue(): void
     {
-        $ssh = $this->createSSHMock();
+        $ssh = new SSH2('localhost');
 
         $this->assertFalse($ssh->isQuietModeEnabled());
     }
 
     public function testEnableQuietMode(): void
     {
-        $ssh = $this->createSSHMock();
+        $ssh = new SSH2('localhost');
 
         $ssh->enableQuietMode();
         $this->assertTrue($ssh->isQuietModeEnabled());
@@ -159,7 +159,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         $this->expectException(InvalidStateException::class);
         $this->expectExceptionMessage('Operation disallowed prior to login()');
 
-        $ssh = $this->createSSHMock();
+        $ssh = new SSH2('localhost');
 
         $ssh->read();
     }
@@ -169,7 +169,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         $this->expectException(InvalidStateException::class);
         $this->expectExceptionMessage('Operation disallowed prior to login()');
 
-        $ssh = $this->createSSHMock();
+        $ssh = new SSH2('localhost');
 
         $ssh->write('');
     }
@@ -194,10 +194,7 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testOpenShellWhenOpen(): void
     {
-        $ssh = $this->getMockBuilder(SSH2::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['__destruct'])
-            ->getMock();
+        $ssh = new SSH2('localhost');
 
         $this->expectException(InvalidStateException::class);
         $this->expectExceptionMessage('Operation disallowed prior to login()');
@@ -231,16 +228,16 @@ class SSH2UnitTest extends PhpseclibTestCase
     {
         $default = ini_get('default_socket_timeout');
         // no curTimeout, no keepAlive
-        $ssh = $this->createSSHMock();
+        $ssh = new SSH2('localhost');
         $this->assertEquals([$default, 0], self::callFunc($ssh, 'get_stream_timeout'));
 
         // curTimeout, no keepAlive
-        $ssh = $this->createSSHMock();
+        $ssh = new SSH2('localhost');
         $ssh->setTimeout(1);
         $this->assertEquals([1, 0], self::callFunc($ssh, 'get_stream_timeout'));
 
         // no curTimeout, keepAlive
-        $ssh = $this->createSSHMock();
+        $ssh = new SSH2('localhost');
         $ssh->setKeepAlive(2);
         self::setVar($ssh, 'last_packet', microtime(true));
         [$sec, ] = self::callFunc($ssh, 'get_stream_timeout');
@@ -248,14 +245,14 @@ class SSH2UnitTest extends PhpseclibTestCase
         $this->assertLessThanOrEqual(2, $sec);
 
         // smaller curTimeout, keepAlive
-        $ssh = $this->createSSHMock();
+        $ssh = new SSH2('localhost');
         $ssh->setTimeout(1);
         $ssh->setKeepAlive(2);
         self::setVar($ssh, 'last_packet', microtime(true));
         $this->assertEquals([1, 0], self::callFunc($ssh, 'get_stream_timeout'));
 
         // curTimeout, smaller keepAlive
-        $ssh = $this->createSSHMock();
+        $ssh = new SSH2('localhost');
         $ssh->setTimeout(5);
         $ssh->setKeepAlive(2);
         self::setVar($ssh, 'last_packet', microtime(true));
@@ -264,12 +261,12 @@ class SSH2UnitTest extends PhpseclibTestCase
         $this->assertLessThanOrEqual(2, $sec);
 
         // no curTimeout, keepAlive, no last_packet
-        $ssh = $this->createSSHMock();
+        $ssh = new SSH2('localhost');
         $ssh->setKeepAlive(2);
         $this->assertEquals([0, 0], self::callFunc($ssh, 'get_stream_timeout'));
 
         // no curTimeout, keepAlive, last_packet exceeds keepAlive
-        $ssh = $this->createSSHMock();
+        $ssh = new SSH2('localhost');
         $ssh->setKeepAlive(2);
         self::setVar($ssh, 'last_packet', microtime(true) - 2);
         $this->assertEquals([0, 0], self::callFunc($ssh, 'get_stream_timeout'));
@@ -395,14 +392,5 @@ class SSH2UnitTest extends PhpseclibTestCase
         $this->assertEquals(0, self::getVar($ssh, 'bitmap'));
         self::callFunc($ssh, 'disconnect_helper', [1]);
         $this->assertEquals(0, self::getVar($ssh, 'bitmap'));
-    }
-
-    /** @psalm-suppress InvalidReturnType, InvalidReturnStatement */
-    protected function createSSHMock(): SSH2
-    {
-        return $this->getMockBuilder('phpseclib4\Net\SSH2')
-            ->disableOriginalConstructor()
-            ->onlyMethods(['__destruct'])
-            ->getMock();
     }
 }
