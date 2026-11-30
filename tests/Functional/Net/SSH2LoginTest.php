@@ -19,7 +19,7 @@ class SSH2LoginTest extends PhpseclibFunctionalTestCase
 {
     public function testKeyboardInteractiveLogin(): void
     {
-        $ssh = new SSH2($this->getEnv('SSH_HOSTNAME'), 23);
+        $ssh = new SSH2($this->getEnv('SSH_HOSTNAME'), (int) $this->getEnv('SSH_KBDINT_PORT'));
 
         $username = $this->getEnv('SSH_USERNAME');
         $password = $this->getEnv('SSH_PASSWORD');
@@ -31,7 +31,7 @@ class SSH2LoginTest extends PhpseclibFunctionalTestCase
 
     public function test2FALogin(): void
     {
-        $ssh = new SSH2($this->getEnv('SSH_HOSTNAME'), 24);
+        $ssh = new SSH2($this->getEnv('SSH_HOSTNAME'), (int) $this->getEnv('SSH_2FA_PORT'));
 
         $username = $this->getEnv('SSH_USERNAME');
         $password = $this->getEnv('SSH_PASSWORD');

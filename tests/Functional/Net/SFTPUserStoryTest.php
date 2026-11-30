@@ -686,13 +686,30 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         // '..' is the home directory, which the other test processes use too, so its times can change between the two listings
         unset($list_cache_enabled['..'], $list_cache_disabled['..']);
 
+        // reading a directory can update its access time, so the two listings can disagree on those
         $this->assertEquals(
-            $list_cache_enabled,
-            $list_cache_disabled,
+            $this->withoutAccessTimes($list_cache_enabled),
+            $this->withoutAccessTimes($list_cache_disabled),
             'The files should be the same regardless of stat cache'
         );
 
         return $sftp;
+    }
+
+    /**
+     * @param array $list a recursive rawlist()
+     */
+    private function withoutAccessTimes(array $list): array
+    {
+        foreach ($list as $name => $value) {
+            if (is_array($value)) {
+                $list[$name] = $this->withoutAccessTimes($value);
+            } else {
+                unset($value->atime);
+            }
+        }
+
+        return $list;
     }
 
     #[\PHPUnit\Framework\Attributes\Depends('testRawlistDisabledStatCache')]
