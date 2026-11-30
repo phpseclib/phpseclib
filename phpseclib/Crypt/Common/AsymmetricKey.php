@@ -53,11 +53,6 @@ abstract class AsymmetricKey
     protected Hash $hash;
 
     /**
-     * HMAC function
-     */
-    private Hash $hmac;
-
-    /**
      * Supported plugins (lower case)
      *
      * @see self::initialize_static_variables()
@@ -87,7 +82,7 @@ abstract class AsymmetricKey
      * Algorithm Name
      *
      * This really shouldn't be needed. The child classes that extend AsymmetricKey define it so
-     * there's no need for this class to do so, however, if this class doesn't define it then psalm
+     * there's no need for this class to do so, however, if this class doesn't define it then phpstan
      * will complain
      *
      * @see self::load()
@@ -106,7 +101,6 @@ abstract class AsymmetricKey
         self::initialize_static_variables();
 
         $this->hash = new Hash('sha256');
-        $this->hmac = new Hash('sha256');
     }
 
     /**
@@ -160,6 +154,7 @@ abstract class AsymmetricKey
             throw new NoKeyLoadedException('Unable to read key');
         }
 
+        // @phpstan-ignore variable.undefined ($format is the loop variable of the successful load iteration; the !isset($components) throw above is only passed after that iteration ran.)
         $components['format'] = $format;
         $components['secret'] ??= '';
         $comment = $components['comment'] ?? null;
@@ -168,6 +163,7 @@ abstract class AsymmetricKey
         } catch (\Throwable $e) {
             throw new NoKeyLoadedException('Unable to read key');
         }
+        // @phpstan-ignore variable.undefined ($format is the loop variable of the successful load iteration; the !isset($components) throw above is only passed after that iteration ran.)
         $new->format = $format;
         $new->comment = $comment;
         return $new instanceof PrivateKey ?
@@ -346,8 +342,6 @@ abstract class AsymmetricKey
      * Sets the OpenSSL config file path
      *
      * Set to the empty string to use the default config file
-     *
-     * @psalm-api
      */
     public static function setOpenSSLConfigPath(string $path): void
     {
@@ -453,7 +447,6 @@ abstract class AsymmetricKey
         $new = clone $this;
 
         $new->hash = new Hash($hash);
-        $new->hmac = new Hash($hash);
 
         return $new;
     }
@@ -464,101 +457,5 @@ abstract class AsymmetricKey
     public function getHash(): Hash
     {
         return clone $this->hash;
-    }
-
-    /**
-     * Compute the pseudorandom k for signature generation,
-     * using the process specified for deterministic DSA.
-     *
-     * Not currently used but the method exists in case we do
-     * want to use it at some point
-     *
-     * @psalm-api
-     * @psalm-suppress UndefinedThisPropertyFetch
-     */
-    protected function computek(string $h1): string
-    {
-        $v = str_repeat("\1", strlen($h1));
-
-        $k = str_repeat("\0", strlen($h1));
-
-        $x = $this->int2octets($this->x);
-        $h1 = $this->bits2octets($h1);
-
-        $this->hmac->setKey($k);
-        $k = $this->hmac->hash($v . "\0" . $x . $h1);
-        $this->hmac->setKey($k);
-        $v = $this->hmac->hash($v);
-        $k = $this->hmac->hash($v . "\1" . $x . $h1);
-        $this->hmac->setKey($k);
-        $v = $this->hmac->hash($v);
-
-        $qlen = $this->q->getLengthInBytes();
-
-        while (true) {
-            $t = '';
-            while (strlen($t) < $qlen) {
-                $v = $this->hmac->hash($v);
-                $t = $t . $v;
-            }
-            $k = $this->bits2int($t);
-
-            if (!$k->equals(self::$zero) && $k->compare($this->q) < 0) {
-                break;
-            }
-            $k = $this->hmac->hash($v . "\0");
-            $this->hmac->setKey($k);
-            $v = $this->hmac->hash($v);
-        }
-
-        return $k;
-    }
-
-    /**
-     * Integer to Octet String
-     *
-     * @psalm-suppress UndefinedThisPropertyFetch
-     */
-    private function int2octets(BigInteger $v): string
-    {
-        $out = $v->toBytes();
-        $rolen = $this->q->getLengthInBytes();
-        if (strlen($out) < $rolen) {
-            return str_pad($out, $rolen, "\0", STR_PAD_LEFT);
-        } elseif (strlen($out) > $rolen) {
-            return substr($out, -$rolen);
-        } else {
-            return $out;
-        }
-    }
-
-    /**
-     * Bit String to Integer
-     *
-     * @psalm-suppress UndefinedThisPropertyFetch
-     */
-    protected function bits2int(string $in): BigInteger
-    {
-        $v = new BigInteger($in, 256);
-        $vlen = strlen($in) << 3;
-        $qlen = $this->q->getLength();
-        if ($vlen > $qlen) {
-            return $v->bitwise_rightShift($vlen - $qlen);
-        }
-        return $v;
-    }
-
-    /**
-     * Bit String to Octet String
-     *
-     * @psalm-suppress UndefinedThisPropertyFetch
-     */
-    private function bits2octets(string $in): string
-    {
-        $z1 = $this->bits2int($in);
-        $z2 = $z1->subtract($this->q);
-        return $z2->compare(self::$zero) < 0 ?
-            $this->int2octets($z1) :
-            $this->int2octets($z2);
     }
 }
