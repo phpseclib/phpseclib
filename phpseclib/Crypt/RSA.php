@@ -914,7 +914,14 @@ abstract class RSA extends AsymmetricKey
             distributors, per https://www.rapid7.com/db/vulnerabilities/cve-2024-2408/.
 
             in theory, a real time test could be done, however, that introduces a performance penalty and
-            this is a problem that's only going to become more widespread in the fullness of time
+            this is a problem that's only going to become more widespread in the fullness of time.
+
+            i suppose phpseclib could be made to behave more like OpenSSL, however, (1) that's a BC break
+            and (2) i don't agree with the change. PKCS1 encryption is vulnerable to timing attacks and
+            nothing can be done to change that. the padding scheme is fundamentally broken. however,
+            if you need to use it you need to use it and making it harder to use isn't really helping
+            anyone. this is also the same reason why phpseclib doesn't remove DES or RC4 support even though
+            they're insecure ciphers
              */
             if ($this->$paddingType === self::ENCRYPTION_PKCS1 && $func === 'openssl_private_decrypt') {
                 $error = 'Engine OpenSSL is forced but can\'t be used with PKCS1 encryption because of OpenSSL\'s Bleichenbacher attack protections';
