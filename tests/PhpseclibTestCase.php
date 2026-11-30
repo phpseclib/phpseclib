@@ -117,6 +117,6 @@ abstract class PhpseclibTestCase extends TestCase
     {
         $reflection = new \ReflectionClass($obj::class);
         $method = $reflection->getMethod($func);
-        return $method->invokeArgs($obj, $params);
+        return $method->invokeArgs($method->isStatic() ? null : $obj, $params);
     }
 }

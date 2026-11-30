@@ -35,9 +35,22 @@ sudo chown "$PHPSECLIB_SSH_USERNAME:$PHPSECLIB_SSH_USERNAME" "/home/$PHPSECLIB_S
 # login test. turn them on in a file that sorts first in sshd_config.d, since sshd keeps the
 # first value it reads
 echo 'PasswordAuthentication yes' | sudo tee /etc/ssh/sshd_config.d/00-phpseclib.conf
-# OpenSSH 10.0+ doesn't offer Diffie-Hellman key exchanges by default. keep offering the ones OpenSSH 9
-# did, so testCryptoAlgorithms still covers them
-echo 'KexAlgorithms +diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256' | sudo tee -a /etc/ssh/sshd_config.d/00-phpseclib.conf
+# OpenSSH doesn't offer some of the algorithms phpseclib supports by default (OpenSSH 10.0+ doesn't offer
+# any Diffie-Hellman key exchange). offer them, so testCryptoAlgorithms tests them instead of skipping them.
+# listing a HostKey replaces the default ones, so those are listed too
+echo 'KexAlgorithms +diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256,diffie-hellman-group-exchange-sha1,diffie-hellman-group14-sha1,diffie-hellman-group1-sha1' | sudo tee -a /etc/ssh/sshd_config.d/00-phpseclib.conf
+sudo ssh-keygen -q -t ecdsa -b 384 -N '' -f /etc/ssh/ssh_host_ecdsa384_key
+sudo ssh-keygen -q -t ecdsa -b 521 -N '' -f /etc/ssh/ssh_host_ecdsa521_key
+sudo tee -a /etc/ssh/sshd_config.d/00-phpseclib.conf <<'EOF'
+Ciphers +aes128-cbc,aes192-cbc,aes256-cbc,3des-cbc
+MACs +hmac-sha1-96,hmac-md5,hmac-md5-96
+HostKeyAlgorithms +ssh-rsa
+HostKey /etc/ssh/ssh_host_rsa_key
+HostKey /etc/ssh/ssh_host_ecdsa_key
+HostKey /etc/ssh/ssh_host_ed25519_key
+HostKey /etc/ssh/ssh_host_ecdsa384_key
+HostKey /etc/ssh/ssh_host_ecdsa521_key
+EOF
 
 # OpenSSH 9.8+ penalizes sources that make lots of connections without
 # authenticating (eg. testCryptoAlgorithms with algorithms the server
