@@ -101,7 +101,9 @@ abstract class PhpseclibTestCase extends TestCase
                 }
             }
         }
-        $prop->setAccessible(true);
+        if (PHP_VERSION_ID < 80100) {
+            $prop->setAccessible(true);
+        }
         return $prop->getValue($obj);
     }
 
@@ -120,7 +122,9 @@ abstract class PhpseclibTestCase extends TestCase
                 }
             }
         }
-        $prop->setAccessible(true);
+        if (PHP_VERSION_ID < 80100) {
+            $prop->setAccessible(true);
+        }
         $prop->setValue($obj, $value);
     }
 
@@ -128,8 +132,10 @@ abstract class PhpseclibTestCase extends TestCase
     {
         $reflection = new \ReflectionClass(get_class($obj));
         $method = $reflection->getMethod($func);
-        $method->setAccessible(true);
-        return $method->invokeArgs($obj, $params);
+        if (PHP_VERSION_ID < 80100) {
+            $method->setAccessible(true);
+        }
+        return $method->invokeArgs($method->isStatic() ? null : $obj, $params);
     }
 
     // assertIsArray was not introduced until PHPUnit 8

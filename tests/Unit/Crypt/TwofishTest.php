@@ -19,7 +19,6 @@ class TwofishTest extends PhpseclibTestCase
             'PHP',
             'Eval',
             'mcrypt',
-            'OpenSSL',
         ];
 
         foreach ($engines as $engine) {

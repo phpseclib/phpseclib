@@ -23,5 +23,14 @@ foreach ($files as $file) {
         }
     }
 }
+// PHPUnit 10 moved the code coverage filter from <coverage> to <source>
+$config = file_get_contents('tests/phpunit.xml');
+if ($config === false) {
+    throw new RuntimeException('file_get_contents() failed: tests/phpunit.xml');
+}
+$config = str_replace(['<coverage>', '</coverage>'], ['<source>', '</source>'], $config);
+if (file_put_contents('tests/phpunit.xml', $config) === false) {
+    throw new RuntimeException('file_put_contents() failed: tests/phpunit.xml');
+}
 unlink('tests/Functional/Net/SSH2Test.php');
 unlink('tests/Unit/Net/SSH2UnitTest.php');
