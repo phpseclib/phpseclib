@@ -10,9 +10,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Functional\Net;
 
-use phpseclib4\Crypt\PublicKeyLoader;
-use phpseclib4\Crypt\Common\PrivateKey;
 use phpseclib4\Net\SSH2;
+use phpseclib4\System\SSH\Agent;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
 
 class SSH2LoginTest extends PhpseclibFunctionalTestCase
@@ -31,14 +30,16 @@ class SSH2LoginTest extends PhpseclibFunctionalTestCase
 
     public function test2FALogin(): void
     {
+        if (!isset($_SERVER['SSH_AUTH_SOCK'])) {
+            self::markTestSkipped('This test requires an SSH Agent (SSH_AUTH_SOCK env variable).');
+        }
+
         $ssh = new SSH2($this->getEnv('SSH_HOSTNAME'), (int) $this->getEnv('SSH_2FA_PORT'));
 
         $username = $this->getEnv('SSH_USERNAME');
         $password = $this->getEnv('SSH_PASSWORD');
-        $key = PublicKeyLoader::load(file_get_contents($this->getEnv('PHPSECLIB_SSH_HOME') . '/.ssh/id_rsa'));
-        $this->assertInstanceOf(PrivateKey::class, $key);
         $this->assertTrue(
-            $ssh->login($username, $password, $key),
+            $ssh->login($username, $password, new Agent()),
             'SSH2 login using 2FA (keyboard interactive + publickey) auth failed.'
         );
     }
