@@ -20,9 +20,20 @@ sudo chown "$PHPSECLIB_SSH_USERNAME:$PHPSECLIB_SSH_USERNAME" "/home/$PHPSECLIB_S
 # login test. turn them on in a file that sorts first in sshd_config.d, since sshd keeps the
 # first value it reads, and check that it took
 echo 'PasswordAuthentication yes' | sudo tee /etc/ssh/sshd_config.d/00-phpseclib.conf
+# OpenSSH 10.0+ doesn't offer Diffie-Hellman key exchanges by default, and they're the only ones
+# phpseclib 1.0 supports
+echo 'KexAlgorithms +diffie-hellman-group-exchange-sha256' | sudo tee -a /etc/ssh/sshd_config.d/00-phpseclib.conf
+# OpenSSH 9.8+ penalizes sources that make lots of connections without authenticating (eg. the
+# server compatibility check in PhpseclibFunctionalTestCase) and then refuses all connections from
+# that source, localhost included. older sshd versions don't know the option
+if sudo sshd -T 2>/dev/null | grep -qi '^persourcepenalties '; then
+    echo 'PerSourcePenalties no' | sudo tee -a /etc/ssh/sshd_config.d/00-phpseclib.conf
+fi
 sudo sshd -t
 sudo systemctl restart ssh
-sudo sshd -T -C "user=$PHPSECLIB_SSH_USERNAME,host=localhost,addr=127.0.0.1" | grep -x 'passwordauthentication yes'
+# newer versions of sshd -T don't print the options in lowercase
+sudo sshd -T -C "user=$PHPSECLIB_SSH_USERNAME,host=localhost,addr=127.0.0.1" | grep -ix 'passwordauthentication yes'
+sudo sshd -T | grep -i '^kexalgorithms .*diffie-hellman-group-exchange-sha256'
 
 echo "PHPSECLIB_SSH_HOSTNAME=localhost" >> $GITHUB_ENV
 echo "PHPSECLIB_SSH_USERNAME=$PHPSECLIB_SSH_USERNAME" >> $GITHUB_ENV
