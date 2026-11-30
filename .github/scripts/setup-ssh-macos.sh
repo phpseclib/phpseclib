@@ -2,6 +2,18 @@
 # sets up the SSH server and user that the functional tests log in to on the macOS runners
 set -e
 
+# waits up to 10 seconds for something to listen on a localhost port
+wait_for_port() {
+    for _ in $(seq 1 20); do
+        if (exec 3<>"/dev/tcp/localhost/$1") 2>/dev/null; then
+            return 0
+        fi
+        sleep 0.5
+    done
+    echo "nothing is listening on port $1" >&2
+    return 1
+}
+
 PHPSECLIB_SSH_USERNAME='phpseclib'
 PHPSECLIB_SSH_PASSWORD='EePoov8po1aethu2kied1ne0'
 PHPSECLIB_SSH_HOME="/Users/$PHPSECLIB_SSH_USERNAME"
@@ -20,19 +32,13 @@ sudo cp "$HOME/.ssh/id_rsa.pub" "$PHPSECLIB_SSH_HOME/.ssh/authorized_keys"
 # unlike Ubuntu's, macOS's sshd also offers keyboard-interactive logins, where a wrong password
 # gets no answer for a minute
 printf '%s\n' 'PasswordAuthentication yes' 'KbdInteractiveAuthentication no' | sudo tee /etc/ssh/sshd_config.d/00-phpseclib.conf
-# OpenSSH 10.0+ doesn't offer Diffie-Hellman key exchanges by default. turn on the ones Ubuntu's sshd
-# offers, so testCryptoAlgorithms covers the same ones on every OS
+# see setup-ssh-ubuntu.sh
 echo 'KexAlgorithms +diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256' | sudo tee -a /etc/ssh/sshd_config.d/00-phpseclib.conf
-# OpenSSH 9.8+ penalizes sources that make lots of connections without authenticating (eg.
-# testCryptoAlgorithms with algorithms the server doesn't support) and then refuses all
-# connections from that source, localhost included. older sshd versions don't know the option
-if sudo sshd -T 2>/dev/null | grep -qi '^persourcepenalties '; then
-    echo 'PerSourcePenalties no' | sudo tee -a /etc/ssh/sshd_config.d/00-phpseclib.conf
-fi
 sudo sshd -t
 sudo sshd -T | grep -i '^kexalgorithms .*diffie-hellman-group-exchange-sha256'
-# launchd starts an sshd for each connection, so the config above needs no restart. newer
-# versions of sshd -T don't print the options in lowercase
+# launchd starts an sshd for each connection, so the config above needs no restart, and no sshd lives
+# long enough to penalize sources (see PerSourcePenalties in setup-ssh-ubuntu.sh). newer versions of
+# sshd -T don't print the options in lowercase
 sudo sshd -T -C "user=$PHPSECLIB_SSH_USERNAME,host=localhost,addr=127.0.0.1" | grep -ix 'passwordauthentication yes'
 
 # the port 23 server takes keyboard-interactive logins only and does key re-exchanges after every 1KB.
@@ -58,14 +64,15 @@ UsePAM yes
 AuthenticationMethods publickey,keyboard-interactive
 Subsystem sftp /usr/libexec/sftp-server
 EOF
+# unlike port 22's, these two sshds keep running, so they can penalize sources
 if sudo sshd -T 2>/dev/null | grep -qi '^persourcepenalties '; then
     echo 'PerSourcePenalties no' | sudo tee -a /etc/ssh/sshd_config_kbdint /etc/ssh/sshd_config_2fa > /dev/null
 fi
 sudo /usr/sbin/sshd -f /etc/ssh/sshd_config_kbdint
 sudo /usr/sbin/sshd -f /etc/ssh/sshd_config_2fa
-sleep 1
-nc -z localhost 23
-nc -z localhost 24
+# sshd forks before it starts listening
+wait_for_port 23
+wait_for_port 24
 
 sudo ssh-keyscan -t rsa localhost > "/tmp/known_hosts"
 sudo cp "/tmp/known_hosts" "$PHPSECLIB_SSH_HOME/.ssh/known_hosts"

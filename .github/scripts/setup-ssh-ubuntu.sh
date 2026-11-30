@@ -2,6 +2,18 @@
 # sets up the SSH server and user that the functional tests log in to on the Ubuntu runners
 set -e
 
+# waits up to 10 seconds for something to listen on a localhost port
+wait_for_port() {
+    for _ in $(seq 1 20); do
+        if (exec 3<>"/dev/tcp/localhost/$1") 2>/dev/null; then
+            return 0
+        fi
+        sleep 0.5
+    done
+    echo "nothing is listening on port $1" >&2
+    return 1
+}
+
 PHPSECLIB_SSH_USERNAME='phpseclib'
 PHPSECLIB_SSH_PASSWORD='EePoov8po1aethu2kied1ne0'
 
@@ -23,6 +35,9 @@ sudo chown "$PHPSECLIB_SSH_USERNAME:$PHPSECLIB_SSH_USERNAME" "/home/$PHPSECLIB_S
 # login test. turn them on in a file that sorts first in sshd_config.d, since sshd keeps the
 # first value it reads
 echo 'PasswordAuthentication yes' | sudo tee /etc/ssh/sshd_config.d/00-phpseclib.conf
+# OpenSSH 10.0+ doesn't offer Diffie-Hellman key exchanges by default. keep offering the ones OpenSSH 9
+# did, so testCryptoAlgorithms still covers them
+echo 'KexAlgorithms +diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256' | sudo tee -a /etc/ssh/sshd_config.d/00-phpseclib.conf
 
 # OpenSSH 9.8+ penalizes sources that make lots of connections without
 # authenticating (eg. testCryptoAlgorithms with algorithms the server
@@ -36,8 +51,9 @@ if sudo sshd -T 2>/dev/null | grep -qi '^persourcepenalties '; then
 fi
 sudo sshd -t
 sudo systemctl restart ssh
-# check that password logins took
-sudo sshd -T -C "user=$PHPSECLIB_SSH_USERNAME,host=localhost,addr=127.0.0.1" | grep -x 'passwordauthentication yes'
+# check that password logins took. newer versions of sshd -T don't print the options in lowercase
+sudo sshd -T -C "user=$PHPSECLIB_SSH_USERNAME,host=localhost,addr=127.0.0.1" | grep -ix 'passwordauthentication yes'
+sudo sshd -T | grep -i '^kexalgorithms .*diffie-hellman-group-exchange-sha256'
 
 # ---------- Port 23: keyboard-interactive only ----------
 # the port 23 server also does key re-exchanges after every 1KB
@@ -75,9 +91,10 @@ fi
 sudo /usr/sbin/sshd -f /etc/ssh/sshd_config_kbdint
 sudo /usr/sbin/sshd -f /etc/ssh/sshd_config_2fa
 
-# Verify all three are listening
-sleep 1
-sudo ss -tlnp | grep -E ':(22|23|24)\b'
+# sshd forks before it starts listening
+wait_for_port 22
+wait_for_port 23
+wait_for_port 24
 
 # Export env vars
 echo "PHPSECLIB_SSH_HOSTNAME=localhost" >> $GITHUB_ENV
