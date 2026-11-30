@@ -400,12 +400,19 @@ class HashTest extends PhpseclibTestCase
         $this->assertHashesTo($hash, $message, $result);
     }
 
-    /** @dataProvider hashData */
+    /**
+     * There are no -96 variants of SHA-3, SHAKE or Keccak, so these could only ever be skipped.
+     */
+    public static function hash96Data()
+    {
+        return array_filter(self::hashData(), function (array $data) {
+            return !preg_match('#^(?:sha3-|shake|keccak)#', $data[0]);
+        });
+    }
+
+    /** @dataProvider hash96Data */
     public function testHash96($hash, $message, $result)
     {
-        if (preg_match('#^sha3-\d+#', $hash) || preg_match('#^shake(?:128|256)-\d+#', $hash) || $hash === 'keccak256') {
-            self::markTestSkipped($hash . '-96 not supported');
-        }
         $this->assertHashesTo($hash . '-96', $message, substr($result, 0, 24));
     }
 
