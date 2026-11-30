@@ -108,7 +108,7 @@ final class CurveTest extends PhpseclibTestCase
         switch ($name) {
             case 'Ed25519':
             case 'Ed448':
-                self::markTestSkipped('Ed25519 / Ed448 OIDs are treated a little differently');
+                $name = "id-$name";
         }
         $this->assertNotSame(ASN1::getOIDFromName($name), $name);
     }

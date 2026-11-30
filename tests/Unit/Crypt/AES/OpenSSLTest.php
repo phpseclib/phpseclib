@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace phpseclib4\Tests\Unit\Crypt\AES;
 
 use phpseclib4\Crypt\AES;
+use phpseclib4\Crypt\Rijndael;
 
 class OpenSSLTest extends TestCase
 {
@@ -40,6 +41,15 @@ class OpenSSLTest extends TestCase
     private static function withoutOFB8(array $combos): array
     {
         return array_filter($combos, fn (array $combo) => !in_array('ofb8', $combo, true));
+    }
+
+    public function testBlockLength(): void
+    {
+        $aes = new Rijndael('cbc');
+        $aes->setBlockLength(256);
+        $aes->setKey(str_repeat('x', 16));
+
+        $this->assertFalse($aes->isValidEngine('OpenSSL'));
     }
 
     public function testOFBUsesOpenSSLOFBMode(): void
