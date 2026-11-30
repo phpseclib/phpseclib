@@ -25,10 +25,11 @@ class Functional_Net_SFTPUserStoryTest extends PhpseclibFunctionalTestCase
 
     public function testBadHostname()
     {
-        $this->setExpectedException('PHPUnit_Framework_Error_Notice');
-
         $sftp = new Net_SFTP('bad host name');
-        $sftp->login('username', 'password');
+        // PHPUnit 9 warns about expecting notices, so the notice is read with error_get_last() instead
+        $this->assertFalse(@$sftp->login('username', 'password'));
+        $error = error_get_last();
+        $this->assertStringStartsWith('Cannot connect to bad host name', $error['message']);
     }
 
     public function testConstructor()
@@ -760,7 +761,7 @@ class Functional_Net_SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         $list_cache_disabled = $sftp->rawlist('.', true);
 
         // reading a directory can update its access time, so the two listings can disagree on those
-        $this->assertEquals($this->withoutAccessTimes($list_cache_enabled), $this->withoutAccessTimes($list_cache_disabled), 'The files should be the same regardless of stat cache', 0.0, 10, true);
+        $this->assertEquals($this->withoutAccessTimes($list_cache_enabled), $this->withoutAccessTimes($list_cache_disabled), 'The files should be the same regardless of stat cache');
 
         return $sftp;
     }
