@@ -62,11 +62,15 @@ class CurveTest extends PhpseclibTestCase
         $class = new \ReflectionClass('phpseclib3\Crypt\EC\Formats\Keys\PKCS8');
 
         $initialize = $class->getMethod('initialize_static_variables');
-        $initialize->setAccessible(true);
+        if (PHP_VERSION_ID < 80100) {
+            $initialize->setAccessible(true);
+        }
         $initialize->invoke(null);
 
         $property = $class->getProperty('curveOIDs');
-        $property->setAccessible(true);
+        if (PHP_VERSION_ID < 80100) {
+            $property->setAccessible(true);
+        }
 
         $curves = [];
 
