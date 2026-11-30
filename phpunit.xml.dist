@@ -2,6 +2,8 @@
 
 <phpunit bootstrap="tests/bootstrap.php"
          colors="true"
+         convertDeprecationsToExceptions="true"
+         failOnWarning="true"
 >
     <testsuites>
         <testsuite name="phpseclib Unit Test Suite">
