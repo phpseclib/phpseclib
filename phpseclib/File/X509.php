@@ -315,6 +315,22 @@ class X509
     static $recur_limit = 5;
 
     /**
+     * Domain names the certificate is valid for
+     *
+     * @var array
+     * @access private
+     */
+    var $domains;
+
+    /**
+     * IP addresses the certificate is valid for
+     *
+     * @var array
+     * @access private
+     */
+    var $ipAddresses;
+
+    /**
      * URL fetch flag
      *
      * @var bool
