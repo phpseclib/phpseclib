@@ -10,7 +10,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File\X509;
 
-use phpseclib4\Common\Functions\Arrays;
 use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\Crypt\DSA;
@@ -1864,11 +1863,13 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
         $x509 = X509::load(file_get_contents(__DIR__ . '/google.crt'));
         $CRLCache = [];
         $cacheMisses = $cacheHits = 0;
+        // crl.bin stands in for the CRL at the cert's distribution point, so the test needs no network
         X509::setCRLLookupCallback(function (string $url, BigInteger $serial) use (&$CRLCache, &$cacheHits, &$cacheMisses) {
+            $this->assertSame('http://crl.thawte.com/ThawteSGCCA.crl', $url);
             if (isset($CRLCache[$url])) {
                 $cacheHits++;
             } else {
-                $crl = CRL::load(file_get_contents($url));
+                $crl = CRL::load(file_get_contents(__DIR__ . '/crl.bin'));
                 $CRLCache[$url] = $crl->getRevokedAsArray();
                 $cacheMisses++;
             }
@@ -1881,9 +1882,7 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
         $this->assertSame(0, $cacheHits);
         $this->assertSame(1, $cacheMisses);
 
-        $crl = $x509->getExtension('id-ce-cRLDistributionPoints');
-        $url = Arrays::subArrayWithWildcards($crl['extnValue'], '*/distributionPoint/fullName/*/uniformResourceIdentifier');
-        $crl = CRL::load(file_get_contents("$url"));
+        $crl = CRL::load(file_get_contents(__DIR__ . '/crl.bin'));
         $x509->setSerialNumber($crl->getRevokedByIndex(0)['userCertificate']);
         $this->assertFalse($validateNonRevokedStatus->invoke($x509));
         // @phpstan-ignore method.impossibleType (The CRL callback mutates this counter by reference during invoke.)
