@@ -20,19 +20,13 @@ sudo cp "$HOME/.ssh/id_rsa.pub" "$PHPSECLIB_SSH_HOME/.ssh/authorized_keys"
 # unlike Ubuntu's, macOS's sshd also offers keyboard-interactive logins, where a wrong password
 # gets no answer for a minute
 printf '%s\n' 'PasswordAuthentication yes' 'KbdInteractiveAuthentication no' | sudo tee /etc/ssh/sshd_config.d/00-phpseclib.conf
-# OpenSSH 10.0+ doesn't offer Diffie-Hellman key exchanges by default. turn on the ones Ubuntu's sshd
-# offers, so testCryptoAlgorithms covers the same ones on every OS
+# see setup-ssh-ubuntu.sh
 echo 'KexAlgorithms +diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256' | sudo tee -a /etc/ssh/sshd_config.d/00-phpseclib.conf
-# OpenSSH 9.8+ penalizes sources that make lots of connections without authenticating (eg.
-# testCryptoAlgorithms with algorithms the server doesn't support) and then refuses all
-# connections from that source, localhost included. older sshd versions don't know the option
-if sudo sshd -T 2>/dev/null | grep -qi '^persourcepenalties '; then
-    echo 'PerSourcePenalties no' | sudo tee -a /etc/ssh/sshd_config.d/00-phpseclib.conf
-fi
 sudo sshd -t
 sudo sshd -T | grep -i '^kexalgorithms .*diffie-hellman-group-exchange-sha256'
-# launchd starts an sshd for each connection, so the config above needs no restart. newer
-# versions of sshd -T don't print the options in lowercase
+# launchd starts an sshd for each connection, so the config above needs no restart, and no sshd lives
+# long enough to penalize sources (see PerSourcePenalties in setup-ssh-ubuntu.sh). newer versions of
+# sshd -T don't print the options in lowercase
 sudo sshd -T -C "user=$PHPSECLIB_SSH_USERNAME,host=localhost,addr=127.0.0.1" | grep -ix 'passwordauthentication yes'
 
 sudo ssh-keyscan -t rsa localhost > "/tmp/known_hosts"
