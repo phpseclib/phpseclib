@@ -106,6 +106,22 @@ jobs:
                     composer require --dev --no-update \
                       "phpunit/phpunit:${{ matrix.phpunit }}" \
                       "brianium/paratest:${{ matrix.paratest }}"
+            -   name: Adjust Settings for PHPUnit 10 and 11
+                # PHPUnit 10 and 11 don't know failOnPhpunitNotice, and their warning about it would fail the run. the
+                # ParaTest versions for them ignore displayDetailsOnAllIssues, so they get the settings it stands for
+                if: matrix.phpunit == '^10.5' || matrix.phpunit == '^11.5'
+                shell: bash
+                run: |
+                    php -r '
+                        $file = "tests/phpunit.xml";
+                        $xml = simplexml_load_file($file);
+                        unset($xml["failOnPhpunitNotice"], $xml["displayDetailsOnAllIssues"]);
+                        foreach (["Deprecations", "Errors", "Notices", "Warnings"] as $issues) {
+                            $xml["displayDetailsOnTestsThatTrigger$issues"] = "true";
+                        }
+                        $xml["displayDetailsOnPhpunitDeprecations"] = "true";
+                        $xml->asXML($file);
+                    '
             -   name: Remove Psalm
                 # the tests don't run it, and Psalm 7 doesn't install on PHP 8.1
                 run: composer remove --dev --no-update vimeo/psalm
