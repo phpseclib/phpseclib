@@ -1064,7 +1064,7 @@ abstract class RSA extends AsymmetricKey
             if you need to use it you need to use it and making it harder to use isn't really helping
             anyone. this is also the same reason why phpseclib doesn't remove DES or RC4 support even though
             they're insecure ciphers
-             */
+            */
             if ($this->$paddingType === self::ENCRYPTION_PKCS1 && $func === 'openssl_private_decrypt') {
                 $error = 'Engine OpenSSL is forced but can\'t be used with PKCS1 encryption because of OpenSSL\'s Bleichenbacher attack protections';
             }
