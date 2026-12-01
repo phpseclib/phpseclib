@@ -10,6 +10,8 @@ namespace phpseclib3\Tests\Unit\Crypt\EC;
 
 use phpseclib3\Crypt\DH;
 use phpseclib3\Crypt\EC;
+use phpseclib3\Crypt\EC\BaseCurves\TwistedEdwards;
+use phpseclib3\Crypt\EC\Curves\Ed25519;
 use phpseclib3\Crypt\EC\Curves\Ed448;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Exception\BadConfigurationException;
@@ -591,5 +593,53 @@ hk6TVQ4mP3lH+96p9keQBMRAY1D5znOyPk9107PceO+3kwoat1zKzw==
         }
 
         EC::forceEngine();
+    }
+
+    public static function twistedEdwardCurves()
+    {
+        return [[new Ed25519()], [new Ed448()]];
+    }
+
+    private function assertSamePoint(TwistedEdwards $c, array $expected, array $actual)
+    {
+        $affine = function (array $p) use ($c) {
+            return array_map(function ($v) {
+                return (string) $v;
+            }, $c->convertToAffine($p));
+        };
+        $this->assertSame($affine($expected), $affine($actual));
+    }
+
+    /**
+     * (0, 1) + (0, -1) = (0, -1)
+     *
+     * @dataProvider twistedEdwardCurves
+     */
+    public function testAddNeutralToOrderTwoPoint(TwistedEdwards $c)
+    {
+        $neutral = $c->convertToInternal([]);
+        $orderTwo = $c->convertToInternal([$neutral[0], $neutral[1]->negate()]);
+
+        $this->assertSamePoint($c, $orderTwo, $c->addPoint($neutral, $orderTwo));
+    }
+
+    /**
+     * B + 2B with 2B in a different (but equally valid) projective scaling
+     *
+     * @dataProvider twistedEdwardCurves
+     */
+    public function testAddRescaledPoint(TwistedEdwards $c)
+    {
+        $b = $c->convertToInternal($c->getBasePoint());
+        $b2 = $c->doublePoint($b);
+
+        // multiply every coordinate of 2B so that its stored X equals B's stored X
+        $m = $b[0]->divide($b2[0]);
+        $b2Rescaled = [];
+        foreach ($b2 as $v) {
+            $b2Rescaled[] = $v->multiply($m);
+        }
+
+        $this->assertSamePoint($c, $c->addPoint($b, $b2), $c->addPoint($b, $b2Rescaled));
     }
 }
