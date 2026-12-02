@@ -11,6 +11,8 @@ declare(strict_types=1);
 namespace phpseclib4\Tests\Unit\Crypt\EC;
 
 use phpseclib4\Crypt\EC;
+use phpseclib4\Crypt\EC\BaseCurves\TwistedEdwards;
+use phpseclib4\Crypt\EC\Curves\Ed25519;
 use phpseclib4\Crypt\EC\Curves\Ed448;
 use phpseclib4\Crypt\EC\PrivateKey;
 use phpseclib4\Crypt\EC\PublicKey;
@@ -687,5 +689,47 @@ Private-MAC: b85ca0eb7c612df5d18af85128821bd53faaa3ef');
         }
         // @phpstan-ignore method.alreadyNarrowedType (Retain the successful test marker.)
         $this->assertTrue(true);
+    }
+
+    public static function twistedEdwardCurves(): array
+    {
+        return [[new Ed25519()], [new Ed448()]];
+    }
+
+    private function assertSamePoint(TwistedEdwards $c, array $expected, array $actual): void
+    {
+        $affine = fn (array $p) => array_map(fn ($v) => (string) $v, $c->convertToAffine($p));
+        $this->assertSame($affine($expected), $affine($actual));
+    }
+
+    /** (0, 1) + (0, -1) = (0, -1) */
+    #[\PHPUnit\Framework\Attributes\DataProvider('twistedEdwardCurves')]
+    public function testAddNeutralToOrderTwoPoint(TwistedEdwards $c): void
+    {
+        $neutral = $c->convertToInternal([]);
+        $orderTwo = $c->convertToInternal([$neutral[0], $neutral[1]->negate()]);
+
+        // @phpstan-ignore method.notFound (Built-in Ed25519 and Ed448 curves provide addPoint().)
+        $actual = $c->addPoint($neutral, $orderTwo);
+        $this->assertSamePoint($c, $orderTwo, $actual);
+    }
+
+    /** B + 2B with 2B in a different (but equally valid) projective scaling */
+    #[\PHPUnit\Framework\Attributes\DataProvider('twistedEdwardCurves')]
+    public function testAddRescaledPoint(TwistedEdwards $c): void
+    {
+        $b = $c->convertToInternal($c->getBasePoint());
+        // @phpstan-ignore method.notFound (Built-in Ed25519 and Ed448 curves provide addPoint().)
+        $b2 = $c->doublePoint($b);
+
+        // multiply every coordinate of 2B so that its stored X equals B's stored X
+        $m = $b[0]->divide($b2[0]);
+        $b2Rescaled = array_map(fn ($v) => $v->multiply($m), $b2);
+
+        // @phpstan-ignore method.notFound (Built-in Ed25519 and Ed448 curves provide addPoint().)
+        $expected = $c->addPoint($b, $b2);
+        // @phpstan-ignore method.notFound (Built-in Ed25519 and Ed448 curves provide addPoint().)
+        $actual = $c->addPoint($b, $b2Rescaled);
+        $this->assertSamePoint($c, $expected, $actual);
     }
 }
