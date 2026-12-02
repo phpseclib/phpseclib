@@ -181,6 +181,7 @@ class HashTest extends PhpseclibTestCase
     public function testHMAC96($hash, $key, $message, $result): void
     {
         if ($hash == 'aes_cmac') {
+            // @phpstan-ignore method.alreadyNarrowedType (Mark the unsupported data-provider row.)
             $this->assertTrue(true);
             return;
         }
@@ -403,12 +404,17 @@ class HashTest extends PhpseclibTestCase
         $this->assertHashesTo($hash, $message, $result);
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('hashData')]
+    /**
+     * There are no -96 variants of SHA-3, SHAKE or Keccak, so these could only ever be skipped.
+     */
+    public static function hash96Data(): array
+    {
+        return array_filter(self::hashData(), fn (array $data) => !preg_match('#^(?:sha3-|shake|keccak)#', $data[0]));
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('hash96Data')]
     public function testHash96($hash, $message, $result): void
     {
-        if (preg_match('#^sha3-\d+#', $hash) || preg_match('#^shake(?:128|256)-\d+#', $hash) || $hash === 'keccak256') {
-            self::markTestSkipped($hash . '-96 not supported');
-        }
         $this->assertHashesTo($hash . '-96', $message, substr($result, 0, 24));
     }
 
@@ -448,6 +454,34 @@ class HashTest extends PhpseclibTestCase
         $this->assertSame($hash->getHash(), 'md5');
         $hash->setHash('sha1');
         $this->assertSame($hash->getHash(), 'sha1');
+    }
+
+    public function testCustomHashAlgorithmsRejectResourceInput(): void
+    {
+        foreach (['keccak256', 'shake128-256'] as $algorithm) {
+            foreach ([false, true] as $keyed) {
+                $stream = fopen('php://memory', 'r+');
+                if (!is_resource($stream)) {
+                    self::fail('Unable to create an in-memory stream');
+                }
+
+                $hash = new Hash($algorithm);
+                if ($keyed) {
+                    $hash->setKey('test key');
+                }
+
+                try {
+                    try {
+                        $hash->hash($stream);
+                        self::fail("$algorithm must reject resource input");
+                    } catch (UnsupportedValueException $e) {
+                        $this->assertSame("$algorithm only works with strings", $e->getMessage());
+                    }
+                } finally {
+                    fclose($stream);
+                }
+            }
+        }
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('lengths')]

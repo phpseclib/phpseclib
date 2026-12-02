@@ -10,7 +10,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File\X509;
 
-use phpseclib4\Common\Functions\Arrays;
 use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\Crypt\DSA;
@@ -215,9 +214,7 @@ IOkKcGQRCMha8X2e7GmlpdWC1ycenlbN0nbVeSv3JUMcafC4+Q==
         // the order for this matters. if you do unset($x509['tbsCertificate']['extensions'][0]) first
         // then what had been $x509['tbsCertificate']['extensions'][4] will all of a sudden be
         // $x509['tbsCertificate']['extensions'][3]
-        /** @psalm-suppress InvalidArrayAccess */
         unset($x509['tbsCertificate']['extensions'][4]);
-        /** @psalm-suppress InvalidArrayAccess */
         unset($x509['tbsCertificate']['extensions'][0]);
 
         $this->assertCount(3, $x509['tbsCertificate']['extensions']);
@@ -253,6 +250,7 @@ TQDJcOBY0qgBTEFqbazr7PScJR/0X8m0eLYS/XqkPi3kYaHLpr3RcsVbmwg9hVtx
 aBtsWpliLSex/HHhtRW9AkBGcq67zKmEpJ9kXcYLEjJii3flFS+Ct/rNm+Hhm1l7
 4vca9v/F2hGVJuHIMJ8mguwYlNYzh2NqoIDJTtgOkBmt
 -----END RSA PRIVATE KEY-----');
+        $this->assertInstanceOf(RSA\PrivateKey::class, $privKey);
         $privKey = $privKey
             ->withPadding(RSA::SIGNATURE_PKCS1)
             ->withHash('sha1');
@@ -267,6 +265,23 @@ aBtsWpliLSex/HHhtRW9AkBGcq67zKmEpJ9kXcYLEjJii3flFS+Ct/rNm+Hhm1l7
 
         $this->assertArrayHasKey('parameters', $cert['signatureAlgorithm']->toArray());
         $this->assertArrayHasKey('parameters', $cert['tbsCertificate']['signature']->toArray());
+    }
+
+    public function testSetMGFHash(): void
+    {
+        $publicKey = RSA::createKey(512)->getPublicKey();
+        $x509 = new X509($publicKey);
+
+        $x509->setMGFHash('sha1');
+
+        $updatedPublicKey = $x509->getPublicKey();
+        $this->assertInstanceOf(RSA::class, $updatedPublicKey);
+        $this->assertSame('sha1', $updatedPublicKey->getMGFHash()->getHash());
+        $this->assertSame('sha256', $publicKey->getMGFHash()->getHash());
+
+        $ec = new X509(EC::createKey('ed25519')->getPublicKey());
+        $this->expectException(\phpseclib4\Exception\BadMethodCallException::class);
+        $ec->setMGFHash('sha1');
     }
 
     public function testGetOID(): void
@@ -443,6 +458,7 @@ Mj93
         $x509->addDomains('example.com', 'example.net');
         $privatekey->sign($x509);
 
+        // @phpstan-ignore staticMethod.alreadyNarrowedType (Retain the successful test marker.)
         self::assertTrue(true);
     }
 
@@ -621,7 +637,9 @@ keSg3sfr4VWT545guJlTe+6vvelxbPFIXCXnyVLoePBYZtEe8FQhIBxd3EQHsxuJ
 iSoMCxKCa8r5P1DrxKaJAkBBP87OdahRq0CBQjTFg0wmPs66PoTXA4hZvSxV77CO
 tMPj6Pas7Muejogm6JkmxXC/uT6Tzfknd0B3XSmtDzGL
 -----END RSA PRIVATE KEY-----';
-        $cakey = PublicKeyLoader::load($pemcakey)
+        $cakey = PublicKeyLoader::load($pemcakey);
+        $this->assertInstanceOf(RSA\PrivateKey::class, $cakey);
+        $cakey = $cakey
             ->withPadding(RSA::SIGNATURE_PKCS1)
             ->withHash('sha1');
         $pemca = '-----BEGIN CERTIFICATE-----
@@ -660,87 +678,90 @@ Fqfy+n5VpXOdrjic4yZ52yS5sUaq05s6ZZvnmdU=
         $cert->addDomains('www.google.com');
         $cakey->sign($cert);
 
-        $this->assertIsString("$cert");
+        $this->assertNotEmpty("$cert");
     }
 
     // this test will fail without an active internet connection
     public function testAuthorityInfoAccess(): void
     {
         X509::addCA('-----BEGIN CERTIFICATE-----
-MIIDrzCCApegAwIBAgIQCDvgVpBCRrGhdWrJWZHHSjANBgkqhkiG9w0BAQUFADBh
-MQswCQYDVQQGEwJVUzEVMBMGA1UEChMMRGlnaUNlcnQgSW5jMRkwFwYDVQQLExB3
-d3cuZGlnaWNlcnQuY29tMSAwHgYDVQQDExdEaWdpQ2VydCBHbG9iYWwgUm9vdCBD
-QTAeFw0wNjExMTAwMDAwMDBaFw0zMTExMTAwMDAwMDBaMGExCzAJBgNVBAYTAlVT
-MRUwEwYDVQQKEwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5j
-b20xIDAeBgNVBAMTF0RpZ2lDZXJ0IEdsb2JhbCBSb290IENBMIIBIjANBgkqhkiG
-9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4jvhEXLeqKTTo1eqUKKPC3eQyaKl7hLOllsB
-CSDMAZOnTjC3U/dDxGkAV53ijSLdhwZAAIEJzs4bg7/fzTtxRuLWZscFs3YnFo97
-nh6Vfe63SKMI2tavegw5BmV/Sl0fvBf4q77uKNd0f3p4mVmFaG5cIzJLv07A6Fpt
-43C/dxC//AH2hdmoRBBYMql1GNXRor5H4idq9Joz+EkIYIvUX7Q6hL+hqkpMfT7P
-T19sdl6gSzeRntwi5m3OFBqOasv+zbMUZBfHWymeMr/y7vrTC0LUq7dBMtoM1O/4
-gdW7jVg/tRvoSSiicNoxBN33shbyTApOB6jtSj1etX+jkMOvJwIDAQABo2MwYTAO
-BgNVHQ8BAf8EBAMCAYYwDwYDVR0TAQH/BAUwAwEB/zAdBgNVHQ4EFgQUA95QNVbR
-TLtm8KPiGxvDl7I90VUwHwYDVR0jBBgwFoAUA95QNVbRTLtm8KPiGxvDl7I90VUw
-DQYJKoZIhvcNAQEFBQADggEBAMucN6pIExIK+t1EnE9SsPTfrgT1eXkIoyQY/Esr
-hMAtudXH/vTBH1jLuG2cenTnmCmrEbXjcKChzUyImZOMkXDiqw8cvpOp/2PV5Adg
-06O/nVsJ8dWO41P0jmP6P6fbtGbfYmbW0W5BjfIttep3Sp+dWOIrWcBAI+0tKIJF
-PnlUkiaY4IBIqDfv8NZ5YBberOgOzW6sRBc4L0na4UU+Krk2U886UAb3LujEV0ls
-YSEY1QSteDwsOoBrp+uvFRTp2InBuThs4pFsiv9kuXclVzDAGySj4dzp30d8tbQk
-CAUw7C29C79Fv1C5qfPrmAESrciIxpg0X40KPMbp1ZWVbd4=
------END CERTIFICATE-----');
-        $x509 = X509::load('-----BEGIN CERTIFICATE-----
-MIIG3TCCBcWgAwIBAgIQAtB7LVsRCmgbyWiiw7Sf5jANBgkqhkiG9w0BAQsFADBN
-MQswCQYDVQQGEwJVUzEVMBMGA1UEChMMRGlnaUNlcnQgSW5jMScwJQYDVQQDEx5E
-aWdpQ2VydCBTSEEyIFNlY3VyZSBTZXJ2ZXIgQ0EwHhcNMTcwOTEzMDAwMDAwWhcN
-MTkwOTEzMTIwMDAwWjBqMQswCQYDVQQGEwJVUzETMBEGA1UECBMKV2FzaGluZ3Rv
-bjEQMA4GA1UEBxMHUmVkbW9uZDEeMBwGA1UEChMVTWljcm9zb2Z0IENvcnBvcmF0
-aW9uMRQwEgYDVQQDEwtvdXRsb29rLmNvbTCCASIwDQYJKoZIhvcNAQEBBQADggEP
-ADCCAQoCggEBAIz2tovvgBmK4sOHgpyzCdtXrI0XOujctf6LHMj16wzUnMEatioS
-tH0Pz0dKkCr/0yd9qtXbGhD1o6WhFsd7k651K9MZ98+uQ29SzTIAl6y1gkaBbp4h
-MFXcE5EpRNHHmK8t2OR7hzmrvvNr6OTYv7BhVCw9pSrQqEFNno0K2TQRhAD9uzrL
-OY+rBBVedCXWXH7uhZoZ6joUU7CEA5pPMzKPL1ro+Eorc8vt5FYOC+oAT587+b1M
-z+jbZVQlq0qaMkBKRtUIII78MYY0n8DopGqHyzwqWoGySHJNC8256q+MwsZQvvQ3
-vmy/rf61h2sg1tU0s7O88Yufxp0LSaMMzZcCAwEAAaOCA5owggOWMB8GA1UdIwQY
-MBaAFA+AYRyCMWHVLyjnjUY4tCzhxtniMB0GA1UdDgQWBBT7hLoZ/03rqwcslIc2
-0k0z2R+vNTCCAdwGA1UdEQSCAdMwggHPggtvdXRsb29rLmNvbYIWKi5jbG8uZm9v
-dHByaW50ZG5zLmNvbYIWKi5ucmIuZm9vdHByaW50ZG5zLmNvbYIgYXR0YWNobWVu
-dC5vdXRsb29rLm9mZmljZXBwZS5uZXSCG2F0dGFjaG1lbnQub3V0bG9vay5saXZl
-Lm5ldIIdYXR0YWNobWVudC5vdXRsb29rLm9mZmljZS5uZXSCHWNjcy5sb2dpbi5t
-aWNyb3NvZnRvbmxpbmUuY29tgiFjY3Mtc2RmLmxvZ2luLm1pY3Jvc29mdG9ubGlu
-ZS5jb22CC2hvdG1haWwuY29tgg0qLmhvdG1haWwuY29tggoqLmxpdmUuY29tghZt
-YWlsLnNlcnZpY2VzLmxpdmUuY29tgg1vZmZpY2UzNjUuY29tgg8qLm9mZmljZTM2
-NS5jb22CFyoub3V0bG9vay5vZmZpY2UzNjUuY29tgg0qLm91dGxvb2suY29tghYq
-LmludGVybmFsLm91dGxvb2suY29tggwqLm9mZmljZS5jb22CEm91dGxvb2sub2Zm
-aWNlLmNvbYIUc3Vic3RyYXRlLm9mZmljZS5jb22CGHN1YnN0cmF0ZS1zZGYub2Zm
-aWNlLmNvbTAOBgNVHQ8BAf8EBAMCBaAwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsG
-AQUFBwMCMGsGA1UdHwRkMGIwL6AtoCuGKWh0dHA6Ly9jcmwzLmRpZ2ljZXJ0LmNv
-bS9zc2NhLXNoYTItZzEuY3JsMC+gLaArhilodHRwOi8vY3JsNC5kaWdpY2VydC5j
-b20vc3NjYS1zaGEyLWcxLmNybDBMBgNVHSAERTBDMDcGCWCGSAGG/WwBATAqMCgG
-CCsGAQUFBwIBFhxodHRwczovL3d3dy5kaWdpY2VydC5jb20vQ1BTMAgGBmeBDAEC
-AjB8BggrBgEFBQcBAQRwMG4wJAYIKwYBBQUHMAGGGGh0dHA6Ly9vY3NwLmRpZ2lj
-ZXJ0LmNvbTBGBggrBgEFBQcwAoY6aHR0cDovL2NhY2VydHMuZGlnaWNlcnQuY29t
-L0RpZ2lDZXJ0U0hBMlNlY3VyZVNlcnZlckNBLmNydDAMBgNVHRMBAf8EAjAAMA0G
-CSqGSIb3DQEBCwUAA4IBAQA3zjN7I6jTeL+08nhG5eAY0q4pLY40bCQHqONBLSI3
-uRmQFUfrQOPYBqLC1QU+J2Z2HcX7YiqE3WAR3ODS9g2BAVXkKOQKNBnr2hKwueOz
-qPwyvTyzcIQYUw+SrTX+bfJwYMTmZvtP9S7/pB1jPhrV7YGsD55AI9bGa9cmH7VQ
-OiL1p5Qovg5KRsldoZeC04OF/UQIR1fv47VGptsHHGypvSo1JinJFQMXylqLIrUW
-lV66p3Ui7pFABGc/Lv7nOyANXfLugBO8MyzydGA4NRGiS2MbGpswPCg154pWausU
-M0qaEPsM2o3CSTfxSJQQIyEe+izV3UQqYSyWkNqCCFPN
+MIIDFjCCAf6gAwIBAgIBATANBgkqhkiG9w0BAQsFADAbMRkwFwYDVQQDDBBBSUEg
+VGVzdCBSb290IENBMCAXDTI2MTEzMDAwMDAwMFoYDzk5OTkxMjMxMjM1OTU5WjAb
+MRkwFwYDVQQDDBBBSUEgVGVzdCBSb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOC
+AQ8AMIIBCgKCAQEA3pPOzc2Np4yOuoRjP1CgsxvUeweXQQQrZmfro1yZnVi0yHLY
+ohvK53BsHWf889V9C1STO9imqRlWXkdAgTWyXZxigXYlnsAKx4207iroNT0u2AgY
+h4ko+iUSVZDvxKnkSQkd45pTUnWzMg/sIY6xm1+G4A61O7eKQqXlDMfus9rASAOM
+DOeUBwlY+XNmHLulRTh93avf9Aw0maDvNOS5Hg1GewTW3iEgPfOEVs68K7WhFsMx
+pdlxjMZl/tG2UcN7Qgq6S4CaSZ0admjiZV2KTmnmH9fMmPbXYjcDfLgRtw4LNCeB
+B1016blwC/6ZtOQagFQebeLNOrz0JlCXCoJlmQIDAQABo2MwYTAdBgNVHQ4EFgQU
+vVkf43on+Nl1PJAnnvO+ynuPD9AwHwYDVR0jBBgwFoAUvVkf43on+Nl1PJAnnvO+
+ynuPD9AwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwDQYJKoZIhvcN
+AQELBQADggEBAEBGwrwjJKd0Ghn67kXhTiCTWyjBr8c1ZieMVtXMBzOdxxIy4/I/
+nr0altDVrNbckxBnHpLI5PMqWwHMFibLPi6sNqlgHjZoPt/Rty9SfMmXDmMPCGjp
+rFUJGoErdoXS5JocuzGX2FO6ntbSKYWuef+bCKkE1k+HEmCuhMsM7FvFfsY5umy7
+EvdQXm/h24lB4E2pFdVHcniVw1FMcuxM79+3jByI/+2gEasCVMNL2n6DoNE0VORP
+GQF8Cav6UFjJeUTuyWNobjN+EOGCN5R07aY11aEIVKmesgGPy8mk+qkvqHCCo1pO
+NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
 -----END CERTIFICATE-----');
 
-        X509::setURLFetchCallback(function (string $host, string $ip, int $port, string $scheme): bool {
-            if ($scheme !== 'http' && $scheme !== 'https') {
-                return false;
-            }
+        // the root issued this intermediate, which isn't in the CA store, so validating the leaf needs
+        // it fetched from the URL in the leaf's AIA extension
+        $issuer = X509::load('-----BEGIN CERTIFICATE-----
+MIIDHjCCAgagAwIBAgIBAjANBgkqhkiG9w0BAQsFADAbMRkwFwYDVQQDDBBBSUEg
+VGVzdCBSb290IENBMCAXDTI2MTEzMDAwMDAwMFoYDzk5OTkxMjMxMjM1OTU5WjAj
+MSEwHwYDVQQDDBhBSUEgVGVzdCBJbnRlcm1lZGlhdGUgQ0EwggEiMA0GCSqGSIb3
+DQEBAQUAA4IBDwAwggEKAoIBAQC/rVt6HErSVGYvSYrktGwyLoouJTqgzP+PiMmG
+1p3fewftZkbss4sWYE75QiLEOIgq+cJhP6QkUsaqPybMV0Mfh5QtbO2pGHOsM/Zc
+nvOHVC0e/8/2z/9+XyYbPl3LOGLy26bf/PKr4ktkU0QKJqRqhmKdW/2VHhLz8UXS
+taFRmuAtyFquMIMQjR9ePF/7aVc5VHBfZnhwBIs1HzSnOvwHzN4LWsL0kMZNU5Sa
+PpbTnGbhnzc2G8GztRc+/LOqZeuA/2QGEucvf7C1TsHGOfxf4CVpqdu9S88gvNQK
+Qxw8jiFLWN6b/GQLOlkndHRk4dNPPiW3MHyw+G2RRGy0KQNBAgMBAAGjYzBhMA8G
+A1UdEwEB/wQFMAMBAf8wDgYDVR0PAQH/BAQDAgEGMB0GA1UdDgQWBBTp9xmbwRwR
+QamMX20fLVLn8TrM8zAfBgNVHSMEGDAWgBS9WR/jeif42XU8kCee877Ke48P0DAN
+BgkqhkiG9w0BAQsFAAOCAQEAwbRb/+sDuBJyOW6+SkaIsldTq8ds2wT42IO6TK/b
+eNsHEnm2Xod2QLILRmwsJUP7okJU+DLiLBlekSm7t/d7EmFGCNgV21v6OPNdgmiw
+QNgcHZ5V9q81+d9R+qDiI5gpKxFWFpFJRyimPohlsYk16OdiJVnwguwLEQ2/r7m0
+YIg1PUjUi6Ao/OwikP6vPy9VD7yf+HtWzD+SvpT9NKrqjQMroSM/LKzTEZL7on7T
+1Y0b76WSY+QUPvxUCI4DdHwd4gkxtbYT86+vY0iabtVEgq04f+YwHeVL8HjiQlKl
+gwtZ9hOA+PM3349iTEy8DEd3dAsRu6MLehUym786N0HCuQ==
+-----END CERTIFICATE-----');
+        $key = PublicKeyLoader::load('-----BEGIN RSA PRIVATE KEY-----
+MIIEpAIBAAKCAQEAv61behxK0lRmL0mK5LRsMi6KLiU6oMz/j4jJhtad33sH7WZG
+7LOLFmBO+UIixDiIKvnCYT+kJFLGqj8mzFdDH4eULWztqRhzrDP2XJ7zh1QtHv/P
+9s//fl8mGz5dyzhi8tum3/zyq+JLZFNECiakaoZinVv9lR4S8/FF0rWhUZrgLcha
+rjCDEI0fXjxf+2lXOVRwX2Z4cASLNR80pzr8B8zeC1rC9JDGTVOUmj6W05xm4Z83
+NhvBs7UXPvyzqmXrgP9kBhLnL3+wtU7Bxjn8X+AlaanbvUvPILzUCkMcPI4hS1je
+m/xkCzpZJ3R0ZOHTTz4ltzB8sPhtkURstCkDQQIDAQABAoIBAA4vZBjISBDtmOaw
+0d6v695BMPiOHfBhXhwPKAuP+FIzaUhcUcKPMqt8LaQHN7T0p753H4zxuDH4Tpux
+/ZWmSJaoV+LjupPmy3AH+W3B1VfOIY0M1U/DSrnIDLUmm1Y14lFtnYQv6f1RS484
+FU3jWGF0zWQEDI3Q/QnrcLrRtnJS5oTxUSNo5fEnAjsxo9aJqjO1nhtHTWUqMquP
+prkKczv5JPlBHWxXTPOmzlpXFmPOrV2HMlouZkWgt6yo4dDLT7u5bCrDZl/SIdhG
+XkxpBv5XS+rapmTIV9H4ZNHNef+/qTM8WenSvzaXyT94gI+NyNNWthb+1FNlyAjA
+2crKjsUCgYEA4YN1tqnc1Tm3p4JyM8loie5u5lxIAHWdijC8yjWGKr8NxPHi5WAl
+Rdz8LvSaxXKJUWivQX3QM2X2SHqty17AAn0E0lh6uLM1ttzpkXArxx2tfQgUEUrK
+4VVk2flJyV8OOHrLYwoQ2cZElKhs/+zArcJW41mqwOAgfH+fvCDOMh0CgYEA2Zbk
+7qO4NzrI4rytQmBqnk4amYgGqLB9Fai3AuWFEeclCGhuQ0/O7t3wjMgxlG39Uu1J
+9eJ7Rhh8/msciDjMST7AtjzjCsMUMefC56PKnb+qFjNckfgUWYLupsT27HtDRhLi
+baywoyAPhUsHipCKcg6CUzkMqyoCeZAZUb1hzHUCgYEA3VDDbGGlnQjIyTcG1vX5
+hywdYCv+aZ0D4APWs2f15OudGsP8VfmWesrWH0rkvZObWe6v2Ekd0+Nj4VusRiMV
+sxt4aOp2fd86ftysyJPaEs54XXVZJGNPWfcRQ64YEO0dqqYwBmFxihe/ZFkqp7t0
+mNJZrUNphWIv357sZ5eWZK0CgYBusgqDsXzddCWQ3EYUt7JmGPwFUaN5nFf2dd+t
+NJEPO5WmgmJeEjMHaJehN5OpnI886gUvd2oZjgnA8UMRtjuPo8IstCsZZYdXoD2S
+1MwWltRz+OtGQ3wu0aKR6zBnvInME31oKGuwgXYD7NjIUKJuRh1dM2/TgErEB2Aq
+KnufpQKBgQCm+t1Ag5+l8wM7AgmgHk7PxcxaIT5lkVrBtltsn+e4PZIX6wYBxIIB
+c2mSqcACvDmeKrYrwJpW/VvxMguu2N/YM+jI02udkSF+md8E6Iu0cVdfTKOLC9ng
+lA0hIrEDiB6ihpC3f2lHgwEaRLh9D6whampzKI8LcPkZFXgjecw7iA==
+-----END RSA PRIVATE KEY-----');
+        $this->assertInstanceOf(RSA\PrivateKey::class, $key);
 
-            $public = filter_var(
-                $ip,
-                FILTER_VALIDATE_IP,
-                FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
-            );
-
-            return $public !== false; // public address -> allow; internal/reserved -> deny
-        });
+        $x509 = X509::load($this->getUntrustedAIACert());
+        $x509->setIssuerDN($issuer->getSubjectDN(X509::DN_ARRAY));
+        $x509->setExtension('id-pe-authorityInfoAccess', [[
+            'accessMethod' => 'id-ad-caIssuers',
+            'accessLocation' => ['uniformResourceIdentifier' => $this->startURLFetchServer('body', $issuer->toString(['binary' => true]))],
+        ]]);
+        $key->withPadding(RSA::SIGNATURE_PKCS1)->sign($x509);
+        X509::setURLFetchCallback(fn (): bool => true);
 
         X509::setRecurLimit(0);
         $this->assertFalse($x509->validateSignature());
@@ -891,10 +912,10 @@ p1/+4sG5fGET+m6BqJ+pYKa2/afPfg==
     }
 
     // runs url_fetch_server.php to answer one request the way $mode says, and returns its URL
-    private function startURLFetchServer(string $mode): string
+    private function startURLFetchServer(string $mode, string $body = ''): string
     {
         $this->stopURLFetchServer();
-        $this->server = proc_open([PHP_BINARY, __DIR__ . '/url_fetch_server.php', $mode], [1 => ['pipe', 'w']], $this->serverPipes);
+        $this->server = proc_open([PHP_BINARY, __DIR__ . '/url_fetch_server.php', $mode, base64_encode($body)], [1 => ['pipe', 'w']], $this->serverPipes);
         $port = $this->server ? fgets($this->serverPipes[1]) : false;
         if (!$port) {
             $this->fail('url_fetch_server.php did not start');
@@ -1087,12 +1108,11 @@ fjs3u44AnBdGdZzlKVXXobtpt4Nwq9elof+9iwdjKqki6A9h0NWS1w9zjZ21n3Yq
 uhPlgkgknwIgdDqqKIAF60ouiynsbU53ERS0TwpjeFiYGA48SwYW3Nk=
 -----END DSA PRIVATE KEY-----';
         $private = PublicKeyLoader::load($private);
+        $this->assertInstanceOf(DSA\PrivateKey::class, $private);
         $x509 = new X509($private->getPublicKey());
         $x509->addDNProp('id-at-organizationName', 'phpseclib demo cert');
         $private->sign($x509);
         $x509 = "$x509";
-
-        $this->assertIsString($x509);
 
         $x509 = X509::load($x509);
         $this->assertEquals('id-dsa-with-sha256', $x509['tbsCertificate']['signature']['algorithm']);
@@ -1108,12 +1128,11 @@ MENv2e0W3cE6gRmETxEvTBAxRTShRANCAARdg5FlgVy16RLosh7Ly9rkIuRAJZnD
 wkwhE/JaQAEHq2PHnEmvwyBiJcHSdLXkcLzYlg19Ho0BPqVKdulx8GAk
 -----END PRIVATE KEY-----';
         $private = PublicKeyLoader::load($private);
+        $this->assertInstanceOf(EC\PrivateKey::class, $private);
         $x509 = new X509($private->getPublicKey());
         $x509->addDNProp('id-at-organizationName', 'phpseclib demo cert');
         $private->sign($x509);
         $x509 = "$x509";
-
-        $this->assertIsString($x509);
 
         $x509 = X509::load($x509);
         $this->assertEquals('ecdsa-with-SHA256', $x509['tbsCertificate']['signature']['algorithm']);
@@ -1137,12 +1156,11 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
 37sJ5QsW+sJyoNde3xH8vdXhzU7eT82D6X/scw9RZz+/6rCJ4p0=
 -----END RSA PRIVATE KEY-----';
         $private = PublicKeyLoader::load($private);
+        $this->assertInstanceOf(RSA\PrivateKey::class, $private);
         $x509 = new X509($private->getPublicKey());
         $x509->addDNProp('id-at-organizationName', 'phpseclib demo cert');
         $private->sign($x509);
         $x509 = "$x509";
-
-        $this->assertIsString($x509);
 
         $x509 = X509::load($x509)->toArray();
         $this->assertEquals('id-RSASSA-PSS', $x509['tbsCertificate']['signature']['algorithm']);
@@ -1167,15 +1185,15 @@ X6zk7S0ljKtt2jny2+00VsBerQJBAJGC1Mg5Oydo5NwD6BiROrPxGo2bpTbu/fhrT8ebHkTz2epl
 U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
 37sJ5QsW+sJyoNde3xH8vdXhzU7eT82D6X/scw9RZz+/6rCJ4p0=
 -----END RSA PRIVATE KEY-----';
-        $private = PublicKeyLoader::load($private)
+        $private = PublicKeyLoader::load($private);
+        $this->assertInstanceOf(RSA\PrivateKey::class, $private);
+        $private = $private
             ->withPadding(RSA::SIGNATURE_PKCS1)
             ->withHash('sha256');
         $x509 = new X509($private->getPublicKey());
         $x509->addDNProp('id-at-organizationName', 'phpseclib demo cert');
         $private->sign($x509);
         $x509 = "$x509";
-
-        $this->assertIsString($x509);
 
         $x509 = X509::load($x509)->toArray();
         $this->assertEquals('sha256WithRSAEncryption', $x509['tbsCertificate']['signature']['algorithm']);
@@ -1405,6 +1423,7 @@ qzFkAKWjJj4KjfrbZX4C0Spfxw==
 
         $x509 = X509::load($a)->toArray();
 
+        // @phpstan-ignore method.alreadyNarrowedType (Keep sole multi-certificate parse check.)
         $this->assertIsArray($x509);
     }
 
@@ -1415,7 +1434,9 @@ qzFkAKWjJj4KjfrbZX4C0Spfxw==
         $x509 = new X509($key->getPublicKey());
         $id = $x509->createSubjectKeyIdentifier();
 
+        // @phpstan-ignore method.alreadyNarrowedType (Preserve the key-identifier test assertion.)
         $this->assertIsString($id);
+        // @phpstan-ignore method.alreadyNarrowedType (Preserve the certificate-extension test assertion.)
         $this->assertIsString((string) $x509->getExtension('id-ce-subjectKeyIdentifier')['extnValue']);
     }
 
@@ -1468,11 +1489,13 @@ CL6PqVQYO3S6DI4uPngGwxauvbnC6lsl2OYBpVyAUl2fprmhhwE2ISSF7cYdA+Qk
 52CTxJj75d7fkutTpSXSj/hz91Gmjv5MDBTti1VLoM7uu9v038Mt6yPq+7mYbxlj
 qL1996ArZnIyIcn+OeOgEriypYL9GUkFdJX1jhEHJuZY
 -----END ENCRYPTED PRIVATE KEY-----', 'demo');
+        $this->assertInstanceOf(RSA\PrivateKey::class, $private);
 
         $subject = new X509($private->getPublicKey());
         $subject->addDNProp('id-at-organizationName', 'phpseclib demo cert');
         $private->sign($subject);
 
+        // @phpstan-ignore method.alreadyNarrowedType (Keep certificate serialization coverage.)
         $this->assertIsString("$subject");
     }
 
@@ -1504,6 +1527,7 @@ BbNA6tFZAwLoX18R6yEmzHAQ+R2Eliiaz7mgQ+M2d0ec6qQJFoO7aJsX
 
         $x509 = X509::load($a)->toArray();
 
+        // @phpstan-ignore method.alreadyNarrowedType (Keep sole malformed-extension parse check.)
         $this->assertIsArray($x509);
     }
 
@@ -1638,8 +1662,9 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
         $CAPrivKey = PublicKeyLoader::load('-----BEGIN PRIVATE KEY-----
 MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgYZs/Y9XurjuN8SQ5
 7Fyy1mTgHjFsdt0/3mOH7pfUbh6hRANCAASnmS1cmSu9dHOYrBg9aJRBs3PLPK62
-u0s8T1gmnGIpKMyrHC3Sh6V2UczDODqpMXYiAsP6iPhiaq/3MmuhA0UA
------END PRIVATE KEY-----');
+ u0s8T1gmnGIpKMyrHC3Sh6V2UczDODqpMXYiAsP6iPhiaq/3MmuhA0UA
+ -----END PRIVATE KEY-----');
+        $this->assertInstanceOf(EC\PrivateKey::class, $CAPrivKey);
         $CAPubKey = $CAPrivKey->getPublicKey();
 
         $ca = new X509($CAPubKey);
@@ -1675,8 +1700,9 @@ FfUY+VIMsC15BgwZJE1Zrvb937Y0fVfFU64h+GPw03/U6GuQ2snxYL6rPqASIs13
 lBzCxDOYWwbQFvqdaocuiCxX3/hkBRCLd1xOMIFhAoGAanaZkg7wogxseU0CDQWr
 ek+8xhvMsVmSs20JhR0WWUxNxZblKCJOMTzDnNxTajl8OeGfHLJER20aubB08/Fh
 3XTCUzLk69tfwhvGTVorZ+bQTAM1X18nzD89J03g/IaHxxR/nyB39Yq8yqNvuP0D
-Zf+6b317dHQhk60gz+CIt8s=
------END PRIVATE KEY-----');
+ Zf+6b317dHQhk60gz+CIt8s=
+ -----END PRIVATE KEY-----');
+        $this->assertInstanceOf(RSA\PrivateKey::class, $privKey);
         $privKey = $privKey->withPadding(RSA::SIGNATURE_PKCS1);
         $pubKey = $privKey->getPublicKey();
 
@@ -1736,6 +1762,7 @@ XPKVItoiHkqP9zckhd6b4ho=
 
         $x509 = X509::load($cert)->toArray();
 
+        // @phpstan-ignore method.alreadyNarrowedType (Keep sole certificate parse check.)
         $this->assertIsArray($x509);
     }
 
@@ -1836,11 +1863,13 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
         $x509 = X509::load(file_get_contents(__DIR__ . '/google.crt'));
         $CRLCache = [];
         $cacheMisses = $cacheHits = 0;
+        // crl.bin stands in for the CRL at the cert's distribution point, so the test needs no network
         X509::setCRLLookupCallback(function (string $url, BigInteger $serial) use (&$CRLCache, &$cacheHits, &$cacheMisses) {
+            $this->assertSame('http://crl.thawte.com/ThawteSGCCA.crl', $url);
             if (isset($CRLCache[$url])) {
                 $cacheHits++;
             } else {
-                $crl = CRL::load(file_get_contents($url));
+                $crl = CRL::load(file_get_contents(__DIR__ . '/crl.bin'));
                 $CRLCache[$url] = $crl->getRevokedAsArray();
                 $cacheMisses++;
             }
@@ -1853,12 +1882,12 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
         $this->assertSame(0, $cacheHits);
         $this->assertSame(1, $cacheMisses);
 
-        $crl = $x509->getExtension('id-ce-cRLDistributionPoints');
-        $url = Arrays::subArrayWithWildcards($crl['extnValue'], '*/distributionPoint/fullName/*/uniformResourceIdentifier');
-        $crl = CRL::load(file_get_contents("$url"));
+        $crl = CRL::load(file_get_contents(__DIR__ . '/crl.bin'));
         $x509->setSerialNumber($crl->getRevokedByIndex(0)['userCertificate']);
         $this->assertFalse($validateNonRevokedStatus->invoke($x509));
+        // @phpstan-ignore method.impossibleType (The CRL callback mutates this counter by reference during invoke.)
         $this->assertSame(1, $cacheHits);
+        // @phpstan-ignore method.alreadyNarrowedType (The CRL callback can mutate this counter by reference during invoke.)
         $this->assertSame(1, $cacheMisses);
     }
 
@@ -1871,7 +1900,9 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
         $private->sign($x509);
 
         $x509 = X509::load("$x509");
-        $this->assertTrue(boolval($x509->getPublicKey()->getPadding() & RSA::SIGNATURE_PSS));
+        $publicKey = $x509->getPublicKey();
+        $this->assertInstanceOf(RSA\PublicKey::class, $publicKey);
+        $this->assertTrue(boolval($publicKey->getPadding() & RSA::SIGNATURE_PSS));
 
         $private = $private->withPadding(RSA::SIGNATURE_PKCS1);
         $x509 = new X509($private->getPublicKey());
@@ -1880,7 +1911,9 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
         $private->sign($x509);
 
         $x509 = X509::load("$x509");
-        $this->assertTrue(boolval($x509->getPublicKey()->getPadding() & RSA::SIGNATURE_PKCS1));
+        $publicKey = $x509->getPublicKey();
+        $this->assertInstanceOf(RSA\PublicKey::class, $publicKey);
+        $this->assertTrue(boolval($publicKey->getPadding() & RSA::SIGNATURE_PKCS1));
     }
 
     public function testOIDBomb(): void
@@ -1921,6 +1954,7 @@ cKVMm1WnOQd4aQgCvzv2r7/gsdX++496vRpBMTfwa1qLBjG6
         ASN1::disableBlobsOnBadDecodes();
         $x509 = X509::load($cert)->toArray();
         $this->assertisArray($x509['tbsCertificate']);
+        // @phpstan-ignore method.alreadyNarrowedType (Retain the successful decode marker.)
         $this->assertTrue(true);
     }
 
@@ -1929,7 +1963,6 @@ cKVMm1WnOQd4aQgCvzv2r7/gsdX++496vRpBMTfwa1qLBjG6
         $x509 = new X509();
         $x509['tbsCertificate']['extensions'] = new Element('zzzzzzzzzzzz');
         $x509 = "$x509";
-        $this->assertIsString($x509);
         $this->expectException(UnexpectedValueException::class);
         X509::load($x509)->toArray();
     }
@@ -1991,6 +2024,7 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
         $this->assertSame('c0a8000101', bin2hex($san[0]['iPAddress']));
         $nc = $x->getExtension('id-ce-nameConstraints')['extnValue']->toArray(true);
         $this->assertSame('0a000000ff00000001', bin2hex($nc['permittedSubtrees'][0]['base']['iPAddress']));
+        // @phpstan-ignore method.alreadyNarrowedType (Sole re-encoding assertion.)
         $this->assertIsString($x->toString());
     }
 

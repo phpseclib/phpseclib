@@ -40,6 +40,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
     {
         $ssh = $this->getSSH2();
 
+        // @phpstan-ignore method.alreadyNarrowedType (Preserve the SSH2 constructor test assertion.)
         $this->assertIsObject(
             $ssh,
             'Could not construct NET_SSH2 object.'
@@ -199,7 +200,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
 
     public function testKeyReexchange(): void
     {
-        $sftp = new SFTP($this->getEnv('SSH_HOSTNAME'), 23);
+        $sftp = new SFTP($this->getEnv('SSH_HOSTNAME'), (int) $this->getEnv('SSH_KBDINT_PORT'));
         $username = $this->getEnv('SSH_USERNAME');
         $password = $this->getEnv('SSH_PASSWORD');
         $sftp->login($username, $password);
@@ -442,6 +443,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
             'failed'
         );
 
+        // @phpstan-ignore method.alreadyNarrowedType (exec() can return null on failure.)
         $this->assertIsString(
             $directory,
             'Failed asserting that exec succeeds after shell read/write'

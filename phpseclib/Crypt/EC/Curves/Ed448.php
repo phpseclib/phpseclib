@@ -20,7 +20,6 @@ use phpseclib4\Exception\{InvalidStateException, UnexpectedValueException, Unsup
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
 
-/** @psalm-api */
 class Ed448 extends TwistedEdwards
 {
     public const HASH = 'shake256-912';
@@ -235,10 +234,6 @@ class Ed448 extends TwistedEdwards
 
         if (!isset($p[2]) || !isset($q[2])) {
             throw new UnsupportedValueException('Affine coordinates need to be manually converted to "Jacobi" coordinates or vice versa');
-        }
-
-        if ($p[0]->equals($q[0])) {
-            return !$p[1]->equals($q[1]) ? [] : $this->doublePoint($p);
         }
 
         // from https://tools.ietf.org/html/rfc8032#page-17

@@ -13,6 +13,7 @@
  * - "pause" sends a 1500 byte response, then waits a second before closing the connection
  * - "late" waits a second, then sends a 5 byte body
  * - "host" sends the request's Host header as the body
+ * - "body" sends $argv[2], base64 decoded, as the body
  */
 
 declare(strict_types=1);
@@ -35,6 +36,7 @@ while (($line = fgets($conn)) !== false && $line != "\r\n") {
 }
 
 // the client may hang up part way through
+// @phpstan-ignore variable.undefined (This script only runs from the command line, where PHP defines $argv.)
 switch ($argv[1]) {
     case 'trickle':
         fwrite($conn, "HTTP/1.0 200 OK\r\n");
@@ -67,5 +69,8 @@ switch ($argv[1]) {
     case 'host':
         preg_match('/^Host: ([^\r\n]*)/mi', $request, $matches);
         fwrite($conn, "HTTP/1.0 200 OK\r\n\r\n" . ($matches[1] ?? ''));
+        break;
+    case 'body':
+        fwrite($conn, "HTTP/1.0 200 OK\r\n\r\n" . base64_decode($argv[2]));
 }
 fclose($conn);
