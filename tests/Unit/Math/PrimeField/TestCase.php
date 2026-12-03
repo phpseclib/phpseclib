@@ -57,4 +57,18 @@ abstract class TestCase extends PhpseclibTestCase
         $zero = $factory->newInteger(new BigInteger(0));
         $this->assertSame('0', "$zero");
     }
+
+    /**
+     * setReduction()'s closure goes in a static property, so one with a bound $this would
+     * keep that object (and the field) alive forever
+     */
+    public function testSetReductionRequiresStaticClosure(): void
+    {
+        $field = new PrimeField(new BigInteger(251));
+        $field->setReduction(static fn (BigInteger $x): BigInteger => $x->modPow(new BigInteger(1), new BigInteger(251)));
+        $this->assertSame('09', $field->newInteger(new BigInteger(260))->toHex());
+
+        $this->expectException(InvalidArgumentException::class);
+        $field->setReduction(fn (BigInteger $x): BigInteger => $x);
+    }
 }

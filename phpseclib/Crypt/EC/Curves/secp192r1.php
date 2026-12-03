@@ -40,7 +40,7 @@ class secp192r1 extends Prime
         */
         /*
         $m_length = $this->getLengthInBytes();
-        $this->setReduction(function(BigInteger $c) use ($modulo, $m_length) {
+        $this->setReduction(static function(BigInteger $c) use ($modulo, $m_length) {
             $cBytes = $c->toBytes();
 
             if (strlen($cBytes) > 2 * $m_length) {

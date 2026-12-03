@@ -48,16 +48,23 @@ class PrimeField extends FiniteField
         }
 
         $this->instanceID = self::$instanceCounter++;
+        Integer::setField($this->instanceID, $this);
         Integer::setModulo($this->instanceID, $modulo);
         Integer::setRecurringModuloFunction($this->instanceID, $modulo->createRecurringModuloFunction());
     }
 
     /**
      * Use a custom defined modular reduction function
+     *
+     * $func has to be a static closure: it's stored in a static property, so a bound $this (this
+     * PrimeField, or whatever object the closure was created in) would never be freed.
      */
     public function setReduction(\Closure $func): void
     {
-        Integer::setRecurringModuloFunction($this->instanceID, $func->bindTo($this, $this));
+        if ((new \ReflectionFunction($func))->getClosureThis() !== null) {
+            throw new InvalidArgumentException('The reduction function must be a static closure');
+        }
+        Integer::setRecurringModuloFunction($this->instanceID, $func);
     }
 
     /**
