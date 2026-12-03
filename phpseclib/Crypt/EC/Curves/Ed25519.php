@@ -53,7 +53,7 @@ class Ed25519 extends TwistedEdwards
         $this->setOrder(new BigInteger('1000000000000000000000000000000014DEF9DEA2F79CD65812631A5CF5D3ED', 16));
         // algorithm 14.47 from http://cacr.uwaterloo.ca/hac/about/chap14.pdf#page=16
         /*
-        $this->setReduction(function(BigInteger $x) use ($modulo) {
+        $this->setReduction(static function(BigInteger $x) use ($modulo) {
             $parts = $x->bitwise_split(255);
 
             if (count($parts) > 2) {

@@ -22,6 +22,7 @@ use phpseclib4\Exception\BadConfigurationException;
 use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\OIDs\Curves;
+use phpseclib4\Math\{BigInteger, PrimeField};
 use phpseclib4\Tests\PhpseclibTestCase;
 
 final class CurveTest extends PhpseclibTestCase
@@ -728,5 +729,54 @@ Private-MAC: b85ca0eb7c612df5d18af85128821bd53faaa3ef');
         // @phpstan-ignore method.notFound (Built-in Ed25519 and Ed448 curves provide addPoint().)
         $actual = $c->addPoint($b, $b2Rescaled);
         $this->assertSamePoint($c, $expected, $actual);
+    }
+
+    public static function montgomeryPublicKeysWithLeadingZero(): array
+    {
+        // the most significant octet of each little-endian public key is zero
+        return [
+            [
+                ['libsodium', 'OpenSSL', 'PHP'],
+                'fd823dff80fa1c99514440bdf8590a70f74f6de9a904302768fae89e78033e89',
+                '7a53ee3c85ac49ae118e41306f15431fd96800b4116ceafa360b59c24eba3000',
+            ],
+            [
+                ['OpenSSL', 'PHP'],
+                'f3362f643c9351a11bacffd5ab045d832b559f1a20e29969c0b05e5d28419b0f02cb579f807f5e7ca4eed4ef86cf08b1c656cae24e6f50b6',
+                '4e90b234393cf0a65321feb69df50bd2f7272d3810327cc96e0b617ed9bf263a8a7d3bfeeadf42385f33a79ea19511ac26b300e285ea1200',
+            ],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('montgomeryPublicKeysWithLeadingZero')]
+    public function testMontgomeryPublicKeyWithLeadingZero(array $engines, string $private, string $public): void
+    {
+        foreach ($engines as $engine) {
+            try {
+                EC::forceEngine($engine);
+                $key = EC::loadPrivateKeyFormat('MontgomeryPrivate', hex2bin($private));
+            } catch (BadConfigurationException $e) {
+                continue;
+            }
+            $this->assertInstanceOf(PrivateKey::class, $key);
+            $this->assertSame($public, bin2hex($key->getEncodedCoordinates()), $engine);
+            $this->assertSame($public, bin2hex($key->getPublicKey()->toString('MontgomeryPublic')), $engine);
+        }
+
+        EC::forceEngine();
+    }
+
+    /**
+     * toBits() cached the bit length in a function-level static, so every field after the
+     * first one got the first one's length
+     */
+    public function testToBitsLengthIsPerField(): void
+    {
+        $one = new BigInteger(1);
+        $small = new PrimeField(new BigInteger(251)); // 8 bits
+        $large = new PrimeField(new BigInteger('FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF43', 16)); // 256 bits
+
+        $this->assertSame(str_pad('1', 8, '0', STR_PAD_LEFT), $small->newInteger($one)->toBits());
+        $this->assertSame(str_pad('1', 256, '0', STR_PAD_LEFT), $large->newInteger($one)->toBits());
     }
 }

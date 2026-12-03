@@ -45,31 +45,62 @@ class Integer extends Base
     protected int $instanceID;
 
     /**
+     * Weak references to the live BinaryFields, by instance ID
+     *
+     * Integer's constructor gets its BinaryField from here. They're weak so that this array doesn't keep
+     * the BinaryFields alive; the Integers' own (strong) references in $field do that.
+     *
+     * @var array<int, \WeakReference<BinaryField>>
+     */
+    protected static array $fields = [];
+
+    /**
+     * The BinaryField this Integer belongs to
+     *
+     * Held so that the BinaryField (and, with it, the static per-instance caches that its destructor
+     * clears) lives at least as long as any of its elements.
+     */
+    protected readonly BinaryField $field;
+
+    /**
      * Holds the PrimeField's modulo
      *
      * @var array<int, string>
      */
-    protected static array $modulo;
+    protected static array $modulo = [];
 
     /**
      * Holds a pre-generated function to perform modulo reductions
      *
      * @var callable[]
      */
-    protected static array $reduce;
+    protected static array $reduce = [];
 
     /**
      * Default constructor
      */
-    public function __construct($instanceID, $num = '')
+    public function __construct(int $instanceID, string $num = '')
     {
         $this->instanceID = $instanceID;
+        $field = (static::$fields[$instanceID] ?? null)?->get();
+        if (!isset($field)) {
+            throw new InvalidArgumentException("There's no BinaryField with an instance ID of $instanceID");
+        }
+        $this->field = $field;
         if (!strlen($num)) {
             $this->value = '';
         } else {
             $reduce = static::$reduce[$instanceID];
             $this->value = $reduce($num);
         }
+    }
+
+    /**
+     * Register the BinaryField for a given instance
+     */
+    public static function setField(int $instanceID, BinaryField $field): void
+    {
+        static::$fields[$instanceID] = \WeakReference::create($field);
     }
 
     /**
@@ -83,9 +114,21 @@ class Integer extends Base
     /**
      * Set the modulo for a given instance
      */
-    public static function setRecurringModuloFunction($instanceID, callable $function): void
+    public static function setRecurringModuloFunction(int $instanceID, callable $function): void
     {
         static::$reduce[$instanceID] = $function;
+    }
+
+    /**
+     * Delete the modulo for a given instance
+     */
+    public static function cleanupCache(int $instanceID): void
+    {
+        unset(
+            static::$fields[$instanceID],
+            static::$modulo[$instanceID],
+            static::$reduce[$instanceID]
+        );
     }
 
     /**

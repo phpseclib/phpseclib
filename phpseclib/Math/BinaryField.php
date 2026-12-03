@@ -90,7 +90,9 @@ class BinaryField extends FiniteField
 
         // implements algorithm 2.40 (in section 2.3.5) in "Guide to Elliptic Curve Cryptography"
         // with W = 8
-        $reduce = function (string $c) use ($u, $mStart, $m, $t, $finalMask, $pad, $h): string {
+        // static so that the closure doesn't capture $this: Integer::$reduce holding a
+        // reference to this BinaryField would keep it (and its cache entries) alive forever
+        $reduce = static function (string $c) use ($u, $mStart, $m, $t, $finalMask, $pad, $h): string {
             $c = str_pad($c, $pad, "\0", STR_PAD_LEFT);
             for ($i = $mStart; $i >= $m;) {
                 $g = $h >> 3;
@@ -119,6 +121,7 @@ class BinaryField extends FiniteField
         };
 
         $this->instanceID = self::$instanceCounter++;
+        Integer::setField($this->instanceID, $this);
         Integer::setModulo($this->instanceID, $modulo);
         Integer::setRecurringModuloFunction($this->instanceID, $reduce);
 
@@ -191,5 +194,13 @@ class BinaryField extends FiniteField
         }
 
         return Strings::bin2bits($x);
+    }
+
+    /**
+     * Destructor
+     */
+    public function __destruct()
+    {
+        Integer::cleanupCache($this->instanceID);
     }
 }
