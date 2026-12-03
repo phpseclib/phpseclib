@@ -448,7 +448,7 @@ class Net_SSH2
      *
      * @var string|false
      */
-    private $hmac_create_name;
+    var $hmac_create_name;
 
     /**
      * Server to Client HMAC Object
