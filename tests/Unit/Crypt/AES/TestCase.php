@@ -146,6 +146,7 @@ abstract class Unit_Crypt_AES_TestCase extends PhpseclibTestCase
             array(16, 16), // two full size blocks
             array(3, 6, 7, 16), // partial block + full size block
             array(16, 3, 6, 7),
+            array(8, 24), // a partial block, then the rest of that block and a full block in one call
             // a few others just for fun
             array(32,32),
             array(31,31),
