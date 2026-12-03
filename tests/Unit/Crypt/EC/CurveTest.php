@@ -754,10 +754,11 @@ Private-MAC: b85ca0eb7c612df5d18af85128821bd53faaa3ef');
         foreach ($engines as $engine) {
             try {
                 EC::forceEngine($engine);
-                $key = EC::loadFormat('MontgomeryPrivate', hex2bin($private));
+                $key = EC::loadPrivateKeyFormat('MontgomeryPrivate', hex2bin($private));
             } catch (BadConfigurationException $e) {
                 continue;
             }
+            $this->assertInstanceOf(PrivateKey::class, $key);
             $this->assertSame($public, bin2hex($key->getEncodedCoordinates()), $engine);
             $this->assertSame($public, bin2hex($key->getPublicKey()->toString('MontgomeryPublic')), $engine);
         }
