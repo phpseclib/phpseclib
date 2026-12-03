@@ -38,6 +38,16 @@ class Integer extends Base
     protected $instanceID;
 
     /**
+     * The PrimeField this Integer belongs to
+     *
+     * Held so that the field (and, with it, the static per-instance caches that its
+     * destructor clears) lives at least as long as any of its elements.
+     *
+     * @var \phpseclib3\Math\PrimeField|null
+     */
+    protected $field;
+
+    /**
      * Holds the PrimeField's modulo
      *
      * @var array<int, BigInteger>
@@ -85,9 +95,10 @@ class Integer extends Base
      * @param int $instanceID
      * @param BigInteger $num
      */
-    public function __construct($instanceID, $num = null)
+    public function __construct($instanceID, $num = null, $field = null)
     {
         $this->instanceID = $instanceID;
+        $this->field = $field;
         if (!isset($num)) {
             $this->value = clone static::$zero[$instanceID];
         } else {
@@ -200,7 +211,7 @@ class Integer extends Base
     {
         $mask = static::$mask[$this->instanceID][(int) $diff->isNegative()];
 
-        $temp = new static($this->instanceID);
+        $temp = new static($this->instanceID, null, $this->field);
         $temp->value = $diff->add(
             static::$modulo[$this->instanceID]->bitwise_and($mask)
         );
@@ -244,7 +255,7 @@ class Integer extends Base
     {
         static::checkInstance($this, $x);
 
-        return new static($this->instanceID, $this->value->multiply($x->value));
+        return new static($this->instanceID, $this->value->multiply($x->value), $this->field);
     }
 
     /**
@@ -257,7 +268,7 @@ class Integer extends Base
         static::checkInstance($this, $x);
 
         $denominator = $x->value->modInverse(static::$modulo[$this->instanceID]);
-        return new static($this->instanceID, $this->value->multiply($denominator));
+        return new static($this->instanceID, $this->value->multiply($denominator), $this->field);
     }
 
     /**
@@ -267,7 +278,7 @@ class Integer extends Base
      */
     public function pow(BigInteger $x)
     {
-        $temp = new static($this->instanceID);
+        $temp = new static($this->instanceID, null, $this->field);
         $temp->value = $this->value->powMod($x, static::$modulo[$this->instanceID]);
 
         return $temp;
@@ -324,7 +335,7 @@ class Integer extends Base
             $r = $reduce($r->multiply($b));
         }
 
-        return new static($this->instanceID, $r);
+        return new static($this->instanceID, $r, $this->field);
     }
 
     /**
@@ -347,7 +358,7 @@ class Integer extends Base
      */
     public function negate()
     {
-        return new static($this->instanceID, static::$modulo[$this->instanceID]->subtract($this->value));
+        return new static($this->instanceID, static::$modulo[$this->instanceID]->subtract($this->value), $this->field);
     }
 
     /**
@@ -381,11 +392,7 @@ class Integer extends Base
      */
     public function toBits()
     {
-        // return $this->value->toBits();
-        static $length;
-        if (!isset($length)) {
-            $length = static::$modulo[$this->instanceID]->getLength();
-        }
+        $length = static::$modulo[$this->instanceID]->getLength();
 
         return str_pad($this->value->toBits(), $length, '0', STR_PAD_LEFT);
     }

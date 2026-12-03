@@ -70,7 +70,7 @@ class PrimeField extends FiniteField
      */
     public function newInteger(BigInteger $num)
     {
-        return new Integer($this->instanceID, $num);
+        return new Integer($this->instanceID, $num, $this);
     }
 
     /**
@@ -85,7 +85,7 @@ class PrimeField extends FiniteField
             $one = new BigInteger(1);
         }
 
-        return new Integer($this->instanceID, BigInteger::randomRange($one, Integer::getModulo($this->instanceID)));
+        return new Integer($this->instanceID, BigInteger::randomRange($one, Integer::getModulo($this->instanceID)), $this);
     }
 
     /**

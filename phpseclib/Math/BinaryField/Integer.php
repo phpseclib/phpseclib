@@ -47,6 +47,16 @@ class Integer extends Base
     protected $instanceID;
 
     /**
+     * The BinaryField this Integer belongs to
+     *
+     * Held so that the field (and, with it, the static per-instance caches that its
+     * destructor clears) lives at least as long as any of its elements.
+     *
+     * @var BinaryField|null
+     */
+    protected $field;
+
+    /**
      * Holds the PrimeField's modulo
      *
      * @var array<int, string>
@@ -63,9 +73,10 @@ class Integer extends Base
     /**
      * Default constructor
      */
-    public function __construct($instanceID, $num = '')
+    public function __construct($instanceID, $num = '', $field = null)
     {
         $this->instanceID = $instanceID;
+        $this->field = $field;
         if (!strlen($num)) {
             $this->value = '';
         } else {
@@ -90,6 +101,15 @@ class Integer extends Base
     public static function setRecurringModuloFunction($instanceID, callable $function)
     {
         static::$reduce[$instanceID] = $function;
+    }
+
+    /**
+     * Delete the modulo for a given instance
+     */
+    public static function cleanupCache($instanceID)
+    {
+        unset(static::$modulo[$instanceID]);
+        unset(static::$reduce[$instanceID]);
     }
 
     /**
@@ -357,7 +377,7 @@ class Integer extends Base
         $x = str_pad($this->value, $length, "\0", STR_PAD_LEFT);
         $y = str_pad($y->value, $length, "\0", STR_PAD_LEFT);
 
-        return new static($this->instanceID, $x ^ $y);
+        return new static($this->instanceID, $x ^ $y, $this->field);
     }
 
     /**
@@ -379,7 +399,7 @@ class Integer extends Base
     {
         static::checkInstance($this, $y);
 
-        return new static($this->instanceID, static::polynomialMultiply($this->value, $y->value));
+        return new static($this->instanceID, static::polynomialMultiply($this->value, $y->value), $this->field);
     }
 
     /**
@@ -393,7 +413,7 @@ class Integer extends Base
         $remainder1 = $this->value;
 
         if ($remainder1 == '') {
-            return new static($this->instanceID);
+            return new static($this->instanceID, '', $this->field);
         }
 
         $aux0 = "\0";
@@ -412,7 +432,7 @@ class Integer extends Base
             $aux1 = $aux;
         }
 
-        $temp = new static($this->instanceID);
+        $temp = new static($this->instanceID, '', $this->field);
         $temp->value = ltrim($aux1, "\0");
         return $temp;
     }
@@ -442,7 +462,7 @@ class Integer extends Base
     {
         $x = str_pad($this->value, strlen(static::$modulo[$this->instanceID]), "\0", STR_PAD_LEFT);
 
-        return new static($this->instanceID, $x ^ static::$modulo[$this->instanceID]);
+        return new static($this->instanceID, $x ^ static::$modulo[$this->instanceID], $this->field);
     }
 
     /**

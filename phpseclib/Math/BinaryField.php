@@ -92,7 +92,9 @@ class BinaryField extends FiniteField
 
         // implements algorithm 2.40 (in section 2.3.5) in "Guide to Elliptic Curve Cryptography"
         // with W = 8
-        $reduce = function ($c) use ($u, $mStart, $m, $t, $finalMask, $pad, $h) {
+        // static so that the closure doesn't capture $this: Integer::$reduce holding a
+        // reference to this BinaryField would keep it (and its cache entries) alive forever
+        $reduce = static function ($c) use ($u, $mStart, $m, $t, $finalMask, $pad, $h) {
             $c = str_pad($c, $pad, "\0", STR_PAD_LEFT);
             for ($i = $mStart; $i >= $m;) {
                 $g = $h >> 3;
@@ -135,7 +137,7 @@ class BinaryField extends FiniteField
      */
     public function newInteger($num)
     {
-        return new Integer($this->instanceID, $num instanceof BigInteger ? $num->toBytes() : $num);
+        return new Integer($this->instanceID, $num instanceof BigInteger ? $num->toBytes() : $num, $this);
     }
 
     /**
@@ -150,7 +152,7 @@ class BinaryField extends FiniteField
             $one = new BigInteger(1);
         }
 
-        return new Integer($this->instanceID, BigInteger::randomRange($one, $this->randomMax)->toBytes());
+        return new Integer($this->instanceID, BigInteger::randomRange($one, $this->randomMax)->toBytes(), $this);
     }
 
     /**
@@ -209,5 +211,13 @@ class BinaryField extends FiniteField
         }
 
         return Strings::bin2bits($x);
+    }
+
+    /**
+     * Destructor
+     */
+    public function __destruct()
+    {
+        Integer::cleanupCache($this->instanceID);
     }
 }

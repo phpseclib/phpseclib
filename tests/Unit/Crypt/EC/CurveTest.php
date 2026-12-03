@@ -16,6 +16,8 @@ use phpseclib3\Crypt\EC\Curves\Ed448;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Exception\BadConfigurationException;
 use phpseclib3\File\ASN1;
+use phpseclib3\Math\BigInteger;
+use phpseclib3\Math\PrimeField;
 use phpseclib3\Tests\PhpseclibTestCase;
 
 class CurveTest extends PhpseclibTestCase
@@ -638,5 +640,53 @@ hk6TVQ4mP3lH+96p9keQBMRAY1D5znOyPk9107PceO+3kwoat1zKzw==
         }
 
         $this->assertSamePoint($c, $c->addPoint($b, $b2), $c->addPoint($b, $b2Rescaled));
+    }
+
+    public static function montgomeryPublicKeysWithLeadingZero()
+    {
+        // the most significant octet of each little-endian public key is zero
+        return [
+            [
+                ['libsodium', 'OpenSSL', 'PHP'],
+                'fd823dff80fa1c99514440bdf8590a70f74f6de9a904302768fae89e78033e89',
+                '7a53ee3c85ac49ae118e41306f15431fd96800b4116ceafa360b59c24eba3000',
+            ],
+            [
+                ['OpenSSL', 'PHP'],
+                'f3362f643c9351a11bacffd5ab045d832b559f1a20e29969c0b05e5d28419b0f02cb579f807f5e7ca4eed4ef86cf08b1c656cae24e6f50b6',
+                '4e90b234393cf0a65321feb69df50bd2f7272d3810327cc96e0b617ed9bf263a8a7d3bfeeadf42385f33a79ea19511ac26b300e285ea1200',
+            ],
+        ];
+    }
+
+    /** @dataProvider montgomeryPublicKeysWithLeadingZero */
+    public function testMontgomeryPublicKeyWithLeadingZero(array $engines, $private, $public)
+    {
+        foreach ($engines as $engine) {
+            try {
+                EC::forceEngine($engine);
+                $key = EC::loadFormat('MontgomeryPrivate', hex2bin($private));
+            } catch (BadConfigurationException $e) {
+                continue;
+            }
+            $this->assertSame($public, bin2hex($key->getEncodedCoordinates()), $engine);
+            $this->assertSame($public, bin2hex($key->getPublicKey()->toString('MontgomeryPublic')), $engine);
+        }
+
+        EC::forceEngine();
+    }
+
+    /**
+     * toBits() cached the bit length in a function-level static, so every field after the
+     * first one got the first one's length
+     */
+    public function testToBitsLengthIsPerField()
+    {
+        $one = new BigInteger(1);
+        $small = new PrimeField(new BigInteger(251)); // 8 bits
+        $large = new PrimeField(new BigInteger('FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF43', 16)); // 256 bits
+
+        $this->assertSame(str_pad('1', 8, '0', STR_PAD_LEFT), $small->newInteger($one)->toBits());
+        $this->assertSame(str_pad('1', 256, '0', STR_PAD_LEFT), $large->newInteger($one)->toBits());
     }
 }
