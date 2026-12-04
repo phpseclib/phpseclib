@@ -21,6 +21,18 @@ abstract class TestCase extends PhpseclibTestCase
         $num2->squareRoot();
     }
 
+    public function testSquareRootWithManyFactorsOfTwoInPMinusOne()
+    {
+        // p - 1 for secp224r1 is 2**96 * (2**128 - 1)
+        $num = new PrimeField(new BigInteger('FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF000000000000000000000001', 16));
+        $a = $num->newInteger(new BigInteger('12345678901234567890'));
+        $square = $a->multiply($a);
+
+        $root = $square->squareRoot();
+        $this->assertNotFalse($root);
+        $this->assertTrue($root->multiply($root)->equals($square));
+    }
+
     public function testPrimeFieldWithPrimeNumbers()
     {
         $a = new BigInteger('65', 10);
