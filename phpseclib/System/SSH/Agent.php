@@ -239,6 +239,11 @@ class Agent
         }
     }
 
+    public function isForwardingEnabled()
+    {
+        return $this->forward_status == self::FORWARD_ACTIVE;
+    }
+
     /**
      * Forward data to SSH Agent and return data reply
      */
