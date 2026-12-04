@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace phpseclib4\File\ASN1\Types;
 
 use phpseclib4\Common\Functions\Strings;
+use phpseclib4\Crypt\Common\PublicKey;
 use phpseclib4\Exception\{
     BadMethodCallException,
     InvalidArgumentException,
@@ -23,7 +24,7 @@ use phpseclib4\Exception\{
     UnsupportedValueException
 };
 use phpseclib4\File\ASN1\{Constructed, Element};
-use phpseclib4\File\{ASN1, X509};
+use phpseclib4\File\{ASN1, CRL, X509};
 use phpseclib4\File\CMS\EnvelopedData\KeyAgreeRecipient\EncryptedKey;
 use phpseclib4\File\CMS\EnvelopedData\Recipient;
 use phpseclib4\File\CMS\SignedData\Signer;
@@ -195,7 +196,12 @@ class Choice implements \ArrayAccess, \Countable, \Iterator, BaseType
         if ($this->value instanceof Signer || $this->value instanceof Recipient || $this->value instanceof EncryptedKey) {
             return [$this->index => $this->value->toArray($convertPrimitives)];
         }
-        return [$this->index => $convertPrimitives && ($this->value instanceof BaseType || $this->value instanceof Element) ? ASN1::convertToPrimitive($this->value) : $this->value];
+        $convertible = $this->value instanceof BaseType
+            || $this->value instanceof Element
+            || $this->value instanceof PublicKey
+            || $this->value instanceof X509
+            || $this->value instanceof CRL;
+        return [$this->index => $convertPrimitives && $convertible ? ASN1::convertToPrimitive($this->value) : $this->value];
     }
 
     public function reconstituteKeyHelper(): ?string
