@@ -889,4 +889,23 @@ Jq9z4moG4whp3JsuiBQG9wnaHVrQPA4=
         $this->expectException(NoKeyLoadedException::class);
         PublicKeyLoader::load(hex2bin($key));
     }
+
+    public function testCompressedSecp224r1PublicKey(): void
+    {
+        // secp224r1's p - 1 is divisible by 2**96, so decompressing the point needs every step of Tonelli-Shanks
+        $compressed = '-----BEGIN PUBLIC KEY-----
+MDIwEAYHKoZIzj0CAQYFK4EEACEDHgAC0VSviOXAoUxmasP2QZGEiQNNVF+jd+Na
+aMkYgg==
+-----END PUBLIC KEY-----';
+        $uncompressed = '-----BEGIN PUBLIC KEY-----
+ME4wEAYHKoZIzj0CAQYFK4EEACEDOgAE0VSviOXAoUxmasP2QZGEiQNNVF+jd+Na
+aMkYgqbX0GDi9J8M21Baumkt+KC+ipRcVVjLnWWSDVY=
+-----END PUBLIC KEY-----';
+
+        $key = PublicKeyLoader::load($compressed);
+        $expected = PublicKeyLoader::load($uncompressed);
+        $this->assertInstanceOf(PublicKey::class, $key);
+        $this->assertInstanceOf(PublicKey::class, $expected);
+        $this->assertSame($expected->getEncodedCoordinates(), $key->getEncodedCoordinates());
+    }
 }
