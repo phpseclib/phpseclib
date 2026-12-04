@@ -477,7 +477,7 @@ class SSH2
      *
      * @var string|false
      */
-    var $hmac_create_name;
+    private $hmac_create_name;
 
     /**
      * Client to Server ETM
