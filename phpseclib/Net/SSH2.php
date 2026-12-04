@@ -445,7 +445,7 @@ class SSH2
      *
      * @var string|false
      */
-    private $hmac_create_name;
+    var $hmac_create_name;
 
     /**
      * Server to Client HMAC Object
@@ -4038,7 +4038,7 @@ class SSH2
                     switch ($data) {
                         case 'auth-agent':
                         case 'auth-agent@openssh.com':
-                            if (isset($this->agent)) {
+                            if (isset($this->agent) && $this->agent->forward_status == Agent::FORWARD_ACTIVE) {
                                 $new_channel = self::CHANNEL_AGENT_FORWARD;
 
                                 if (strlen($payload) < 8) {
