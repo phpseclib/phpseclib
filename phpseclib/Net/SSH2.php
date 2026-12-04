@@ -3630,7 +3630,7 @@ class SSH2
                     switch ($data) {
                         case 'auth-agent':
                         case 'auth-agent@openssh.com':
-                            if (isset($this->agent)) {
+                            if (isset($this->agent) && $this->agent->isForwardingEnabled()) {
                                 $new_channel = self::CHANNEL_AGENT_FORWARD;
 
                                 [
