@@ -146,13 +146,6 @@ class SSH2UnitTest extends PhpseclibTestCase
         $this->assertSame($ssh, SSH2::getConnectionByResourceId($ssh->getResourceId()));
     }
 
-    public function testGetResourceId(): void
-    {
-        $ssh = new SSH2('localhost');
-        // spl_object_hash() is deprecated as of PHP 8.6
-        $this->assertSame('{' . @spl_object_hash($ssh) . '}', $ssh->getResourceId());
-    }
-
     public function testKeyboardInteractiveLoginRetainsIncompleteCachedRequest(): void
     {
         $ssh = new SSH2('unused');
@@ -490,5 +483,14 @@ class SSH2UnitTest extends PhpseclibTestCase
         $this->assertTrue(self::callFunc($ssh, 'get_channel_packet', [1]));
         $this->assertSame([1 => MessageType::CHANNEL_CLOSE], self::getVar($ssh, 'channel_status'));
         $this->assertSame(1, self::getVar($ssh, 'channelCount'));
+    }
+
+    public function testResourceIdIdentifiesTheConnection(): void
+    {
+        $first = new SSH2('localhost');
+        $second = new SSH2('localhost');
+
+        $this->assertMatchesRegularExpression('/^\{[0-9a-f]{32}\}$/', $first->getResourceId());
+        $this->assertNotSame($first->getResourceId(), $second->getResourceId());
     }
 }
