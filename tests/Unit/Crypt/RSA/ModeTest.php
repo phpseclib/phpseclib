@@ -598,21 +598,25 @@ zLs2Y9VRiTbIZeve61A6rsFD5jAXeQIhAIEBdMO36Skglaotpfi+Jjm5mNhH2B6z
 B78AVyeOXhlI
 -----END PRIVATE KEY-----');
 
-        $ct = $keyA->withPadding(RSA::ENCRYPTION_PKCS1)->encrypt('helloworld');
+        // This is 'helloworld' encrypted for $keyA. A fresh encryption would get through the padding check with
+        // $keyB about once in 340,000 runs.
+        $ct = pack('H*', '126f0a551a82004529d6fa1f2e679291b41c260fe94deabcdcba3e1e974b4f5b' .
+            'c5c3eb108af1773b1ab133c895ec90da0a86b761d0dab685dc345d058db719ea');
 
         $engines = ['libsodium', 'OpenSSL', 'PHP'];
         foreach ($engines as $engine) {
-            try {
-                RSA::forceEngine($engine);
+            RSA::forceEngine($engine);
 
-                try {
-                    $keyB->withPadding(RSA::ENCRYPTION_PKCS1)->decrypt($ct);
-                    $this->fail('Ciphertext should not have decrypted');
-                } catch (\Exception $e) {
-                    $this->assertTrue(true);
-                }
+            $rejected = false;
+            try {
+                $keyB->withPadding(RSA::ENCRYPTION_PKCS1)->decrypt($ct);
             } catch (BadConfigurationException $e) {
+                continue;
+            } catch (\RuntimeException $e) {
+                $rejected = true;
             }
+
+            $this->assertTrue($rejected, "Engine $engine must reject ciphertext encrypted for another key.");
         }
         // reset
         RSA::forceEngine();
