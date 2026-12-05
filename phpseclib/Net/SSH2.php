@@ -1015,6 +1015,8 @@ class SSH2
      */
     private int $kex_count = 0;
 
+    private $resourceId;
+
     /**
      * Default Constructor.
      *
@@ -1027,7 +1029,8 @@ class SSH2
      */
     public function __construct(mixed $host, int $port = 22, int $timeout = 10)
     {
-        self::$connections[$this->getResourceId()] = \WeakReference::create($this);
+        $this->resourceId = '{' . bin2hex(random_bytes(16)) . '}';
+        self::$connections[$this->resourceId] = \WeakReference::create($this);
 
         $this->timeout = $timeout;
 
@@ -5053,7 +5056,7 @@ class SSH2
      */
     public function getResourceId(): string
     {
-        return '{' . sprintf('%016x0000000000000000', spl_object_id($this)) . '}';
+        return $this->resourceId;
     }
 
     public static function getConnectionByResourceId(string $id): ?SSH2

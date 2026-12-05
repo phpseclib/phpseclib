@@ -146,13 +146,6 @@ class SSH2UnitTest extends PhpseclibTestCase
         $this->assertSame($ssh, SSH2::getConnectionByResourceId($ssh->getResourceId()));
     }
 
-    public function testGetResourceId(): void
-    {
-        $ssh = new SSH2('localhost');
-        // spl_object_hash() is deprecated as of PHP 8.6
-        $this->assertSame('{' . @spl_object_hash($ssh) . '}', $ssh->getResourceId());
-    }
-
     public function testKeyboardInteractiveLoginRetainsIncompleteCachedRequest(): void
     {
         $ssh = new SSH2('unused');
