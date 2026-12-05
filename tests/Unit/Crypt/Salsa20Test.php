@@ -159,7 +159,7 @@ class Salsa20Test extends PhpseclibTestCase
         $this->assertEquals(strtoupper(bin2hex($result)), $expected, "Failed asserting that key $key / $iv yielded expected output in $engine engine");
     }
 
-    public function testPoly1305RejectsInvalidTagOnFirstDecrypt(): void
+    public function testPoly1305RejectsInvalidTagOnFirstDecrypt()
     {
         $key = str_repeat('k', 32);
         $nonce = str_repeat('n', 8);
