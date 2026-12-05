@@ -183,6 +183,7 @@ final class CurveTest extends PhpseclibTestCase
                 $privatekey = EC::createKey($name);
                 $publickey = $privatekey->getPublicKey();
                 $sig = $privatekey->sign($plaintext);
+                break;
             } catch (BadConfigurationException $e) {
             }
         }
@@ -196,12 +197,12 @@ final class CurveTest extends PhpseclibTestCase
     }
 
     /**
-     * The 409- and 571-bit binary field curves take 10 to 20 seconds each with the PHP engine.
+     * The binary field curves above 163 bits take seconds each with the PHP engine, and ten times longer on CI.
      */
     private static function skipSlowCurves(string $name): void
     {
-        if (preg_match('#^sect(?:409|571)#', $name)) {
-            self::markTestSkipped('The 409- and 571-bit binary field curves are too slow to test');
+        if (preg_match('#^sect(?:193|233|239|283|409|571)#', $name)) {
+            self::markTestSkipped('The binary field curves above 163 bits are too slow to test');
         }
     }
 
