@@ -437,11 +437,13 @@ zUlir0ACPypC1Q==
 
                 $ciphertext = $publicKey->withLabel('whatever')->encrypt($data);
 
+                $rejected = false;
                 try {
-                    $this->assertFalse($privateKey->decrypt($ciphertext));
-                    $this->fail('Ciphertext should not have decrypted');
-                } catch (\Exception $e) {
+                    $privateKey->decrypt($ciphertext);
+                } catch (\RuntimeException $e) {
+                    $rejected = true;
                 }
+                $this->assertTrue($rejected, 'Ciphertext should not have decrypted with a different label');
 
                 $decrypted = $privateKey->withLabel('whatever')->decrypt($ciphertext);
 
