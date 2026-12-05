@@ -558,6 +558,28 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame((string) $min, (string) $class::min($max, $min));
     }
 
+    public function testScan1divide(): void
+    {
+        $class = static::getStaticClass();
+
+        // p - 1 for secp224r1 is 2**96 * (2**128 - 1), so its trailing zeros span more than one limb
+        $r = $this->getInstance('FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF000000000000000000000000', 16);
+        $this->assertSame(96, $class::scan1divide($r));
+        $this->assertSame(str_repeat('F', 32), strtoupper($r->toHex()));
+
+        $r = $this->getInstance('1' . str_repeat('0', 62), 2);
+        $this->assertSame(62, $class::scan1divide($r));
+        $this->assertSame('1', (string) $r);
+
+        $r = $this->getInstance('12');
+        $this->assertSame(2, $class::scan1divide($r));
+        $this->assertSame('3', (string) $r);
+
+        $r = $this->getInstance('7');
+        $this->assertSame(0, $class::scan1divide($r));
+        $this->assertSame('7', (string) $r);
+    }
+
     public function testRandomPrime(): void
     {
         $class = static::getStaticClass();
