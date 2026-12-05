@@ -1181,6 +1181,8 @@ class SSH2
      */
     private $kex_count = 0;
 
+    private $resourceId;
+
     /**
      * Default Constructor.
      *
@@ -1277,6 +1279,7 @@ class SSH2
             );
         }
 
+        $this->resourceId = '{' . bin2hex(Random::string(16)) . '}';
         /**
          * Typehint is required due to a bug in Psalm: https://github.com/vimeo/psalm/issues/7508
          * @var \WeakReference<SSH2>|SSH2
@@ -5589,9 +5592,7 @@ class SSH2
      */
     public function getResourceId()
     {
-        // spl_object_hash() is deprecated as of PHP 8.6. Since PHP 8.1 it returns the object id in this format.
-        $hash = PHP_VERSION_ID >= 80100 ? sprintf('%016x0000000000000000', spl_object_id($this)) : spl_object_hash($this);
-        return '{' . $hash . '}';
+        return $this->resourceId;
     }
 
     /**

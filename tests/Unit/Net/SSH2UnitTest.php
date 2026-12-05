@@ -161,12 +161,6 @@ class SSH2UnitTest extends PhpseclibTestCase
         $this->assertSame($ssh, SSH2::getConnectionByResourceId($ssh->getResourceId()));
     }
 
-    public function testGetResourceId()
-    {
-        $ssh = new SSH2('localhost');
-        $this->assertSame('{' . spl_object_hash($ssh) . '}', $ssh->getResourceId());
-    }
-
     /**
      * @requires PHPUnit < 10
      */
