@@ -1262,7 +1262,7 @@ abstract class PHP extends Engine
             } else {
                 $remaining = static::BASE - $overflow;
                 $tempsplit = $split - $remaining;
-                $tempwidth = (int)($tempsplit / static::BASE + 1);
+                $tempwidth = intval($tempsplit / static::BASE) + 1;
                 $digit = array_slice($val, $i, $tempwidth);
                 $i += $tempwidth;
                 $tempoverflow = $tempsplit % static::BASE;
@@ -1278,11 +1278,17 @@ abstract class PHP extends Engine
                     $newbits = $temp;
                 }
                 $overflow = $tempoverflow;
-                $mask = $tempmask;
+                if ($overflow) {
+                    $mask = $tempmask;
+                }
             }
             $temp = new static();
             $temp->value = static::trim($digit);
             $vals[] = $temp;
+        }
+
+        while (count($vals) && !$vals[count($vals) - 1]->value) {
+            array_pop($vals);
         }
 
         return array_reverse($vals);
