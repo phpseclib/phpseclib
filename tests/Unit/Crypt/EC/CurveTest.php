@@ -203,6 +203,7 @@ class CurveTest extends PhpseclibTestCase
                 $privatekey = EC::createKey($name);
                 $publickey = $privatekey->getPublicKey();
                 $sig = $privatekey->sign($plaintext);
+                break;
             } catch (BadConfigurationException $e) {
             }
         }
