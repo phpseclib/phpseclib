@@ -618,6 +618,43 @@ B78AVyeOXhlI
         RSA::forceEngine();
     }
 
+    public function testPKCS1DecryptionRejectsMalformedPadding()
+    {
+        $privatekey = PublicKeyLoader::load('-----BEGIN RSA PRIVATE KEY-----
+MIICXAIBAAKBgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4eCZ0FPqri0cb2JZfXJ/DgYSF6vUp
+wmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMSGkVb1/3j+skZ6UtW+5u09lHNsj6tQ5
+1s1SPrCBkedbNf0Tp0GbMJDyR4e9T04ZZwIDAQABAoGAFijko56+qGyN8M0RVyaRAXz++xTqHBLh
+3tx4VgMtrQ+WEgCjhoTwo23KMBAuJGSYnRmoBZM3lMfTKevIkAidPExvYCdm5dYq3XToLkkLv5L2
+pIIVOFMDG+KESnAFV7l2c+cnzRMW0+b6f8mR1CJzZuxVLL6Q02fvLi55/mbSYxECQQDeAw6fiIQX
+GukBI4eMZZt4nscy2o12KyYner3VpoeE+Np2q+Z3pvAMd/aNzQ/W9WaI+NRfcxUJrmfPwIGm63il
+AkEAxCL5HQb2bQr4ByorcMWm/hEP2MZzROV73yF41hPsRC9m66KrheO9HPTJuo3/9s5p+sqGxOlF
+L0NDt4SkosjgGwJAFklyR1uZ/wPJjj611cdBcztlPdqoxssQGnh85BzCj/u3WqBpE2vjvyyvyI5k
+X6zk7S0ljKtt2jny2+00VsBerQJBAJGC1Mg5Oydo5NwD6BiROrPxGo2bpTbu/fhrT8ebHkTz2epl
+U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
+37sJ5QsW+sJyoNde3xH8vdXhzU7eT82D6X/scw9RZz+/6rCJ4p0=
+-----END RSA PRIVATE KEY-----')->withPadding(RSA::ENCRYPTION_PKCS1);
+        $publickey = $privatekey->getPublicKey()->withPadding(RSA::ENCRYPTION_NONE);
+
+        $message = 'helloworld';
+        $ps = str_repeat("\xFF", ($privatekey->getLength() >> 3) - strlen($message) - 3);
+        $this->assertSame($message, $privatekey->decrypt($publickey->encrypt("\x00\x02$ps\x00$message")));
+
+        $encodedMessages = [
+            'block type 0' => "\x00\x00$ps\x00$message",
+            'block type 1' => "\x00\x01$ps\x00$message",
+            'no separator' => "\x00\x02$ps\xFF$message",
+        ];
+        foreach ($encodedMessages as $description => $em) {
+            $rejected = false;
+            try {
+                $privatekey->decrypt($publickey->encrypt($em));
+            } catch (\RuntimeException $e) {
+                $rejected = true;
+            }
+            $this->assertTrue($rejected, "Decrypted an encoded message with $description");
+        }
+    }
+
     public function testLongSaltLengthPSS()
     {
         $public = PublicKeyLoader::load('-----BEGIN PUBLIC KEY-----
