@@ -484,4 +484,13 @@ class SSH2UnitTest extends PhpseclibTestCase
         $this->assertSame([1 => MessageType::CHANNEL_CLOSE], self::getVar($ssh, 'channel_status'));
         $this->assertSame(1, self::getVar($ssh, 'channelCount'));
     }
+
+    public function testResourceIdIdentifiesTheConnection(): void
+    {
+        $first = new SSH2('localhost');
+        $second = new SSH2('localhost');
+
+        $this->assertMatchesRegularExpression('/^\{[0-9a-f]{32}\}$/', $first->getResourceId());
+        $this->assertNotSame($first->getResourceId(), $second->getResourceId());
+    }
 }

@@ -119,7 +119,11 @@ class Stream
     protected function parse_path(string $path): ?string
     {
         $orig = $path;
-        $url = parse_url($path) + ['port' => 22];
+        $url = parse_url($path);
+        if ($url === false) {
+            return null;
+        }
+        $url += ['port' => 22];
 
         $scheme = $url['scheme'] ?? '';
         $host = $url['host'] ?? null;

@@ -1015,7 +1015,7 @@ class SSH2
      */
     private int $kex_count = 0;
 
-    private $resourceId;
+    private string $resourceId = '';
 
     /**
      * Default Constructor.
@@ -3016,7 +3016,7 @@ class SSH2
         if (isset($this->realtime_log_file) && is_resource($this->realtime_log_file)) {
             fclose($this->realtime_log_file);
         }
-        unset(self::$connections[$this->getResourceId()]);
+        unset(self::$connections[$this->resourceId]);
     }
 
     /**
@@ -5043,7 +5043,7 @@ class SSH2
      */
     public function __toString(): string
     {
-        return $this->getResourceId();
+        return $this->resourceId;
     }
 
     /**
