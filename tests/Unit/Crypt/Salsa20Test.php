@@ -9,6 +9,7 @@
 namespace phpseclib3\Tests\Unit\Crypt;
 
 use phpseclib3\Crypt\Salsa20;
+use phpseclib3\Exception\BadDecryptionException;
 use phpseclib3\Tests\PhpseclibTestCase;
 
 class Salsa20Test extends PhpseclibTestCase
@@ -156,5 +157,34 @@ class Salsa20Test extends PhpseclibTestCase
         }
         $result = $cipher->encrypt(str_repeat("\0", 64));
         $this->assertEquals(strtoupper(bin2hex($result)), $expected, "Failed asserting that key $key / $iv yielded expected output in $engine engine");
+    }
+
+    public function testPoly1305RejectsInvalidTagOnFirstDecrypt(): void
+    {
+        $key = str_repeat('k', 32);
+        $nonce = str_repeat('n', 8);
+        $plaintext = 'authenticated plaintext';
+
+        $encryptor = new Salsa20();
+        $encryptor->setKey($key);
+        $encryptor->setNonce($nonce);
+        $encryptor->enablePoly1305();
+        $ciphertext = $encryptor->encrypt($plaintext);
+
+        $decryptor = new Salsa20();
+        $decryptor->setKey($key);
+        $decryptor->setNonce($nonce);
+        $decryptor->enablePoly1305();
+        $decryptor->setTag($encryptor->getTag());
+        $this->assertSame($plaintext, $decryptor->decrypt($ciphertext));
+
+        $decryptor = new Salsa20();
+        $decryptor->setKey($key);
+        $decryptor->setNonce($nonce);
+        $decryptor->enablePoly1305();
+        $decryptor->setTag(str_repeat("\0", 16));
+
+        $this->expectException(BadDecryptionException::class);
+        $decryptor->decrypt($ciphertext);
     }
 }
