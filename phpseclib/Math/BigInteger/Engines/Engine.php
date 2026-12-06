@@ -44,6 +44,7 @@ use phpseclib4\Exception\{BadConfigurationException, InvalidArgumentException, R
  * @method static Engine min(Engine ...$nums)
  * @method static Engine max(Engine ...$nums)
  * @method static int scan1divide(Engine $r)
+ * @phpstan-consistent-constructor
  */
 abstract class Engine implements \JsonSerializable
 {

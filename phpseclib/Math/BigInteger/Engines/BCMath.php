@@ -449,7 +449,7 @@ class BCMath extends Engine
         $temp->value = $x->value;
         $temp->is_negative = $x->is_negative;
         $temp->precision = $x->precision;
-        $temp->bitmask = $x->bitmask;
+        $temp->bitmask = isset($x->bitmask) ? self::toStatic($x->bitmask) : null;
 
         return $temp;
     }
