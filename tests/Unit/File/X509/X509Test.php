@@ -2061,4 +2061,11 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
         ), ASN1::FORMAT_DER);
         $this->assertSame('CN = #0101FF', $x->getSubjectDN(ASN1::DN_STRING));
     }
+
+    public function testToArrayConvertsThePublicKey(): void
+    {
+        $x509 = X509::load(file_get_contents(__DIR__ . '/google.crt'));
+        $publicKey = $x509->toArray(true)['tbsCertificate']['subjectPublicKeyInfo'];
+        $this->assertSame((string) $x509->getPublicKey(), $publicKey);
+    }
 }
