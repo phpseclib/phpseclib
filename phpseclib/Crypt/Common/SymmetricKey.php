@@ -1025,21 +1025,25 @@ abstract class SymmetricKey
                         $blockLength = $hashObj->getBlockLengthInBytes();
                         $d1 = str_repeat(chr(1), $blockLength);
                         $d2 = str_repeat(chr(2), $blockLength);
+                        // S and P are v * ceil(length / v) bytes long - not just v bytes - so long salts and
+                        // passwords aren't truncated
+                        $sLength = $blockLength * (int) ceil(strlen($salt) / $blockLength);
                         $s = '';
                         if (strlen($salt)) {
-                            while (strlen($s) < $blockLength) {
+                            while (strlen($s) < $sLength) {
                                 $s .= $salt;
                             }
                         }
-                        $s = substr($s, 0, $blockLength);
+                        $s = substr($s, 0, $sLength);
 
+                        $pLength = $blockLength * (int) ceil(strlen($password) / $blockLength);
                         $p = '';
                         if (strlen($password)) {
-                            while (strlen($p) < $blockLength) {
+                            while (strlen($p) < $pLength) {
                                 $p .= $password;
                             }
                         }
-                        $p = substr($p, 0, $blockLength);
+                        $p = substr($p, 0, $pLength);
 
                         $i = $s . $p;
 
