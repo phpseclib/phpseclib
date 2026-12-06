@@ -27,7 +27,7 @@ jobs:
                 env:
                     update: true
             -   name: Lint
-                run: parallel-lint --show-deprecated build phpseclib tests
+                run: parallel-lint --show-deprecated phpseclib tests
         strategy:
             fail-fast: false
             matrix:
@@ -61,7 +61,7 @@ jobs:
             -   name: Composer Install
                 run: composer update --with-all-dependencies --no-interaction
             -   name: PHP_CodeSniffer
-                run: vendor/bin/phpcs --standard=build/php_codesniffer.xml
+                run: vendor/bin/phpcs
             -   name: PHPStan
                 run: composer phpstan
     tests:
