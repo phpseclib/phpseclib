@@ -638,7 +638,7 @@ abstract class TestCase extends PhpseclibTestCase
         ];
     }
 
-    /** @dataProvider pkcs12PasswordCombos */
+    #[\PHPUnit\Framework\Attributes\DataProvider('pkcs12PasswordCombos')]
     public function testPKCS12Password($hash, $password, $salt, $expected)
     {
         $aes = new AES('cbc');
