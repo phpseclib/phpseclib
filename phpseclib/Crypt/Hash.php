@@ -1482,11 +1482,14 @@ class Hash
 
         $d = str_repeat("\3", $v);
 
-        $s = $saltLength ? str_repeat($salt, (int) ceil($v / $saltLength)) : '';
-        $s = substr($s, 0, $v);
+        // S and P are v * ceil(length / v) bytes long - not just v bytes - so long salts and passwords aren't truncated
+        $sLength = $v * (int) ceil($saltLength / $v);
+        $s = $saltLength ? str_repeat($salt, (int) ceil($sLength / $saltLength)) : '';
+        $s = substr($s, 0, $sLength);
 
-        $p = str_repeat($password, (int) ceil($v / $passLength));
-        $p = substr($p, 0, $v);
+        $pLength = $v * (int) ceil($passLength / $v);
+        $p = str_repeat($password, (int) ceil($pLength / $passLength));
+        $p = substr($p, 0, $pLength);
 
         $i = $s . $p;
 
