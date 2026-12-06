@@ -546,4 +546,32 @@ class HashTest extends PhpseclibTestCase
         $hash->setKey($k);
         $this->assertSame($hash->hash($message), pack('H*', $tag), $error);
     }
+
+    /**
+     * The expected MACs were computed without phpseclib:
+     *
+     * openssl kdf -keylen <hash length> -kdfopt digest:SHA1 -kdfopt hexpass:<BMPString password> -kdfopt hexsalt:<salt>
+     *     -kdfopt iter:1000 -kdfopt id:3 PKCS12KDF
+     * hash_hmac('sha1', 'message', <key>)
+     */
+    public static function pkcs12PasswordData(): array
+    {
+        return [
+            ['sha1', 'password', 'saltsalt', '35f5119b776b42468a16bebeb828895ac62add17'],
+            // passwords longer than 31 characters and salts longer than 64 bytes span more than one SHA-1 / SHA-256 block
+            ['sha1', str_repeat('0123456789', 4), 'saltsalt', '07e3d1e543695ceebd829125777302b9caf20f0f'],
+            ['sha256', str_repeat('0123456789', 4), 'saltsalt', 'b5fe34f6e391d3770abec7d6047c299132ba01c3bc43109973861991ae11bfb7'],
+            ['sha1', 'password', str_repeat('0123456789ab', 6), 'ae39c40069206664a4f9da94e30cb4e5e62daaf1'],
+            // SHA-512 has a 128 byte block
+            ['sha512', str_repeat('abcdefghij', 7), 'saltsalt', '6a22d22f17ec01f5022e10198458829181dc95771348effd23e41124369dc45aae40308fd71f0b48361b5b137bb3ddcab3fbafe28c224d0b0090ea71450205d7'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('pkcs12PasswordData')]
+    public function testPKCS12Password($algo, $password, $salt, $expected): void
+    {
+        $hash = new Hash($algo);
+        $hash->setPassword($password, $salt, 1000);
+        $this->assertSame($expected, bin2hex($hash->hash('message')));
+    }
 }
