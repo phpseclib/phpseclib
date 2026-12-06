@@ -285,6 +285,9 @@ trait Common
             // first step of point deciding as discussed at the following URL's:
             // https://tools.ietf.org/html/rfc8032#section-5.1.3
             // https://tools.ietf.org/html/rfc8032#section-5.2.3
+            if ($str === '') {
+                throw new \UnexpectedValueException('The point is empty');
+            }
             $y = $str;
             $y = strrev($y);
             $sign = (bool) (ord($y[0]) & 0x80);
