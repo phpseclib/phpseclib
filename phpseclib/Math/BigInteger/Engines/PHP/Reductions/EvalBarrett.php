@@ -113,7 +113,8 @@ abstract class EvalBarrett extends Base
                 $lhs->value = $n;
                 $rhs->value = [' .
                 implode(',', array_map(self::float2string(...), $m)) . '];
-                [, $temp] = $lhs->divide($rhs);
+                [, $temp] = $lhs->divide($rhs);' .
+                ($correctionNeeded ? 'array_shift($temp->value);' : '') . '
                 return $temp->value;
             }
 
@@ -187,7 +188,7 @@ abstract class EvalBarrett extends Base
     private static function generateInlineMultiply(string $input, array $arr, string $output, string $class): string
     {
         if (!count($arr)) {
-            return 'return [];';
+            return '$' . $output . ' = [];';
         }
 
         $regular = '

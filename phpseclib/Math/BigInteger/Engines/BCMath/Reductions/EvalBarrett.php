@@ -53,7 +53,7 @@ abstract class EvalBarrett extends Base
         $m_length = strlen($m);
 
         if ($m_length < 5) {
-            $code = 'return bcmod($x, $n, 0);';
+            $code = 'return bcmod($n, \'' . $m . '\', 0);';
             eval('$func = function ($n) { ' . $code . '};');
             // @phpstan-ignore variable.undefined (The eval's only statement assigns $func; a parse error throws before this line.)
             self::$custom_reduction = $func;
@@ -72,6 +72,10 @@ abstract class EvalBarrett extends Base
         $m1 = "'$m1'";
 
         $code = '
+            if (strlen($n) > ' . (2 * $m_length) . ') {
+                return bcmod($n, ' . $m . ', 0);
+            }
+
             $lsd = substr($n, -' . $cutoff . ');
             $msd = substr($n, 0, -' . $cutoff . ');
 

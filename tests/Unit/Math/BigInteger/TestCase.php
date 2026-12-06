@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Math\BigInteger;
 
+use phpseclib4\Exception\BadConfigurationException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\BigInteger\Engines\BCMath;
 use phpseclib4\Math\BigInteger\Engines\GMP;
@@ -681,5 +682,51 @@ E252896950917476ECE5E8FC27D5F053D6018D91B502C4787558A002B9283DA7', 16);
         $chunks = $x->bitwise_split(39);
         $chunks = array_map('strval', $chunks);
         $this->assertSame(['1', '0', '1'], $chunks);
+    }
+
+    public function testRecurringModuloFunction(): void
+    {
+        // moduli shorter than 5 digits use a separate code path in BCMath's EvalBarrett
+        $reduce = $this->getInstance(17)->createRecurringModuloFunction();
+        $this->assertSame('4', (string) $reduce($this->getInstance(123)));
+
+        // 40 digits = 5 limbs on both PHP64 and PHP32; an odd limb count used to make
+        // EvalBarrett return the remainder shifted up by one limb for inputs >= m^2
+        $m = $this->getInstance('1000000000000000000000000000000000000049');
+        $reduce = $m->createRecurringModuloFunction();
+        $expected = $this->getInstance(12345);
+
+        // input < m^2: the regular Barrett path
+        $x = $m->multiply($this->getInstance(7))->add($expected);
+        $this->assertSame('12345', (string) $reduce($x));
+
+        // input >= m^2: the "too big for Barrett" fallback
+        $x = $m->multiply($m)->multiply($m)->add($expected);
+        $this->assertSame('12345', (string) $reduce($x));
+
+        // power-of-two moduli used to make PHP's EvalBarrett return 0
+        $m = $this->getInstance(2)->pow($this->getInstance(200));
+        $reduce = $m->createRecurringModuloFunction();
+        $this->assertSame('243', (string) $reduce($this->getInstance(243)));
+    }
+
+    public function testRecurringModuloFunctionEvalBarrett(): void
+    {
+        $class = static::getStaticClass();
+        if (!method_exists($class, 'setModExpEngine')) {
+            self::markTestSkipped('Modular exponentiation engines are selected per engine.');
+        }
+        try {
+            $class::setModExpEngine('Reductions\EvalBarrett');
+        } catch (BadConfigurationException $e) {
+            self::markTestSkipped('This engine has no EvalBarrett reduction.');
+        }
+
+        try {
+            $this->testRecurringModuloFunction();
+        } finally {
+            // restore whatever modular exponentiation engine this test class uses
+            static::setUpBeforeClass();
+        }
     }
 }
