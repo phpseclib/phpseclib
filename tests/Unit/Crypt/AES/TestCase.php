@@ -618,4 +618,35 @@ abstract class TestCase extends PhpseclibTestCase
         $this->expectException(ResourceLimitException::class);
         $aes->setPassword('password', 'bcrypt', '', 1000);
     }
+
+    /**
+     * The expected ciphertexts were computed with OpenSSL alone:
+     *
+     * openssl kdf -keylen 16 -kdfopt digest:SHA1 -kdfopt hexpass:<BMPString password> -kdfopt hexsalt:<salt>
+     *     -kdfopt iter:1000 -kdfopt id:1 PKCS12KDF (id:2 for the IV)
+     * printf 'attack at dawn' | openssl enc -aes-128-cbc -K <key> -iv <iv>
+     */
+    public static function pkcs12PasswordCombos()
+    {
+        return [
+            ['sha1', 'password', 'saltsalt', '1bebce10b35ab79749170f1f135658d8'],
+            // passwords longer than 31 characters and salts longer than 64 bytes span more than one SHA-1 block
+            ['sha1', str_repeat('0123456789', 4), 'saltsalt', 'ba86d7ba99ff9832bbc0facc549749c3'],
+            ['sha1', 'password', str_repeat('0123456789ab', 6), 'e0bfd2ae45ea1759e322704a2d260679'],
+            // SHA-512 has a 128 byte block
+            ['sha512', str_repeat('abcdefghij', 7), 'saltsalt', '4a1ad0cfcec25993faee7522f121085d'],
+        ];
+    }
+
+    /** @dataProvider pkcs12PasswordCombos */
+    public function testPKCS12Password($hash, $password, $salt, $expected)
+    {
+        $aes = new AES('cbc');
+        $aes->setPreferredEngine($this->engine);
+        $aes->setPassword($password, 'pkcs12', $hash, $salt, 1000);
+
+        $this->_checkEngine($aes);
+
+        $this->assertSame($expected, bin2hex($aes->encrypt('attack at dawn')));
+    }
 }
