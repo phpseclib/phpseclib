@@ -1181,7 +1181,7 @@ abstract class PHP extends Engine
             } else {
                 $remaining = static::BASE - $overflow;
                 $tempsplit = $split - $remaining;
-                $tempwidth = intdiv($tempsplit, static::BASE + 1);
+                $tempwidth = intdiv($tempsplit, static::BASE) + 1;
                 $digit = array_slice($val, $i, $tempwidth);
                 $i += $tempwidth;
                 $tempoverflow = $tempsplit % static::BASE;
@@ -1198,12 +1198,17 @@ abstract class PHP extends Engine
                     $newbits = $temp;
                 }
                 $overflow = $tempoverflow;
-                // @phpstan-ignore variable.undefined (BI-002 remains an open runtime defect; suppress only this tracked read. See BI-002-bitwise-split-incorrect-results.md.)
-                $mask = $tempmask;
+                if ($overflow) {
+                    $mask = $tempmask;
+                }
             }
             $temp = new static();
             $temp->value = static::trim($digit);
             $vals[] = $temp;
+        }
+
+        while (count($vals) && !$vals[count($vals) - 1]->value) {
+            array_pop($vals);
         }
 
         return array_reverse($vals);
