@@ -21,6 +21,7 @@ use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\{AES, Hash};
 use phpseclib4\Exception\{
     BadConfigurationException,
+    BadDecryptionException,
     PasswordNeededException,
     UnexpectedValueException,
     UnsupportedAlgorithmException,
@@ -262,7 +263,7 @@ abstract class PuTTY
 
         // @phpstan-ignore variable.undefined (The validated version is 2 or 3, and both hash-selection arms assign $hash.)
         if (!hash_equals($hash->hash($source), $hmac)) {
-            throw new UnexpectedValueException('MAC validation error');
+            throw new BadDecryptionException('MAC validation failed: either the password is incorrect or the key has been modified');
         }
 
         $components['private'] = $private;
