@@ -433,6 +433,28 @@ class BCMath extends Engine
     }
 
     /**
+     * Returns $x as an instance of the called class
+     *
+     * BCMath and BCMath64 share the same internal representation so either can be
+     * passed where the other is expected, but a static return type requires the
+     * result to be an instance of the called class.
+     */
+    private static function toStatic(BCMath $x): static
+    {
+        if ($x instanceof static) {
+            return $x;
+        }
+
+        $temp = new static();
+        $temp->value = $x->value;
+        $temp->is_negative = $x->is_negative;
+        $temp->precision = $x->precision;
+        $temp->bitmask = $x->bitmask;
+
+        return $temp;
+    }
+
+    /**
      * Generate a random prime number between a range
      *
      * If there's not a prime within the given range, null will be returned.
@@ -454,8 +476,8 @@ class BCMath extends Engine
      */
     public static function randomRange(BCMath $min, BCMath $max): static
     {
-        // @phpstan-ignore return.type (BI-003: confirmed runtime static return defect remains open; see BI-003-bcmath64-operand-selected-static-returns.md)
-        return self::randomRangeHelper($min, $max);
+        // @phpstan-ignore argument.type (randomRangeHelper() returns a BCMath bound or a value derived from the bounds.)
+        return self::toStatic(self::randomRangeHelper($min, $max));
     }
 
     /**
@@ -537,8 +559,7 @@ class BCMath extends Engine
      */
     public static function min(BCMath ...$nums): static
     {
-        // @phpstan-ignore return.type (BI-003: confirmed runtime static return defect remains open; see BI-003-bcmath64-operand-selected-static-returns.md)
-        return self::minHelper($nums);
+        return self::toStatic(self::minHelper($nums));
     }
 
     /**
@@ -546,8 +567,7 @@ class BCMath extends Engine
      */
     public static function max(BCMath ...$nums): static
     {
-        // @phpstan-ignore return.type (BI-003: confirmed runtime static return defect remains open; see BI-003-bcmath64-operand-selected-static-returns.md)
-        return self::maxHelper($nums);
+        return self::toStatic(self::maxHelper($nums));
     }
 
     /**
