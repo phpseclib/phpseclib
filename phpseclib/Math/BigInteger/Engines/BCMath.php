@@ -421,6 +421,7 @@ class BCMath extends Engine
      */
     protected function normalize(BCMath $result): static
     {
+        $result = self::toStatic($result);
         $result->precision = $this->precision;
         $result->bitmask = $this->bitmask;
 
@@ -428,7 +429,6 @@ class BCMath extends Engine
             $result->value = bcmod($result->value, $result->bitmask->value, 0);
         }
 
-        // @phpstan-ignore return.type (BI-004: confirmed runtime static return defect remains open; see BI-004-bcmath64-negative-inverse-normalize-return.md)
         return $result;
     }
 
