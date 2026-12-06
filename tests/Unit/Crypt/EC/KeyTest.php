@@ -18,6 +18,7 @@ use phpseclib3\Crypt\EC\PrivateKey;
 use phpseclib3\Crypt\EC\PublicKey;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Exception\NoKeyLoadedException;
+use phpseclib3\Exception\UnsupportedFormatException;
 use phpseclib3\Tests\PhpseclibTestCase;
 
 class KeyTest extends PhpseclibTestCase
@@ -827,5 +828,41 @@ aMkYgqbX0GDi9J8M21Baumkt+KC+ipRcVVjLnWWSDVY=
         $key = PublicKeyLoader::load($compressed);
         $this->assertInstanceOf(PublicKey::class, $key);
         $this->assertSame(PublicKeyLoader::load($uncompressed)->getEncodedCoordinates(), $key->getEncodedCoordinates());
+    }
+
+    /**
+     * '0' is a valid password even though empty('0') is true
+     */
+    public function testZeroPassword()
+    {
+        $key = EC::createKey('Ed25519')->withPassword('0');
+
+        $formats = ['PKCS8'];
+        if (PHP_INT_SIZE == 8) {
+            // 32-bit integers slow OpenSSH encrypted keys down too much
+            $formats[] = 'OpenSSH';
+        }
+        foreach ($formats as $format) {
+            $encrypted = $key->toString($format);
+            $this->assertInstanceOf(PrivateKey::class, PublicKeyLoader::load($encrypted, '0'));
+            try {
+                PublicKeyLoader::load($encrypted);
+                $this->fail("The $format key was not encrypted");
+            } catch (NoKeyLoadedException $e) {
+            }
+        }
+
+        try {
+            $key->toString('libsodium');
+            $this->fail('libsodium accepted a password even though it does not support encryption');
+        } catch (UnsupportedFormatException $e) {
+        }
+
+        $key = EC::loadFormat('MontgomeryPrivate', pack('H*', '8426220e7a57dc8d685d3966e3a23600e32563ce6033e07d0c89dbb5bd296577'));
+        try {
+            $key->withPassword('0')->toString('MontgomeryPrivate');
+            $this->fail('MontgomeryPrivate accepted a password even though it does not support encryption');
+        } catch (UnsupportedFormatException $e) {
+        }
     }
 }

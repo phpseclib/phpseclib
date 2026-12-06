@@ -190,7 +190,7 @@ abstract class OpenSSH
                      $privateKey .
                      Strings::packSSH2('s', $comment);
 
-        $usesEncryption = !empty($password) && is_string($password);
+        $usesEncryption = is_string($password) && $password !== '';
 
         /*
            from http://tools.ietf.org/html/rfc4253#section-6 :

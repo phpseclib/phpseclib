@@ -1633,4 +1633,43 @@ ckL9SmrZMjBFy018kLDOuh7N5rcxFpuX7VVkCj1Q4PX1FbuDBZAq03Ngd59LG8j/
 jTzMU4Qamw1/CyFh8p4vdWEAsg==
 -----END ENCRYPTED PRIVATE KEY-----', 'password');
     }
+
+    /**
+     * '0' is a valid password even though empty('0') is true
+     */
+    public function testZeroPassword()
+    {
+        $key = PublicKeyLoader::load('-----BEGIN RSA PRIVATE KEY-----
+MIIBOgIBAAJBAKj34GkxFhD90vcNLYLInFEX6Ppy1tPf9Cnzj4p4WGeKLs1Pt8Qu
+KUpRKfFLfRYC9AIKjbJTWit+CqvjWYzvQwECAwEAAQJAIJLixBy2qpFoS4DSmoEm
+o3qGy0t6z09AIJtH+5OeRV1be+N4cDYJKffGzDa88vQENZiRm0GRq6a+HPGQMd2k
+TQIhAKMSvzIBnni7ot/OSie2TmJLY4SwTQAevXysE2RbFDYdAiEBCUEaRQnMnbp7
+9mxDXDf6AU0cN/RPBjb9qSHDcWZHGzUCIG2Es59z8ugGrDY+pxLQnwfotadxd+Uy
+v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
+/5OiPgoTdSy7bcF9IGpSE8ZgGKzgYQVZeN97YE00
+-----END RSA PRIVATE KEY-----')->withPassword('0');
+
+        $formats = ['PKCS1', 'PKCS8'];
+        if (PHP_INT_SIZE == 8) {
+            // 32-bit integers slow OpenSSH encrypted keys down too much
+            $formats[] = 'OpenSSH';
+        }
+        foreach ($formats as $format) {
+            $encrypted = $key->toString($format);
+            $this->assertInstanceOf(PrivateKey::class, PublicKeyLoader::load($encrypted, '0'));
+            try {
+                PublicKeyLoader::load($encrypted);
+                $this->fail("The $format key was not encrypted");
+            } catch (NoKeyLoadedException $e) {
+            }
+        }
+
+        foreach (['XML', 'MSBLOB', 'Raw'] as $format) {
+            try {
+                $key->toString($format);
+                $this->fail("$format accepted a password even though it does not support encryption");
+            } catch (UnsupportedFormatException $e) {
+            }
+        }
+    }
 }

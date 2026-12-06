@@ -172,7 +172,7 @@ abstract class PKCS1 extends PKCS
      */
     protected static function wrapPrivateKey($key, $type, $password, array $options = [])
     {
-        if (empty($password) || !is_string($password)) {
+        if (!is_string($password) || $password === '') {
             return "-----BEGIN $type PRIVATE KEY-----\r\n" .
                    chunk_split(Strings::base64_encode($key), 64) .
                    "-----END $type PRIVATE KEY-----";

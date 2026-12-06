@@ -108,7 +108,7 @@ abstract class libsodium
         if (strlen($secret) != 32) {
             throw new \RuntimeException('Private Key secret is not of the correct length');
         }
-        if (!empty($password) && is_string($password)) {
+        if (is_string($password) && $password !== '') {
             throw new UnsupportedFormatException('libsodium private keys do not support encryption');
         }
         return $secret . $curve->encodePoint($publicKey);

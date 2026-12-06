@@ -576,7 +576,7 @@ abstract class PKCS8 extends PKCS
             $key['publicKey'] = $publicKey;
         }
         $key = ASN1::encodeDER($key, Maps\OneAsymmetricKey::MAP);
-        if (!empty($password) && is_string($password)) {
+        if (is_string($password) && $password !== '') {
             $salt = Random::string(8);
 
             $iterationCount = isset($options['iterationCount']) ? $options['iterationCount'] : self::$defaultIterationCount;

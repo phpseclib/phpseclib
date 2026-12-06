@@ -138,7 +138,7 @@ abstract class XML
             throw new \InvalidArgumentException('XML does not support multi-prime RSA keys');
         }
 
-        if (!empty($password) && is_string($password)) {
+        if (is_string($password) && $password !== '') {
             throw new UnsupportedFormatException('XML private keys do not support encryption');
         }
 

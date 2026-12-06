@@ -94,7 +94,7 @@ abstract class MontgomeryPrivate
      */
     public static function savePrivateKey(BigInteger $privateKey, MontgomeryCurve $curve, array $publicKey, $secret = null, $password = '')
     {
-        if (!empty($password) && is_string($password)) {
+        if (is_string($password) && $password !== '') {
             throw new UnsupportedFormatException('MontgomeryPrivate private keys do not support encryption');
         }
 
