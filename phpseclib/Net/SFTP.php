@@ -2059,7 +2059,9 @@ class Net_SFTP extends Net_SSH2
             }
 
             $temp = $path . '/' . $filename;
-            if ($props['type'] == NET_SFTP_TYPE_DIRECTORY) {
+            if ($props['type'] == NET_SFTP_TYPE_SYMLINK) {
+                continue;
+            } elseif ($props['type'] == NET_SFTP_TYPE_DIRECTORY) {
                 if (!$this->_setstat_recursive($temp, $attr, $i)) {
                     return false;
                 }
