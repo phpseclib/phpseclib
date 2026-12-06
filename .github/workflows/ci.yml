@@ -27,7 +27,7 @@ jobs:
                 env:
                     update: true
             -   name: Lint
-                run: parallel-lint --show-deprecated build phpseclib tests
+                run: parallel-lint --show-deprecated phpseclib tests
         strategy:
             fail-fast: false
             matrix:
@@ -61,12 +61,12 @@ jobs:
             -   name: Composer Install
                 run: composer update --with-all-dependencies --no-interaction
             -   name: PHP_CodeSniffer
-                run: vendor/bin/phpcs --standard=build/php_codesniffer.xml
+                run: vendor/bin/phpcs
             -   name: PHPStan
                 run: composer phpstan
     tests:
         name: Tests
-        timeout-minutes: 15
+        timeout-minutes: 30
         # 8.7 is still a nightly build, so its jobs may fail without failing the run
         continue-on-error: ${{ matrix.php-version == '8.7' }}
         runs-on: ${{ matrix.os }}

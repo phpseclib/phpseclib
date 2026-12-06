@@ -1,5 +1,4 @@
 .idea
-/build/php-cs-fixer.cache
 /composer.lock
 /composer.phar
 /tests/.phpunit.result.cache

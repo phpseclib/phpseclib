@@ -89,9 +89,9 @@
         "sort-packages": true
     },
     "scripts": {
-        "lint": "vendor/bin/parallel-lint --show-deprecated build phpseclib tests",
-        "php_codesniffer": "vendor/bin/phpcs --standard=build/php_codesniffer.xml",
-        "php_codesniffer-fix": "vendor/bin/phpcbf --standard=build/php_codesniffer.xml",
+        "lint": "vendor/bin/parallel-lint --show-deprecated phpseclib tests",
+        "php_codesniffer": "vendor/bin/phpcs",
+        "php_codesniffer-fix": "vendor/bin/phpcbf",
         "phpstan": "vendor/bin/phpstan analyse --configuration=phpstan.neon --memory-limit=1G --no-progress",
         "test": "vendor/bin/paratest --verbose --configuration=tests/phpunit.xml --runner=WrapperRunner",
         "all-quality-tools": [
