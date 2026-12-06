@@ -1435,7 +1435,9 @@ class SFTP extends SSH2
             }
 
             $temp = $path . '/' . $filename;
-            if ($props['type'] == FileType::DIRECTORY) {
+            if ($props['type'] == FileType::SYMLINK) {
+                continue;
+            } elseif ($props['type'] == FileType::DIRECTORY) {
                 $this->setstat_recursive($temp, $attr, $files);
             } else {
                 $packet = Strings::packSSH2('s', $temp);
