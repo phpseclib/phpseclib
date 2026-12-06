@@ -31,6 +31,7 @@ use phpseclib4\Math\Common\FiniteField\Integer as Base;
  * Binary Finite Fields
  *
  * @author  Jim Wigginton <terrafrost@php.net>
+ * @phpstan-consistent-constructor
  */
 class Integer extends Base
 {

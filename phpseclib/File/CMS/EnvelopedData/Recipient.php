@@ -25,6 +25,7 @@ use phpseclib4\File\CMS\EncryptedData;
  * @author  Jim Wigginton <terrafrost@php.net>
  * @implements \ArrayAccess<string, mixed>
  * @implements \Iterator<string, mixed>
+ * @phpstan-consistent-constructor
  */
 abstract class Recipient implements \ArrayAccess, \Countable, \Iterator
 {

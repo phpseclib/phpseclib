@@ -37,6 +37,7 @@ use phpseclib4\Math\BigInteger\Engines\Engine;
  * numbers.
  *
  * @author  Jim Wigginton <terrafrost@php.net>
+ * @phpstan-consistent-constructor
  */
 class BigInteger implements \JsonSerializable
 {
