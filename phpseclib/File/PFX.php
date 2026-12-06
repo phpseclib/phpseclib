@@ -22,6 +22,7 @@ namespace phpseclib4\File;
 use phpseclib4\Crypt\Common\PrivateKey;
 use phpseclib4\Crypt\{Hash, PublicKeyLoader};
 use phpseclib4\Exception\{
+    BadDecryptionException,
     InvalidArgumentException,
     PasswordNeededException,
     UnexpectedValueException,
@@ -92,6 +93,13 @@ class PFX implements \ArrayAccess, \Countable, \Iterator
             $decoded = ASN1::decodeBER($pfx);
             $pfx = ASN1::map($decoded, ASN1\Maps\PFX::MAP);
 
+            if (isset($pfx['macData'])) {
+                if (!isset($password)) {
+                    throw new PasswordNeededException('A MAC was found, however, no password has been provided');
+                }
+                self::verifyMAC($pfx['macData'], $pfx['authSafe']['content']->value, $password);
+            }
+
             $decoded = ASN1::decodeBER($pfx['authSafe']['content']->value);
             $cms = ASN1::map($decoded, ASN1\Maps\AuthenticatedSafe::MAP);
 
@@ -145,6 +153,32 @@ class PFX implements \ArrayAccess, \Countable, \Iterator
         }
 
         return $pfx;
+    }
+
+    /**
+     * Verifies the MAC
+     *
+     * The MAC is the only thing that protects the integrity of unencrypted bags and it's also the only way to tell if
+     * the password is correct when the bags aren't encrypted
+     *
+     * @see https://www.rfc-editor.org/rfc/rfc7292#section-4
+     */
+    private static function verifyMAC(Constructed $macData, string $authSafe, #[\SensitiveParameter] string $password): void
+    {
+        $algorithm = (string) $macData['mac']['digestAlgorithm']['algorithm'];
+        // the OIDs are named id-sha256, id-sha3/256, etc, save for md2 and md5
+        $hashAlgorithm = preg_replace('#^id-#', '', $algorithm);
+        try {
+            $hash = new Hash($hashAlgorithm);
+        } catch (\Exception $e) {
+            throw new UnsupportedAlgorithmException("$algorithm is not a supported MAC algorithm");
+        }
+        $iterations = isset($macData['iterations']) ? (int) (string) $macData['iterations'] : 1;
+        $hash->setPassword($password, (string) $macData['macSalt'], $iterations);
+        $mac = $hash->hash($authSafe);
+        if (!hash_equals((string) $macData['mac']['digest'], $mac)) {
+            throw new BadDecryptionException('MAC verification failed: either the password is incorrect or the PFX has been modified');
+        }
     }
 
     /**

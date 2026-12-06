@@ -14,6 +14,7 @@ use phpseclib4\Crypt\RSA;
 use phpseclib4\Crypt\RSA\PrivateKey as RSAPrivateKey;
 use phpseclib4\Crypt\EC;
 use phpseclib4\Crypt\EC\PrivateKey as ECPrivateKey;
+use phpseclib4\Exception\BadDecryptionException;
 use phpseclib4\Exception\BadMethodCallException;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\PFX;
@@ -170,6 +171,41 @@ class PFXTest extends PhpseclibTestCase
         $old = "$pfx";
         // @phpstan-ignore method.alreadyNarrowedType (Sole PFX serialization assertion.)
         $this->assertIsString($old);
+    }
+
+    /**
+     * pfx6.der was created with OpenSSL and has unencrypted bags and a MAC:
+     *
+     * openssl req -x509 -newkey rsa:2048 -nodes -keyout k.pem -out c.pem -subj /CN=ORIGINALCERT -days 36500
+     * openssl pkcs12 -export -inkey k.pem -in c.pem -out pfx6.der -passout pass:password -certpbe NONE -keypbe NONE
+     */
+    public function testMAC(): void
+    {
+        $pfx = PFX::load(file_get_contents(__DIR__ . '/pfx6.der'), 'password');
+        $this->assertSame('CN = ORIGINALCERT', $pfx->getCertificates()[0]->getSubjectDN(X509::DN_STRING));
+        $this->assertCount(1, $pfx->getPrivateKeys());
+    }
+
+    /**
+     * pfx6-tampered.der is pfx6.der with both instances of ORIGINALCERT replaced with TAMPEREDCERT
+     */
+    public function testTamperedMAC(): void
+    {
+        $this->expectException(BadDecryptionException::class);
+        PFX::load(file_get_contents(__DIR__ . '/pfx6-tampered.der'), 'password');
+    }
+
+    public function testWrongPasswordMAC(): void
+    {
+        $this->expectException(BadDecryptionException::class);
+        PFX::load(file_get_contents(__DIR__ . '/pfx6.der'), 'wrong password');
+    }
+
+    public function testNoPasswordMAC(): void
+    {
+        // with no password the empty password is tried, which is the wrong password for pfx6.der
+        $this->expectException(BadDecryptionException::class);
+        PFX::load(file_get_contents(__DIR__ . '/pfx6.der'));
     }
 
     public function testCreatePFX(): void
