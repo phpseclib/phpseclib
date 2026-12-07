@@ -30,9 +30,10 @@ abstract class IEEE
      * Loads a signature
      *
      * @param string $sig
+     * @param \phpseclib3\Crypt\EC\BaseCurves\Base|null $curve
      * @return array
      */
-    public static function load($sig)
+    public static function load($sig, $curve = null)
     {
         if (!is_string($sig)) {
             return false;
@@ -40,6 +41,13 @@ abstract class IEEE
 
         $len = strlen($sig);
         if ($len & 1) {
+            return false;
+        }
+
+        // IEEE P1363 / RFC 4754 section 7: r and s are each padded to the length of the curve order, so the
+        // signature has exactly one valid length. without this check a signature with its leading zeros stripped
+        // (a second encoding of the same signature) would verify
+        if (isset($curve) && $len != 2 * $curve->getLengthInBytes()) {
             return false;
         }
 

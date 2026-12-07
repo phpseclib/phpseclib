@@ -29,9 +29,10 @@ abstract class SSH2
      * Loads a signature
      *
      * @param string $sig
+     * @param \phpseclib3\Crypt\EC\BaseCurves\Base|null $curve
      * @return mixed
      */
-    public static function load($sig)
+    public static function load($sig, $curve = null)
     {
         if (!is_string($sig)) {
             return false;

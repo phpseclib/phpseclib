@@ -157,14 +157,7 @@ final class PublicKey extends EC implements Common\PublicKey
             return $lhs[0]->equals($rhs[0]) && $lhs[1]->equals($rhs[1]);
         }
 
-        // IEEE P1363 / RFC 4754 section 7: r and s are each padded to the length of the curve order, so the
-        // signature has exactly one valid length. without this check a signature with its leading zeros stripped
-        // (a second encoding of the same signature) would verify
-        if ($format === Formats\Signature\IEEE::class && strlen($signature) != 2 * ceil($this->getLength() / 8)) {
-            return false;
-        }
-
-        $params = $format::load($signature);
+        $params = $format::load($signature, $this->curve);
         if ($params === false || count($params) != 2) {
             return false;
         }
