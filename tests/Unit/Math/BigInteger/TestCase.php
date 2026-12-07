@@ -183,6 +183,15 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame('1', (string) $r);
     }
 
+    public function testModInverseNegativeWithoutInverse()
+    {
+        // gcd(4, 6) != 1, so there is no inverse; a negative number gives the same answer as its absolute
+        // value instead of a TypeError
+        $this->assertSame('0', (string) $this->getInstance(4)->modInverse($this->getInstance(6)));
+        $this->assertSame('0', (string) $this->getInstance(-4)->modInverse($this->getInstance(6)));
+        $this->assertSame('1', (string) $this->getInstance(-5)->modInverse($this->getInstance(6)));
+    }
+
     public function testExtendedGCD()
     {
         $a = $this->getInstance(693);
