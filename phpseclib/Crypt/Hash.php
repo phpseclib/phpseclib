@@ -209,6 +209,7 @@ class Hash
     {
         switch (true) {
             case !isset($this->key):
+            case !isset($nonce):
             case strlen($nonce) > 0 && strlen($nonce) <= 16:
                 $this->recomputeAESKey = true;
                 $this->nonce = $nonce;

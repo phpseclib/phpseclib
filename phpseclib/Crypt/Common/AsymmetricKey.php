@@ -234,6 +234,10 @@ abstract class AsymmetricKey
             $components = $format::load($key, $password);
         }
 
+        if ($components === false) {
+            throw new NoKeyLoadedException('Unable to read key');
+        }
+
         $components['format'] = $format;
         $components['secret'] ??= '';
 
