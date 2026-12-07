@@ -16,7 +16,12 @@ declare(strict_types=1);
 namespace phpseclib4\Math\BigInteger\Engines;
 
 use phpseclib4\Common\Functions\Strings;
-use phpseclib4\Exception\{BadConfigurationException, InvalidArgumentException, ResourceLimitException};
+use phpseclib4\Exception\{
+    BadConfigurationException,
+    DivisionByZeroException,
+    InvalidArgumentException,
+    ResourceLimitException
+};
 
 /**
  * Base Engine.
@@ -599,6 +604,10 @@ abstract class Engine implements \JsonSerializable
     protected function powModOuter(Engine $e, Engine $n): ?Engine
     {
         $n = isset($this->bitmask) && $this->bitmask->compare($n) < 0 ? $this->bitmask : $n->abs();
+
+        if ($n->equals(new static())) {
+            throw new DivisionByZeroException('Division by zero');
+        }
 
         if ($n->equals(static::$one[static::class])) {
             return $this->normalize(new static());

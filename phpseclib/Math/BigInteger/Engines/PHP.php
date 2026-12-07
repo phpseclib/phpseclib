@@ -16,7 +16,11 @@ declare(strict_types=1);
 namespace phpseclib4\Math\BigInteger\Engines;
 
 use phpseclib4\Common\Functions\Strings;
-use phpseclib4\Exception\{BadConfigurationException, InvalidArgumentException};
+use phpseclib4\Exception\{
+    BadConfigurationException,
+    DivisionByZeroException,
+    InvalidArgumentException
+};
 
 /**
  * Pure-PHP Engine.
@@ -501,6 +505,10 @@ abstract class PHP extends Engine
      */
     protected function divideHelper(PHP $y): array
     {
+        if (!count($y->value)) {
+            throw new DivisionByZeroException('Division by zero');
+        }
+
         if (count($y->value) == 1) {
             [$q, $r] = $this->divide_digit($this->value, $y->value[0]);
             $quotient = new static();
@@ -1061,6 +1069,10 @@ abstract class PHP extends Engine
      */
     public static function scan1divide(PHP $r): int
     {
+        if (!count($r->value)) {
+            throw new InvalidArgumentException('Zero has no set bits');
+        }
+
         $r_value = &$r->value;
         for ($i = 0, $r_length = count($r_value); $i < $r_length; ++$i) {
             $temp = ~$r_value[$i] & static::MAX_DIGIT;
