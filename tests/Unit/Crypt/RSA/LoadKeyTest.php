@@ -1691,7 +1691,7 @@ AAQgQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE=
      */
     public function testZeroPassword(): void
     {
-        $key = PublicKeyLoader::load('-----BEGIN RSA PRIVATE KEY-----
+        $key = PublicKeyLoader::loadPrivateKey('-----BEGIN RSA PRIVATE KEY-----
 MIIBOgIBAAJBAKj34GkxFhD90vcNLYLInFEX6Ppy1tPf9Cnzj4p4WGeKLs1Pt8Qu
 KUpRKfFLfRYC9AIKjbJTWit+CqvjWYzvQwECAwEAAQJAIJLixBy2qpFoS4DSmoEm
 o3qGy0t6z09AIJtH+5OeRV1be+N4cDYJKffGzDa88vQENZiRm0GRq6a+HPGQMd2k
@@ -1709,11 +1709,12 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
         foreach ($formats as $format) {
             $encrypted = $key->toString($format);
             $this->assertInstanceOf(PrivateKey::class, PublicKeyLoader::load($encrypted, '0'));
+            $e = null;
             try {
                 PublicKeyLoader::load($encrypted);
-                $this->fail("The $format key was not encrypted");
-            } catch (PasswordNeededException) {
+            } catch (\Exception $e) {
             }
+            $this->assertInstanceOf(PasswordNeededException::class, $e, "The $format key was not encrypted");
         }
 
         foreach (['XML', 'MSBLOB'] as $format) {
