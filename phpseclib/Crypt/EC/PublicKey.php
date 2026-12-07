@@ -173,7 +173,7 @@ final class PublicKey extends EC implements Common\PublicKey
         }
 
         try {
-            ['r' => $r, 's' => $s] = $format::load($signature);
+            ['r' => $r, 's' => $s] = $format::load($signature, $this->curve);
         } catch (\Exception) {
             return false;
         }

@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC\Formats\Signature;
 
+use phpseclib4\Crypt\EC\BaseCurves\Base as BaseCurve;
 use phpseclib4\File\ASN1 as Encoder;
 use phpseclib4\File\ASN1\Maps\EcdsaSigValue;
 use phpseclib4\Math\BigInteger;
@@ -34,7 +35,7 @@ abstract class ASN1
      *
      * @return array
      */
-    public static function load(string $sig): array
+    public static function load(string $sig, ?BaseCurve $curve = null): array
     {
         $decoded = Encoder::decodeBER($sig);
         $components = Encoder::map($decoded, EcdsaSigValue::MAP);
