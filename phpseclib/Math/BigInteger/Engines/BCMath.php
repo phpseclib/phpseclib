@@ -15,6 +15,7 @@ namespace phpseclib3\Math\BigInteger\Engines;
 
 use phpseclib3\Common\Functions\Strings;
 use phpseclib3\Exception\BadConfigurationException;
+use phpseclib3\Exception\DivisionByZeroException;
 
 /**
  * BCMath Engine.
@@ -218,6 +219,10 @@ class BCMath extends Engine
      */
     public function divide(BCMath $y)
     {
+        if ($y->value === '0') {
+            throw new DivisionByZeroException('Division by zero');
+        }
+
         $quotient = new self();
         $remainder = new self();
 
@@ -571,6 +576,10 @@ class BCMath extends Engine
      */
     public static function scan1divide(BCMath $r)
     {
+        if ($r->value === '0') {
+            throw new \InvalidArgumentException('Zero has no set bits');
+        }
+
         $r_value = &$r->value;
         $s = 0;
         // if $n was 1, $r would be 0 and this would be an infinite loop, hence our $this->equals(static::$one[static::class]) check earlier

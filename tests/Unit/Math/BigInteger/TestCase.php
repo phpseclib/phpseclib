@@ -9,6 +9,7 @@
 namespace phpseclib3\Tests\Unit\Math\BigInteger;
 
 use phpseclib3\Exception\BadConfigurationException;
+use phpseclib3\Exception\DivisionByZeroException;
 use phpseclib3\Tests\PhpseclibTestCase;
 
 abstract class TestCase extends PhpseclibTestCase
@@ -703,5 +704,24 @@ E252896950917476ECE5E8FC27D5F053D6018D91B502C4787558A002B9283DA7', 16);
             // restore whatever modular exponentiation engine this test class uses
             static::setUpBeforeClass();
         }
+    }
+
+    public function testDivideByZero()
+    {
+        $this->expectException(DivisionByZeroException::class);
+        $this->getInstance(5)->divide($this->getInstance(0));
+    }
+
+    public function testPowModZeroModulus()
+    {
+        $this->expectException(DivisionByZeroException::class);
+        $this->getInstance(5)->powMod($this->getInstance(3), $this->getInstance(0));
+    }
+
+    public function testScan1divideZero()
+    {
+        $class = static::getStaticClass();
+        $this->expectException(\InvalidArgumentException::class);
+        $class::scan1divide($this->getInstance(0));
     }
 }

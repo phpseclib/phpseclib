@@ -14,6 +14,7 @@
 namespace phpseclib3\Math\BigInteger\Engines;
 
 use phpseclib3\Exception\BadConfigurationException;
+use phpseclib3\Exception\DivisionByZeroException;
 
 /**
  * GMP Engine.
@@ -211,6 +212,10 @@ class GMP extends Engine
      */
     public function divide(GMP $y)
     {
+        if (!gmp_sign($y->value)) {
+            throw new DivisionByZeroException('Division by zero');
+        }
+
         $quotient = new self();
         $remainder = new self();
 
@@ -644,6 +649,10 @@ class GMP extends Engine
      */
     public static function scan1divide(GMP $r)
     {
+        if (!gmp_sign($r->value)) {
+            throw new \InvalidArgumentException('Zero has no set bits');
+        }
+
         $s = gmp_scan1($r->value, 0);
         $r->value >>= $s;
         return $s;

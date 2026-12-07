@@ -16,6 +16,7 @@ namespace phpseclib3\Math\BigInteger\Engines;
 use phpseclib3\Common\Functions\Strings;
 use phpseclib3\Crypt\Random;
 use phpseclib3\Exception\BadConfigurationException;
+use phpseclib3\Exception\DivisionByZeroException;
 use phpseclib3\Math\BigInteger;
 
 /**
@@ -668,6 +669,10 @@ abstract class Engine implements \JsonSerializable
     protected function powModOuter(Engine $e, Engine $n)
     {
         $n = $this->bitmask !== false && $this->bitmask->compare($n) < 0 ? $this->bitmask : $n->abs();
+
+        if ($n->equals(new static())) {
+            throw new DivisionByZeroException('Division by zero');
+        }
 
         if ($n->equals(static::$one[static::class])) {
             return $this->normalize(new static());
