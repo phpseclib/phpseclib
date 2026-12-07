@@ -926,11 +926,12 @@ aMkYgqbX0GDi9J8M21Baumkt+KC+ipRcVVjLnWWSDVY=
         foreach ($formats as $format) {
             $encrypted = $key->toString($format);
             $this->assertInstanceOf(PrivateKey::class, PublicKeyLoader::load($encrypted, '0'));
+            $e = null;
             try {
                 PublicKeyLoader::load($encrypted);
-                $this->fail("The $format key was not encrypted");
-            } catch (PasswordNeededException) {
+            } catch (\Exception $e) {
             }
+            $this->assertInstanceOf(PasswordNeededException::class, $e, "The $format key was not encrypted");
         }
 
         try {
@@ -939,7 +940,7 @@ aMkYgqbX0GDi9J8M21Baumkt+KC+ipRcVVjLnWWSDVY=
         } catch (InvalidArgumentException) {
         }
 
-        $key = EC::loadFormat('MontgomeryPrivate', pack('H*', '8426220e7a57dc8d685d3966e3a23600e32563ce6033e07d0c89dbb5bd296577'));
+        $key = EC::loadPrivateKeyFormat('MontgomeryPrivate', pack('H*', '8426220e7a57dc8d685d3966e3a23600e32563ce6033e07d0c89dbb5bd296577'));
         try {
             $key->withPassword('0')->toString('MontgomeryPrivate');
             $this->fail('MontgomeryPrivate accepted a password even though it does not support encryption');
