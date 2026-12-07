@@ -202,6 +202,20 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Depends('testTouch')]
+    public function testTouchExistingFile(SFTP $sftp)
+    {
+        $sftp->touch('file2.txt', 1000000000);
+
+        $this->assertSame(
+            1000000000,
+            $sftp->filemtime('file2.txt'),
+            'Failed asserting that touch() set the modification time of an existing file'
+        );
+
+        return $sftp;
+    }
+
+    #[\PHPUnit\Framework\Attributes\Depends('testTouch')]
     public function testTruncate(SFTP $sftp)
     {
         $sftp->touch('file3.txt');
