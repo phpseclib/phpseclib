@@ -810,7 +810,9 @@ z9DYTLdGkQDqox3AtEs9nn6kE1O/vHE4bqMegjj4gbA=
         $key = PublicKeyLoader::load('-----BEGIN PUBLIC KEY-----
 MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEuYdA5p5hoyXV93LjtcT2f7cVCxap
 r+yp3cSvy7b6BUnERugUE45OvILb+Go5AFbUWV3PReOB/vIXpFl9e9UUmA==
------END PUBLIC KEY-----')->withSignatureFormat('IEEE')->withHash('sha256');
+-----END PUBLIC KEY-----');
+        $this->assertInstanceOf(PublicKey::class, $key);
+        $key = $key->withSignatureFormat('IEEE')->withHash('sha256');
 
         $msg = pack('H*', '313233343030');
         $padded = pack('H*', '000000000000000000000000000000008a598e563a89f526c32ebec8de26367c0000000000000000000000000000000084f633e2042630e99dd0f1e16f7a04bf');
