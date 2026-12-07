@@ -1289,8 +1289,14 @@ class SFTP extends SSH2
         $packet .= $attr;
 
         $this->send_sftp_packet(SFTPPacketType::OPEN, $packet);
-        $response = $this->get_sftp_packet_or_error([SFTPPacketType::HANDLE, SFTPPacketType::STATUS]);
-        $this->close_handle(substr($response, 4));
+        try {
+            $response = $this->get_sftp_packet_or_error([SFTPPacketType::HANDLE, SFTPPacketType::STATUS]);
+            // the file didn't exist and was created with the desired times
+            $this->close_handle(substr($response, 4));
+            return;
+        } catch (FileSystemException $e) {
+            // the file already exists so its times will need to be set
+        }
 
         $this->setstat($filename, $attr, false);
     }
@@ -2287,7 +2293,8 @@ class SFTP extends SSH2
             FileType::CHAR_DEVICE => 'char',
             FileType::DIRECTORY => 'dir',
             FileType::FIFO => 'fifo',
-            FileType::REGULAR => 'link',
+            FileType::REGULAR => 'file',
+            FileType::SYMLINK => 'link',
             default => throw new UnexpectedValueException("Unable to map file type ($type) to a known type")
         };
     }
@@ -2687,6 +2694,9 @@ class SFTP extends SSH2
                     $this->pending_replies = 0;
                 }
                 $this->packet_type = -1;
+                if ($this->isTimeout()) {
+                    throw new TimeoutException('Timed out waiting for SFTP packet response');
+                }
                 throw new UnexpectedValueException('Error reading next SFTP packet');
             }
             $this->packet_buffer .= $temp;
@@ -2720,6 +2730,9 @@ class SFTP extends SSH2
                     $this->pending_replies = 0;
                 }
                 $this->packet_type = -1;
+                if ($this->isTimeout()) {
+                    throw new TimeoutException('Timed out waiting for SFTP packet response');
+                }
                 throw new UnexpectedValueException('Error reading next SFTP packet');
             }
             $this->packet_buffer .= $temp;
