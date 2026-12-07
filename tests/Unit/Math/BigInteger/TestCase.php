@@ -754,4 +754,22 @@ E252896950917476ECE5E8FC27D5F053D6018D91B502C4787558A002B9283DA7', 16);
         $this->expectException(\InvalidArgumentException::class);
         $class::scan1divide($this->getInstance(0));
     }
+
+    public function testNegateZeroStaysZero()
+    {
+        $zero = $this->getInstance(0)->negate();
+
+        $this->assertSame('0', (string) $zero);
+        $this->assertFalse($zero->isNegative());
+        $this->assertTrue($zero->equals($this->getInstance(0)));
+        $this->assertSame(0, $zero->compare($this->getInstance(0)));
+    }
+
+    public function testIsPrimeSmallNumbers()
+    {
+        $primes = [2, 3, 5, 7, 11, 13];
+        foreach (range(-3, 14) as $n) {
+            $this->assertSame(in_array($n, $primes), $this->getInstance($n)->isPrime(), "isPrime($n)");
+        }
+    }
 }
