@@ -1358,6 +1358,11 @@ abstract class ASN1
            http://tools.ietf.org/html/rfc5280#section-4.1.2.5.2
            http://www.obj-sys.com/asn1tutorial/node14.html */
 
+        // DateTime::createFromFormat() throws a ValueError (an \Error, not an \Exception) on NUL bytes
+        if (strpos($content, "\0") !== false) {
+            return false;
+        }
+
         $format = 'YmdHis';
 
         if ($tag == self::TYPE_UTC_TIME) {
