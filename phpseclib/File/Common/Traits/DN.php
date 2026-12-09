@@ -428,6 +428,11 @@ trait DN
                 // No SEQUENCE around RDNs and all string values normalized as
                 // trimmed lowercase UTF-8 with all spacing as one blank.
                 // constructed RDNs (save for id-at-postalAddress) will not be canonicalized
+                // the values are normalized in place so this has to be done on a copy of the DN
+                $dn = ASN1::decodeBER(self::formatDN($dn, self::DN_ASN1));
+                $rules = [];
+                $rules['rdnSequence']['*']['*'] = self::mapInDNs(...);
+                $dn = ASN1::map($dn, Maps\Name::MAP, $rules);
                 $result = '';
                 foreach ($dn['rdnSequence'] as $rdn) {
                     foreach ($rdn as $i => $attr) {
@@ -454,6 +459,7 @@ trait DN
                             self::encodeDNS($attr['type'], $attr['value']);
                         }
                     }
+                    unset($attr);
                     $result .= ASN1::encodeDER($rdn, Maps\RelativeDistinguishedName::MAP);
                 }
                 return $result;
