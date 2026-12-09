@@ -809,6 +809,15 @@ p1/+4sG5fGET+m6BqJ+pYKa2/afPfg==
 -----END CERTIFICATE-----';
     }
 
+    public function testValidateSignatureWithoutIssuer()
+    {
+        // the CA store has a cert in it but it isn't this cert's issuer, and this cert isn't self-signed
+        $x509 = new File_X509();
+        $x509->loadCA($this->getUntrustedAIACert());
+        $x509->loadX509($this->getUntrustedAIACert());
+        $this->assertFalse($x509->validateSignature(false));
+    }
+
     public function testURLFetchTimesOut()
     {
         // the server keeps sending, so this needs the timeout to cover the whole request
