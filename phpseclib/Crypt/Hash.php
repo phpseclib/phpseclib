@@ -37,6 +37,7 @@ use phpseclib4\Exception\{
     BadMethodCallException,
     InvalidStateException,
     LengthException,
+    ResourceLimitException,
     UnexpectedValueException,
     UnsupportedAlgorithmException,
     UnsupportedValueException
@@ -1473,6 +1474,12 @@ class Hash
     ): void {
         if (!isset($this->blockSize)) {
             throw new BadMethodCallException($this->hashParam . ' cannot be used with the PKCS#12 KDF');
+        }
+
+        // the same upper bound as SymmetricKey::setPassword(). PFX::load() passes the iteration count from the file
+        // being loaded so without this an untrusted PFX could make that take hours
+        if ($iterationCount > 5000000) {
+            throw new ResourceLimitException('Iteration count too high');
         }
 
         $password = "\0" . chunk_split($password, 1, "\0") . "\0";

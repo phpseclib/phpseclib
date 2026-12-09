@@ -16,9 +16,12 @@ use phpseclib4\Crypt\EC;
 use phpseclib4\Crypt\EC\PrivateKey as ECPrivateKey;
 use phpseclib4\Exception\BadDecryptionException;
 use phpseclib4\Exception\BadMethodCallException;
+use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\File\ASN1;
+use phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\PFX;
 use phpseclib4\File\X509;
+use phpseclib4\Math\BigInteger;
 use phpseclib4\System\SSH\Agent\Identity;
 use phpseclib4\Tests\PhpseclibTestCase;
 
@@ -206,6 +209,16 @@ class PFXTest extends PhpseclibTestCase
         // with no password the empty password is tried, which is the wrong password for pfx6.der
         $this->expectException(BadDecryptionException::class);
         PFX::load(file_get_contents(__DIR__ . '/pfx6.der'));
+    }
+
+    public function testMACIterationCountTooHigh(): void
+    {
+        // the MAC is checked before anything else so the iteration count in the file has to be capped, otherwise
+        // loading a PFX with 2**31 - 1 iterations would take the better part of an hour, whatever the password
+        $pfx = ASN1::map(ASN1::decodeBER(file_get_contents(__DIR__ . '/pfx6.der')), Maps\PFX::MAP);
+        $pfx['macData']['iterations'] = new BigInteger(2147483647);
+        $this->expectException(ResourceLimitException::class);
+        PFX::load(ASN1::encodeDER($pfx, Maps\PFX::MAP), 'password');
     }
 
     public function testCreatePFX(): void
