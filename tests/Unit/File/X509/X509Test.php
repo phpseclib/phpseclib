@@ -852,10 +852,10 @@ p1/+4sG5fGET+m6BqJ+pYKa2/afPfg==
 
     public function testIntermediateURLFetchUsesCallback()
     {
-        // the fake fetch returns the same certificate as its issuer, which then needs its own
+        // the fake fetch returns the same certificate, made into a CA, as its issuer, which then needs its own
         // issuer from http://127.0.0.1:1/ca.crt, and the callback should be asked about that
         $x509 = new X509Test_FakeURLFetch();
-        $x509->response = $this->getUntrustedAIACert();
+        $x509->response = $this->getAIACert('http://127.0.0.1:1/ca.crt');
         $x509->loadX509($this->getUntrustedAIACert());
         $x509->setURLFetchCallback(array($this, 'recordURLFetch'));
 
@@ -868,7 +868,7 @@ p1/+4sG5fGET+m6BqJ+pYKa2/afPfg==
     {
         // the fake fetch ignores disableURLFetch(), but the issuer's own fetch shouldn't
         $x509 = new X509Test_FakeURLFetch();
-        $x509->response = $this->getUntrustedAIACert();
+        $x509->response = $this->getAIACert('http://127.0.0.1:1/ca.crt');
         $x509->loadX509($this->getUntrustedAIACert());
         $x509->setURLFetchCallback(array($this, 'recordURLFetch'));
         $x509->disableURLFetch();
@@ -882,7 +882,7 @@ p1/+4sG5fGET+m6BqJ+pYKa2/afPfg==
     {
         // with a limit of 1, the fake fetch is the only one
         $x509 = new X509Test_FakeURLFetch();
-        $x509->response = $this->getUntrustedAIACert();
+        $x509->response = $this->getAIACert('http://127.0.0.1:1/ca.crt');
         $x509->loadX509($this->getUntrustedAIACert());
         $x509->setURLFetchCallback(array($this, 'recordURLFetch'));
         $x509->setRecurLimit(1);
@@ -896,7 +896,7 @@ p1/+4sG5fGET+m6BqJ+pYKa2/afPfg==
     {
         // the fake fetch takes longer than the timeout, which leaves no time for the next one
         $x509 = new X509Test_FakeURLFetch();
-        $x509->response = $this->getUntrustedAIACert();
+        $x509->response = $this->getAIACert('http://127.0.0.1:1/ca.crt');
         $x509->delay = 300000;
         $x509->loadX509($this->getUntrustedAIACert());
         $x509->setURLFetchCallback(array($this, 'recordURLFetch'));
@@ -945,11 +945,13 @@ p1/+4sG5fGET+m6BqJ+pYKa2/afPfg==
         return false;
     }
 
-    // getUntrustedAIACert(), with its AIA caIssuers URL changed to $url
+    // getUntrustedAIACert(), with its AIA caIssuers URL changed to $url and made into a CA, since
+    // a certificate fetched through AIA is only used as an issuer, and fetches its own, if it's a CA
     private function getAIACert($url)
     {
         $x509 = new File_X509();
         $x509->loadX509($this->getUntrustedAIACert());
+        $x509->setExtension('id-ce-basicConstraints', array('cA' => true), true);
         $x509->setExtension('id-pe-authorityInfoAccess', array(array(
             'accessMethod' => 'id-ad-caIssuers',
             'accessLocation' => array('uniformResourceIdentifier' => $url)

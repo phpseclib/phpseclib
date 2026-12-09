@@ -2421,6 +2421,16 @@ class File_X509
             return false;
         }
 
+        // the fetched certificate is going to be used as an issuer so it has to be a CA
+        $basicConstraints = $parent->getExtension('id-ce-basicConstraints');
+        if (!is_array($basicConstraints) || empty($basicConstraints['cA'])) {
+            return false;
+        }
+        $keyUsage = $parent->getExtension('id-ce-keyUsage');
+        if (is_array($keyUsage) && !in_array('keyCertSign', $keyUsage)) {
+            return false;
+        }
+
         if (!$parent->_validateSignatureCountable($caonly, ++$count)) {
             return false;
         }
@@ -2516,10 +2526,16 @@ class File_X509
                         }
                     }
                     if (count($this->CAs) == $i && $caonly) {
-                        return $this->_testForIntermediate($caonly, $count) && $this->validateSignature($caonly);
+                        return $this->_testForIntermediate($caonly, $count) && $this->_validateSignatureCountable($caonly, $count);
                     }
                 } elseif (!isset($signingCert) || $caonly) {
-                    return $this->_testForIntermediate($caonly, $count) && $this->validateSignature($caonly);
+                    return $this->_testForIntermediate($caonly, $count) && $this->_validateSignatureCountable($caonly, $count);
+                }
+                if ($count > 0) {
+                    $basicConstraints = $this->getExtension('id-ce-basicConstraints', $signingCert);
+                    if (is_array($basicConstraints) && isset($basicConstraints['pathLenConstraint']) && $basicConstraints['pathLenConstraint']->compare(new Math_BigInteger($count)) < 0) {
+                        return false;
+                    }
                 }
                 return $this->_validateSignature(
                     $signingCert['tbsCertificate']['subjectPublicKeyInfo']['algorithm']['algorithm'],
