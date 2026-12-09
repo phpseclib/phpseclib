@@ -27,9 +27,8 @@ class KEKRecipient extends Recipient implements DerivableKey, SearchableKey
     {
         //ASN1::disableCacheInvalidation();
         $decoded = ASN1::decodeBER($encoded);
-        $recipient = ASN1::map($decoded, Maps\KEKRecipientInfo::MAP);
+        $recipient = ASN1::mapConstructed($decoded, Maps\KEKRecipientInfo::MAP);
         //ASN1::enableCacheInvalidation();
-        // @phpstan-ignore return.type (BI-026 remains open: blob recovery can return MalformedData; see BI-026-asn1-loadstring-blob-root-typeerrors.md.)
         return $recipient;
     }
 

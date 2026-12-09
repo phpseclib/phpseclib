@@ -29,9 +29,8 @@ class KeyAgreeRecipient extends Recipient
         $rules = [];
         $rules['keyEncryptionAlgorithm'] = self::mapInAlgoParams(...);
         $rules['recipientEncryptedKeys'] = self::mapInEncryptedKeys(...);
-        $recipient = ASN1::map($decoded, Maps\KeyAgreeRecipientInfo::MAP, $rules);
+        $recipient = ASN1::mapConstructed($decoded, Maps\KeyAgreeRecipientInfo::MAP, $rules);
         //ASN1::enableCacheInvalidation();
-        // @phpstan-ignore return.type (BI-026 remains open: blob recovery can return MalformedData; see BI-026-asn1-loadstring-blob-root-typeerrors.md.)
         return $recipient;
     }
 
