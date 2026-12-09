@@ -955,11 +955,14 @@ p1/+4sG5fGET+m6BqJ+pYKa2/afPfg==
         return false;
     }
 
-    // getUntrustedAIACert(), with its AIA caIssuers URL changed to $url
+    // getUntrustedAIACert(), with its AIA caIssuers URL changed to $url and made into a CA, since
+    // a certificate fetched through AIA is only used as an issuer, and fetches its own, if it's a CA
     private function getAIACert($url)
     {
         $x509 = new X509();
-        $cert = $x509->loadX509($this->getUntrustedAIACert());
+        $x509->loadX509($this->getUntrustedAIACert());
+        $x509->setExtension('id-ce-basicConstraints', array('cA' => true), true);
+        $cert = $x509->currentCert;
         $cert['tbsCertificate']['extensions'][0]['extnValue'][0]['accessLocation']['uniformResourceIdentifier'] = $url;
         return $x509->saveX509($cert);
     }
