@@ -44,6 +44,20 @@ Jq9z4moG4whp3JsuiBQG9wnaHVrQPA4=
         $this->assertSameNL('secp384r1', $key->getCurve());
     }
 
+    public function testPKCS1PrivateParametersLongDashes(): void
+    {
+        // a regex used to take quadratic time with this
+        $key = "-----BEGIN EC PARAMETERS-----\nAAAA\n-----BEGIN EC PRIVATE KEY-----" . str_repeat('-', 1024 * 1024) . 'x';
+
+        $start = microtime(true);
+        try {
+            PublicKeyLoader::load($key);
+            $this->fail('NoKeyLoadedException should have been thrown');
+        } catch (NoKeyLoadedException $e) {
+        }
+        $this->assertLessThan(1, microtime(true) - $start);
+    }
+
     // openssl ecparam -name secp256k1 -genkey -noout -out secp256k1.pem
     public function testPKCS1PrivateKey(): void
     {
