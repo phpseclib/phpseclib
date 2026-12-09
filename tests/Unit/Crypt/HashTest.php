@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace phpseclib4\Tests\Unit\Crypt;
 
 use phpseclib4\Crypt\Hash;
+use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Exception\UnsupportedAlgorithmException;
 use phpseclib4\Exception\UnsupportedValueException;
 use phpseclib4\Tests\PhpseclibTestCase;
@@ -573,5 +574,13 @@ class HashTest extends PhpseclibTestCase
         $hash = new Hash($algo);
         $hash->setPassword($password, $salt, 1000);
         $this->assertSame($expected, bin2hex($hash->hash('message')));
+    }
+
+    public function testPKCS12PasswordIterationCountTooHigh(): void
+    {
+        // the same upper bound as SymmetricKey::setPassword() has for PKCS#12 / PBKDF2
+        $hash = new Hash('sha256');
+        $this->expectException(ResourceLimitException::class);
+        $hash->setPassword('password', 'salt', 5000001);
     }
 }
