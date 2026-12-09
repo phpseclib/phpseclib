@@ -1153,6 +1153,9 @@ abstract class Engine implements \JsonSerializable
      */
     protected static function minHelper(array $nums)
     {
+        if (!count($nums)) {
+            throw new \InvalidArgumentException('min() expects at least one BigInteger');
+        }
         if (count($nums) == 1) {
             return $nums[0];
         }
@@ -1164,13 +1167,16 @@ abstract class Engine implements \JsonSerializable
     }
 
     /**
-     * Return the minimum BigInteger between an arbitrary number of BigIntegers.
+     * Return the maximum BigInteger between an arbitrary number of BigIntegers.
      *
      * @param array $nums
      * @return Engine
      */
     protected static function maxHelper(array $nums)
     {
+        if (!count($nums)) {
+            throw new \InvalidArgumentException('max() expects at least one BigInteger');
+        }
         if (count($nums) == 1) {
             return $nums[0];
         }
