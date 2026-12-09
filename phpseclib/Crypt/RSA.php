@@ -3278,6 +3278,8 @@ class Crypt_RSA
      * If $plaintext exceeds those limits it will be broken up so that it does and the resultant ciphertext's will
      * be concatenated together.
      *
+     * decrypt() only accepts a single block, so ciphertexts produced from such plaintexts can't be decrypted by it.
+     *
      * @see self::decrypt()
      * @access public
      * @param string $plaintext
@@ -3324,10 +3326,13 @@ class Crypt_RSA
     /**
      * Decryption
      *
+     * Only a single block is accepted. With CRYPT_RSA_ENCRYPTION_OAEP and CRYPT_RSA_ENCRYPTION_PKCS1 the ciphertext
+     * has to be exactly as long as the modulus.
+     *
      * @see self::encrypt()
      * @access public
      * @param string $ciphertext
-     * @return string
+     * @return string|false
      */
     function decrypt($ciphertext)
     {
@@ -3335,32 +3340,19 @@ class Crypt_RSA
             return false;
         }
 
-        $ciphertext = str_split($ciphertext, $this->k);
-        $ciphertext[count($ciphertext) - 1] = str_pad($ciphertext[count($ciphertext) - 1], $this->k, chr(0), STR_PAD_LEFT);
-
-        $plaintext = '';
-
         switch ($this->encryptionMode) {
             case CRYPT_RSA_ENCRYPTION_NONE:
-                $decrypt = '_raw_encrypt';
-                break;
+                if (strlen($ciphertext) > $this->k) {
+                    user_error('Decryption error');
+                    return false;
+                }
+                return $this->_raw_encrypt(str_pad($ciphertext, $this->k, chr(0), STR_PAD_LEFT));
             case CRYPT_RSA_ENCRYPTION_PKCS1:
-                $decrypt = '_rsaes_pkcs1_v1_5_decrypt';
-                break;
+                return $this->_rsaes_pkcs1_v1_5_decrypt($ciphertext);
             //case CRYPT_RSA_ENCRYPTION_OAEP:
             default:
-                $decrypt = '_rsaes_oaep_decrypt';
+                return $this->_rsaes_oaep_decrypt($ciphertext);
         }
-
-        foreach ($ciphertext as $c) {
-            $temp = $this->$decrypt($c);
-            if ($temp === false) {
-                return false;
-            }
-            $plaintext.= $temp;
-        }
-
-        return $plaintext;
     }
 
     /**
