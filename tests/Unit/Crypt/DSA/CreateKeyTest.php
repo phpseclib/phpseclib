@@ -55,14 +55,33 @@ class CreateKeyTest extends PhpseclibTestCase
                 $privatekey = DSA::createKey($params);
                 $this->assertInstanceOf(PrivateKey::class, $privatekey);
                 $this->assertInstanceOf(PublicKey::class, $privatekey->getPublicKey());
+                $this->assertSame("$params", "{$privatekey->getParameters()}");
 
                 $privatekey = DSA::createKey(512, 160);
                 $this->assertInstanceOf(PrivateKey::class, $privatekey);
                 $this->assertInstanceOf(PublicKey::class, $privatekey->getPublicKey());
+                $this->assertSame(['L' => 512, 'N' => 160], $privatekey->getLength());
             } catch (BadConfigurationException $e) {
             }
         }
         // reset
         DSA::forceEngine();
+    }
+
+    public function testCreateKeyWithOpenSSL()
+    {
+        try {
+            DSA::forceEngine('OpenSSL');
+            $params = DSA::createParameters(1024, 160);
+            $privatekey = DSA::createKey($params);
+        } catch (BadConfigurationException $e) {
+            DSA::forceEngine();
+            self::markTestSkipped('OpenSSL is unable to create DSA keys');
+        }
+        DSA::forceEngine();
+
+        // openssl_pkey_new() used to ignore the parameters and create a key with its own parameters
+        $this->assertSame("$params", "{$privatekey->getParameters()}");
+        $this->assertSame(['L' => 1024, 'N' => 160], $privatekey->getLength());
     }
 }

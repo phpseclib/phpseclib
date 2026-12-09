@@ -222,9 +222,11 @@ abstract class DSA extends AsymmetricKey
             }
             $dsa = openssl_pkey_new($config + [
                 'private_key_type' => OPENSSL_KEYTYPE_DSA,
-                'p' => $params->p,
-                'q' => $params->q,
-                'g' => $params->g,
+                'dsa' => [
+                    'p' => $params->p->toBytes(),
+                    'q' => $params->q->toBytes(),
+                    'g' => $params->g->toBytes(),
+                ],
             ]);
             if ($dsa && openssl_pkey_export($dsa, $privatekeystr, null, $config)) {
                 // clear the buffer of error strings stemming from a minimalistic openssl.cnf
