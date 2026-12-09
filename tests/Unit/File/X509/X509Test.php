@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File\X509;
 
+use phpseclib4\Crypt\Common\PrivateKey;
 use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\Crypt\DSA;
@@ -21,6 +22,7 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Element;
 use phpseclib4\File\ASN1\MalformedData;
 use phpseclib4\File\ASN1\Types\Boolean;
+use phpseclib4\File\ASN1\Types\OctetString;
 use phpseclib4\File\ASN1\Types\PrintableString;
 use phpseclib4\File\ASN1\Types\UTF8String;
 use phpseclib4\File\CRL;
@@ -44,6 +46,9 @@ class X509Test extends PhpseclibTestCase
         X509::setURLFetchTimeout(10);
         X509::setURLFetchMaxSize(65536);
         self::setVar(new X509(), 'urlFetchDeadline', null);
+        X509::strictDNComparison();
+        X509::checkNameConstraints();
+        X509::clearCAStore();
         parent::tearDown();
     }
 
@@ -768,6 +773,357 @@ lA0hIrEDiB6ihpC3f2lHgwEaRLh9D6whampzKI8LcPkZFXgjecw7iA==
 
         X509::setRecurLimit(5);
         $this->assertTrue($x509->validateSignature());
+    }
+
+    public function testIssuerNeedsBasicConstraintsForKeyCertSign(): void
+    {
+        $cert = new X509();
+        $cert->setExtension('id-ce-keyUsage', ['keyCertSign']);
+        $this->assertFalse($cert->isIssuerOf($cert));
+
+        $cert->setExtension('id-ce-basicConstraints', ['cA' => false]);
+        $this->assertFalse($cert->isIssuerOf($cert));
+
+        $cert->setExtension('id-ce-basicConstraints', ['cA' => true]);
+        $this->assertTrue($cert->isIssuerOf($cert));
+    }
+
+    public function testAuthorityInfoAccessIssuerMustBeCA(): void
+    {
+        // a CA intermediate fetched through AIA can issue the leaf, but a non-CA one, keyCertSign
+        // or not, can't
+        $this->assertTrue($this->validateWithAIAIssuer(['cA' => true], ['keyCertSign']));
+        $this->assertFalse($this->validateWithAIAIssuer(['cA' => false], ['keyCertSign']));
+        $this->assertFalse($this->validateWithAIAIssuer(['cA' => false], ['digitalSignature']));
+        $this->assertFalse($this->validateWithAIAIssuer(null, ['keyCertSign']));
+        $this->assertFalse($this->validateWithAIAIssuer(null, null));
+    }
+
+    // validates a leaf whose issuer, issued by a CA in the CA store, has the given basicConstraints
+    // and keyUsage and is only available through the leaf's AIA extension
+    private function validateWithAIAIssuer(?array $basicConstraints, ?array $keyUsage): bool
+    {
+        X509::clearCAStore();
+        $rootKey = EC::createKey('Ed25519');
+        $root = new X509($rootKey->getPublicKey());
+        $root->setDN('CN=Root');
+        $root->makeCA();
+        $rootKey->sign($root);
+        X509::addCA("$root");
+
+        $issuerKey = EC::createKey('Ed25519');
+        $issuer = new X509($issuerKey->getPublicKey());
+        $issuer->setSubjectDN('CN=Issuer');
+        $issuer->setIssuerDN('CN=Root');
+        if (isset($basicConstraints)) {
+            $issuer->setExtension('id-ce-basicConstraints', $basicConstraints);
+        }
+        if (isset($keyUsage)) {
+            $issuer->setExtension('id-ce-keyUsage', $keyUsage);
+        }
+        $rootKey->sign($issuer);
+
+        $leaf = new X509(EC::createKey('Ed25519')->getPublicKey());
+        $leaf->setSubjectDN('CN=leaf.example');
+        $leaf->setIssuerDN('CN=Issuer');
+        $leaf->setExtension('id-pe-authorityInfoAccess', [[
+            'accessMethod' => 'id-ad-caIssuers',
+            'accessLocation' => ['uniformResourceIdentifier' => $this->startURLFetchServer('body', X509::load("$issuer")->toString(['binary' => true]))],
+        ]]);
+        $issuerKey->sign($leaf);
+        X509::setURLFetchCallback(fn (): bool => true);
+
+        $result = X509::load("$leaf")->validateSignature();
+        X509::clearCAStore();
+        return $result;
+    }
+
+    public function testCanonicalDNLeavesCertUnchanged(): void
+    {
+        // DN_CANON normalizes the values of each RDN. that has to be done on a copy, otherwise the
+        // cert's own DN gets lowercased (and mixed up between RDNs) and its signature no longer verifies
+        $key = EC::createKey('Ed25519');
+        $cert = new X509($key->getPublicKey());
+        $cert->setDN('O=Tenant A, CN=Tenant CA');
+        $key->sign($cert);
+        $cert = X509::load("$cert");
+
+        $dn = $cert->getSubjectDN(X509::DN_STRING);
+        $canon = $cert->getSubjectDN(X509::DN_CANON);
+        $this->assertSame($dn, $cert->getSubjectDN(X509::DN_STRING));
+        $this->assertSame($dn, $cert->getIssuerDN(X509::DN_STRING));
+        $this->assertSame($canon, $cert->getSubjectDN(X509::DN_CANON));
+        $this->assertTrue($cert->validateSignature(false));
+    }
+
+    public function testLooseDNComparisonWithSignature(): void
+    {
+        // isIssuerOf() compares the canonical DNs with loose DN comparison, which used to change the
+        // certs it compared, so the signature check after it failed
+        [$caKey, $ca] = $this->createNameConstraintsCA(null);
+        X509::addCA($ca);
+        $leaf = $this->createLeaf($caKey, 'O=Tenant A, CN=Tenant CA', 'O=Tenant A, CN=svc', [['dNSName' => 'svc.example']]);
+
+        X509::looseDNComparison();
+        $this->assertTrue($leaf->validateSignature());
+        X509::strictDNComparison();
+        $this->assertTrue($leaf->validateSignature());
+    }
+
+    public function testNameConstraintsDNSName(): void
+    {
+        [$caKey, $ca] = $this->createNameConstraintsCA([
+            'permittedSubtrees' => [['base' => ['dNSName' => 'allowed.example']]],
+            'excludedSubtrees' => [['base' => ['dNSName' => 'admin.allowed.example']]],
+        ]);
+        X509::addCA($ca);
+        $validate = fn (string $name): bool => $this->createLeaf($caKey, 'O=Tenant A, CN=Tenant CA', 'O=Tenant A, CN=svc', [['dNSName' => $name]])->validateSignature();
+
+        $this->assertTrue($validate('allowed.example'));
+        $this->assertTrue($validate('svc.allowed.example'));
+        $this->assertTrue($validate('SVC.Allowed.Example'));
+        $this->assertFalse($validate('svc.forbidden.example'));
+        $this->assertFalse($validate('notallowed.example'));
+        $this->assertFalse($validate('admin.allowed.example'));
+        $this->assertFalse($validate('x.admin.allowed.example'));
+    }
+
+    public function testNameConstraintsRFC822Name(): void
+    {
+        // allowed.example is the host itself; .allowed.example would be the hosts in the domain
+        [$caKey, $ca] = $this->createNameConstraintsCA(['permittedSubtrees' => [['base' => ['rfc822Name' => 'allowed.example']]]]);
+        X509::addCA($ca);
+        $validate = fn (string $email): bool => $this->createLeaf($caKey, 'O=Tenant A, CN=Tenant CA', 'O=Tenant A, CN=Mail User', [['rfc822Name' => $email]])->validateSignature();
+
+        $this->assertTrue($validate('user@allowed.example'));
+        $this->assertTrue($validate('USER@ALLOWED.EXAMPLE'));
+        $this->assertTrue($validate('"a@evil.example"@allowed.example'));
+        $this->assertFalse($validate('user@sub.allowed.example'));
+        $this->assertFalse($validate('user@evil.example'));
+        // not a valid mailbox: a parser splitting on the last @ would say allowed.example and one
+        // splitting on the first @ would say evil.example, so it's rejected outright
+        $this->assertFalse($validate('a@evil.example@allowed.example'));
+        $this->assertFalse($validate('Name <user@allowed.example>'));
+    }
+
+    public function testNameConstraintsEmailAddressInDN(): void
+    {
+        [$caKey, $ca] = $this->createNameConstraintsCA(['permittedSubtrees' => [['base' => ['rfc822Name' => 'allowed.example']]]]);
+        X509::addCA($ca);
+
+        $leaf = $this->createLeaf($caKey, 'O=Tenant A, CN=Tenant CA', 'O=Tenant A, CN=Mail User, emailAddress=user@allowed.example');
+        $this->assertTrue($leaf->validateSignature());
+        $leaf = $this->createLeaf($caKey, 'O=Tenant A, CN=Tenant CA', 'O=Tenant A, CN=Mail User, emailAddress=user@evil.example');
+        $this->assertFalse($leaf->validateSignature());
+    }
+
+    public function testNameConstraintsDirectoryName(): void
+    {
+        [$caKey, $ca] = $this->createNameConstraintsCA(['permittedSubtrees' => [['base' => ['directoryName' => [
+            'rdnSequence' => [[['type' => 'id-at-organizationName', 'value' => new UTF8String('Tenant A')]]],
+        ]]]]]);
+        X509::addCA($ca);
+
+        $this->assertTrue($this->createLeaf($caKey, 'O=Tenant A, CN=Tenant CA', 'O=Tenant A, CN=svc')->validateSignature());
+        // the comparison is done on the canonical form of the DN
+        $this->assertTrue($this->createLeaf($caKey, 'O=Tenant A, CN=Tenant CA', 'O=tenant  a, CN=svc')->validateSignature());
+        $this->assertFalse($this->createLeaf($caKey, 'O=Tenant A, CN=Tenant CA', 'O=Tenant B, CN=svc')->validateSignature());
+        $this->assertFalse($this->createLeaf($caKey, 'O=Tenant A, CN=Tenant CA', 'CN=svc, O=Tenant A')->validateSignature());
+    }
+
+    public function testNameConstraintsIPAddress(): void
+    {
+        [$caKey, $ca] = $this->createNameConstraintsCA(['permittedSubtrees' => [
+            ['base' => ['iPAddress' => ['10.0.0.0', '255.0.0.0']]],
+            ['base' => ['iPAddress' => ['2001:db8::', 'ffff:ffff::']]],
+        ]]);
+        X509::addCA($ca);
+        $validate = fn (string $ip): bool => $this->createLeaf($caKey, 'O=Tenant A, CN=Tenant CA', 'O=Tenant A, CN=svc', [['iPAddress' => $ip]])->validateSignature();
+
+        $this->assertTrue($validate('10.1.2.3'));
+        $this->assertFalse($validate('192.168.1.1'));
+        $this->assertTrue($validate('2001:db8::5'));
+        $this->assertFalse($validate('2001:dead::1'));
+    }
+
+    public function testNameConstraintsCommonName(): void
+    {
+        // validateURL() falls back to the CN when there's no subjectAltName, so a CN that could be a
+        // host name, wildcards and all, is checked against dNSName constraints
+        [$caKey, $ca] = $this->createNameConstraintsCA(['permittedSubtrees' => [['base' => ['dNSName' => 'allowed.example']]]]);
+        X509::addCA($ca);
+        $validate = fn (string $cn): bool => $this->createLeaf($caKey, 'O=Tenant A, CN=Tenant CA', "O=Tenant A, CN=$cn")->validateSignature();
+
+        $this->assertTrue($validate('svc.allowed.example'));
+        $this->assertFalse($validate('www.bank.example'));
+        $this->assertFalse($validate('*.bank.example'));
+        $this->assertFalse($validate('svc_1.bank.example'));
+        // a CN that can't be a host name isn't checked
+        $this->assertTrue($validate('John Q. Public'));
+    }
+
+    public function testNameConstraintsSelfIssuedIntermediate(): void
+    {
+        // the CA's own DN is outside of its dirName constraint. a self-issued intermediate (eg. after
+        // a key rollover) has that same DN and is exempt (RFC 5280 6.1.3 (b)) but any other
+        // intermediate isn't
+        [$caKey, $ca] = $this->createNameConstraintsCA(['permittedSubtrees' => [
+            ['base' => ['dNSName' => 'allowed.example']],
+            ['base' => ['directoryName' => ['rdnSequence' => [[['type' => 'id-at-organizationName', 'value' => new UTF8String('Tenant A')]]]]]],
+        ]], 'CN=Tenant CA');
+        X509::addCA($ca);
+
+        foreach (['CN=Tenant CA' => true, 'CN=Rogue Sub CA' => false] as $dn => $expected) {
+            $intKey = EC::createKey('Ed25519');
+            $int = new X509($intKey->getPublicKey());
+            $int->setSubjectDN($dn);
+            $int->setIssuerDN('CN=Tenant CA');
+            $int->makeCA();
+            // makeCA() points the authority key identifier at the cert's own key
+            $int->setExtension('id-ce-authorityKeyIdentifier', ['keyIdentifier' => X509::load($ca)->getExtension('id-ce-subjectKeyIdentifier')['extnValue']]);
+            $caKey->sign($int);
+            $int = X509::load("$int");
+
+            $url = $this->startURLFetchServer('body', $int->toString(['binary' => true]));
+            X509::setURLFetchCallback(fn (): bool => true);
+            // the authority key identifier is what tells the self-issued intermediate apart from the CA
+            $keyID = $int->getExtension('id-ce-subjectKeyIdentifier')['extnValue'];
+            $leaf = $this->createLeaf($intKey, $dn, 'O=Tenant A, CN=svc', [['dNSName' => 'svc.allowed.example']], $url, $keyID);
+            $this->assertSame($expected, $leaf->validateSignature());
+
+            $this->stopURLFetchServer();
+            X509::clearCAStore();
+            X509::addCA($ca);
+        }
+    }
+
+    public function testNameConstraintsWithSeveralNameTypes(): void
+    {
+        // reading an iPAddress constraint used to mark the CA as modified, after which it was
+        // re-encoded with the dNSName tagged as an IA5String, so the constraints couldn't be read
+        // a second time
+        [$caKey, $ca] = $this->createNameConstraintsCA(['permittedSubtrees' => [
+            ['base' => ['dNSName' => 'allowed.example']],
+            ['base' => ['iPAddress' => ['10.0.0.0', '255.0.0.0']]],
+        ]]);
+        X509::addCA($ca);
+        $validate = fn (array $san): bool => $this->createLeaf($caKey, 'O=Tenant A, CN=Tenant CA', 'O=Tenant A, CN=svc', $san)->validateSignature();
+
+        $this->assertTrue($validate([['dNSName' => 'svc.allowed.example']]));
+        $this->assertFalse($validate([['dNSName' => 'svc.forbidden.example']]));
+        $this->assertTrue($validate([['dNSName' => 'svc2.allowed.example'], ['iPAddress' => '10.1.2.3']]));
+        $this->assertFalse($validate([['dNSName' => 'svc2.allowed.example'], ['iPAddress' => '192.168.1.1']]));
+    }
+
+    public function testDecodingRulesDontModifyCert(): void
+    {
+        // an iPAddress name constraint is turned into an address and a mask when it's first read. that's
+        // part of decoding it, not a change to the cert, so the cert's original encoding is still used
+        [, $ca] = $this->createNameConstraintsCA(['permittedSubtrees' => [
+            ['base' => ['dNSName' => 'allowed.example']],
+            ['base' => ['iPAddress' => ['10.0.0.0', '255.0.0.0']]],
+        ]]);
+        $cert = X509::load($ca);
+        $bases = [];
+        foreach ($cert->getExtension('id-ce-nameConstraints')['extnValue']['permittedSubtrees'] as $subtree) {
+            $bases[] = $subtree['base']->value;
+        }
+        $this->assertSame(['10.0.0.0', '255.0.0.0'], $bases[1]);
+        $this->assertTrue(self::getVar($cert, 'cert')->hasEncoded());
+        $this->assertSame(ASN1::extractBER($ca), $cert->toString(['binary' => true]));
+    }
+
+    public function testMalformedNameConstraints(): void
+    {
+        // a critical extension that can't be decoded can't be enforced either
+        [$caKey, $ca] = $this->createNameConstraintsCA(new Element("\x04\x03\x01\x01\xff"));
+        X509::addCA($ca);
+        $leaf = $this->createLeaf($caKey, 'O=Tenant A, CN=Tenant CA', 'O=Tenant A, CN=svc', [['dNSName' => 'svc.allowed.example']]);
+        X509::ignoreNameConstraints();
+        $this->assertTrue($leaf->validateSignature());
+        X509::checkNameConstraints();
+        $this->assertFalse($leaf->validateSignature());
+    }
+
+    public function testNameConstraintsCanBeIgnored(): void
+    {
+        [$caKey, $ca] = $this->createNameConstraintsCA(['permittedSubtrees' => [['base' => ['dNSName' => 'allowed.example']]]]);
+        X509::addCA($ca);
+        $leaf = $this->createLeaf($caKey, 'O=Tenant A, CN=Tenant CA', 'O=Tenant A, CN=svc', [['dNSName' => 'svc.forbidden.example']]);
+
+        $this->assertTrue(X509::isCheckNameConstraintsEnabled());
+        $this->assertFalse($leaf->validateSignature());
+        X509::ignoreNameConstraints();
+        $this->assertFalse(X509::isCheckNameConstraintsEnabled());
+        $this->assertTrue($leaf->validateSignature());
+        X509::checkNameConstraints();
+        $this->assertFalse($leaf->validateSignature());
+    }
+
+    public function testReencodedGeneralNamesKeepTheirTags(): void
+    {
+        // a decoded GeneralName's cached encoding doesn't include the tag of the CHOICE option. when
+        // one entry of a subjectAltName changes the rest are re-encoded from that cache and still need
+        // their [2], [1], [6] and [4] tags
+        $key = EC::createKey('Ed25519');
+        $cert = new X509($key->getPublicKey());
+        $cert->setDN('CN=svc');
+        $cert->setExtension('id-ce-subjectAltName', [
+            ['directoryName' => ['rdnSequence' => [[['type' => 'id-at-organizationName', 'value' => new UTF8String('Tenant A')]]]]],
+            ['iPAddress' => '10.0.0.1'],
+            ['dNSName' => 'svc.example'],
+            ['rfc822Name' => 'user@example.com'],
+            ['uniformResourceIdentifier' => 'http://svc.example/'],
+        ]);
+        $key->sign($cert);
+        $original = X509::load("$cert")->getExtension('id-ce-subjectAltName')['extnValue']->getEncoded();
+
+        $cert = X509::load("$cert");
+        $san = $cert->getExtension('id-ce-subjectAltName')['extnValue'];
+        $san[1]['iPAddress'] = '10.0.0.2';
+        $reloaded = X509::load("$cert")->getExtension('id-ce-subjectAltName')['extnValue'];
+
+        $this->assertSame(str_replace("\x87\x04\x0a\x00\x00\x01", "\x87\x04\x0a\x00\x00\x02", $original), $reloaded->getEncoded());
+        $names = [];
+        foreach ($reloaded as $generalName) {
+            $names[] = $generalName->index;
+        }
+        $this->assertSame(['directoryName', 'iPAddress', 'dNSName', 'rfc822Name', 'uniformResourceIdentifier'], $names);
+    }
+
+    // returns the key and the PEM of a CA, with the given name constraints if any
+    private function createNameConstraintsCA(array|Element|null $nameConstraints, string $dn = 'O=Tenant A, CN=Tenant CA'): array
+    {
+        $key = EC::createKey('Ed25519');
+        $ca = new X509($key->getPublicKey());
+        $ca->setDN($dn);
+        $ca->makeCA();
+        if (isset($nameConstraints)) {
+            $ca->setExtension('id-ce-nameConstraints', $nameConstraints, true);
+        }
+        $key->sign($ca);
+        return [$key, "$ca"];
+    }
+
+    private function createLeaf(PrivateKey $issuerKey, string $issuerDN, string $subjectDN, ?array $subjectAltName = null, ?string $caIssuers = null, ?OctetString $authorityKeyID = null): X509
+    {
+        $leaf = new X509(EC::createKey('Ed25519')->getPublicKey());
+        $leaf->setSubjectDN($subjectDN);
+        $leaf->setIssuerDN($issuerDN);
+        if (isset($subjectAltName)) {
+            $leaf->setExtension('id-ce-subjectAltName', $subjectAltName);
+        }
+        if (isset($caIssuers)) {
+            $leaf->setExtension('id-pe-authorityInfoAccess', [[
+                'accessMethod' => 'id-ad-caIssuers',
+                'accessLocation' => ['uniformResourceIdentifier' => $caIssuers],
+            ]]);
+        }
+        if (isset($authorityKeyID)) {
+            $leaf->setExtension('id-ce-authorityKeyIdentifier', ['keyIdentifier' => $authorityKeyID]);
+        }
+        $issuerKey->sign($leaf);
+        return X509::load("$leaf");
     }
 
     public function testURLFetchTimesOut(): void

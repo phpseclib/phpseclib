@@ -60,12 +60,14 @@ class CreateKeyTest extends PhpseclibTestCase
                 $this->assertInstanceOf(PrivateKey::class, $privatekey);
                 // @phpstan-ignore method.alreadyNarrowedType (Keep runtime engine-result check.)
                 $this->assertInstanceOf(PublicKey::class, $privatekey->getPublicKey());
+                $this->assertSame("$params", "{$privatekey->getParameters()}");
 
                 $privatekey = DSA::createKey(512, 160);
                 // @phpstan-ignore method.alreadyNarrowedType (Keep runtime engine-result check.)
                 $this->assertInstanceOf(PrivateKey::class, $privatekey);
                 // @phpstan-ignore method.alreadyNarrowedType (Keep runtime engine-result check.)
                 $this->assertInstanceOf(PublicKey::class, $privatekey->getPublicKey());
+                $this->assertSame(['L' => 512, 'N' => 160], $privatekey->getLength());
             } catch (BadConfigurationException $e) {
             }
         }
@@ -88,5 +90,22 @@ class CreateKeyTest extends PhpseclibTestCase
         }
         // @phpstan-ignore method.alreadyNarrowedType (Retain the successful test marker.)
         $this->assertTrue(true);
+    }
+
+    public function testCreateKeyWithOpenSSL(): void
+    {
+        try {
+            DSA::forceEngine('OpenSSL');
+            $params = DSA::createParameters(1024, 160);
+            $privatekey = DSA::createKey($params);
+        } catch (BadConfigurationException $e) {
+            DSA::forceEngine();
+            self::markTestSkipped('OpenSSL is unable to create DSA keys');
+        }
+        DSA::forceEngine();
+
+        // openssl_pkey_new() used to ignore the parameters and create a key with its own parameters
+        $this->assertSame("$params", "{$privatekey->getParameters()}");
+        $this->assertSame(['L' => 1024, 'N' => 160], $privatekey->getLength());
     }
 }

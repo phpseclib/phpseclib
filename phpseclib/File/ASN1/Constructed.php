@@ -411,7 +411,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType
                                     }
                                     $map[$key]->rules = $rules[$key];
                                 } else {
-                                    $rules[$key]($map[$key]);
+                                    self::applyRule($rules[$key], $map[$key]);
                                     $this->rules = [];
                                 }
                             }
@@ -594,7 +594,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType
                         if (!is_callable($rules['*'])) {
                             $temp->rules = $rules['*'];
                         } else {
-                            $rules['*']($temp);
+                            self::applyRule($rules['*'], $temp);
                             $this->rules = [];
                         }
                     }
@@ -611,6 +611,27 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType
         }
 
         return $map;
+    }
+
+    /**
+     * Applies a decoding rule
+     *
+     * Rules run when an element is first decoded, which, for elements nested a few levels down, can
+     * be well after mapInExtensions() and the like have turned cache invalidation back on. Whatever
+     * a rule changes is part of decoding, not a change to the structure, so it shouldn't invalidate
+     * the cached encoding, otherwise the whole structure gets re-encoded the next time it's needed.
+     */
+    private static function applyRule(callable $rule, mixed &$value): void
+    {
+        $invalidateCache = ASN1::invalidateCache();
+        ASN1::disableCacheInvalidation();
+        try {
+            $rule($value);
+        } finally {
+            if ($invalidateCache) {
+                ASN1::enableCacheInvalidation();
+            }
+        }
     }
 
     private function setSeqInnerLoop(array $child, array $temp, int $tempClass, string $key): BaseType|Element|null

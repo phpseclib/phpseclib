@@ -18,7 +18,7 @@ declare(strict_types=1);
 namespace phpseclib4\File\CMS\SignedData;
 
 use phpseclib4\Common\Functions\Arrays;
-use phpseclib4\Crypt\Common\PrivateKey;
+use phpseclib4\Crypt\Common\{AsymmetricKey, PrivateKey, PublicKey};
 use phpseclib4\Crypt\Hash;
 use phpseclib4\Exception\{UnexpectedValueException, UnsupportedAlgorithmException};
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
@@ -560,8 +560,10 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable
     {
         $algorithm = self::identifySignatureAlgorithmHelper($key);
         $this->signer['signatureAlgorithm'] = $algorithm;
-        // @phpstan-ignore method.notFound (BI-021 runtime defect remains open: Common\PrivateKey includes SSH-agent Identity, whose effective hash is tied to agent flags; see BI-021-cms-signer-privatekey-hash-capability.md.)
-        $this->setHash((string) $key->getHash());
+        // identifySignatureAlgorithmHelper() gets the hash from the public key as well
+        $publicKey = $key->getPublicKey();
+        /** @var AsymmetricKey&PublicKey $publicKey */
+        $this->setHash((string) $publicKey->getHash());
     }
 
     public function copySigningX509Attributes(X509 $x509): void

@@ -104,6 +104,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
     private static \DateTimeInterface|string|null $targetValidationDate = 'now';
     private static bool $checkKeyUsage = true;
     private static bool $checkBasicConstraints = true;
+    private static bool $checkNameConstraints = true;
     private int $caSeq;
     private bool $isCA = false;
     private bool $hideFullDecode = false;
@@ -291,6 +292,21 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
     public static function isCheckBasicConstraintsEnabled(): bool
     {
         return self::$checkBasicConstraints;
+    }
+
+    public static function checkNameConstraints(): void
+    {
+        self::$checkNameConstraints = true;
+    }
+
+    public static function ignoreNameConstraints(): void
+    {
+        self::$checkNameConstraints = false;
+    }
+
+    public static function isCheckNameConstraintsEnabled(): bool
+    {
+        return self::$checkNameConstraints;
     }
 
     /**
@@ -1192,7 +1208,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
      */
     public function validateSignature(bool $caonly = true): bool
     {
-        return $this->validateSignatureCountable($caonly, 0) && $this->testPathLen();
+        return $this->validateSignatureCountable($caonly, 0) && $this->testPathLen() && $this->testNameConstraints();
     }
 
     /**
@@ -1233,7 +1249,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
                 return false;
             }
 
-            if (self::$checkBasicConstraints && $expected == 'keyCertSign') { // @phpstan-ignore equal.alwaysFalse, booleanAnd.alwaysFalse (FI-004 remains open and unfixed: this known array/string defect is awaiting maintainer review; see FI-004-x509-isissuerof-basic-constraints.md.)
+            if (self::$checkBasicConstraints && in_array('keyCertSign', $expected)) {
                 if (!$this->hasExtension('id-ce-basicConstraints')) {
                     return false;
                 }
@@ -1248,10 +1264,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
 
         if (is_array($subject) || $subject instanceof Choice) {
             if (isset($subject['issuerAndSerialNumber'])) {
-                switch (true) {
-                    case self::$strictDNComparison && self::formatDN($subject['issuerAndSerialNumber']['issuer'], self::DN_ASN1) === $this->getIssuerDN(self::DN_ASN1):
-                    case !self::$strictDNComparison && self::formatDN($subject['issuerAndSerialNumber']['issuer'], self::DN_CANON) === $this->getIssuerDN(self::DN_CANON):
-                        return $subject['issuerAndSerialNumber']['serialNumber']->equals($this->cert['tbsCertificate']['serialNumber']);
+                $format = self::$strictDNComparison ? self::DN_ASN1 : self::DN_CANON;
+                if (self::formatDN($subject['issuerAndSerialNumber']['issuer'], $format) === $this->getIssuerDN($format)) {
+                    return $subject['issuerAndSerialNumber']['serialNumber']->equals($this->cert['tbsCertificate']['serialNumber']);
                 }
                 return false;
             }
@@ -1263,21 +1278,20 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
             return false;
         }
 
-        switch (true) {
-            case self::$strictDNComparison && $subject->getIssuerDN(self::DN_ASN1) === $this->getSubjectDN(self::DN_ASN1):
-            case !self::$strictDNComparison && $subject->getIssuerDN(self::DN_CANON) === $this->getSubjectDN(self::DN_CANON):
-                $authorityKey = $subject->getExtension('id-ce-authorityKeyIdentifier');
-                $subjectKeyID = $this->getExtension('id-ce-subjectKeyIdentifier');
-                switch (true) {
-                    case !isset($authorityKey) || !isset($subjectKeyID):
-                    case isset($authorityKey['extnValue']['keyIdentifier']) && $authorityKey['extnValue']['keyIdentifier']->value === $subjectKeyID['extnValue']->value:
-                    //case !isset($authorityKey) && !isset($subjectKeyID):
-                    //case isset($subjectKeyID) && isset($authorityKey) && isset($authorityKey['extnValue']['keyIdentifier']) && $authorityKey['extnValue']['keyIdentifier']->value === $subjectKeyID['extnValue']->value:
-                        if (isset($authorityKey) && isset($authorityKey['extnValue']['authorityCertSerialNumber']) && !$authorityKey['extnValue']['authorityCertSerialNumber']->equals($this['tbsCertificate']['serialNumber'])) {
-                            return false;
-                        }
-                        return true;
-                }
+        $format = self::$strictDNComparison ? self::DN_ASN1 : self::DN_CANON;
+        if ($subject->getIssuerDN($format) === $this->getSubjectDN($format)) {
+            $authorityKey = $subject->getExtension('id-ce-authorityKeyIdentifier');
+            $subjectKeyID = $this->getExtension('id-ce-subjectKeyIdentifier');
+            switch (true) {
+                case !isset($authorityKey) || !isset($subjectKeyID):
+                case isset($authorityKey['extnValue']['keyIdentifier']) && $authorityKey['extnValue']['keyIdentifier']->value === $subjectKeyID['extnValue']->value:
+                //case !isset($authorityKey) && !isset($subjectKeyID):
+                //case isset($subjectKeyID) && isset($authorityKey) && isset($authorityKey['extnValue']['keyIdentifier']) && $authorityKey['extnValue']['keyIdentifier']->value === $subjectKeyID['extnValue']->value:
+                    if (isset($authorityKey) && isset($authorityKey['extnValue']['authorityCertSerialNumber']) && !$authorityKey['extnValue']['authorityCertSerialNumber']->equals($this['tbsCertificate']['serialNumber'])) {
+                        return false;
+                    }
+                    return true;
+            }
         }
         return false;
     }
@@ -1401,6 +1415,21 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
         */
         $parent = self::load($cert);
 
+        // the fetched certificate is going to be used as an issuer so it has to be a CA
+        if (self::$checkBasicConstraints) {
+            $basicConstraints = $parent->getExtension('id-ce-basicConstraints')['extnValue'] ?? null;
+            $cA = $basicConstraints['cA'] ?? false;
+            if (!($cA instanceof Boolean ? $cA->value : $cA === true)) {
+                return false;
+            }
+        }
+        if (self::$checkKeyUsage && $parent->hasExtension('id-ce-keyUsage')) {
+            $keyUsage = $parent->getExtension('id-ce-keyUsage')['extnValue'];
+            if (!($keyUsage instanceof BitString ? $keyUsage->contains('keyCertSign') : in_array('keyCertSign', $keyUsage))) {
+                return false;
+            }
+        }
+
         if (!$parent->validateSignatureCountable($caonly, ++$count)) {
             return false;
         }
@@ -1459,6 +1488,248 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
             }
         }
         return true;
+    }
+
+    private function testNameConstraints(): bool
+    {
+        if (!self::$checkNameConstraints) {
+            return true;
+        }
+        $certs = $this->getValidationChain();
+        $count = count($certs);
+        for ($i = 0; $i < $count - 1; $i++) {
+            $ext = $certs[$i]->getExtension('id-ce-nameConstraints');
+            if (!isset($ext)) {
+                continue;
+            }
+            if (!$ext['extnValue'] instanceof Constructed) {
+                return false;
+            }
+            for ($j = $i + 1; $j < $count; $j++) {
+                $cert = $certs[$j];
+                if ($cert === $certs[$i]) {
+                    continue;
+                }
+                // self-issued certs that aren't the last one in the chain are exempt (RFC 5280 6.1.3 (b))
+                $format = self::$strictDNComparison ? self::DN_ASN1 : self::DN_CANON;
+                if ($j < $count - 1 && $cert->getIssuerDN($format) === $cert->getSubjectDN($format)) {
+                    continue;
+                }
+                if (!$cert->satisfiesNameConstraints($ext['extnValue'])) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private function satisfiesNameConstraints(Constructed $constraints): bool
+    {
+        $names = $this->getConstrainableNames();
+        if (!isset($names)) {
+            return false;
+        }
+
+        foreach (['permittedSubtrees', 'excludedSubtrees'] as $kind) {
+            if (!isset($constraints[$kind])) {
+                continue;
+            }
+            $bases = [];
+            foreach ($constraints[$kind] as $subtree) {
+                $type = $subtree['base']->index;
+                $base = $subtree['base']->value;
+                switch ($type) {
+                    case 'dNSName':
+                    case 'rfc822Name':
+                        $base = (string) $base;
+                        break;
+                    case 'directoryName':
+                        $base = self::formatDN($base, self::DN_CANON);
+                        break;
+                    case 'iPAddress':
+                        // an address and a mask, from the decoding rule in mapInExtensions(). anything
+                        // else stays an OCTET STRING
+                        if (!is_array($base)) {
+                            return false;
+                        }
+                        $base = inet_pton($base[0]) . inet_pton($base[1]);
+                        break;
+                    default:
+                        // a constraint that can't be checked only matters if there are names of that type
+                        $base = '';
+                }
+                $bases[$type][] = $base;
+            }
+            foreach ($bases as $type => $typeBases) {
+                if (!isset($names[$type])) {
+                    continue;
+                }
+                if (!in_array($type, ['dNSName', 'rfc822Name', 'directoryName', 'iPAddress'])) {
+                    return false;
+                }
+                foreach ($names[$type] as $name) {
+                    $matched = false;
+                    foreach ($typeBases as $base) {
+                        $result = self::nameMatchesConstraint($type, $name, $base);
+                        if (!isset($result)) {
+                            return false;
+                        }
+                        if ($result) {
+                            $matched = true;
+                            break;
+                        }
+                    }
+                    if ($matched === ($kind === 'excludedSubtrees')) {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Returns the names that name constraints apply to, as strings, grouped by GeneralName type
+     *
+     * directoryNames are in their canonical form and iPAddresses are binary. Names of the types that
+     * aren't supported are empty strings since all that matters is whether there are any.
+     */
+    private function getConstrainableNames(): ?array
+    {
+        $names = [];
+
+        $subject = $this->getSubjectDN(self::DN_CANON);
+        if ($subject !== '') {
+            $names['directoryName'][] = $subject;
+        }
+        foreach ($this->getSubjectDNProps('emailAddress') as $email) {
+            $names['rfc822Name'][] = (string) $email;
+        }
+
+        $san = $this->getExtension('id-ce-subjectAltName');
+        if (isset($san)) {
+            if (!$san['extnValue'] instanceof Constructed) {
+                return null;
+            }
+            foreach ($san['extnValue'] as $generalName) {
+                $type = $generalName->index;
+                $value = $generalName->value;
+                switch ($type) {
+                    case 'dNSName':
+                    case 'rfc822Name':
+                        $value = (string) $value;
+                        break;
+                    case 'directoryName':
+                        $value = self::formatDN($value, self::DN_CANON);
+                        break;
+                    case 'iPAddress':
+                        // IPv4 and IPv6 addresses are strings. anything else stays an OCTET STRING
+                        if (!is_string($value)) {
+                            return null;
+                        }
+                        $value = inet_pton($value);
+                        break;
+                    default:
+                        $value = '';
+                }
+                $names[$type][] = $value;
+            }
+        }
+
+        // RFC 5280 doesn't apply dNSName constraints to the CN but validateURL() falls back to the CN,
+        // wildcards and all, when there's no subjectAltName, so any CN that could match a host name
+        // needs to be checked too. host names don't have whitespace in them and, outside of single
+        // label names like localhost, they have at least one dot.
+        if (!isset($names['dNSName'])) {
+            foreach ($this->getSubjectDNProps('id-at-commonName') as $cn) {
+                $cn = (string) $cn;
+                if (str_contains($cn, '.') && !preg_match('#\s#', $cn)) {
+                    $names['dNSName'][] = $cn;
+                }
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * Returns the domain of an email address, lowercased, or null if it isn't a valid mailbox
+     *
+     * Email addresses are notoriously hard to parse consistently. "Splitting the email atom:
+     * exploiting parsers to bypass access controls" (Gareth Heyes, Black Hat USA 2024,
+     * https://portswigger.net/research/splitting-the-email-atom) shows how parsers that disagree
+     * about what domain an address is in can be used to bypass domain-based access controls.
+     *
+     * The rfc822Name and emailAddress values in a certificate are IA5Strings, so they're ASCII only,
+     * which rules out tricks that rely on Unicode or Punycode, and RFC 5280 4.2.1.6 says an
+     * rfc822Name is a "Mailbox" as defined in RFC 5321 4.1.2, so there's no display name, comment
+     * or angle brackets either. Rather than trying to make sense of anything else, anything that
+     * isn't a valid RFC 5321 Mailbox with a domain (address literals aren't supported) returns null.
+     * An RFC 2047 encoded-word in the local part is still valid ASCII. The domain is whatever comes
+     * after the @, even if some mail software decodes the local part and routes it elsewhere.
+     */
+    private static function extractDomainFromEmail(string $email): ?string
+    {
+        // RFC 5321 4.1.2
+        $atext = "[a-z0-9!\\#$%&'*+/=?^_`{|}~-]";
+        $dotString = "$atext+(?:\\.$atext+)*";
+        $quotedString = '"(?:[\\x20\\x21\\x23-\\x5B\\x5D-\\x7E]|\\\\[\\x20-\\x7E])*"';
+        $subDomain = '[a-z0-9](?:[a-z0-9-]*[a-z0-9])?';
+        $domain = "$subDomain(?:\\.$subDomain)*";
+        if (!preg_match("#^(?:$dotString|$quotedString)@($domain)\\z#i", $email, $matches)) {
+            return null;
+        }
+        return strtolower($matches[1]);
+    }
+
+    private static function nameMatchesConstraint(string $type, string $name, string $base): ?bool
+    {
+        switch ($type) {
+            case 'dNSName':
+                $name = rtrim(strtolower($name), '.');
+                $base = rtrim(strtolower($base), '.');
+                if ($base === '') {
+                    return true;
+                }
+                if ($base[0] == '.') {
+                    return str_ends_with($name, $base);
+                }
+                return $name === $base || str_ends_with($name, '.' . $base);
+            case 'rfc822Name':
+                // a name that isn't a valid mailbox fails the constraint rather than being guessed at
+                $domain = self::extractDomainFromEmail($name);
+                if (!isset($domain)) {
+                    return null;
+                }
+                // a constraint with an @ in it is a particular mailbox (RFC 5280 4.2.1.10). the local
+                // part is compared as is and the domain is compared case insensitively
+                if (str_contains($base, '@')) {
+                    $baseDomain = self::extractDomainFromEmail($base);
+                    if (!isset($baseDomain)) {
+                        return null;
+                    }
+                    $local = substr($name, 0, -strlen($domain) - 1);
+                    $baseLocal = substr($base, 0, -strlen($baseDomain) - 1);
+                    return $local === $baseLocal && $domain === $baseDomain;
+                }
+                // otherwise it's either a host or, with a leading period, any host in a domain
+                $base = strtolower($base);
+                if ($base === '') {
+                    return true;
+                }
+                return $base[0] == '.' ? str_ends_with($domain, $base) : $domain === $base;
+            case 'directoryName':
+                return str_starts_with($name, $base);
+            case 'iPAddress':
+                // $base is the address followed by the mask
+                if (strlen($base) != 2 * strlen($name)) {
+                    return false;
+                }
+                $mask = substr($base, strlen($name));
+                return ($name & $mask) === (substr($base, 0, strlen($name)) & $mask);
+        }
+        return null;
     }
 
     /**

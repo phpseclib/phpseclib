@@ -820,7 +820,28 @@ abstract class ASN1
         }
 
         if ($source instanceof BaseType && (self::$useEncodedCache || $source->isCacheForced()) && $source->hasEncoded()) {
-            return $source->hasWrapping() ? $source->getEncodedWithWrapping() : $source->getEncoded();
+            if ($source->hasWrapping()) {
+                return $source->getEncodedWithWrapping();
+            }
+            $encoded = $source->getEncoded();
+            // a Choice's cached encoding is that of its value, without the tag of the CHOICE option it was
+            // decoded from (eg. a dNSName's IA5String is cached with 16, not with 82, and a directoryName
+            // is cached without the A4 around it), so that's added the same way the TYPE_CHOICE code
+            // below does it
+            if ($source instanceof Choice && strlen($encoded)) {
+                $child = $mapping['children'][$source->index] ?? null;
+                if (isset($child['constant'])) {
+                    if (isset($child['explicit']) || $child['type'] == self::TYPE_CHOICE) {
+                        $encoded = chr((self::CLASS_CONTEXT_SPECIFIC << 6) | 0x20 | $child['constant']) . self::encodeLength(strlen($encoded)) . $encoded;
+                    } else {
+                        $encoded[0] = chr((self::CLASS_CONTEXT_SPECIFIC << 6) | (ord($encoded[0]) & 0x20) | $child['constant']);
+                    }
+                }
+                if (isset($mapping['cast'])) {
+                    $encoded[0] = chr(($mapping['class'] << 6) | (ord($encoded[0]) & 0x20) | $mapping['cast']);
+                }
+            }
+            return $encoded;
         }
 
         // do not encode (implicitly optional) fields with value set to default
