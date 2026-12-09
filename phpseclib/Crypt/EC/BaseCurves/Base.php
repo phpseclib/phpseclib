@@ -146,10 +146,12 @@ abstract class Base
 
     /**
      * Use a custom defined modular reduction function
+     *
+     * Only curves over prime fields support custom reductions
      */
     public function setReduction(\Closure $func): void
     {
-        // @phpstan-ignore property.notFound (BI-013 remains open: Binary curves inherit this API but BinaryField has no setReduction(). See BI-013-binary-curve-set-reduction.md.)
+        // @phpstan-ignore property.notFound ($factory belongs to the concrete curve subclass)
         $this->factory->setReduction($func);
     }
 
