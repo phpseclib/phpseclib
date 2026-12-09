@@ -1401,6 +1401,21 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
         */
         $parent = self::load($cert);
 
+        // the fetched certificate is going to be used as an issuer so it has to be a CA
+        if (self::$checkBasicConstraints) {
+            $basicConstraints = $parent->getExtension('id-ce-basicConstraints')['extnValue'] ?? null;
+            $cA = $basicConstraints['cA'] ?? false;
+            if (!($cA instanceof Boolean ? $cA->value : $cA === true)) {
+                return false;
+            }
+        }
+        if (self::$checkKeyUsage && $parent->hasExtension('id-ce-keyUsage')) {
+            $keyUsage = $parent->getExtension('id-ce-keyUsage')['extnValue'];
+            if (!($keyUsage instanceof BitString ? $keyUsage->contains('keyCertSign') : in_array('keyCertSign', $keyUsage))) {
+                return false;
+            }
+        }
+
         if (!$parent->validateSignatureCountable($caonly, ++$count)) {
             return false;
         }
