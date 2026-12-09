@@ -265,6 +265,35 @@ class PFXTest extends PhpseclibTestCase
         $this->assertIsString($str);
     }
 
+    public function testCreateWithoutMAC(): void
+    {
+        $private = EC::createKey('secp256k1');
+        $x509 = new X509($private->getPublicKey());
+        $x509->setDN('CN=test');
+        $x509->makeCA();
+        $private->sign($x509);
+
+        PFX::setHashAlgorithm(null);
+        try {
+            $pfx = new PFX();
+            $pfx->add($private);
+            $pfx->add($x509);
+            $pfx->setPassword('password');
+            $str = "$pfx";
+        } finally {
+            PFX::setHashAlgorithm('sha256');
+        }
+
+        $decoded = ASN1::map(ASN1::decodeBER($str), Maps\PFX::MAP);
+        $this->assertFalse(isset($decoded['macData']));
+        $pfx = PFX::load($str, 'password');
+        $this->assertCount(2, $pfx['authSafe']['content']);
+
+        // the MAC is back once the default is restored
+        $decoded = ASN1::map(ASN1::decodeBER("$pfx"), Maps\PFX::MAP);
+        $this->assertTrue(isset($decoded['macData']));
+    }
+
     public function testCreateEncryptedPasswordChange(): void
     {
         $private = EC::createKey('secp256k1');

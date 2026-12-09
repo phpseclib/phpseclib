@@ -178,9 +178,15 @@ class PFX implements \ArrayAccess, \Countable, \Iterator
 
     /**
      * Sets the default hash algorithm
+     *
+     * Setting this to null will mean that a MAC isn't included
      */
-    public static function setHashAlgorithm(string $algo): void
+    public static function setHashAlgorithm(?string $algo): void
     {
+        if ($algo === null) {
+            self::$defaultHashAlgorithm = null;
+            return;
+        }
         switch (strtolower($algo)) {
             case 'md2':
             case 'md5':
