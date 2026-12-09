@@ -812,7 +812,7 @@ p1/+4sG5fGET+m6BqJ+pYKa2/afPfg==
     public function testValidateSignatureWithoutIssuer()
     {
         // the CA store has a cert in it but it isn't this cert's issuer, and this cert isn't self-signed
-        $x509 = new File_X509();
+        $x509 = new X509();
         $x509->loadCA($this->getUntrustedAIACert());
         $x509->loadX509($this->getUntrustedAIACert());
         $this->assertFalse($x509->validateSignature(false));
