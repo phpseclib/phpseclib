@@ -303,7 +303,7 @@ class Identity implements PrivateKey
             $signature_blob = match (true) {
                 $this->key instanceof RSA => $signature_blob,
                 $this->key instanceof DSA => DSAASN1Signature::save(...DSASSH2Signature::load($signature_blob)),
-                $this->key->getCurve() == 'Ed25519' => self::getEd25519Signature($signature_blob),
+                $this->key instanceof EC && $this->key->getCurve() == 'Ed25519' => self::getEd25519Signature($signature_blob),
                 default => ECASN1Signature::save(...ECSSH2Signature::load($signature_blob))
             };
             $source->setSignature($signature_blob);
