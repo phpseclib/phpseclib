@@ -158,6 +158,8 @@ abstract class Base
     /**
      * Use a custom defined modular reduction function
      *
+     * Only curves over prime fields support custom reductions
+     *
      * @return object
      */
     public function setReduction(callable $func)

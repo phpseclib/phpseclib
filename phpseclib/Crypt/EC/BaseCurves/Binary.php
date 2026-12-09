@@ -82,6 +82,18 @@ class Binary extends Base
     protected $order;
 
     /**
+     * Use a custom defined modular reduction function
+     *
+     * BinaryField does its own reduction, which is specific to the reduction polynomial, so there's nothing to replace
+     *
+     * @throws \BadMethodCallException anytime it's called
+     */
+    public function setReduction(callable $func)
+    {
+        throw new \BadMethodCallException('Custom reductions are not supported for binary curves');
+    }
+
+    /**
      * Sets the modulo
      */
     public function setModulo(...$modulo)
