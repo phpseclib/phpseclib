@@ -9,6 +9,7 @@
 namespace phpseclib3\Tests\Unit\Crypt;
 
 use phpseclib3\Crypt\AES;
+use phpseclib3\Exception\BadDecryptionException;
 use phpseclib3\Tests\PhpseclibTestCase;
 
 class GCMTest extends PhpseclibTestCase
@@ -233,5 +234,18 @@ class GCMTest extends PhpseclibTestCase
         $this->assertEquals($tag, $aes->getTag());
         $aes->setTag($tag);
         $this->assertEquals($plaintext, $aes->decrypt($ciphertext));
+    }
+
+    public function testInvalidTagWithPHPEngine()
+    {
+        // a tag that doesn't match used to make the PHP engine decrypt with a copy of itself, which would then do
+        // the same thing, until PHP ran out of memory
+        $aes = new AES('gcm');
+        $aes->setPreferredEngine('PHP');
+        $aes->setKey(str_repeat("\0", 16));
+        $aes->setNonce(str_repeat("\0", 12));
+        $aes->setTag(str_repeat("\0", 16));
+        $this->expectException(BadDecryptionException::class);
+        $aes->decrypt('');
     }
 }

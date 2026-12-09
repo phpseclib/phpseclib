@@ -1580,10 +1580,14 @@ abstract class SymmetricKey
                 $newtag = $cipher->encrypt($s);
             }
             if ($this->oldtag != substr($newtag, 0, strlen($newtag))) {
-                $cipher = clone $this;
-                unset($cipher->poly1305Key);
-                $this->usePoly1305 = false;
-                $plaintext = $cipher->decrypt($ciphertext);
+                // only Poly1305 decrypts with a copy of the cipher. GCM has already decrypted the ciphertext and a
+                // copy of a GCM cipher would end up back here, with the same tag, over and over again
+                if (isset($this->poly1305Key)) {
+                    $cipher = clone $this;
+                    unset($cipher->poly1305Key);
+                    $this->usePoly1305 = false;
+                    $plaintext = $cipher->decrypt($ciphertext);
+                }
                 $this->oldtag = false;
                 throw new BadDecryptionException('Derived authentication tag and supplied authentication tag do not match');
             }
