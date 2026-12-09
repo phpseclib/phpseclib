@@ -1441,6 +1441,10 @@ class X509
                 } elseif (!isset($signingCert) || $caonly) {
                     return $this->testForIntermediate($caonly, $count) && $this->validateSignatureCountable($caonly, $count);
                 }
+                // CAs were loaded but none of them issued this cert and it isn't self-signed
+                if (!isset($signingCert)) {
+                    return false;
+                }
                 if ($count > 0) {
                     $basicConstraints = $this->getExtension('id-ce-basicConstraints', $signingCert);
                     if (is_array($basicConstraints) && isset($basicConstraints['pathLenConstraint']) && $basicConstraints['pathLenConstraint']->compare(new BigInteger($count)) < 0) {
