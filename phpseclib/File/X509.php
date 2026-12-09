@@ -1233,7 +1233,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
                 return false;
             }
 
-            if (self::$checkBasicConstraints && $expected == 'keyCertSign') { // @phpstan-ignore equal.alwaysFalse, booleanAnd.alwaysFalse (FI-004 remains open and unfixed: this known array/string defect is awaiting maintainer review; see FI-004-x509-isissuerof-basic-constraints.md.)
+            if (self::$checkBasicConstraints && in_array('keyCertSign', $expected)) {
                 if (!$this->hasExtension('id-ce-basicConstraints')) {
                     return false;
                 }
@@ -1400,6 +1400,21 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
          These are currently unsupported
         */
         $parent = self::load($cert);
+
+        // the fetched certificate is going to be used as an issuer so it has to be a CA
+        if (self::$checkBasicConstraints) {
+            $basicConstraints = $parent->getExtension('id-ce-basicConstraints')['extnValue'] ?? null;
+            $cA = $basicConstraints['cA'] ?? false;
+            if (!($cA instanceof Boolean ? $cA->value : $cA === true)) {
+                return false;
+            }
+        }
+        if (self::$checkKeyUsage && $parent->hasExtension('id-ce-keyUsage')) {
+            $keyUsage = $parent->getExtension('id-ce-keyUsage')['extnValue'];
+            if (!($keyUsage instanceof BitString ? $keyUsage->contains('keyCertSign') : in_array('keyCertSign', $keyUsage))) {
+                return false;
+            }
+        }
 
         if (!$parent->validateSignatureCountable($caonly, ++$count)) {
             return false;

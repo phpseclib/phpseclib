@@ -770,6 +770,69 @@ lA0hIrEDiB6ihpC3f2lHgwEaRLh9D6whampzKI8LcPkZFXgjecw7iA==
         $this->assertTrue($x509->validateSignature());
     }
 
+    public function testIssuerNeedsBasicConstraintsForKeyCertSign(): void
+    {
+        $cert = new X509();
+        $cert->setExtension('id-ce-keyUsage', ['keyCertSign']);
+        $this->assertFalse($cert->isIssuerOf($cert));
+
+        $cert->setExtension('id-ce-basicConstraints', ['cA' => false]);
+        $this->assertFalse($cert->isIssuerOf($cert));
+
+        $cert->setExtension('id-ce-basicConstraints', ['cA' => true]);
+        $this->assertTrue($cert->isIssuerOf($cert));
+    }
+
+    public function testAuthorityInfoAccessIssuerMustBeCA(): void
+    {
+        // a CA intermediate fetched through AIA can issue the leaf, but a non-CA one, keyCertSign
+        // or not, can't
+        $this->assertTrue($this->validateWithAIAIssuer(['cA' => true], ['keyCertSign']));
+        $this->assertFalse($this->validateWithAIAIssuer(['cA' => false], ['keyCertSign']));
+        $this->assertFalse($this->validateWithAIAIssuer(['cA' => false], ['digitalSignature']));
+        $this->assertFalse($this->validateWithAIAIssuer(null, ['keyCertSign']));
+        $this->assertFalse($this->validateWithAIAIssuer(null, null));
+    }
+
+    // validates a leaf whose issuer, issued by a CA in the CA store, has the given basicConstraints
+    // and keyUsage and is only available through the leaf's AIA extension
+    private function validateWithAIAIssuer(?array $basicConstraints, ?array $keyUsage): bool
+    {
+        X509::clearCAStore();
+        $rootKey = EC::createKey('Ed25519');
+        $root = new X509($rootKey->getPublicKey());
+        $root->setDN('CN=Root');
+        $root->makeCA();
+        $rootKey->sign($root);
+        X509::addCA("$root");
+
+        $issuerKey = EC::createKey('Ed25519');
+        $issuer = new X509($issuerKey->getPublicKey());
+        $issuer->setSubjectDN('CN=Issuer');
+        $issuer->setIssuerDN('CN=Root');
+        if (isset($basicConstraints)) {
+            $issuer->setExtension('id-ce-basicConstraints', $basicConstraints);
+        }
+        if (isset($keyUsage)) {
+            $issuer->setExtension('id-ce-keyUsage', $keyUsage);
+        }
+        $rootKey->sign($issuer);
+
+        $leaf = new X509(EC::createKey('Ed25519')->getPublicKey());
+        $leaf->setSubjectDN('CN=leaf.example');
+        $leaf->setIssuerDN('CN=Issuer');
+        $leaf->setExtension('id-pe-authorityInfoAccess', [[
+            'accessMethod' => 'id-ad-caIssuers',
+            'accessLocation' => ['uniformResourceIdentifier' => $this->startURLFetchServer('body', X509::load("$issuer")->toString(['binary' => true]))],
+        ]]);
+        $issuerKey->sign($leaf);
+        X509::setURLFetchCallback(fn (): bool => true);
+
+        $result = X509::load("$leaf")->validateSignature();
+        X509::clearCAStore();
+        return $result;
+    }
+
     public function testURLFetchTimesOut(): void
     {
         // the server keeps sending, so this needs the timeout to cover the whole request
