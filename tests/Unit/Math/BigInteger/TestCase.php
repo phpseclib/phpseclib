@@ -561,6 +561,36 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame((string) $min, (string) $class::min($max, $min));
     }
 
+    public function testMinMaxWithOneOperand(): void
+    {
+        $class = static::getStaticClass();
+        $num = $this->getInstance('20');
+        $this->assertSame('20', (string) $class::min($num));
+        $this->assertSame('20', (string) $class::max($num));
+    }
+
+    public function testMinMaxWithSeveralOperands(): void
+    {
+        $class = static::getStaticClass();
+        $nums = [$this->getInstance('300'), $this->getInstance('-5'), $this->getInstance('20000'), $this->getInstance('20')];
+        $this->assertSame('-5', (string) $class::min(...$nums));
+        $this->assertSame('20000', (string) $class::max(...$nums));
+    }
+
+    public function testMinWithoutOperands(): void
+    {
+        $class = static::getStaticClass();
+        $this->expectException(InvalidArgumentException::class);
+        $class::min();
+    }
+
+    public function testMaxWithoutOperands(): void
+    {
+        $class = static::getStaticClass();
+        $this->expectException(InvalidArgumentException::class);
+        $class::max();
+    }
+
     public function testScan1divide(): void
     {
         $class = static::getStaticClass();

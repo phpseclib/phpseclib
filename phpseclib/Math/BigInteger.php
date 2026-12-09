@@ -630,6 +630,8 @@ class BigInteger implements \JsonSerializable
      */
     public static function min(BigInteger ...$nums): BigInteger
     {
+        self::initialize_static_variables();
+
         $class = self::$mainEngine;
         $nums = array_map(fn ($num) => $num->value, $nums);
         return new static($class::min(...$nums));
@@ -640,6 +642,8 @@ class BigInteger implements \JsonSerializable
      */
     public static function max(BigInteger ...$nums): BigInteger
     {
+        self::initialize_static_variables();
+
         $class = self::$mainEngine;
         $nums = array_map(fn ($num) => $num->value, $nums);
         return new static($class::max(...$nums));
