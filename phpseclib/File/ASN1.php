@@ -572,6 +572,21 @@ abstract class ASN1
     }
 
     /**
+     * ASN.1 Map for SEQUENCEs and SETs
+     *
+     * With blobs on bad decodes enabled map() can return MalformedData for a malformed SEQUENCE or SET. That's
+     * useful for elements nested inside an otherwise valid structure but not when the structure itself is malformed.
+     */
+    public static function mapConstructed(array $decoded, array $mapping, array $rules = []): Constructed
+    {
+        $result = self::map($decoded, $mapping, $rules);
+        if (!$result instanceof Constructed) {
+            throw new UnexpectedValueException('Expected a SEQUENCE or SET');
+        }
+        return $result;
+    }
+
+    /**
      * ASN.1 Map
      *
      * Provides an ASN.1 semantic mapping ($mapping) from a parsed BER-encoding to a human readable format.

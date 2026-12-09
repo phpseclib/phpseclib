@@ -91,7 +91,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator
         ASN1::disableCacheInvalidation();
         try {
             $decoded = ASN1::decodeBER($pfx);
-            $pfx = ASN1::map($decoded, ASN1\Maps\PFX::MAP);
+            $pfx = ASN1::mapConstructed($decoded, ASN1\Maps\PFX::MAP);
 
             if (isset($pfx['macData'])) {
                 if (!isset($password)) {
@@ -101,17 +101,14 @@ class PFX implements \ArrayAccess, \Countable, \Iterator
             }
 
             $decoded = ASN1::decodeBER($pfx['authSafe']['content']->value);
-            $cms = ASN1::map($decoded, ASN1\Maps\AuthenticatedSafe::MAP);
+            $cms = ASN1::mapConstructed($decoded, ASN1\Maps\AuthenticatedSafe::MAP);
 
-            // @phpstan-ignore foreach.nonIterable (BI-026 remains open: malformed ASN.1 blob recovery may yield a non-iterable root; see BI-026-asn1-loadstring-blob-root-typeerrors.md.)
             foreach ($cms as $key => $content) {
                 switch ($content['contentType']) {
                     case 'id-data': // id-data from CMS specs
                         $decoded = ASN1::decodeBER((string) $content['content']);
-                        $cms[$key]['content'] = ASN1::map($decoded, ASN1\Maps\SafeContents::MAP);
-                        // @phpstan-ignore property.notFound (BI-026 remains open: malformed ASN.1 blob-mode metadata write; see BI-026-asn1-loadstring-blob-root-typeerrors.md.)
+                        $cms[$key]['content'] = ASN1::mapConstructed($decoded, ASN1\Maps\SafeContents::MAP);
                         $cms[$key]['content']->parent = $cms[$key];
-                        // @phpstan-ignore foreach.nonIterable (BI-026 remains open: malformed SafeContents recovery may yield a non-iterable root; see BI-026-asn1-loadstring-blob-root-typeerrors.md.)
                         foreach ($cms[$key]['content'] as $subkey => $value) {
                             try {
                                 $cms[$key]['content'][$subkey]['bagValue'] = match ("$value[bagId]") {
@@ -129,13 +126,12 @@ class PFX implements \ArrayAccess, \Countable, \Iterator
                             throw new PasswordNeededException('Encrypted data was found, however, no password has been provided');
                         }
                         $decoded = ASN1::decodeBER((string) $content['content']);
-                        $content = ASN1::map($decoded, ASN1\Maps\CMSEncryptedData::MAP);
+                        $content = ASN1::mapConstructed($decoded, ASN1\Maps\CMSEncryptedData::MAP);
                         $cipher = self::getCryptoObjectFromAlgorithmIdentifier($content['encryptedContentInfo']['contentEncryptionAlgorithm'], $password);
                         $content = $cipher->decrypt((string) $content['encryptedContentInfo']['encryptedContent']);
                         $decoded = ASN1::decodeBER($content);
-                        $contents = ASN1::map($decoded, ASN1\Maps\SafeContents::MAP);
+                        $contents = ASN1::mapConstructed($decoded, ASN1\Maps\SafeContents::MAP);
 
-                        // @phpstan-ignore foreach.nonIterable (BI-026 remains open: decrypted malformed SafeContents may yield a non-iterable root; see BI-026-asn1-loadstring-blob-root-typeerrors.md.)
                         foreach ($contents as $content) {
                             if ($content['bagId'] == 'CertBag') {
                                 $content['bagValue'] = self::handleCertBag($content['bagValue']->value);
@@ -146,7 +142,6 @@ class PFX implements \ArrayAccess, \Countable, \Iterator
             }
 
             $pfx['authSafe']['content'] = $cms;
-            // @phpstan-ignore property.notFound (Reaching this point requires successful AuthenticatedSafe iteration; malformed roots fail earlier.)
             $pfx['authSafe']['content']->parent = $pfx['authSafe'];
         } finally {
             ASN1::enableCacheInvalidation();
@@ -514,7 +509,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator
     private static function handleCertBag(string $value): Constructed
     {
         $decoded = ASN1::decodeBER($value);
-        $result = ASN1::map($decoded, ASN1\Maps\CertBag::MAP);
+        $result = ASN1::mapConstructed($decoded, ASN1\Maps\CertBag::MAP);
         if ($result['certId'] == 'x509Certificate') {
             $result['certValue'] = X509::load((string) $result['certValue'], ASN1::FORMAT_DER);
         }

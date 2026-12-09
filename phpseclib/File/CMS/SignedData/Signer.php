@@ -101,9 +101,8 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable
         $rules['unsignedAttrs']['*'] = self::mapInAttrs(...);
         $rules['sid']['issuerAndSerialNumber']['issuer']['rdnSequence']['*']['*'] = self::mapInDNs(...);
         $decoded = ASN1::decodeBER($encoded);
-        $signer = ASN1::map($decoded, Maps\SignerInfo::MAP, $rules);
+        $signer = ASN1::mapConstructed($decoded, Maps\SignerInfo::MAP, $rules);
         //ASN1::enableCacheInvalidation();
-        // @phpstan-ignore return.type (BI-026 remains open: blob recovery can return MalformedData; see BI-026-asn1-loadstring-blob-root-typeerrors.md.)
         return $signer;
     }
 
@@ -231,12 +230,9 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable
         // cache invalidation is a global setting: turn it back on even when decoding fails
         try {
             for ($i = 0; $i < count($attr['value']); $i++) {
-                $attr['value'][$i] = ASN1::map(ASN1::decodeBER($attr['value'][$i]->value), $map, $rules);
-                // @phpstan-ignore property.notFound (BI-026 remains open: malformed ASN.1 blob-mode metadata write; see BI-026-asn1-loadstring-blob-root-typeerrors.md.)
+                $attr['value'][$i] = ASN1::mapConstructed(ASN1::decodeBER($attr['value'][$i]->value), $map, $rules);
                 $attr['value'][$i]->parent = $attr['value'];
-                // @phpstan-ignore property.notFound (BI-026 remains open: malformed ASN.1 blob-mode metadata write; see BI-026-asn1-loadstring-blob-root-typeerrors.md.)
                 $attr['value'][$i]->key = $i;
-                // @phpstan-ignore property.notFound (BI-026 remains open: malformed ASN.1 blob-mode metadata write; see BI-026-asn1-loadstring-blob-root-typeerrors.md.)
                 $attr['value'][$i]->depth = $attr['value']->depth + 1;
             }
         } finally {
