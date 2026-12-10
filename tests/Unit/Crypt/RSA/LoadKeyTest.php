@@ -1674,35 +1674,26 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
     }
 
     /**
-     * Malformed keys must be rejected with an \Exception (the type callers catch),
-     * never an uncaught \Error such as "Class not found" or "Call to a member function on null".
+     * Malformed PuTTY keys must be rejected with an \Exception (the type callers catch),
+     * never an uncaught \Error such as a TypeError or "Call to a member function on null".
      *
-     * @dataProvider malformedKeys
+     * @dataProvider malformedPuTTYKeys
      */
-    public function testMalformedKeysThrowException($key)
+    public function testMalformedPuTTYKeysThrowException($key)
     {
         $this->expectException(\Exception::class);
         PublicKeyLoader::load($key);
     }
 
-    public static function malformedKeys()
+    public static function malformedPuTTYKeys()
     {
-        $b64 = function ($s) {
-            return base64_encode($s);
-        };
-        $ssh = function ($type, $curve, $point) use ($b64) {
-            $str = pack('N', strlen($type)) . $type . pack('N', strlen($curve)) . $curve . pack('N', strlen($point)) . $point;
-            return "$type " . $b64($str);
-        };
-        $ed = "ssh-ed25519 " . $b64(pack('N', 11) . 'ssh-ed25519' . pack('N', 0));
-        $jwk = '{"kty":"OKP","crv":"Ed25519","x":""}';
-        $putty = "PuTTY-User-Key-File-2: ssh-ed25519\nEncryption: none\nComment: c\nPublic-Lines: 1\n" . $b64(pack('N', 11) . 'ssh-ed25519' . pack('N', 32) . str_repeat("\1", 32)) . "\n";
+        $public = pack('N', 7) . 'ssh-rsa' .
+                  pack('N', 3) . "\x01\x00\x01" .                            // e
+                  pack('N', 129) . "\x00" . str_repeat("\xc5", 128);          // n
+        $putty = "PuTTY-User-Key-File-2: ssh-rsa\nEncryption: none\nComment: c\nPublic-Lines: 1\n" . base64_encode($public) . "\n";
         return [
-            'openssh ecdsa unknown curve name' => [$ssh('ecdsa-sha2-nistp256', 'nope', "\4" . str_repeat("\1", 64))],
-            'openssh ecdsa curve name with separators' => [$ssh('ecdsa-sha2-nistp256', '..\\x', "\4")],
-            'jwk Ed25519 empty x' => ['{"keys":[' . $jwk . ']}'],
             'putty unknown encryption' => [str_replace('Encryption: none', 'Encryptkon: none', $putty)],
-            'putty truncated header' => ["PuTTY-User-Key-File-2: ssh-ed25519\nEncryption: none"],
+            'putty truncated header' => ["PuTTY-User-Key-File-2: ssh-rsa\nEncryption: none"],
             'putty truncated body' => [$putty . "Private-Lines: 1\n"],
             'putty non-numeric Public-Lines' => [str_replace('Public-Lines: 1', 'Public-Lines: x', $putty)],
             'putty non-numeric Private-Lines' => [$putty . "Private-Lines: x\n"],

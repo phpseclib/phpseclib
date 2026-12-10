@@ -898,4 +898,30 @@ aMkYgqbX0GDi9J8M21Baumkt+KC+ipRcVVjLnWWSDVY=
         } catch (UnsupportedFormatException $e) {
         }
     }
+
+    /**
+     * Malformed keys must be rejected with an \Exception (the type callers catch),
+     * never an uncaught \Error such as "Class not found" or "Cannot assign an empty string to a string offset".
+     *
+     * @dataProvider malformedKeys
+     */
+    public function testMalformedKeysThrowException($key)
+    {
+        $this->expectException(\Exception::class);
+        PublicKeyLoader::load($key);
+    }
+
+    public static function malformedKeys()
+    {
+        $ssh = function ($type, $curve, $point) {
+            $str = pack('N', strlen($type)) . $type . pack('N', strlen($curve)) . $curve . pack('N', strlen($point)) . $point;
+            return "$type " . base64_encode($str);
+        };
+        $jwk = '{"kty":"OKP","crv":"Ed25519","x":""}';
+        return [
+            'openssh ecdsa unknown curve name' => [$ssh('ecdsa-sha2-nistp256', 'nope', "\4" . str_repeat("\1", 64))],
+            'openssh ecdsa curve name with separators' => [$ssh('ecdsa-sha2-nistp256', '..\\x', "\4")],
+            'jwk Ed25519 empty x' => ['{"keys":[' . $jwk . ']}'],
+        ];
+    }
 }
