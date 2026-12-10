@@ -17,6 +17,7 @@ use phpseclib4\Crypt\EC\PrivateKey as ECPrivateKey;
 use phpseclib4\Exception\BadDecryptionException;
 use phpseclib4\Exception\BadMethodCallException;
 use phpseclib4\Exception\ResourceLimitException;
+use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\PFX;
@@ -430,7 +431,7 @@ neIjrM9KA2z+glGqoA0CPw+lyCd8t0pkaJdDVNFb5SRckBJ+ZpyJ3p9XK9Gk9/Ay
             try {
                 PFX::load('not a pfx');
                 $this->fail('PFX::load() should have thrown');
-            } catch (\Exception $e) {
+            } catch (UnexpectedValueException $e) {
             }
 
             // makeCA() sets the subject key identifier and then reads it back. if a failed load left cache
