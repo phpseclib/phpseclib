@@ -437,11 +437,13 @@ zUlir0ACPypC1Q==
 
                 $ciphertext = $publicKey->withLabel('whatever')->encrypt($data);
 
+                $rejected = false;
                 try {
-                    $this->assertFalse($privateKey->decrypt($ciphertext));
-                    $this->fail('Ciphertext should not have decrypted');
-                } catch (\Exception $e) {
+                    $privateKey->decrypt($ciphertext);
+                } catch (\RuntimeException $e) {
+                    $rejected = true;
                 }
+                $this->assertTrue($rejected, 'Ciphertext should not have decrypted with a different label');
 
                 $decrypted = $privateKey->withLabel('whatever')->decrypt($ciphertext);
 
@@ -598,24 +600,65 @@ zLs2Y9VRiTbIZeve61A6rsFD5jAXeQIhAIEBdMO36Skglaotpfi+Jjm5mNhH2B6z
 B78AVyeOXhlI
 -----END PRIVATE KEY-----');
 
-        $ct = $keyA->withPadding(RSA::ENCRYPTION_PKCS1)->encrypt('helloworld');
+        // This is 'helloworld' encrypted for $keyA. A fresh encryption would get through the padding check with
+        // $keyB about once in 340,000 runs.
+        $ct = pack('H*', '126f0a551a82004529d6fa1f2e679291b41c260fe94deabcdcba3e1e974b4f5b' .
+            'c5c3eb108af1773b1ab133c895ec90da0a86b761d0dab685dc345d058db719ea');
 
         $engines = ['libsodium', 'OpenSSL', 'PHP'];
         foreach ($engines as $engine) {
-            try {
-                RSA::forceEngine($engine);
+            RSA::forceEngine($engine);
 
-                try {
-                    $keyB->withPadding(RSA::ENCRYPTION_PKCS1)->decrypt($ct);
-                    $this->fail('Ciphertext should not have decrypted');
-                } catch (\Exception $e) {
-                    $this->assertTrue(true);
-                }
+            $rejected = false;
+            try {
+                $keyB->withPadding(RSA::ENCRYPTION_PKCS1)->decrypt($ct);
             } catch (BadConfigurationException $e) {
+                continue;
+            } catch (\RuntimeException $e) {
+                $rejected = true;
             }
+
+            $this->assertTrue($rejected, "Engine $engine must reject ciphertext encrypted for another key.");
         }
         // reset
         RSA::forceEngine();
+    }
+
+    public function testPKCS1DecryptionRejectsMalformedPadding()
+    {
+        $privatekey = PublicKeyLoader::load('-----BEGIN RSA PRIVATE KEY-----
+MIICXAIBAAKBgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4eCZ0FPqri0cb2JZfXJ/DgYSF6vUp
+wmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMSGkVb1/3j+skZ6UtW+5u09lHNsj6tQ5
+1s1SPrCBkedbNf0Tp0GbMJDyR4e9T04ZZwIDAQABAoGAFijko56+qGyN8M0RVyaRAXz++xTqHBLh
+3tx4VgMtrQ+WEgCjhoTwo23KMBAuJGSYnRmoBZM3lMfTKevIkAidPExvYCdm5dYq3XToLkkLv5L2
+pIIVOFMDG+KESnAFV7l2c+cnzRMW0+b6f8mR1CJzZuxVLL6Q02fvLi55/mbSYxECQQDeAw6fiIQX
+GukBI4eMZZt4nscy2o12KyYner3VpoeE+Np2q+Z3pvAMd/aNzQ/W9WaI+NRfcxUJrmfPwIGm63il
+AkEAxCL5HQb2bQr4ByorcMWm/hEP2MZzROV73yF41hPsRC9m66KrheO9HPTJuo3/9s5p+sqGxOlF
+L0NDt4SkosjgGwJAFklyR1uZ/wPJjj611cdBcztlPdqoxssQGnh85BzCj/u3WqBpE2vjvyyvyI5k
+X6zk7S0ljKtt2jny2+00VsBerQJBAJGC1Mg5Oydo5NwD6BiROrPxGo2bpTbu/fhrT8ebHkTz2epl
+U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
+37sJ5QsW+sJyoNde3xH8vdXhzU7eT82D6X/scw9RZz+/6rCJ4p0=
+-----END RSA PRIVATE KEY-----')->withPadding(RSA::ENCRYPTION_PKCS1);
+        $publickey = $privatekey->getPublicKey()->withPadding(RSA::ENCRYPTION_NONE);
+
+        $message = 'helloworld';
+        $ps = str_repeat("\xFF", ($privatekey->getLength() >> 3) - strlen($message) - 3);
+        $this->assertSame($message, $privatekey->decrypt($publickey->encrypt("\x00\x02$ps\x00$message")));
+
+        $encodedMessages = [
+            'block type 0' => "\x00\x00$ps\x00$message",
+            'block type 1' => "\x00\x01$ps\x00$message",
+            'no separator' => "\x00\x02$ps\xFF$message",
+        ];
+        foreach ($encodedMessages as $description => $em) {
+            $rejected = false;
+            try {
+                $privatekey->decrypt($publickey->encrypt($em));
+            } catch (\RuntimeException $e) {
+                $rejected = true;
+            }
+            $this->assertTrue($rejected, "Decrypted an encoded message with $description");
+        }
     }
 
     public function testLongSaltLengthPSS()

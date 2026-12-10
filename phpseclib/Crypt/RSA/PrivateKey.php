@@ -327,16 +327,13 @@ final class PrivateKey extends RSA implements Common\PrivateKey
 
         // EME-PKCS1-v1_5 decoding
 
-        if (ord($em[0]) != 0 || ord($em[1]) > 2) {
+        // PS starts at offset 2 and needs at least 8 octets, and (int) turns a missing separator into 0
+        $separator = (int) strpos($em, chr(0), 2);
+        if (ord($em[0]) != 0 || ord($em[1]) != 2 || $separator < 10) {
             throw new \RuntimeException('Decryption error');
         }
 
-        $ps = substr($em, 2, strpos($em, chr(0), 2) - 2);
-        $m = substr($em, strlen($ps) + 3);
-
-        if (strlen($ps) < 8) {
-            throw new \RuntimeException('Decryption error');
-        }
+        $m = substr($em, $separator + 1);
 
         // Output M
 
