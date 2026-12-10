@@ -1725,4 +1725,30 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
             }
         }
     }
+
+    /**
+     * Malformed PuTTY keys must be rejected with an \Exception (the type callers catch),
+     * never an uncaught \Error such as a TypeError or "Call to a member function on null".
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('malformedPuTTYKeys')]
+    public function testMalformedPuTTYKeysThrowException(string $key): void
+    {
+        $this->expectException(\Exception::class);
+        PublicKeyLoader::load($key);
+    }
+
+    public static function malformedPuTTYKeys(): array
+    {
+        $public = pack('N', 7) . 'ssh-rsa' .
+                  pack('N', 3) . "\x01\x00\x01" .                            // e
+                  pack('N', 129) . "\x00" . str_repeat("\xc5", 128);          // n
+        $putty = "PuTTY-User-Key-File-2: ssh-rsa\nEncryption: none\nComment: c\nPublic-Lines: 1\n" . base64_encode($public) . "\n";
+        return [
+            'putty unknown encryption' => [str_replace('Encryption: none', 'Encryptkon: none', $putty)],
+            'putty truncated header' => ["PuTTY-User-Key-File-2: ssh-rsa\nEncryption: none"],
+            'putty truncated body' => [$putty . "Private-Lines: 1\n"],
+            'putty non-numeric Public-Lines' => [str_replace('Public-Lines: 1', 'Public-Lines: x', $putty)],
+            'putty non-numeric Private-Lines' => [$putty . "Private-Lines: x\n"],
+        ];
+    }
 }
