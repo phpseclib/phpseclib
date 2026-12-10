@@ -1,6 +1,7 @@
 * text=auto eol=lf
 /.github/ export-ignore
 /phpcs.xml.dist export-ignore
+/phpstan.neon export-ignore
 /tests/ export-ignore
 /.gitattributes export-ignore
 /.gitignore export-ignore
