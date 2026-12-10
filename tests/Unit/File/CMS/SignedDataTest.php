@@ -611,4 +611,11 @@ ybcPA9iklr0wAwYBAAMBAA==
             $this->assertTrue($cms->validateSignature(false), $hash);
         }
     }
+
+    public function testToArrayConvertsTheCertificates(): void
+    {
+        $cms = CMS::load(file_get_contents(__DIR__ . '/cms.pem'));
+        $certificate = $cms->toArray(true)['content']['certificates'][0]['certificate'];
+        $this->assertSame((string) $cms['content']['certificates'][0]['certificate'], $certificate);
+    }
 }
