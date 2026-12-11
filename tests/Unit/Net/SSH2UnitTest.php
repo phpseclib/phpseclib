@@ -298,6 +298,20 @@ class SSH2UnitTest extends PhpseclibTestCase
         $this->assertFalse($ssh->isConnected());
     }
 
+    public function testChannelOpenTimeout(): void
+    {
+        $ssh = new SSH2('localhost');
+        self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED | SSH2::MASK_LOGIN);
+        // the server never responds to the channel open
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        self::setVar($ssh, 'fsock', $client);
+        $ssh->setTimeout(1);
+
+        $this->expectException(TimeoutException::class);
+        $ssh->exec('id');
+    }
+
     public function testGetStreamTimeout(): void
     {
         $default = ini_get('default_socket_timeout');
