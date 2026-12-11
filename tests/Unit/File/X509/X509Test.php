@@ -1727,4 +1727,13 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
 -----END CERTIFICATE-----');
         $this->assertFalse($x509->validateURL('https://bank.internal.test/'));
     }
+
+    public function testLoadX509LongDashes()
+    {
+        // ASN1::extractBER() used to take quadratic time with this on PHP < 7.2 or without PCRE's JIT
+        $x509 = new X509();
+        $start = microtime(true);
+        $this->assertFalse($x509->loadX509(str_repeat('-', 512 * 1024) . 'x'));
+        $this->assertLessThan(1, microtime(true) - $start);
+    }
 }

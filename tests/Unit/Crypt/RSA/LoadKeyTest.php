@@ -79,6 +79,18 @@ class LoadKeyTest extends PhpseclibTestCase
         $this->assertIsString("$rsa");
     }
 
+    public function testLongDashes()
+    {
+        // ASN1::extractBER() used to take quadratic time with this on PHP < 7.2 or without PCRE's JIT
+        $start = microtime(true);
+        try {
+            PublicKeyLoader::load(str_repeat('-', 512 * 1024) . 'x');
+            $this->fail('NoKeyLoadedException should have been thrown');
+        } catch (NoKeyLoadedException $e) {
+        }
+        $this->assertLessThan(1, microtime(true) - $start);
+    }
+
     public function testPKCS1Key()
     {
         $key = '-----BEGIN RSA PRIVATE KEY-----
