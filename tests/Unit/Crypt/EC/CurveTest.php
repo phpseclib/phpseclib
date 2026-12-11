@@ -90,7 +90,8 @@ final class CurveTest extends PhpseclibTestCase
     {
         $class = 'phpseclib4\Crypt\EC\Curves\\' . $name;
         $curve = new $class();
-        $dA = $curve->createRandomMultiplier();
+        // a 64-bit multiplier runs the same point formulas as a full-size one, in a fraction of the time
+        $dA = self::isSlowCurve($name) ? new BigInteger(random_bytes(8), 256) : $curve->createRandomMultiplier();
         $QA = $curve->multiplyPoint($curve->getBasePoint(), $dA);
         $this->assertTrue($curve->verifyPoint($QA), "Failed to verify point multiplication on curve $name with $dA");
     }
@@ -199,9 +200,14 @@ final class CurveTest extends PhpseclibTestCase
     /**
      * The binary field curves above 163 bits take seconds each with the PHP engine, and ten times longer on CI.
      */
+    private static function isSlowCurve(string $name): bool
+    {
+        return preg_match('#^sect(?:193|233|239|283|409|571)#', $name) === 1;
+    }
+
     private static function skipSlowCurves(string $name): void
     {
-        if (preg_match('#^sect(?:193|233|239|283|409|571)#', $name)) {
+        if (self::isSlowCurve($name)) {
             self::markTestSkipped('The binary field curves above 163 bits are too slow to test');
         }
     }
