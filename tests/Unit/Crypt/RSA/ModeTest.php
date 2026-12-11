@@ -173,11 +173,8 @@ zUlir0ACPypC1Q==
 
         $ciphertext = $publicKey->_rsaes_oaep_encrypt($data, 'whatever');
 
-        try {
-            $this->assertFalse($privateKey->decrypt($ciphertext));
-            $this->fail('Ciphertext should not have decrypted');
-        } catch (\Exception $e) {
-        }
+        // the @ hides the decryption error notice
+        $this->assertFalse(@$privateKey->decrypt($ciphertext));
 
         $decrypted = $privateKey->_rsaes_oaep_decrypt($ciphertext, 'whatever');
 

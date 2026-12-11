@@ -3422,7 +3422,9 @@ class Crypt_RSA
          */
         $temp = preg_replace('#.*?^-+[^-]+-+[\r\n ]*$#ms', '', $str, 1);
         // remove the -----BEGIN CERTIFICATE----- and -----END CERTIFICATE----- stuff
-        $temp = preg_replace('#-+[^-]+-+#', '', $temp);
+        // a match always starts at the first dash of a run, so (?<!-) doesn't change what's removed;
+        // it stops PCRE from trying every other dash too, which takes quadratic time on PHP < 7.2 or without PCRE's JIT
+        $temp = preg_replace('#(?<!-)-+[^-]+-+#', '', $temp);
         // remove new lines
         $temp = str_replace(array("\r", "\n", ' '), '', $temp);
         $temp = preg_match('#^[a-zA-Z\d/+]*={0,2}$#', $temp) ? base64_decode($temp) : false;

@@ -18,6 +18,15 @@ class Unit_Crypt_RSA_LoadKeyTest extends PhpseclibTestCase
         $this->assertFalse($rsa->loadKey($key));
     }
 
+    public function testLongDashes()
+    {
+        // _extractBER() used to take quadratic time with this on PHP < 7.2 or without PCRE's JIT
+        $rsa = new Crypt_RSA();
+        $start = microtime(true);
+        $this->assertFalse($rsa->loadKey(str_repeat('-', 512 * 1024) . 'x'));
+        $this->assertLessThan(1, microtime(true) - $start);
+    }
+
     public function testPKCS1Key()
     {
         $rsa = new Crypt_RSA();
@@ -709,8 +718,8 @@ LrIZULwMa4nI4Y+RkFftEponSYw=
     {
         $rsa = new Crypt_RSA();
         $rsa->setPassword('test');
-        try {
-            $result = $rsa->loadKey('-----BEGIN ENCRYPTED PRIVATE KEY-----
+        // the @ hides the notice that the iteration count is too high
+        $this->assertFalse(@$rsa->loadKey('-----BEGIN ENCRYPTED PRIVATE KEY-----
 MIIE7zAhBgkqhkiG9w0BBQMwFAQIGNQGqHa0TZYCCH//////////BIIEyMoyWAZw
 Mou7cqlo9+XY7Mu5n1TZ43/C7xpK2U6+hnylg7mOdroNQMqEsb/72CGvnbzt98tX
 iTz/rXTVuixW2BhuNtqEUhtwvIT2ej2t1xj8HaJm4qfzZ8PS8KWjzQi3yvdE3Ul9
@@ -738,9 +747,6 @@ hsaKZ9XMVsXVcwUH6dm7K3CX2iAlc0uQd6+WhjnukIEfoKcjHhqIYD9/2eGUKCmx
 D/lkmuBsn+WpEg1qkzhiWz/nMhjPXt3HCv8tMYdt0FI7gP7hhlQ1KlAgEnvM17rW
 ckL9SmrZMjBFy018kLDOuh7N5rcxFpuX7VVkCj1Q4PX1FbuDBZAq03Ngd59LG8j/
 jTzMU4Qamw1/CyFh8p4vdWEAsg==
------END ENCRYPTED PRIVATE KEY-----');
-            $this->fail('Key should not have loaded');
-        } catch (\Exception $e) {
-        }
+-----END ENCRYPTED PRIVATE KEY-----'));
     }
 }
