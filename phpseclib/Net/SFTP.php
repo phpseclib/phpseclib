@@ -2446,6 +2446,9 @@ class SFTP extends SSH2
      *
      * $offset and $length can be used to download files in chunks.
      *
+     * $local_file can be a file name, a resource or a callable. Strings are always treated as file names, even if they're
+     * the name of a function.
+     *
      * @param string $remote_file
      * @param string|bool|resource|callable $local_file
      * @param int $offset
@@ -2487,13 +2490,16 @@ class SFTP extends SSH2
                                                   . 'Got packet type: ' . $this->packet_type);
         }
 
+        // strings are always treated as file names. otherwise a file name like "system" would be called as a function
+        $is_callback = !is_string($local_file) && is_callable($local_file);
+
         if (is_resource($local_file)) {
             $fp = $local_file;
             $stat = fstat($fp);
             $res_offset = $stat['size'];
         } else {
             $res_offset = 0;
-            if ($local_file !== false && !is_callable($local_file)) {
+            if ($local_file !== false && !$is_callback) {
                 $fp = fopen($local_file, 'wb');
                 if (!$fp) {
                     return false;
@@ -2503,7 +2509,7 @@ class SFTP extends SSH2
             }
         }
 
-        $fclose_check = $local_file !== false && !is_callable($local_file) && !is_resource($local_file);
+        $fclose_check = $local_file !== false && !$is_callback && !is_resource($local_file);
 
         $start = $offset;
         $read = 0;
@@ -2552,7 +2558,7 @@ class SFTP extends SSH2
                         $offset += strlen($temp);
                         if ($local_file === false) {
                             $content .= $temp;
-                        } elseif (is_callable($local_file)) {
+                        } elseif ($is_callback) {
                             $local_file($temp);
                         } else {
                             fputs($fp, $temp);
