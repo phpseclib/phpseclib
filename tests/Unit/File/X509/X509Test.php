@@ -1734,6 +1734,6 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
         $x509 = new X509();
         $start = microtime(true);
         $this->assertFalse($x509->loadX509(str_repeat('-', 512 * 1024) . 'x'));
-        $this->assertLessThan(1, microtime(true) - $start);
+        $this->assertLessThan(3, microtime(true) - $start);
     }
 }

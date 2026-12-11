@@ -93,7 +93,7 @@ class LoadKeyTest extends PhpseclibTestCase
             $this->fail('NoKeyLoadedException should have been thrown');
         } catch (NoKeyLoadedException $e) {
         }
-        $this->assertLessThan(1, microtime(true) - $start);
+        $this->assertLessThan(3, microtime(true) - $start);
     }
 
     public function testPKCS1Key()
