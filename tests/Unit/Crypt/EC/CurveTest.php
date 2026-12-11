@@ -14,6 +14,7 @@ use phpseclib3\Crypt\EC\BaseCurves\TwistedEdwards;
 use phpseclib3\Crypt\EC\Curves\Ed25519;
 use phpseclib3\Crypt\EC\Curves\Ed448;
 use phpseclib3\Crypt\PublicKeyLoader;
+use phpseclib3\Crypt\Random;
 use phpseclib3\Exception\BadConfigurationException;
 use phpseclib3\File\ASN1;
 use phpseclib3\Math\BigInteger;
@@ -106,7 +107,8 @@ class CurveTest extends PhpseclibTestCase
     {
         $class = 'phpseclib3\Crypt\EC\Curves\\' . $name;
         $curve = new $class();
-        $dA = $curve->createRandomMultiplier();
+        // a 64-bit multiplier runs the same point formulas as a full-size one, in a fraction of the time
+        $dA = self::isSlowCurve($name) ? new BigInteger(Random::string(8), 256) : $curve->createRandomMultiplier();
         $QA = $curve->multiplyPoint($curve->getBasePoint(), $dA);
         $this->assertTrue($curve->verifyPoint($QA), "Failed to verify point multiplication on curve $name with $dA");
     }
@@ -218,9 +220,14 @@ class CurveTest extends PhpseclibTestCase
     /**
      * The binary field curves above 163 bits take seconds each with the PHP engine, and ten times longer on CI.
      */
+    private static function isSlowCurve($name)
+    {
+        return (bool) preg_match('#^sect(?:193|233|239|283|409|571)#', $name);
+    }
+
     private static function skipSlowCurves($name)
     {
-        if (preg_match('#^sect(?:193|233|239|283|409|571)#', $name)) {
+        if (self::isSlowCurve($name)) {
             self::markTestSkipped('The binary field curves above 163 bits are too slow to test');
         }
     }
