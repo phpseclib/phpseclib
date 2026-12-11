@@ -27,7 +27,7 @@ This file covers how to set up a checkout and run the checks, which branch a cha
    composer global require php:^8.1 squizlabs/php_codesniffer friendsofphp/php-cs-fixer
    phpcs --standard=build/php_codesniffer.xml
    php-cs-fixer fix --config=build/php-cs-fixer.php --diff --dry-run --using-cache=no
-   vendor/bin/phpunit --verbose --configuration tests/phpunit.xml
+   vendor/bin/paratest --configuration=tests/phpunit.xml
    ```
 
    1.0 and 2.0:

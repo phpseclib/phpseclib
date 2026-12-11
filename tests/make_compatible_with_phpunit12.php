@@ -74,8 +74,20 @@ $failOn = [
     'failOnNotice',
     'failOnPhpunitDeprecation',
     'failOnPhpunitWarning',
-    'displayDetailsOnAllIssues',
 ];
+if (version_compare(PHPUnit\Runner\Version::id(), '11', '<')) {
+    // The ParaTest versions for PHPUnit 10 ignore displayDetailsOnAllIssues
+    array_push(
+        $failOn,
+        'displayDetailsOnPhpunitDeprecations',
+        'displayDetailsOnTestsThatTriggerDeprecations',
+        'displayDetailsOnTestsThatTriggerErrors',
+        'displayDetailsOnTestsThatTriggerNotices',
+        'displayDetailsOnTestsThatTriggerWarnings'
+    );
+} else {
+    $failOn[] = 'displayDetailsOnAllIssues';
+}
 if (version_compare(PHPUnit\Runner\Version::id(), '12', '>=')) {
     $failOn[] = 'failOnPhpunitNotice';
 }

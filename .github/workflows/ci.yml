@@ -76,7 +76,8 @@ jobs:
                     key: composer-${{ runner.os }}-${{ github.job }}-php${{ matrix.php-version }}-${{ hashFiles('composer.json') }}-${{ steps.composer-cache.outputs.week }}
                     restore-keys: composer-${{ runner.os }}-${{ github.job }}-php${{ matrix.php-version }}-
             -   name: Composer Install
-                run: composer install --classmap-authoritative --no-interaction
+                # ParaTest's PHP constraint doesn't allow 8.7 yet
+                run: composer install --classmap-authoritative --no-interaction ${{ matrix.php-version == '8.7' && '--ignore-platform-req=php+' || '' }}
             -   name: Make Tests Compatiable With PHPUnit 7+
                 if: matrix.php-version != '7.0'
                 run: php tests/make_compatible_with_phpunit7.php
@@ -111,7 +112,11 @@ jobs:
                 if: matrix.os == 'ubuntu-latest'
                 run: php -r '$file = "tests/phpunit.xml"; $xml = simplexml_load_file($file); $xml["enforceTimeLimit"] = "true"; $xml["defaultTimeLimit"] = "180"; $xml->asXML($file);'
             -   name: PHPUnit
-                run: vendor/bin/phpunit --configuration tests/phpunit.xml
+                # ParaTest 7+ uses its WrapperRunner by default. it isn't asked for by name because the WrapperRunner of
+                # older versions ignores failOnRisky and failOnIncomplete or uses stream_select(), which fails on Windows.
+                # on Windows, ParaTest 1.1 (PHP 7.0) runs phpunit.bat with php.exe, and ParaTest 4.0 (PHP 7.1 and 7.2) asks
+                # wmic, which windows-latest doesn't have, for the CPU count and then runs no processes
+                run: vendor/bin/paratest --configuration=tests/phpunit.xml ${{ (matrix.php-version == '7.0' || matrix.php-version == '7.1' || matrix.php-version == '7.2') && '--phpunit=vendor/phpunit/phpunit/phpunit --processes=4' || '' }}
             -   name: Show sshd Log
                 if: failure() && matrix.os == 'ubuntu-latest'
                 run: sudo journalctl -u ssh -u ssh.socket --no-pager | tail -n 100
