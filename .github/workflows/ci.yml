@@ -145,8 +145,21 @@ jobs:
                 # it's set in the config because older PHPUnit and ParaTest versions don't have a --default-time-limit option
                 if: matrix.os == 'ubuntu-latest'
                 run: php -r '$file = "tests/phpunit.xml"; $xml = simplexml_load_file($file); $xml["enforceTimeLimit"] = "true"; $xml["defaultTimeLimit"] = "180"; $xml->asXML($file);'
+            -   name: Seed the Random Order
+                # a pull request's number seeds the random order, so rerunning its jobs shuffles the tests the same way.
+                # PHPUnit 13.5 deprecates --random-order-seed for --random-seed, and ParaTest 1.1 and 4.0 (PHP 7.0 to 7.2)
+                # take neither
+                if: github.event_name == 'pull_request'
+                shell: bash
+                run: |
+                    case "$(php vendor/bin/paratest --help)" in
+                        *--random-seed*) option=--random-seed ;;
+                        *--random-order-seed*) option=--random-order-seed ;;
+                        *) exit 0 ;;
+                    esac
+                    echo "SEED_OPTIONS=--order-by=random $option=${{ github.event.pull_request.number }}" >> "$GITHUB_ENV"
             -   name: PHPUnit
-                run: vendor/bin/paratest --configuration=tests/phpunit.xml --runner=WrapperRunner --no-progress
+                run: vendor/bin/paratest --configuration=tests/phpunit.xml --runner=WrapperRunner --no-progress ${{ env.SEED_OPTIONS }}
             -   name: Show sshd Log
                 if: failure() && matrix.os == 'ubuntu-latest'
                 run: sudo journalctl --no-pager | grep -E 'sshd' | tail -n 150
