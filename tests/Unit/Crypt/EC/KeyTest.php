@@ -959,7 +959,8 @@ aMkYgqbX0GDi9J8M21Baumkt+KC+ipRcVVjLnWWSDVY=
             $formats[] = 'OpenSSH';
         }
         foreach ($formats as $format) {
-            $encrypted = $key->toString($format);
+            // the OpenSSH format's default of 16 bcrypt rounds takes seconds, and the rounds don't matter here
+            $encrypted = $key->toString($format, ['rounds' => 1]);
             $this->assertInstanceOf(PrivateKey::class, PublicKeyLoader::load($encrypted, '0'));
             $e = null;
             try {
