@@ -31,6 +31,9 @@ abstract class TestCase extends PhpseclibTestCase
         $root = $square->squareRoot();
         $this->assertNotFalse($root);
         $this->assertTrue($root->multiply($root)->equals($square));
+
+        // 11 isn't a square mod p
+        $this->assertFalse($num->newInteger(new BigInteger(11))->squareRoot());
     }
 
     public function testPrimeFieldWithPrimeNumbers()
