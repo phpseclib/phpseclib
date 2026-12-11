@@ -56,6 +56,7 @@
         "paragonie/random_compat": "^1.4|^2.0|^9.99.99"
     },
     "require-dev": {
+        "brianium/paratest": "*",
         "phpunit/phpunit": "*"
     },
     "suggest": {
