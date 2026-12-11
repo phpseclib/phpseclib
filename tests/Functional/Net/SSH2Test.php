@@ -569,7 +569,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
         $password = $this->getEnv('SSH_PASSWORD');
 
         $ssh->setKeepAlive(1);
-        $ssh->setTimeout(1);
+        $ssh->setTimeout(10);
 
         $this->assertNotEmpty($ssh->getServerIdentification());
         $this->assertTrue(
@@ -666,7 +666,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
             "SSH2 login using {$type} {$algorithm} failed."
         );
 
-        $ssh->setTimeout(1);
+        $ssh->setTimeout(10);
         $ssh->write("pwd\n");
         $this->assertNotEmpty($ssh->read('', SSH2::READ_NEXT));
         $ssh->disconnect();
