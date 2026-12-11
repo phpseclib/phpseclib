@@ -617,7 +617,8 @@ MIIEDwIBADATBgcqhkjOPQIBBggqhkjOPQMBBwSCA/MwggPvAgEBBIID6P//////
         }
 
         $key = EC::createKey('Ed25519');
-        $key = $key->withPassword('test')->toString('OpenSSH');
+        // the default of 16 bcrypt rounds takes seconds, and 2 still run bcrypt_pbkdf()'s loop over the rounds
+        $key = $key->withPassword('test')->toString('OpenSSH', ['rounds' => 2]);
 
         $key = PublicKeyLoader::load($key, 'test');
         $this->assertInstanceOf(PrivateKey::class, $key);
