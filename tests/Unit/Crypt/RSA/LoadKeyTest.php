@@ -892,6 +892,7 @@ Pu3ed6UvXDfotj3v8rE=
         ], Maps\EncryptedPrivateKeyInfo::MAP);
 
         $loaded = PublicKeyLoader::load($encryptedKey, 'password');
+        $this->assertInstanceOf(PrivateKey::class, $loaded);
         $this->assertSame($key->toString('PKCS8'), $loaded->withPassword()->toString('PKCS8'));
     }
 
