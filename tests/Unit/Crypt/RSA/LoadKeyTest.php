@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace phpseclib4\Tests\Unit\Crypt\RSA;
 
 use phpseclib4\Crypt\PublicKeyLoader;
+use phpseclib4\Crypt\RC2;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\Crypt\RSA\Formats\Keys\OpenSSH;
 use phpseclib4\Crypt\RSA\Formats\Keys\PKCS1;
@@ -22,6 +23,9 @@ use phpseclib4\Crypt\RSA\PublicKey;
 use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Exception\PasswordNeededException;
+use phpseclib4\File\ASN1;
+use phpseclib4\File\ASN1\Element;
+use phpseclib4\File\ASN1\Maps;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -860,6 +864,35 @@ Pu3ed6UvXDfotj3v8rE=
         $pass = 'asdf';
 
         $this->pkcs8tester($key, $pass);
+    }
+
+    public function testPKCS8RC2CBCWithoutVersion(): void
+    {
+        // "If the rc2ParameterVersion field is omitted, the "effective key bits" defaults to 32."
+        // -- https://tools.ietf.org/html/rfc8018#appendix-B.2.3
+        $key = RSA::createKey(512);
+        $salt = random_bytes(8);
+        $iv = random_bytes(8);
+
+        $rc2 = new RC2('cbc');
+        $rc2->setKeyLength(32);
+        $rc2->setIV($iv);
+        $rc2->setPassword('password', 'pbkdf2', 'sha1', $salt, 2048);
+        $encrypted = $rc2->encrypt(ASN1::extractBER($key->toString('PKCS8')));
+
+        $kdf = ASN1::encodeDER(['salt' => $salt, 'iterationCount' => 2048], Maps\PBKDF2params::MAP);
+        $rc2params = ASN1::encodeDER(['iv' => $iv], Maps\RC2CBCParameter::MAP);
+        $pbes2params = ASN1::encodeDER([
+            'keyDerivationFunc' => ['algorithm' => '1.2.840.113549.1.5.12', 'parameters' => new Element($kdf)], // id-PBKDF2
+            'encryptionScheme' => ['algorithm' => '1.2.840.113549.3.2', 'parameters' => new Element($rc2params)] // rc2CBC
+        ], Maps\PBES2params::MAP);
+        $encryptedKey = ASN1::encodeDER([
+            'encryptionAlgorithm' => ['algorithm' => '1.2.840.113549.1.5.13', 'parameters' => new Element($pbes2params)], // id-PBES2
+            'encryptedData' => $encrypted
+        ], Maps\EncryptedPrivateKeyInfo::MAP);
+
+        $loaded = PublicKeyLoader::load($encryptedKey, 'password');
+        $this->assertSame($key->toString('PKCS8'), $loaded->withPassword()->toString('PKCS8'));
     }
 
     public function testPKCS8RC240(): void

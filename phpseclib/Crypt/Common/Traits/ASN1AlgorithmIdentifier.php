@@ -252,16 +252,18 @@ trait ASN1AlgorithmIdentifier
                     $cipher->setIV((string) $encryptionScheme['parameters']); // @phpstan-ignore variable.undefined
                 } else {
                     $temp = ASN1::decodeBER((string) $encryptionScheme['parameters']); // @phpstan-ignore variable.undefined
-                    // PHPStan cannot track extract()'s schema locals; preserve the pattern and accept the malformed-input risk.
-                    extract(ASN1::map($temp, Maps\RC2CBCParameter::MAP)->toArray()); // @phpstan-ignore method.notFound (the fixed ASN.1 map determines a Constructed result at runtime)
+                    $rc2params = ASN1::map($temp, Maps\RC2CBCParameter::MAP)->toArray(); // @phpstan-ignore method.notFound (the fixed ASN.1 map determines a Constructed result at runtime)
 
-                    $effectiveKeyLength = match ((int) $rc2ParametersVersion->toString()) { // @phpstan-ignore variable.undefined (BI-028 remains open: the optional RC2 version can be absent; see BI-028-rc2-pbes2-optional-version.md.)
+                    // "If the rc2ParameterVersion field is omitted, the "effective key bits" defaults to 32."
+                    // -- https://tools.ietf.org/html/rfc8018#appendix-B.2.3
+                    $effectiveKeyLength = match (isset($rc2params['rc2ParametersVersion']) ? (int) $rc2params['rc2ParametersVersion']->toString() : 32) {
                         160 => 40,
                         120 => 64,
                         58 => 128,
-                        default => throw new UnsupportedAlgorithmException('The only effective key lengths that phpseclib supports for RC2 encrypted keys are 40, 64 an 128')
+                        32 => 32,
+                        default => throw new UnsupportedAlgorithmException('The only effective key lengths that phpseclib supports for RC2 encrypted keys are 32, 40, 64 and 128')
                     };
-                    $cipher->setIV((string) $iv); // @phpstan-ignore variable.undefined
+                    $cipher->setIV((string) $rc2params['iv']);
                     $cipher->setKeyLength($effectiveKeyLength);
                 }
 
