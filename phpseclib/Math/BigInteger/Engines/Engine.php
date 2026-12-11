@@ -314,7 +314,8 @@ abstract class Engine implements \JsonSerializable
         if ($this->compare(static::$zero[static::class]) < 0) {
             $temp = $this->abs();
             $temp = $temp->modInverse($n);
-            return $this->normalize($n->subtract($temp));
+            // a negative number with no inverse mod $n has none either (modInverse returns false)
+            return $temp === false ? false : $this->normalize($n->subtract($temp));
         }
 
         $extended = $this->extendedGCD($n);
