@@ -61,8 +61,7 @@ abstract class PKCS1 extends Progenitor
         if (str_contains($key, 'BEGIN EC PARAMETERS') && str_contains($key, 'BEGIN EC PRIVATE KEY')) {
             $components = [];
 
-            preg_match('#-*BEGIN EC PRIVATE KEY-*[^-]*-*END EC PRIVATE KEY-*#s', $key, $matches);
-            $decoded = parent::loadHelper($matches[0], $password);
+            $decoded = parent::loadHelper(self::extractPEM($key, 'EC PRIVATE KEY'), $password);
             $decoded = ASN1::decodeBER($decoded);
             $ecPrivate = ASN1::map($decoded, Maps\ECPrivateKey::MAP)->toArray(); // @phpstan-ignore method.notFound
 
@@ -70,8 +69,7 @@ abstract class PKCS1 extends Progenitor
                 $components['curve'] = self::loadCurveByParam($ecPrivate['parameters']);
             }
 
-            preg_match('#-*BEGIN EC PARAMETERS-*[^-]*-*END EC PARAMETERS-*#s', $key, $matches);
-            $decoded = parent::loadHelper($matches[0], '');
+            $decoded = parent::loadHelper(self::extractPEM($key, 'EC PARAMETERS'), '');
             $decoded = ASN1::decodeBER($decoded);
             $ecParams = ASN1::map($decoded, Maps\ECParameters::MAP)->toArray();
             $ecParams = self::loadCurveByParam($ecParams);
@@ -122,6 +120,29 @@ abstract class PKCS1 extends Progenitor
             $components['curve']->multiplyPoint($components['curve']->getBasePoint(), $components['dA']);
 
         return $components;
+    }
+
+    /**
+     * Extract a PEM block
+     *
+     * This used to be done with a regex but certain inputs made the regex take quadratic time
+     */
+    private static function extractPEM(string $key, string $label): string
+    {
+        $start = strpos($key, "BEGIN $label");
+        if ($start === false) {
+            throw new UnexpectedValueException("Unable to find $label");
+        }
+        $end = strpos($key, "END $label", $start);
+        if ($end === false) {
+            throw new UnexpectedValueException("Unable to find $label");
+        }
+        $end += strlen("END $label");
+        while ($start > 0 && $key[$start - 1] == '-') {
+            $start--;
+        }
+        $end += strspn($key, '-', $end);
+        return substr($key, $start, $end - $start);
     }
 
     /**

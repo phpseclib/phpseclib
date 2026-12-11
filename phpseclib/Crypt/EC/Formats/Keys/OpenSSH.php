@@ -91,8 +91,11 @@ abstract class OpenSSH extends Progenitor
             $qa = self::extractPoint($parsed['publicKey'], $curve);
         } else {
             [$curveName, $publicKey] = Strings::unpackSSH2('ss', $parsed['publicKey']);
-            $curveName = '\phpseclib4\Crypt\EC\Curves\\' . $curveName;
-            $curve = new $curveName();
+            $curveClass = '\phpseclib4\Crypt\EC\Curves\\' . $curveName;
+            if (!class_exists($curveClass)) {
+                throw new UnsupportedCurveException('Named Curve of ' . $curveName . ' is not supported');
+            }
+            $curve = new $curveClass();
 
             $qa = self::extractPoint("\0" . $publicKey, $curve);
         }

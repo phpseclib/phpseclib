@@ -911,6 +911,32 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         );
     }
 
+    #[\PHPUnit\Framework\Attributes\Depends('testChownChgrp')]
+    public function testGetLocalFileThatIsAFunctionName(SFTP $sftp): SFTP
+    {
+        $sftp->put('test.txt', 'zzzzz');
+
+        // print_r is a function name but here it's a file name and should be treated as such
+        $cwd = getcwd();
+        $this->assertIsString($cwd);
+        chdir(sys_get_temp_dir());
+        ob_start();
+        $result = $sftp->get('test.txt', 'print_r');
+        $output = ob_get_clean();
+        $contents = file_exists('print_r') ? file_get_contents('print_r') : false;
+        if ($contents !== false) {
+            unlink('print_r');
+        }
+        chdir($cwd);
+
+        // @phpstan-ignore method.alreadyNarrowedType (Keep checking what get() returns at runtime.)
+        $this->assertNull($result);
+        $this->assertSame('', $output);
+        $this->assertSame('zzzzz', $contents);
+
+        return $sftp;
+    }
+
     #[\PHPUnit\Framework\Attributes\Group('github1959')]
     public function testReplyAfterTimeout(): void
     {

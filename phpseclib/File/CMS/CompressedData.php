@@ -73,17 +73,15 @@ class CompressedData implements \ArrayAccess, \Countable, \Iterator
     private static function loadString(string $encoded): Constructed
     {
         $decoded = ASN1::decodeBER($encoded);
-        $cms = ASN1::map($decoded, Maps\ContentInfo::MAP);
+        $cms = ASN1::mapConstructed($decoded, Maps\ContentInfo::MAP);
         // content is [0] EXPLICIT ANY: only a constructed type comes back as its raw encoding
         $content = $cms['content'];
         if (!$content instanceof Element) {
             throw new UnexpectedValueException('The ContentInfo content should be a constructed type');
         }
         $decoded = ASN1::decodeBER($content->value);
-        $cms['content'] = ASN1::map($decoded, Maps\CompressedData::MAP);
-        // @phpstan-ignore property.notFound (BI-026 remains open: malformed ASN.1 blob-mode metadata write; see BI-026-asn1-loadstring-blob-root-typeerrors.md.)
+        $cms['content'] = ASN1::mapConstructed($decoded, Maps\CompressedData::MAP);
         $cms['content']->parent = $cms;
-        // @phpstan-ignore property.notFound (BI-026 remains open: malformed ASN.1 blob-mode metadata write; see BI-026-asn1-loadstring-blob-root-typeerrors.md.)
         $cms['content']->key = 'content';
         return $cms;
     }

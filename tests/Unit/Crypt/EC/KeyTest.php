@@ -44,6 +44,20 @@ Jq9z4moG4whp3JsuiBQG9wnaHVrQPA4=
         $this->assertSameNL('secp384r1', $key->getCurve());
     }
 
+    public function testPKCS1PrivateParametersLongDashes(): void
+    {
+        // a regex used to take quadratic time with this
+        $key = "-----BEGIN EC PARAMETERS-----\nAAAA\n-----BEGIN EC PRIVATE KEY-----" . str_repeat('-', 1024 * 1024) . 'x';
+
+        $start = microtime(true);
+        try {
+            PublicKeyLoader::load($key);
+            $this->fail('NoKeyLoadedException should have been thrown');
+        } catch (NoKeyLoadedException $e) {
+        }
+        $this->assertLessThan(1, microtime(true) - $start);
+    }
+
     // openssl ecparam -name secp256k1 -genkey -noout -out secp256k1.pem
     public function testPKCS1PrivateKey(): void
     {
@@ -967,5 +981,30 @@ aMkYgqbX0GDi9J8M21Baumkt+KC+ipRcVVjLnWWSDVY=
             $this->fail('MontgomeryPrivate accepted a password even though it does not support encryption');
         } catch (InvalidArgumentException) {
         }
+    }
+
+    /**
+     * Malformed keys must be rejected with an \Exception (the type callers catch),
+     * never an uncaught \Error such as "Class not found" or "Cannot assign an empty string to a string offset".
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('malformedKeys')]
+    public function testMalformedKeysThrowException(string $key): void
+    {
+        $this->expectException(\Exception::class);
+        PublicKeyLoader::load($key);
+    }
+
+    public static function malformedKeys(): array
+    {
+        $ssh = function ($type, $curve, $point) {
+            $str = pack('N', strlen($type)) . $type . pack('N', strlen($curve)) . $curve . pack('N', strlen($point)) . $point;
+            return "$type " . base64_encode($str);
+        };
+        $jwk = '{"kty":"OKP","crv":"Ed25519","x":""}';
+        return [
+            'openssh ecdsa unknown curve name' => [$ssh('ecdsa-sha2-nistp256', 'nope', "\4" . str_repeat("\1", 64))],
+            'openssh ecdsa curve name with separators' => [$ssh('ecdsa-sha2-nistp256', '..\\x', "\4")],
+            'jwk Ed25519 empty x' => ['{"keys":[' . $jwk . ']}'],
+        ];
     }
 }

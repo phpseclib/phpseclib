@@ -151,7 +151,7 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator
     private static function loadString(string $encoded): Constructed
     {
         $decoded = ASN1::decodeBER($encoded);
-        $cms = ASN1::map($decoded, Maps\ContentInfo::MAP);
+        $cms = ASN1::mapConstructed($decoded, Maps\ContentInfo::MAP);
         // content is [0] EXPLICIT ANY: only a constructed type comes back as its raw encoding
         $content = $cms['content'];
         if (!$content instanceof Element) {
@@ -164,16 +164,14 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator
             $rules['originatorInfo']['crls'] = [CMS::class, 'mapInCRLs'];
             ASN1::disableCacheInvalidation();
             try {
-                $cms['content'] = ASN1::map($decoded, Maps\EnvelopedData::MAP, $rules);
+                $cms['content'] = ASN1::mapConstructed($decoded, Maps\EnvelopedData::MAP, $rules);
             } finally {
                 ASN1::enableCacheInvalidation();
             }
         } else {
-            $cms['content'] = ASN1::map($decoded, Maps\EncryptedDataCMS::MAP);
+            $cms['content'] = ASN1::mapConstructed($decoded, Maps\EncryptedDataCMS::MAP);
         }
-        // @phpstan-ignore property.notFound (BI-026 remains open: malformed ASN.1 blob-mode metadata write; see BI-026-asn1-loadstring-blob-root-typeerrors.md.)
         $cms['content']->parent = $cms;
-        // @phpstan-ignore property.notFound (BI-026 remains open: malformed ASN.1 blob-mode metadata write; see BI-026-asn1-loadstring-blob-root-typeerrors.md.)
         $cms['content']->key = 'content';
         return $cms;
     }
