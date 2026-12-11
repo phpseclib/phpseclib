@@ -319,14 +319,24 @@ class File_ASN1
      * @param string $encoded
      * @param int $start
      * @param int $encoded_pos
+     * @param int $end
+     * @param int $depth
      * @return array
      * @access private
      */
-    function _decode_ber($encoded, $start = 0, $encoded_pos = 0)
+    function _decode_ber($encoded, $start = 0, $encoded_pos = 0, $end = null, $depth = 0)
     {
+        if ($depth > 128) {
+            return false;
+        }
+
+        if ($end === null) {
+            $end = strlen($encoded);
+        }
+
         $current = array('start' => $start);
 
-        if (!isset($encoded[$encoded_pos])) {
+        if ($encoded_pos >= $end) {
             return false;
         }
         $type = ord($encoded[$encoded_pos++]);
@@ -339,7 +349,7 @@ class File_ASN1
             $tag = 0;
             // process septets (since the eighth bit is ignored, it's not an octet)
             do {
-                if (!isset($encoded[$encoded_pos])) {
+                if ($encoded_pos >= $end) {
                     return false;
                 }
                 $temp = ord($encoded[$encoded_pos++]);
@@ -358,7 +368,7 @@ class File_ASN1
         $start+= $startOffset;
 
         // Length, as discussed in paragraph 8.1.3 of X.690-0207.pdf#page=13
-        if (!isset($encoded[$encoded_pos])) {
+        if ($encoded_pos >= $end) {
             return false;
         }
         $length = ord($encoded[$encoded_pos++]);
@@ -366,11 +376,14 @@ class File_ASN1
         if ($length == 0x80) { // indefinite length
             // "[A sender shall] use the indefinite form (see 8.1.3.6) if the encoding is constructed and is not all
             //  immediately available." -- paragraph 8.1.3.2.c
-            $length = strlen($encoded) - $encoded_pos;
+            $length = $end - $encoded_pos;
         } elseif ($length & 0x80) { // definite length, long form
             // technically, the long form of the length can be represented by up to 126 octets (bytes), but we'll only
             // support it up to four.
             $length&= 0x7F;
+            if ($length > $end - $encoded_pos) {
+                return false;
+            }
             $temp = substr($encoded, $encoded_pos, $length);
             $encoded_pos += $length;
             // tags of indefinte length don't really have a header length; this length includes the tag
@@ -381,12 +394,15 @@ class File_ASN1
             $current+= array('headerlength' => 2);
         }
 
-        if ($length > (strlen($encoded) - $encoded_pos)) {
+        if ($length > ($end - $encoded_pos)) {
             return false;
         }
 
-        $content = substr($encoded, $encoded_pos, $length);
-        $content_pos = 0;
+        // $content isn't a copy of the content: copying it at every level of a deeply nested structure would make the
+        // memory used grow with the square of the depth
+        $content = $encoded;
+        $content_pos = $encoded_pos;
+        $content_end = $encoded_pos + $length;
 
         // at this point $length can be overwritten. it's only accurate for definite length things as is
 
@@ -408,7 +424,7 @@ class File_ASN1
                     return array(
                         'type'     => $class,
                         'constant' => $tag,
-                        'content'  => $content,
+                        'content'  => substr($content, $content_pos, $length),
                         'length'   => $length + $start - $current['start']
                     );
                 }
@@ -416,13 +432,13 @@ class File_ASN1
                 $newcontent = array();
                 $remainingLength = $length;
                 while ($remainingLength > 0) {
-                    $temp = $this->_decode_ber($content, $start, $content_pos);
+                    $temp = $this->_decode_ber($content, $start, $content_pos, $content_end, $depth + 1);
                     if ($temp === false) {
                         break;
                     }
                     $length = $temp['length'];
                     // end-of-content octets - see paragraph 8.1.5
-                    if (substr($content, $content_pos + $length, 2) == "\0\0") {
+                    if ($content_end - ($content_pos + $length) >= 2 && substr($content, $content_pos + $length, 2) == "\0\0") {
                         $length+= 2;
                         $start+= $length;
                         $newcontent[] = $temp;
@@ -452,7 +468,7 @@ class File_ASN1
         switch ($tag) {
             case FILE_ASN1_TYPE_BOOLEAN:
                 // "The contents octets shall consist of a single octet." -- paragraph 8.2.1
-                if ($constructed || strlen($content) != 1) {
+                if ($constructed || $content_end - $content_pos != 1) {
                     return false;
                 }
                 $current['content'] = (bool) ord($content[$content_pos]);
@@ -462,7 +478,7 @@ class File_ASN1
                 if ($constructed) {
                     return false;
                 }
-                $current['content'] = new Math_BigInteger(substr($content, $content_pos), -256);
+                $current['content'] = new Math_BigInteger(substr($content, $content_pos, $content_end - $content_pos), -256);
                 break;
             case FILE_ASN1_TYPE_REAL: // not currently supported
                 return false;
@@ -471,13 +487,13 @@ class File_ASN1
                 // the number of unused bits in the final subsequent octet. The number shall be in the range zero to
                 // seven.
                 if (!$constructed) {
-                    $current['content'] = substr($content, $content_pos);
+                    $current['content'] = substr($content, $content_pos, $content_end - $content_pos);
                 } else {
-                    $temp = $this->_decode_ber($content, $start, $content_pos);
+                    $temp = $this->_decode_ber($content, $start, $content_pos, $content_end, $depth + 1);
                     if ($temp === false) {
                         return false;
                     }
-                    $length-= (strlen($content) - $content_pos);
+                    $length-= ($content_end - $content_pos);
                     $last = count($temp) - 1;
                     for ($i = 0; $i < $last; $i++) {
                         // all subtags should be bit strings
@@ -495,12 +511,12 @@ class File_ASN1
                 break;
             case FILE_ASN1_TYPE_OCTET_STRING:
                 if (!$constructed) {
-                    $current['content'] = substr($content, $content_pos);
+                    $current['content'] = substr($content, $content_pos, $content_end - $content_pos);
                 } else {
                     $current['content'] = '';
                     $length = 0;
-                    while (substr($content, $content_pos, 2) != "\0\0") {
-                        $temp = $this->_decode_ber($content, $length + $start, $content_pos);
+                    while ($content_end - $content_pos < 2 || substr($content, $content_pos, 2) != "\0\0") {
+                        $temp = $this->_decode_ber($content, $length + $start, $content_pos, $content_end, $depth + 1);
                         if ($temp === false) {
                             return false;
                         }
@@ -512,14 +528,14 @@ class File_ASN1
                         $current['content'].= $temp['content'];
                         $length+= $temp['length'];
                     }
-                    if (substr($content, $content_pos, 2) == "\0\0") {
+                    if ($content_end - $content_pos >= 2 && substr($content, $content_pos, 2) == "\0\0") {
                         $length+= 2; // +2 for the EOC
                     }
                 }
                 break;
             case FILE_ASN1_TYPE_NULL:
                 // "The contents octets shall not contain any octets." -- paragraph 8.8.2
-                if ($constructed || strlen($content)) {
+                if ($constructed || $content_end > $content_pos) {
                     return false;
                 }
                 break;
@@ -530,15 +546,14 @@ class File_ASN1
                 }
                 $offset = 0;
                 $current['content'] = array();
-                $content_len = strlen($content);
-                while ($content_pos < $content_len) {
+                while ($content_pos < $content_end) {
                     // if indefinite length construction was used and we have an end-of-content string next
                     // see paragraphs 8.1.1.3, 8.1.3.2, 8.1.3.6, 8.1.5, and (for an example) 8.6.4.2
-                    if (!isset($current['headerlength']) && substr($content, $content_pos, 2) == "\0\0") {
+                    if (!isset($current['headerlength']) && $content_end - $content_pos >= 2 && substr($content, $content_pos, 2) == "\0\0") {
                         $length = $offset + 2; // +2 for the EOC
                         break 2;
                     }
-                    $temp = $this->_decode_ber($content, $start + $offset, $content_pos);
+                    $temp = $this->_decode_ber($content, $start + $offset, $content_pos, $content_end, $depth + 1);
                     if ($temp === false) {
                         return false;
                     }
@@ -551,7 +566,7 @@ class File_ASN1
                 if ($constructed) {
                     return false;
                 }
-                $current['content'] = $this->_decodeOID(substr($content, $content_pos));
+                $current['content'] = $this->_decodeOID(substr($content, $content_pos, $content_end - $content_pos));
                 if ($current['content'] === false) {
                     return false;
                 }
@@ -587,7 +602,7 @@ class File_ASN1
                 if ($constructed) {
                     return false;
                 }
-                $current['content'] = substr($content, $content_pos);
+                $current['content'] = substr($content, $content_pos, $content_end - $content_pos);
                 break;
             case FILE_ASN1_TYPE_UTC_TIME:
             case FILE_ASN1_TYPE_GENERALIZED_TIME:
@@ -595,8 +610,8 @@ class File_ASN1
                     return false;
                 }
                 $current['content'] = class_exists('DateTime') ?
-                    $this->_decodeDateTime(substr($content, $content_pos), $tag) :
-                    $this->_decodeUnixTime(substr($content, $content_pos), $tag);
+                    $this->_decodeDateTime(substr($content, $content_pos, $content_end - $content_pos), $tag) :
+                    $this->_decodeUnixTime(substr($content, $content_pos, $content_end - $content_pos), $tag);
                 break;
             default:
                 return false;

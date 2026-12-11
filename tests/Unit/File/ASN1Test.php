@@ -461,4 +461,51 @@ class Unit_File_ASN1Test extends PhpseclibTestCase
         //$x509 = new X509();
         //$x509->loadX509($cert);
     }
+
+    public function testDeepNesting()
+    {
+        $this->requireNestingLevel();
+
+        $asn1 = new File_ASN1();
+        $decoded = $asn1->decodeBER(str_repeat("\x30\x80", 8000) . str_repeat("\x00\x00", 8000));
+        $this->assertFalse($decoded[0]);
+    }
+
+    public function testNestedIndefiniteLengthMemory()
+    {
+        if (!function_exists('memory_reset_peak_usage')) {
+            $this->markTestSkipped('memory_reset_peak_usage() requires PHP 8.2+');
+        }
+
+        $this->requireNestingLevel();
+
+        // each of the 100 levels used to copy the 1MB that follows it
+        $encoded = str_repeat("\x30\x80", 100) . "\x04\x83\x0f\x42\x40" . str_repeat('a', 1000000);
+        $asn1 = new File_ASN1();
+        memory_reset_peak_usage();
+        $before = memory_get_usage();
+        $asn1->decodeBER($encoded);
+        $this->assertLessThan(16 * 1024 * 1024, memory_get_peak_usage() - $before);
+    }
+
+    /**
+     * Xdebug aborts once the call stack is deeper than xdebug.max_nesting_level, which was 100 before Xdebug 2.3
+     */
+    private function requireNestingLevel()
+    {
+        if (!extension_loaded('xdebug')) {
+            return;
+        }
+        // decodeBER() plus _decode_ber() at depths 0 through 129, the depth at which it gives up, plus one more
+        // because Xdebug 2 aborts on reaching xdebug.max_nesting_level, where Xdebug 3 only aborts on exceeding it
+        $needed = count(debug_backtrace()) + 132;
+        $current = (int) ini_get('xdebug.max_nesting_level');
+        if ($current <= 0 || $current >= $needed) {
+            return;
+        }
+        ini_set('xdebug.max_nesting_level', $needed);
+        if ((int) ini_get('xdebug.max_nesting_level') < $needed) {
+            $this->markTestSkipped("xdebug.max_nesting_level ($current) is too low and can't be raised");
+        }
+    }
 }
