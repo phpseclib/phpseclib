@@ -444,6 +444,9 @@ class SSH2Test extends PhpseclibFunctionalTestCase
             'Failed asserting that read succeeds after shell init'
         );
 
+        // the reads below wait for the directory, because a second isn't always enough for Cygwin's server on Windows
+        $ssh->setTimeout(10);
+
         $directory = $ssh->exec('pwd');
 
         $this->assertFalse(
@@ -460,7 +463,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
 
         $this->assertStringContainsString(
             trim($directory),
-            $ssh->read(),
+            $ssh->read(trim($directory)),
             'Failed asserting that current directory can be read from shell after exec'
         );
 
@@ -486,7 +489,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
 
         $this->assertStringContainsString(
             trim($directory),
-            $ssh->read('', SSH2::READ_SIMPLE, SSH2::CHANNEL_SHELL),
+            $ssh->read(trim($directory), SSH2::READ_SIMPLE, SSH2::CHANNEL_SHELL),
             'Failed asserting that current directory can be read from shell after pty exec'
         );
 
@@ -498,7 +501,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
         $ssh->write("pwd\n", SSH2::CHANNEL_EXEC);
 
         $this->assertIsString(
-            $ssh->read('', SSH2::READ_SIMPLE, SSH2::CHANNEL_EXEC),
+            $ssh->read(trim($directory), SSH2::READ_SIMPLE, SSH2::CHANNEL_EXEC),
             'Failed asserting that pty exec read succeeds'
         );
 
@@ -520,7 +523,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
 
         $this->assertStringContainsString(
             trim($directory),
-            $ssh->read('', SSH2::READ_SIMPLE, SSH2::CHANNEL_SHELL),
+            $ssh->read(trim($directory), SSH2::READ_SIMPLE, SSH2::CHANNEL_SHELL),
             'Failed asserting that current directory can be read from shell after pty exec'
         );
 
