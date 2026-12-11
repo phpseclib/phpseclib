@@ -371,7 +371,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
         );
 
         $this->assertNotFalse(
-            $ssh->read(),
+            $ssh->read('', SSH2::READ_NEXT),
             'Failed asserting that read succeeds.'
         );
 
