@@ -44,12 +44,9 @@ class RandomTest extends PhpseclibTestCase
         for ($i = 0; $i < 10000; ++$i) {
             $rand = Random::string(16);
             $this->assertSame(16, strlen($rand));
-            $this->assertArrayNotHasKey(
-                $rand,
-                $values,
-                'Failed asserting that generated value does not exist in set.'
-            );
             $values[$rand] = true;
         }
+        // one assertion at the end, because PHPUnit 10's assertArrayNotHasKey() exports the whole array on every call
+        $this->assertCount(10000, $values, 'Failed asserting that every generated value is unique.');
     }
 }
