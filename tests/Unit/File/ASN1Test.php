@@ -1277,4 +1277,14 @@ RVJUSU5PTUlTX1VOSVRFX0hPUk9EQVRBR0VfODE2MTBfMDA1MDAwMDQyMA==');
             ASN1::disableBlobsOnBadDecodes();
         }
     }
+
+    /**
+     * A NUL byte in a UTCTime / GeneralizedTime must not make DateTime::createFromFormat() throw a ValueError
+     */
+    public function testTimeWithNulByte(): void
+    {
+        foreach ([[ASN1::TYPE_UTC_TIME, "2012010100\0000Z"], [ASN1::TYPE_GENERALIZED_TIME, "20120101000000\0Z"]] as [$tag, $content]) {
+            $this->assertInstanceOf(Element::class, ASN1::decodeBER(chr($tag) . chr(strlen($content)) . $content)['content']);
+        }
+    }
 }
