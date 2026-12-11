@@ -2424,4 +2424,16 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
         $publicKey = $x509->toArray(true)['tbsCertificate']['subjectPublicKeyInfo'];
         $this->assertSame((string) $x509->getPublicKey(), $publicKey);
     }
+
+    public function testLoadLongDashes(): void
+    {
+        // ASN1::extractBER() used to take quadratic time with this on PHP < 7.2 or without PCRE's JIT
+        $start = microtime(true);
+        try {
+            X509::load(str_repeat('-', 512 * 1024) . 'x');
+            $this->fail('UnexpectedValueException should have been thrown');
+        } catch (UnexpectedValueException $e) {
+        }
+        $this->assertLessThan(1, microtime(true) - $start);
+    }
 }
