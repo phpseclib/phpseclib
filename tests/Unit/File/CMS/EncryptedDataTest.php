@@ -41,6 +41,7 @@ lHt+YbD7A18NJVeJgx0R9IAQKnjC5UnRa0hP1rdkZs+Y5Q==
         $cms = new CMS\EncryptedData($plaintext, key: $key);
         $decrypted = CMS::load("$cms")->withKey($key)->decrypt();
         $this->assertEquals($plaintext, $decrypted);
+        CMS\EncryptedData::setIterationCount(2048);
     }
 
     public function testKeyLength(): void

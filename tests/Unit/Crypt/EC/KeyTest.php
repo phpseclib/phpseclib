@@ -34,6 +34,7 @@ class KeyTest extends PhpseclibTestCase
         // useSpecifiedCurve() is static and set per format, so it would carry over into later tests
         PKCS1::useNamedCurve();
         PKCS8::useNamedCurve();
+        PKCS1::setImplicitCurve(null);
         parent::tearDown();
     }
 
