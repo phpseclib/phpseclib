@@ -230,17 +230,19 @@ p0GbMJDyR4e9T04ZZwIDAQAB
         $this->assertInstanceOf(PublicKey::class, $rsa);
 
         $engines = ['libsodium', 'OpenSSL', 'PHP'];
-        foreach ($engines as $engine) {
-            try {
-                RSA::forceEngine($engine);
-                $rsa->encrypt($plaintext);
-                 // libsodium and OpenSSL should both return BadConfigurationException's - only the PHP engine should
-                 // throw a LengthException
-            } catch (BadConfigurationException $e) {
+        try {
+            foreach ($engines as $engine) {
+                try {
+                    RSA::forceEngine($engine);
+                    $rsa->encrypt($plaintext);
+                     // libsodium and OpenSSL should both return BadConfigurationException's - only the PHP engine should
+                     // throw a LengthException
+                } catch (BadConfigurationException $e) {
+                }
             }
+        } finally {
+            RSA::forceEngine();
         }
-        // reset
-        RSA::forceEngine();
     }
 
     public function testZeroLengthSalt(): void
