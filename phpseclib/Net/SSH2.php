@@ -3061,8 +3061,16 @@ class SSH2
         $this->send_binary_packet($packet);
 
         $this->channel_status[$channel] = NET_SSH2_MSG_CHANNEL_OPEN;
+        unset($this->server_channels[$channel]);
 
-        return $this->get_channel_packet($channel, $skip_extended);
+        $response = $this->get_channel_packet($channel, $skip_extended);
+        // get_channel_packet() returns true on timeouts
+        if (!isset($this->server_channels[$channel])) {
+            unset($this->channel_status[$channel]);
+            throw new TimeoutException('Timed out waiting for the server to open the channel');
+        }
+
+        return $response;
     }
 
     /**

@@ -569,10 +569,7 @@ class SFTP extends SSH2
      */
     private function partial_init_sftp_connection()
     {
-        $response = $this->open_channel(self::CHANNEL, true);
-        if ($response === true && $this->isTimeout()) {
-            return false;
-        }
+        $this->open_channel(self::CHANNEL, true);
 
         $packet = Strings::packSSH2(
             'CNsbs',
