@@ -591,4 +591,15 @@ class ASN1Test extends PhpseclibTestCase
 
         $this->assertSame(['untagged'], array_keys($result['only']));
     }
+
+    /**
+     * A NUL byte in a UTCTime / GeneralizedTime must not make DateTime::createFromFormat() throw a ValueError
+     */
+    public function testTimeWithNulByte()
+    {
+        foreach ([[ASN1::TYPE_UTC_TIME, "2012010100\0000Z"], [ASN1::TYPE_GENERALIZED_TIME, "20120101000000\0Z"]] as list($tag, $content)) {
+            $decoded = ASN1::decodeBER(chr($tag) . chr(strlen($content)) . $content);
+            $this->assertFalse($decoded[0]['content']);
+        }
+    }
 }
