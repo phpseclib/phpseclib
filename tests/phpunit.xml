@@ -8,6 +8,8 @@
     failOnRisky="true"
     failOnIncomplete="true"
     failOnEmptyTestSuite="true"
+    executionOrder="random"
+    resolveDependencies="true"
 >
     <testsuites>
         <testsuite name="phpseclib Unit Test Suite">

@@ -179,7 +179,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    /** @depends testStatOnDir */
+    /** @depends testPutSizeGetFile */
     public function testPutSizeGetFileCallback($sftp)
     {
         self::$buffer = self::$exampleData;
@@ -203,7 +203,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    /** @depends testPutSizeGetFile */
+    /** @depends testPutSizeGetFileCallback */
     public function testTouch($sftp)
     {
         $this->assertTrue(
@@ -806,7 +806,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    /** @depends testPasswordLogin */
+    /** @depends testChownChgrp */
     public function testStatVfs($sftp)
     {
         $sftp->put('test.txt', 'aaaaa');
@@ -827,7 +827,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         $this->assertSame(255, $stat['namemax']);
     }
 
-    /** @depends testPasswordLogin */
+    /** @depends testChownChgrp */
     public function testPosixRename($sftp)
     {
         $sftp->put('test1.txt', 'aaaaa');
@@ -837,7 +837,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         $this->assertSame('aaaaa', $sftp->get('test2.txt'));
     }
 
-    /** @depends testSymlink */
+    /** @depends testChownChgrp */
     public function testHardlink($sftp)
     {
         $sftp->put('test3.txt', 'abcdefg');
