@@ -119,4 +119,24 @@ abstract class PhpseclibTestCase extends TestCase
         $method = $reflection->getMethod($func);
         return $method->invokeArgs($method->isStatic() ? null : $obj, $params);
     }
+
+    /**
+     * Skips the test unless $class was loaded from this repo's phpseclib directory
+     *
+     * Call this in any test that uses internals, before using them.
+     * phpseclib2_compat and phpseclib3_compat run these tests against their own
+     * implementations of the public API, which don't have phpseclib's internals.
+     *
+     * @param class-string|object $class
+     */
+    protected static function requireInternals(string|object $class): void
+    {
+        $reflection = new \ReflectionClass($class);
+        $dir = realpath(__DIR__ . '/../phpseclib');
+        $file = $reflection->getFileName();
+        $file = $file === false ? false : realpath($file);
+        if ($dir === false || $file === false || !str_starts_with($file, $dir . DIRECTORY_SEPARATOR)) {
+            self::markTestSkipped($reflection->getName() . " isn't phpseclib's own so its internals may differ");
+        }
+    }
 }
