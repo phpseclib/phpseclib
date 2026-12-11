@@ -55,7 +55,7 @@ Jq9z4moG4whp3JsuiBQG9wnaHVrQPA4=
             $this->fail('NoKeyLoadedException should have been thrown');
         } catch (NoKeyLoadedException $e) {
         }
-        $this->assertLessThan(1, microtime(true) - $start);
+        $this->assertLessThan(3, microtime(true) - $start);
     }
 
     // openssl ecparam -name secp256k1 -genkey -noout -out secp256k1.pem

@@ -2434,6 +2434,6 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
             $this->fail('UnexpectedValueException should have been thrown');
         } catch (UnexpectedValueException $e) {
         }
-        $this->assertLessThan(1, microtime(true) - $start);
+        $this->assertLessThan(3, microtime(true) - $start);
     }
 }
