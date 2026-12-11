@@ -231,9 +231,10 @@ abstract class ASN1
      *
      * Returns the class, whether or not the tag is primitive or constructed and the tag number
      */
-    public static function decodeTag(string $encoded, int &$encoded_pos = 0): array
+    public static function decodeTag(string $encoded, int &$encoded_pos = 0, ?int $end = null): array
     {
-        if (!isset($encoded[$encoded_pos])) {
+        $end ??= strlen($encoded);
+        if ($encoded_pos >= $end) {
             throw new UnexpectedValueException('Not enough bytes to decode tag 1');
         }
 
@@ -248,7 +249,7 @@ abstract class ASN1
             $tag = 0;
             // process septets (since the eighth bit is ignored, it's not an octet)
             do {
-                if (!isset($encoded[$encoded_pos])) {
+                if ($encoded_pos >= $end) {
                     throw new UnexpectedValueException('Not enough bytes to decode tag 2');
                 }
                 $temp = ord($encoded[$encoded_pos++]);
@@ -276,10 +277,11 @@ abstract class ASN1
      *
      * Returns null if the length is of the indefinite form
      */
-    public static function decodeLength(string $encoded, int &$encoded_pos = 0): ?int
+    public static function decodeLength(string $encoded, int &$encoded_pos = 0, ?int $end = null): ?int
     {
+        $end ??= strlen($encoded);
         // Length, as discussed in paragraph 8.1.3 of X.690-0207.pdf#page=13
-        if (!isset($encoded[$encoded_pos])) {
+        if ($encoded_pos >= $end) {
             throw new UnexpectedValueException('Not enough bytes to decode length');
         }
         $length = ord($encoded[$encoded_pos++]);
@@ -293,7 +295,7 @@ abstract class ASN1
             // technically, the long form of the length can be represented by up to 126 octets (bytes), but we'll only
             // support it up to four.
             $length &= 0x7F;
-            $temp = substr($encoded, $encoded_pos, $length);
+            $temp = substr($encoded, $encoded_pos, min($length, $end - $encoded_pos));
             if (strlen($temp) < $length) {
                 // the missing octets would otherwise read as zero
                 throw new UnexpectedValueException('Not enough bytes to decode length');
@@ -317,6 +319,7 @@ abstract class ASN1
      *
      * $start is the position in the _original_ $encoded string
      * $encoded_pos is the position in the _current_ $encoded string (which may have been passed through substr)
+     * $end is where the content of the enclosing element ends in $encoded, if not at the end of $encoded
      * in what's returned, length is not set if it's indefinite length. when it is set it does not include the header
      * length.
      *
@@ -332,8 +335,9 @@ abstract class ASN1
      * - length: if the definitive length is used. if this is not present you know the indefinite length is being used
      * - constant: if a constant is being used
      */
-    public static function decodeBER(string $encoded, int $start = 0, int $encoded_pos = 0): array
+    public static function decodeBER(string $encoded, int $start = 0, int $encoded_pos = 0, ?int $end = null): array
     {
+        $end ??= strlen($encoded);
         $current = ['start' => $start];
 
         $old_encoded_pos = $encoded_pos;
@@ -341,8 +345,8 @@ abstract class ASN1
             'constructed' => $constructed,
             'tag' => $tag,
             'class' => $class
-        ] = self::decodeTag($encoded, $encoded_pos);
-        $length = self::decodeLength($encoded, $encoded_pos);
+        ] = self::decodeTag($encoded, $encoded_pos, $end);
+        $length = self::decodeLength($encoded, $encoded_pos, $end);
         $current['headerlength'] = $encoded_pos - $old_encoded_pos;
         if (!isset($length) && !$constructed) {
             // X.690 8.1.3.2: the indefinite form is only for constructed encodings
@@ -354,10 +358,12 @@ abstract class ASN1
 
         $start += $current['headerlength'];
 
-        if ($length > (strlen($encoded) - $encoded_pos)) {
-            throw new UnexpectedValueException("Length ($length) exceeds number of available bytes (" . (strlen($encoded) - $encoded_pos) . ')');
+        if ($length > ($end - $encoded_pos)) {
+            throw new UnexpectedValueException("Length ($length) exceeds number of available bytes (" . ($end - $encoded_pos) . ')');
         }
-        $content = substr($encoded, $encoded_pos, $length);
+        // constructed elements share $encoded instead of getting a copy of their content, which would make the memory
+        // used grow with the depth of the nesting
+        $content_end = isset($length) ? $encoded_pos + $length : $end;
         $headercontent = substr($encoded, $old_encoded_pos, $current['headerlength']);
 
         // at this point $length can be overwritten. it's only accurate for definite length things as is
@@ -381,16 +387,18 @@ abstract class ASN1
                     'constant' => $tag,
                     'content'  => $constructed ?
                         new Constructed(
-                            $content,
+                            $encoded,
                             $class,
                             $tag,
                             $start,
                             0,
                             $current['headerlength'],
                             $headercontent,
-                            !isset($length)
+                            !isset($length),
+                            $encoded_pos,
+                            $content_end
                         ) :
-                        $content,
+                        substr($encoded, $encoded_pos, $length),
                     'length'   => $length,
                 ] + $current;
         }
@@ -413,19 +421,23 @@ abstract class ASN1
                     if (!self::$blobsOnBadDecodes) {
                         throw new UnexpectedValueException("Tag #$tag should not have the constructed bit set");
                     }
-                    return $current + ['content' => new MalformedData($headercontent . $content)];
+                    return $current + ['content' => new MalformedData($headercontent . substr($encoded, $encoded_pos, $content_end - $encoded_pos))];
             }
             return $current + ['content' => new Constructed(
-                $content,
+                $encoded,
                 $class,
                 $tag,
                 $start,
                 $encoded_pos,
                 $current['headerlength'],
                 $headercontent,
-                !isset($length)
+                !isset($length),
+                $encoded_pos,
+                $content_end
             )];
         }
+
+        $content = substr($encoded, $encoded_pos, $length);
 
         // decode UNIVERSAL tags
         switch ($tag) {
