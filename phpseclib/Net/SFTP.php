@@ -1868,6 +1868,9 @@ class SFTP extends SSH2
      *
      * $offset and $length can be used to download files in chunks.
      *
+     * $local_file can be a file name, a resource or a \Closure. Strings are always treated as file names, even if they're
+     * the name of a function.
+     *
      * @param string|null|resource|\Closure $local_file
      * @return ($local_file is null ? string : null)
      */
@@ -1951,7 +1954,7 @@ class SFTP extends SSH2
                         $offset += strlen($temp);
                         if (!isset($local_file)) {
                             $content .= $temp;
-                        } elseif (is_callable($local_file)) {
+                        } elseif ($local_file instanceof \Closure) {
                             $local_file($temp);
                         } else {
                             // @phpstan-ignore variable.undefined (this else requires $local_file to be a string or resource per the documented domain, both of which assign $fp in the setup above.)
