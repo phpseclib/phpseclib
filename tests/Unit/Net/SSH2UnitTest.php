@@ -16,6 +16,7 @@ use phpseclib4\Crypt\TripleDES;
 use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Exception\InvalidStateException;
 use phpseclib4\Exception\TimeoutException;
+use phpseclib4\Exception\UnexpectedSSHMessageException;
 use phpseclib4\Net\SSH2;
 use phpseclib4\Net\SSH2\MessageType;
 use phpseclib4\Tests\PhpseclibTestCase;
@@ -273,6 +274,28 @@ class SSH2UnitTest extends PhpseclibTestCase
 
         $this->expectException(TimeoutException::class);
         self::callFunc($ssh, 'get_binary_packet');
+    }
+
+    public function testChannelDataForUnopenedChannel(): void
+    {
+        $ssh = new SSH2('localhost');
+        self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED | SSH2::MASK_LOGIN);
+        // SSH_MSG_CHANNEL_DATA for the agent forwarding channel, which was never opened
+        $payload = pack('CNNa*', MessageType::CHANNEL_DATA, SSH2::CHANNEL_AGENT_FORWARD, 1, "\x13");
+        $padding = 8 - ((strlen($payload) + 5) % 8);
+        $padding += $padding < 4 ? 8 : 0;
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
+        self::setVar($ssh, 'fsock', $client);
+        self::setVar($ssh, 'curTimeout', 5);
+
+        try {
+            self::callFunc($ssh, 'get_channel_packet', [SSH2::CHANNEL_EXEC]);
+            $this->fail('An exception should have been thrown');
+        } catch (UnexpectedSSHMessageException) {
+        }
+        $this->assertFalse($ssh->isConnected());
     }
 
     public function testGetStreamTimeout(): void
