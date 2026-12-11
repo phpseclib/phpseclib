@@ -375,10 +375,7 @@ class SFTP extends SSH2
      */
     private function partial_init_sftp_connection(): void
     {
-        $response = $this->open_channel(self::CHANNEL, true);
-        if ($response === true && $this->isTimeout()) {
-            throw new TimeoutException('Attempt to (re)connect timed out');
-        }
+        $this->open_channel(self::CHANNEL, true);
 
         $packet = Strings::packSSH2(
             'CNsbs',
