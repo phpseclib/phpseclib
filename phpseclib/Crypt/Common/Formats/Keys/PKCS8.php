@@ -403,9 +403,10 @@ abstract class PKCS8 extends PKCS
                             throw new \RuntimeException('Unable to decode BER');
                         }
                         $map = ASN1::asn1map($temp[0], Maps\RC2CBCParameter::MAP);
-                        $rc2ParametersVersion = $map['rc2ParametersVersion'];
                         $iv = $map['iv'];
-                        $effectiveKeyLength = (int) $rc2ParametersVersion->toString();
+                        // "If the rc2ParameterVersion field is omitted, the "effective key bits" defaults to 32."
+                        // -- https://tools.ietf.org/html/rfc8018#appendix-B.2.3
+                        $effectiveKeyLength = isset($map['rc2ParametersVersion']) ? (int) $map['rc2ParametersVersion']->toString() : 32;
                         switch ($effectiveKeyLength) {
                             case 160:
                                 $effectiveKeyLength = 40;
