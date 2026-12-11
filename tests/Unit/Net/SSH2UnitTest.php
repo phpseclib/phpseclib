@@ -16,6 +16,12 @@ use phpseclib3\Tests\PhpseclibTestCase;
 
 class SSH2UnitTest extends PhpseclibTestCase
 {
+    public static function setUpBeforeClass()
+    {
+        // the tests that mock SSH2 without its constructor need the NET_SSH2_* constants it defines
+        new SSH2('localhost');
+    }
+
     public static function formatLogDataProvider()
     {
         return [
