@@ -551,6 +551,21 @@ class ASN1Test extends PhpseclibTestCase
         }
     }
 
+    public static function nonChoiceMappings(): array
+    {
+        return [
+            'ANY' => [ASN1::TYPE_ANY],
+            'UTF8String' => [ASN1::TYPE_UTF8_STRING],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('nonChoiceMappings')]
+    public function testEncodeChoiceWithoutChoiceMapping(int $type): void
+    {
+        $this->expectException(UnexpectedValueException::class);
+        ASN1::encodeDER(new Choice('utf8String', new UTF8String('x')), ['type' => $type]);
+    }
+
     public function testBlobsOnBadDecodesMissingRequiredSetChildThrowsControlledException(): void
     {
         $map = [

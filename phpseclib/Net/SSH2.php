@@ -880,6 +880,14 @@ class SSH2
     private static array $connections;
 
     /**
+     * Was agent forwarding requested (and accepted) on this connection?
+     *
+     * The same Agent object can be used with more than one connection so this is tracked here and
+     * not in Agent
+     */
+    private bool $agent_forwarding_active = false;
+
+    /**
      * Send the identification string first?
      */
     private bool $send_id_string_first = true;
@@ -2800,6 +2808,7 @@ class SSH2
         }
 
         $this->channel_status[$request_channel] = MessageType::CHANNEL_OPEN;
+        $this->agent_forwarding_active = true;
 
         return true;
     }
@@ -3175,6 +3184,7 @@ class SSH2
         $this->channel_buffers = [];
         $this->channel_buffers_write = [];
         $this->exit_signal_exceptions = [];
+        $this->agent_forwarding_active = false;
     }
 
     /**
@@ -3633,7 +3643,7 @@ class SSH2
                     switch ($data) {
                         case 'auth-agent':
                         case 'auth-agent@openssh.com':
-                            if (isset($this->agent) && $this->agent->isForwardingEnabled()) {
+                            if (isset($this->agent) && $this->agent_forwarding_active) {
                                 $new_channel = self::CHANNEL_AGENT_FORWARD;
 
                                 [
@@ -3796,6 +3806,11 @@ class SSH2
                 return true;
             }
             [$type, $channel] = Strings::unpackSSH2('CN', $response);
+            // the server shouldn't be sending packets for channels that haven't been opened
+            if ($type != MessageType::CHANNEL_OPEN && !isset($this->channel_status[$channel])) {
+                $this->disconnect_helper(DisconnectReason::PROTOCOL_ERROR);
+                throw new UnexpectedSSHMessageException("Received a packet for a channel that isn't open ($channel)");
+            }
 
             // will not be setup yet on incoming channel open request
             if (isset($channel) && isset($this->channel_status[$channel]) && isset($this->window_size_server_to_client[$channel])) {

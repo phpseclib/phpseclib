@@ -67,20 +67,9 @@ class Agent
     public const SSH_AGENTC_SIGN_REQUEST = 13;
     // the SSH1 response is SSH_AGENT_RSA_RESPONSE (4)
     public const SSH_AGENT_SIGN_RESPONSE = 14;
-
-    // Agent forwarding status
-
-    // no forwarding requested and not active
-    public const FORWARD_NONE = 0;
-    // request agent forwarding when opportune
-    public const FORWARD_REQUEST = 1;
-    // forwarding has been request and is active
-    public const FORWARD_ACTIVE = 2;
-
-    /**
-     * Unused
-     */
     public const SSH_AGENT_FAILURE = 5;
+    // eg. session-bind@openssh.com
+    public const SSH_AGENTC_EXTENSION = 27;
 
     /**
      * Socket Resource
@@ -90,9 +79,11 @@ class Agent
     private $fsock;
 
     /**
-     * Agent forwarding status
+     * Should agent forwarding be requested the next time a channel is opened?
+     *
+     * Whether or not agent forwarding is actually active is tracked by SSH2, per connection
      */
-    private int $forward_status = self::FORWARD_NONE;
+    private bool $forwarding_requested = false;
 
     /**
      * Buffer for accumulating forwarded authentication
@@ -206,9 +197,7 @@ class Agent
      */
     public function startSSHForwarding(): void
     {
-        if ($this->forward_status == self::FORWARD_NONE) {
-            $this->forward_status = self::FORWARD_REQUEST;
-        }
+        $this->forwarding_requested = true;
     }
 
     /**
@@ -220,7 +209,7 @@ class Agent
             return false;
         }
 
-        $this->forward_status = self::FORWARD_ACTIVE;
+        $this->forwarding_requested = false;
 
         return true;
     }
@@ -234,14 +223,9 @@ class Agent
      */
     public function registerChannelOpen(SSH2 $ssh): void
     {
-        if ($this->forward_status == self::FORWARD_REQUEST) {
+        if ($this->forwarding_requested) {
             $this->request_forwarding($ssh);
         }
-    }
-
-    public function isForwardingEnabled()
-    {
-        return $this->forward_status == self::FORWARD_ACTIVE;
     }
 
     /**
@@ -260,6 +244,15 @@ class Agent
                 $this->expected_bytes = ($agent_data_bytes + 4) - $current_data_bytes;
                 return null;
             }
+        }
+
+        // the server can list keys and get signatures but key management (adding and removing keys, locking the
+        // agent, etc) can only be done locally
+        $type = strlen($this->socket_buffer) > 4 ? ord($this->socket_buffer[4]) : 0;
+        if (!in_array($type, [self::SSH_AGENTC_REQUEST_IDENTITIES, self::SSH_AGENTC_SIGN_REQUEST, self::SSH_AGENTC_EXTENSION])) {
+            $this->socket_buffer = '';
+            $this->expected_bytes = 0;
+            return pack('NC', 1, self::SSH_AGENT_FAILURE);
         }
 
         if (strlen($this->socket_buffer) != fwrite($this->fsock, $this->socket_buffer)) {
