@@ -138,6 +138,27 @@ abstract class PhpseclibTestCase extends TestCase
         return $method->invokeArgs($method->isStatic() ? null : $obj, $params);
     }
 
+    /**
+     * Skips the test unless $class was loaded from this repo's phpseclib directory
+     *
+     * Call this in any test that uses internals, before using them.
+     * phpseclib2_compat and phpseclib3_compat run these tests against their own
+     * implementations of the public API, which don't have phpseclib's internals.
+     *
+     * @param string|object $class
+     *
+     * @return null
+     */
+    protected static function requireInternals($class)
+    {
+        $reflection = new ReflectionClass($class);
+        $dir = realpath(__DIR__ . '/../phpseclib');
+        $file = realpath($reflection->getFileName());
+        if ($dir === false || $file === false || strpos($file, $dir . DIRECTORY_SEPARATOR) !== 0) {
+            self::markTestSkipped($reflection->getName() . " isn't phpseclib's own so its internals may differ");
+        }
+    }
+
     // assertIsArray was not introduced until PHPUnit 8
     public static function assertIsArray($actual, $message = '')
     {
