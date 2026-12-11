@@ -70,6 +70,16 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame('0', "$zero");
     }
 
+    public function testSquareRootOfZero(): void
+    {
+        $num = new PrimeField(new BigInteger(127));
+        $zero = $num->newInteger(new BigInteger(0));
+
+        $root = $zero->squareRoot();
+        $this->assertNotNull($root);
+        $this->assertTrue($root->equals($zero));
+    }
+
     /**
      * setReduction()'s closure goes in a static property, so one with a bound $this would
      * keep that object (and the field) alive forever
