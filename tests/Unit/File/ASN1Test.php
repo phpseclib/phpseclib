@@ -1287,4 +1287,25 @@ RVJUSU5PTUlTX1VOSVRFX0hPUk9EQVRBR0VfODE2MTBfMDA1MDAwMDQyMA==');
             $this->assertInstanceOf(Element::class, ASN1::decodeBER(chr($tag) . chr(strlen($content)) . $content)['content']);
         }
     }
+
+    public function testNestedContentIsNotCopied(): void
+    {
+        // 100 nested SEQUENCEs around a 1MB OCTET STRING. each level used to keep its own copy of its content
+        $encoded = "\x04\x83\x0f\x42\x40" . str_repeat('a', 1000000);
+        $mapping = ['type' => ASN1::TYPE_OCTET_STRING];
+        for ($i = 0; $i < 100; $i++) {
+            $encoded = "\x30\x83" . substr(pack('N', strlen($encoded)), 1) . $encoded;
+            $mapping = ['type' => ASN1::TYPE_SEQUENCE, 'children' => ['inner' => $mapping]];
+        }
+
+        $before = memory_get_usage();
+        $decoded = ASN1::map(ASN1::decodeBER($encoded), $mapping);
+        for ($i = 0; $i < 100; $i++) {
+            $decoded = $decoded['inner'];
+        }
+        $this->assertInstanceOf(OctetString::class, $decoded);
+        $this->assertSame(1000000, strlen($decoded->value));
+        // every level is still referenced, via the parent of the level below it
+        $this->assertLessThan(16 * 1024 * 1024, memory_get_usage() - $before);
+    }
 }
