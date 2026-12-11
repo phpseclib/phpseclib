@@ -23,6 +23,14 @@ use phpseclib3\Tests\PhpseclibTestCase;
 
 class KeyTest extends PhpseclibTestCase
 {
+    public function tearDown()
+    {
+        // useSpecifiedCurve() is static and set per format, so it would carry over into later tests
+        PKCS1::useNamedCurve();
+        PKCS8::useNamedCurve();
+        parent::tearDown();
+    }
+
     public function testBinaryPKCS1PrivateParameters()
     {
         $key = PublicKeyLoader::load('-----BEGIN EC PARAMETERS-----
