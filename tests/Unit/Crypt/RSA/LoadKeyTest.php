@@ -18,6 +18,15 @@ class Unit_Crypt_RSA_LoadKeyTest extends PhpseclibTestCase
         $this->assertFalse($rsa->loadKey($key));
     }
 
+    public function testLongDashes()
+    {
+        // _extractBER() used to take quadratic time with this on PHP < 7.2 or without PCRE's JIT
+        $rsa = new Crypt_RSA();
+        $start = microtime(true);
+        $this->assertFalse($rsa->loadKey(str_repeat('-', 512 * 1024) . 'x'));
+        $this->assertLessThan(1, microtime(true) - $start);
+    }
+
     public function testPKCS1Key()
     {
         $rsa = new Crypt_RSA();

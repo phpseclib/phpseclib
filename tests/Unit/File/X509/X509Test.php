@@ -1380,6 +1380,15 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
 -----END CERTIFICATE-----');
         $this->assertFalse($x509->validateURL('https://bank.internal.test/'));
     }
+
+    public function testLoadX509LongDashes()
+    {
+        // _extractBER() used to take quadratic time with this on PHP < 7.2 or without PCRE's JIT
+        $x509 = new File_X509();
+        $start = microtime(true);
+        $this->assertFalse($x509->loadX509(str_repeat('-', 512 * 1024) . 'x'));
+        $this->assertLessThan(1, microtime(true) - $start);
+    }
 }
 
 // answers its URL fetches with $response, after $delay microseconds, while the File_X509 objects
