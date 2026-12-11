@@ -64,19 +64,8 @@ define('SYSTEM_SSH_AGENT_FAILURE', 5);
 define('SYSTEM_SSH_AGENTC_SIGN_REQUEST', 13);
 // the SSH1 response is SSH_AGENT_RSA_RESPONSE (4)
 define('SYSTEM_SSH_AGENT_SIGN_RESPONSE', 14);
-/**#@-*/
-
-/**@+
- * Agent forwarding status
- *
- * @access private
- */
-// no forwarding requested and not active
-define('SYSTEM_SSH_AGENT_FORWARD_NONE', 0);
-// request agent forwarding when opportune
-define('SYSTEM_SSH_AGENT_FORWARD_REQUEST', 1);
-// forwarding has been request and is active
-define('SYSTEM_SSH_AGENT_FORWARD_ACTIVE', 2);
+// eg. session-bind@openssh.com
+define('SYSTEM_SSH_AGENTC_EXTENSION', 27);
 /**#@-*/
 
 /**@+
@@ -337,11 +326,14 @@ class System_SSH_Agent
     var $fsock;
 
     /**
-     * Agent forwarding status
+     * Should agent forwarding be requested the next time a channel is opened?
      *
+     * Whether or not agent forwarding is actually active is tracked by Net_SSH2, per connection
+     *
+     * @var bool
      * @access private
      */
-    var $forward_status = SYSTEM_SSH_AGENT_FORWARD_NONE;
+    var $forwarding_requested = false;
 
     /**
      * Buffer for accumulating forwarded authentication
@@ -501,9 +493,7 @@ class System_SSH_Agent
      */
     function startSSHForwarding()
     {
-        if ($this->forward_status == SYSTEM_SSH_AGENT_FORWARD_NONE) {
-            $this->forward_status = SYSTEM_SSH_AGENT_FORWARD_REQUEST;
-        }
+        $this->forwarding_requested = true;
     }
 
     /**
@@ -541,7 +531,8 @@ class System_SSH_Agent
         }
 
         $ssh->channel_status[$request_channel] = NET_SSH2_MSG_CHANNEL_OPEN;
-        $this->forward_status = SYSTEM_SSH_AGENT_FORWARD_ACTIVE;
+        $ssh->agent_forwarding_active = true;
+        $this->forwarding_requested = false;
 
         return true;
     }
@@ -558,7 +549,7 @@ class System_SSH_Agent
      */
     function _on_channel_open($ssh)
     {
-        if ($this->forward_status == SYSTEM_SSH_AGENT_FORWARD_REQUEST) {
+        if ($this->forwarding_requested) {
             $this->_request_forwarding($ssh);
         }
     }
@@ -583,6 +574,15 @@ class System_SSH_Agent
                 $this->expected_bytes = ($agent_data_bytes + 4) - $current_data_bytes;
                 return false;
             }
+        }
+
+        // the server can list keys and get signatures but key management (adding and removing keys, locking the
+        // agent, etc) can only be done locally
+        $type = strlen($this->socket_buffer) > 4 ? ord($this->socket_buffer[4]) : 0;
+        if (!in_array($type, array(SYSTEM_SSH_AGENTC_REQUEST_IDENTITIES, SYSTEM_SSH_AGENTC_SIGN_REQUEST, SYSTEM_SSH_AGENTC_EXTENSION))) {
+            $this->socket_buffer = '';
+            $this->expected_bytes = 0;
+            return pack('NC', 1, SYSTEM_SSH_AGENT_FAILURE);
         }
 
         if (strlen($this->socket_buffer) != fwrite($this->fsock, $this->socket_buffer)) {

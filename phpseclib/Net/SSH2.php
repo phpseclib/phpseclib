@@ -985,6 +985,17 @@ class Net_SSH2
     var $agent;
 
     /**
+     * Was agent forwarding requested (and accepted) on this connection?
+     *
+     * The same System_SSH_Agent object can be used with more than one connection so this is tracked here and
+     * not in System_SSH_Agent
+     *
+     * @var bool
+     * @access private
+     */
+    var $agent_forwarding_active = false;
+
+    /**
      * Send the identification string first?
      *
      * @var bool
@@ -4052,7 +4063,7 @@ class Net_SSH2
                     switch ($data) {
                         case 'auth-agent':
                         case 'auth-agent@openssh.com':
-                            if (isset($this->agent) && $this->agent->forward_status == SYSTEM_SSH_AGENT_FORWARD_ACTIVE) {
+                            if (isset($this->agent) && $this->agent_forwarding_active) {
                                 $new_channel = NET_SSH2_CHANNEL_AGENT_FORWARD;
 
                                 if (strlen($payload) < 8) {
@@ -4253,6 +4264,11 @@ class Net_SSH2
                 extract(unpack('Nlength', $this->_string_shift($response, 4)));
             } else {
                 extract(unpack('Nchannel', $this->_string_shift($response, 4)));
+                // the server shouldn't be sending packets for channels that haven't been opened
+                if (!isset($this->channel_status[$channel])) {
+                    user_error("Received a packet for a channel that isn't open ($channel)");
+                    return $this->_disconnect(NET_SSH2_DISCONNECT_PROTOCOL_ERROR);
+                }
             }
 
             // will not be setup yet on incoming channel open request

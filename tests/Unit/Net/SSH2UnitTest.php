@@ -128,6 +128,23 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
         $this->assertTrue($ssh->isTimeout());
     }
 
+    public function testChannelDataForUnopenedChannel()
+    {
+        $ssh = new Net_SSH2('localhost');
+        $ssh->bitmap = NET_SSH2_MASK_CONNECTED | NET_SSH2_MASK_LOGIN;
+        // SSH_MSG_CHANNEL_DATA for the agent forwarding channel, which was never opened
+        $payload = pack('CNNa*', NET_SSH2_MSG_CHANNEL_DATA, NET_SSH2_CHANNEL_AGENT_FORWARD, 1, "\x13");
+        $padding = 8 - ((strlen($payload) + 5) % 8);
+        $padding+= $padding < 4 ? 8 : 0;
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        list($ssh->fsock, $server) = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
+        $ssh->curTimeout = 5;
+
+        $this->assertFalse(@$ssh->_get_channel_packet(NET_SSH2_CHANNEL_EXEC));
+        $this->assertFalse($ssh->isConnected());
+    }
+
     /**
      * @return Net_SSH2
      */
