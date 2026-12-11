@@ -15,6 +15,11 @@ use phpseclib3\Tests\PhpseclibFunctionalTestCase;
 class SSH2Test extends PhpseclibFunctionalTestCase
 {
     /**
+     * @var int
+     */
+    private $callbackMethodCalls = 0;
+
+    /**
      * @return SSH2
      */
     public function getSSH2()
@@ -150,19 +155,12 @@ class SSH2Test extends PhpseclibFunctionalTestCase
 
     /**
      * @group github280
-     * @requires PHPUnit < 10
      */
     /** @depends testPasswordLogin */
     public function testExecWithMethodCallback(SSH2 $ssh)
     {
-        $callbackObject = $this->getMockBuilder('stdClass')
-            ->setMethods(['callbackMethod'])
-            ->getMock();
-        $callbackObject
-            ->expects($this->atLeastOnce())
-            ->method('callbackMethod')
-            ->will($this->returnValue(true));
-        $ssh->exec('pwd', [$callbackObject, 'callbackMethod']);
+        $ssh->exec('pwd', [$this, 'callbackMethod']);
+        $this->assertGreaterThanOrEqual(1, $this->callbackMethodCalls, 'callbackMethod was not called');
 
         $this->assertFalse(
             $ssh->isPTYOpen(),
@@ -181,6 +179,12 @@ class SSH2Test extends PhpseclibFunctionalTestCase
         );
 
         return $ssh;
+    }
+
+    public function callbackMethod()
+    {
+        $this->callbackMethodCalls++;
+        return true;
     }
 
     public function testGetServerPublicHostKey()

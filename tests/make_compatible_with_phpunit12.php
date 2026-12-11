@@ -34,7 +34,6 @@ foreach ($files as $file) {
         $patternToReplacementMap = [
             '~ /\*\* @dataProvider ([a-zA-Z0-9]+) \*/~' => ' #[\PHPUnit\Framework\Attributes\DataProvider("$1")]',
             '~ /\*\* @depends ([a-zA-Z0-9m]+) \*/~' => ' #[\PHPUnit\Framework\Attributes\Depends("$1")]',
-            //'~ ->setMethods\(\[~' => ' ->onlyMethods([',
         ];
         $updatedFileContents = preg_replace(
             array_keys($patternToReplacementMap),
@@ -95,5 +94,3 @@ $config = str_replace('convertDeprecationsToExceptions="true"', implode("=\"true
 if (file_put_contents('tests/phpunit.xml', $config) === false) {
     throw new RuntimeException('file_put_contents() failed: tests/phpunit.xml');
 }
-unlink('tests/Functional/Net/SSH2Test.php');
-unlink('tests/Unit/Net/SSH2UnitTest.php');
