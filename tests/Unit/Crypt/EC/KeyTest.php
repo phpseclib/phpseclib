@@ -31,10 +31,13 @@ class KeyTest extends PhpseclibTestCase
 {
     public function tearDown(): void
     {
-        // useSpecifiedCurve() is static and set per format, so it would carry over into later tests
+        // the formats' settings are static, so they would carry over into later tests
         PKCS1::useNamedCurve();
         PKCS8::useNamedCurve();
         PKCS1::setImplicitCurve(null);
+        OpenSSH::setComment('phpseclib-generated-key');
+        PuTTY::setComment('phpseclib-generated-key');
+        XML::disableRFC4050Syntax();
         parent::tearDown();
     }
 
