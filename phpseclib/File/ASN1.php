@@ -859,6 +859,11 @@ abstract class ASN1
             return $encoded;
         }
 
+        if ($source instanceof Choice && $mapping['type'] != self::TYPE_CHOICE) {
+            $location = implode('/', array_merge(self::$location, isset($idx) ? [$idx] : []));
+            throw new UnexpectedValueException('Choice objects can only be encoded with CHOICE mappings' . (strlen($location) ? " ($location)" : ''));
+        }
+
         // do not encode (implicitly optional) fields with value set to default
         if (isset($mapping['default'])) {
             switch (true) {
@@ -1130,7 +1135,7 @@ abstract class ASN1
 
                 switch (true) {
                     case $source instanceof BaseType && $source->hasTypeID():
-                        // @phpstan-ignore method.notFound (BI-027: Choice can report hasTypeID() without defining getTypeID(); reproduced runtime defect remains open. See BI-027-asn1-choice-typeid-contract.md.)
+                        // @phpstan-ignore method.notFound (Choice, the only BaseType without getTypeID(), is rejected above)
                         return self::encode_der($source, ['type' => $source->getTypeID()] + $mapping, null);
                     case !isset($source):
                         return self::encode_der(null, ['type' => self::TYPE_NULL] + $mapping, null);
@@ -1159,7 +1164,7 @@ abstract class ASN1
             case self::TYPE_VIDEOTEX_STRING:
             case self::TYPE_GRAPHIC_STRING:
             case self::TYPE_GENERAL_STRING:
-                if ($source instanceof BaseType && $source->hasTypeID() && $source->getTypeID() != $tag) { // @phpstan-ignore method.notFound (BI-027: Choice can report hasTypeID() without defining getTypeID(); reproduced runtime defect remains open. See BI-027-asn1-choice-typeid-contract.md.)
+                if ($source instanceof BaseType && $source->hasTypeID() && $source->getTypeID() != $tag) { // @phpstan-ignore method.notFound (Choice, the only BaseType without getTypeID(), is rejected above)
                     throw new UnexpectedValueException('Object type does not match the expected type for ' . implode('/', self::$location));
                 }
                 $value = (string) $source;
