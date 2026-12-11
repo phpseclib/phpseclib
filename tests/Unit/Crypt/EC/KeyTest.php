@@ -44,7 +44,7 @@ Jq9z4moG4whp3JsuiBQG9wnaHVrQPA4=
 
         $start = microtime(true);
         try {
-            PublicKeyLoader::load($key);
+            EC::load($key);
             $this->fail('NoKeyLoadedException should have been thrown');
         } catch (NoKeyLoadedException $e) {
         }
