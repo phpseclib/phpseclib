@@ -70,4 +70,14 @@ abstract class TestCase extends PhpseclibTestCase
         $zero = $factory->newInteger(new BigInteger(0));
         $this->assertSame('0', "$zero");
     }
+
+    public function testSquareRootOfZero()
+    {
+        $num = new PrimeField(new BigInteger(127));
+        $zero = $num->newInteger(new BigInteger(0));
+
+        $root = $zero->squareRoot();
+        $this->assertNotFalse($root);
+        $this->assertTrue($root->equals($zero));
+    }
 }
