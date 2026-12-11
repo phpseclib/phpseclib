@@ -994,6 +994,16 @@ class SSH2
     private static $connections;
 
     /**
+     * Was agent forwarding requested (and accepted) on this connection?
+     *
+     * The same Agent object can be used with more than one connection so this is tracked here and
+     * not in Agent
+     *
+     * @var bool
+     */
+    private $agent_forwarding_active = false;
+
+    /**
      * Send the identification string first?
      *
      * @var bool
@@ -3201,6 +3211,7 @@ class SSH2
         }
 
         $this->channel_status[$request_channel] = NET_SSH2_MSG_CHANNEL_OPEN;
+        $this->agent_forwarding_active = true;
 
         return true;
     }
@@ -3605,6 +3616,7 @@ class SSH2
         $this->channel_id_last_interactive = 0;
         $this->channel_buffers = [];
         $this->channel_buffers_write = [];
+        $this->agent_forwarding_active = false;
     }
 
     /**
@@ -4054,7 +4066,7 @@ class SSH2
                     switch ($data) {
                         case 'auth-agent':
                         case 'auth-agent@openssh.com':
-                            if (isset($this->agent) && $this->agent->isForwardingEnabled()) {
+                            if (isset($this->agent) && $this->agent_forwarding_active) {
                                 $new_channel = self::CHANNEL_AGENT_FORWARD;
 
                                 list(
@@ -4222,6 +4234,11 @@ class SSH2
             list($type) = Strings::unpackSSH2('C', $response);
             if (strlen($response) >= 4) {
                 list($channel) = Strings::unpackSSH2('N', $response);
+                // the server shouldn't be sending packets for channels that haven't been opened
+                if ($type != NET_SSH2_MSG_CHANNEL_OPEN && !isset($this->channel_status[$channel])) {
+                    $this->disconnect_helper(NET_SSH2_DISCONNECT_PROTOCOL_ERROR);
+                    throw new \UnexpectedValueException("Received a packet for a channel that isn't open ($channel)");
+                }
             }
 
             // will not be setup yet on incoming channel open request

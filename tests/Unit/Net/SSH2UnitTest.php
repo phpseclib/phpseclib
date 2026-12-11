@@ -247,6 +247,28 @@ class SSH2UnitTest extends PhpseclibTestCase
         self::callFunc($ssh, 'get_binary_packet');
     }
 
+    public function testChannelDataForUnopenedChannel()
+    {
+        $ssh = new SSH2('localhost');
+        self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED | SSH2::MASK_LOGIN);
+        // SSH_MSG_CHANNEL_DATA for the agent forwarding channel, which was never opened
+        $payload = pack('CNNa*', NET_SSH2_MSG_CHANNEL_DATA, SSH2::CHANNEL_AGENT_FORWARD, 1, "\x13");
+        $padding = 8 - ((strlen($payload) + 5) % 8);
+        $padding += $padding < 4 ? 8 : 0;
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        list($client, $server) = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
+        self::setVar($ssh, 'fsock', $client);
+        self::setVar($ssh, 'curTimeout', 5);
+
+        try {
+            self::callFunc($ssh, 'get_channel_packet', [SSH2::CHANNEL_EXEC]);
+            $this->fail('An exception should have been thrown');
+        } catch (\UnexpectedValueException $e) {
+        }
+        $this->assertFalse($ssh->isConnected());
+    }
+
     /**
      * @requires PHPUnit < 10
      */
