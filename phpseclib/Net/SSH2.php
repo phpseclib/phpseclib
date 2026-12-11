@@ -3170,9 +3170,15 @@ class Net_SSH2
         }
 
         $this->channel_status[NET_SSH2_CHANNEL_EXEC] = NET_SSH2_MSG_CHANNEL_OPEN;
+        unset($this->server_channels[NET_SSH2_CHANNEL_EXEC]);
 
         $response = $this->_get_channel_packet(NET_SSH2_CHANNEL_EXEC);
         if ($response === false) {
+            return false;
+        }
+        // _get_channel_packet() returns true on timeouts
+        if (!isset($this->server_channels[NET_SSH2_CHANNEL_EXEC])) {
+            user_error('Timed out waiting for the server to open the channel');
             return false;
         }
 
@@ -3299,9 +3305,15 @@ class Net_SSH2
         }
 
         $this->channel_status[NET_SSH2_CHANNEL_SHELL] = NET_SSH2_MSG_CHANNEL_OPEN;
+        unset($this->server_channels[NET_SSH2_CHANNEL_SHELL]);
 
         $response = $this->_get_channel_packet(NET_SSH2_CHANNEL_SHELL);
         if ($response === false) {
+            return false;
+        }
+        // _get_channel_packet() returns true on timeouts
+        if (!isset($this->server_channels[NET_SSH2_CHANNEL_SHELL])) {
+            user_error('Timed out waiting for the server to open the channel');
             return false;
         }
 
@@ -3505,9 +3517,15 @@ class Net_SSH2
         }
 
         $this->channel_status[NET_SSH2_CHANNEL_SUBSYSTEM] = NET_SSH2_MSG_CHANNEL_OPEN;
+        unset($this->server_channels[NET_SSH2_CHANNEL_SUBSYSTEM]);
 
         $response = $this->_get_channel_packet(NET_SSH2_CHANNEL_SUBSYSTEM);
         if ($response === false) {
+            return false;
+        }
+        // _get_channel_packet() returns true on timeouts
+        if (!isset($this->server_channels[NET_SSH2_CHANNEL_SUBSYSTEM])) {
+            user_error('Timed out waiting for the server to open the channel');
             return false;
         }
 

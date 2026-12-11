@@ -145,6 +145,19 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
         $this->assertFalse($ssh->isConnected());
     }
 
+    public function testChannelOpenTimeout()
+    {
+        $ssh = new Net_SSH2('localhost');
+        $ssh->bitmap = NET_SSH2_MASK_CONNECTED | NET_SSH2_MASK_LOGIN;
+        // the server never responds to the channel open
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        list($ssh->fsock, $server) = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        $ssh->setTimeout(1);
+
+        $this->assertFalse(@$ssh->exec('id'));
+        $this->assertTrue($ssh->isTimeout());
+    }
+
     /**
      * @return Net_SSH2
      */
