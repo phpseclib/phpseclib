@@ -284,6 +284,11 @@ class Integer extends Base
      */
     public function squareRoot(): ?self
     {
+        // Tonelli-Shanks only finds the roots of nonzero squares
+        if ($this->value->equals(static::$zero[$this->instanceID])) {
+            return clone $this;
+        }
+
         if (!isset(static::$one[$this->instanceID])) {
             static::$one[$this->instanceID] = new BigInteger(1);
             static::$two[$this->instanceID] = new BigInteger(2);
