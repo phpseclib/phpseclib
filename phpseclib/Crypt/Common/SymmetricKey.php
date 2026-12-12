@@ -2291,7 +2291,9 @@ abstract class SymmetricKey
                 }
 
                 if (self::isValidOpenSSLCipher($this->cipher_name_openssl)) {
-                    return true;
+                    // openssl_ctr_process() uses ECB to recover the counter when continuous buffering is enabled, which it can
+                    // be after the engine has been picked
+                    return $this->mode != self::MODE_CTR || self::isValidOpenSSLCipher($this->cipher_name_openssl_ecb);
                 }
                 // not all of openssl's symmetric cipher's support ctr. for those
                 // that don't we'll emulate it
