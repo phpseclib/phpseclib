@@ -1720,7 +1720,9 @@ class Crypt_Base
 
                 $methods = openssl_get_cipher_methods();
                 if (in_array($this->cipher_name_openssl, $methods)) {
-                    return true;
+                    // _openssl_ctr_process() uses ECB to recover the counter when continuous buffering is enabled, which it can
+                    // be after the engine has been picked
+                    return $this->mode != CRYPT_MODE_CTR || in_array($this->cipher_name_openssl_ecb, $methods);
                 }
                 // not all of openssl's symmetric cipher's support ctr. for those
                 // that don't we'll emulate it
