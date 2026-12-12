@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Answers one HTTP request for X509Test's URL fetch tests
  *
