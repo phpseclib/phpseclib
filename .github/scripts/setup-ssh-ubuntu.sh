@@ -5,7 +5,11 @@ set -e
 PHPSECLIB_SSH_USERNAME='phpseclib'
 PHPSECLIB_SSH_PASSWORD='EePoov8po1aethu2kied1ne0'
 
-sudo useradd --create-home --base-dir /home "$PHPSECLIB_SSH_USERNAME"
+# the runner images keep the Rust and .NET toolchains in /etc/skel, and copying them into the new
+# home directory takes 15 s to 2 minutes. give the user only the top-level files, like .bashrc
+skel=$(mktemp -d)
+find /etc/skel -maxdepth 1 -type f -exec cp {} "$skel" \;
+sudo useradd --create-home --base-dir /home --skel "$skel" "$PHPSECLIB_SSH_USERNAME"
 echo "$PHPSECLIB_SSH_USERNAME:$PHPSECLIB_SSH_PASSWORD" | sudo chpasswd
 ssh-keygen -t rsa -b 1024 -f "$HOME/.ssh/id_rsa" -q -N ""
 eval `ssh-agent -s`
