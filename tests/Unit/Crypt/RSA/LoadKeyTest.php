@@ -94,6 +94,18 @@ class LoadKeyTest extends PhpseclibTestCase
         $this->assertLessThan(3, microtime(true) - $start);
     }
 
+    public function testLongDEKInfo()
+    {
+        // the DEK-Info regex used to take quadratic time with this on PHP < 7.2 or without PCRE's JIT
+        $start = microtime(true);
+        try {
+            PublicKeyLoader::load(str_repeat('DEK-Info: ', 50 * 1024) . "\n,x");
+            $this->fail('NoKeyLoadedException should have been thrown');
+        } catch (NoKeyLoadedException $e) {
+        }
+        $this->assertLessThan(3, microtime(true) - $start);
+    }
+
     public function testPKCS1Key()
     {
         $key = '-----BEGIN RSA PRIVATE KEY-----
