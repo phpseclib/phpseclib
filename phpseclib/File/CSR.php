@@ -454,13 +454,25 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable
         self::setDNInternal($this->csr['certificationRequestInfo']['subject'], []);
     }
 
+    /**
+     * A DN that was set to an Element is decoded the way any other Element is: by encoding and reloading
+     */
+    private function decodeElementDN(string $which): void
+    {
+        if ($this->csr['certificationRequestInfo'][$which] instanceof Element) {
+            $this->compile();
+        }
+    }
+
     public function removeSubjectDNProps(string $propName): void
     {
+        $this->decodeElementDN('subject');
         self::removeDNPropsInternal($this->csr['certificationRequestInfo']['subject'], $propName);
     }
 
     public function addSubjectDNProp(string $propName, string|BaseString|array|Element|Constructed $value): void
     {
+        $this->decodeElementDN('subject');
         self::addDNPropsInternal($this->csr['certificationRequestInfo']['subject'], $propName, $value);
     }
 
@@ -473,16 +485,19 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable
 
     public function hasSubjectDNProp(string $propName): bool
     {
+        $this->decodeElementDN('subject');
         return self::hasDNPropsInternal($this->csr['certificationRequestInfo']['subject'], $propName);
     }
 
     public function getSubjectDNProps(string $propName): array
     {
+        $this->decodeElementDN('subject');
         return self::retrieveDNProps($this->csr['certificationRequestInfo']['subject'], $propName);
     }
 
     public function getSubjectDN(int $format = self::DN_STRING): array|string
     {
+        $this->decodeElementDN('subject');
         return self::formatDN($this->csr['certificationRequestInfo']['subject'], $format);
     }
 

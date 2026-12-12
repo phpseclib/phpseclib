@@ -13,6 +13,7 @@
     failOnIncomplete="true"
     failOnEmptyTestSuite="true"
     displayDetailsOnAllIssues="true"
+    executionOrder="random"
 >
     <testsuites>
         <testsuite name="phpseclib Unit Test Suite">

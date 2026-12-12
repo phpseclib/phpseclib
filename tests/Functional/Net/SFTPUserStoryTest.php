@@ -159,7 +159,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testStatOnDir')]
+    #[\PHPUnit\Framework\Attributes\Depends('testPutSizeGetFile')]
     public function testPutSizeGetFileCallback(SFTP $sftp)
     {
         self::$buffer = self::$exampleData;
@@ -188,7 +188,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testPutSizeGetFile')]
+    #[\PHPUnit\Framework\Attributes\Depends('testPutSizeGetFileCallback')]
     public function testTouch(SFTP $sftp)
     {
         $sftp->touch('file2.txt');
@@ -215,7 +215,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testTouch')]
+    #[\PHPUnit\Framework\Attributes\Depends('testTouchExistingFile')]
     public function testTruncate(SFTP $sftp)
     {
         $sftp->touch('file3.txt');
@@ -840,7 +840,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     }
 
 
-    #[\PHPUnit\Framework\Attributes\Depends('testPasswordLogin')]
+    #[\PHPUnit\Framework\Attributes\Depends('testChownChgrp')]
     public function testStatVfs(SFTP $sftp): void
     {
         $sftp->put('test.txt', 'aaaaa');
@@ -872,7 +872,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         $this->assertSame(255, $stat['namemax']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testPasswordLogin')]
+    #[\PHPUnit\Framework\Attributes\Depends('testChownChgrp')]
     public function testPosixRename(SFTP $sftp): void
     {
         $sftp->put('test1.txt', 'aaaaa');
@@ -882,7 +882,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         $this->assertSame('aaaaa', $sftp->get('test2.txt'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testPasswordLogin')]
+    #[\PHPUnit\Framework\Attributes\Depends('testChownChgrp')]
     public function testMkdirChmod(SFTP $sftp): void
     {
         $sftp->mkdir('permtest', 0777);
@@ -893,7 +893,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         $sftp->rmdir('permtest');
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testPasswordLogin')]
+    #[\PHPUnit\Framework\Attributes\Depends('testChownChgrp')]
     public function testHardlink($sftp): void
     {
         $sftp->put('test3.txt', 'abcdefg');

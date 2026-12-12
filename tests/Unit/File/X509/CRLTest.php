@@ -13,6 +13,7 @@ namespace phpseclib4\Tests\Unit\File\X509;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\File\CRL;
 use phpseclib4\File\X509;
+use phpseclib4\File\ASN1\Element;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
@@ -97,5 +98,29 @@ xbyT0osik+w=
 -----END X509 CRL-----');
         $this->assertTrue($crl->validateSignature());
         X509::clearCAStore();
+    }
+
+    public function testResetOrReplaceElementDN(): void
+    {
+        $obj = new CRL();
+        $obj->setIssuerDN(new Element("\x30\x00"));
+        $obj->resetIssuerDN();
+        $this->assertSame('', $obj->getIssuerDN());
+
+        $obj = new CRL();
+        $obj->setIssuerDN(new Element("\x30\x00"));
+        $obj->setIssuerDN(['commonName' => 'phpseclib']);
+        $this->assertSame('CN = phpseclib', $obj->getIssuerDN());
+    }
+
+    public function testReadOrModifyElementDN(): void
+    {
+        // CN=raw-element
+        $name = new Element("\x30\x16\x31\x14\x30\x12\x06\x03\x55\x04\x03\x0c\x0braw-element");
+
+        $obj = new CRL();
+        $obj->setIssuerDN($name);
+        $this->assertSame('CN = raw-element', $obj->getIssuerDN());
+        $this->assertTrue($obj->hasIssuerDNProp('id-at-commonName'));
     }
 }

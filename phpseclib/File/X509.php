@@ -39,6 +39,7 @@ use phpseclib4\Exception\{
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\ASN1\Types\{
     BaseString,
+    BaseType,
     BitString,
     Boolean,
     Choice,
@@ -496,23 +497,37 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
         self::setDNInternal($this->cert['tbsCertificate']['issuer'], []);
     }
 
+    /**
+     * A DN that was set to an Element is decoded the way any other Element is: by encoding and reloading
+     */
+    private function decodeElementDN(string $which): void
+    {
+        if ($this->cert['tbsCertificate'][$which] instanceof Element) {
+            $this->compile();
+        }
+    }
+
     public function removeIssuerDNProps(string $propName): void
     {
+        $this->decodeElementDN('issuer');
         self::removeDNPropsInternal($this->cert['tbsCertificate']['issuer'], $propName);
     }
 
     public function removeSubjectDNProps(string $propName): void
     {
+        $this->decodeElementDN('subject');
         self::removeDNPropsInternal($this->cert['tbsCertificate']['subject'], $propName);
     }
 
     public function addIssuerDNProp(string $propName, string|BaseString|array|Element|Constructed $value): void
     {
+        $this->decodeElementDN('issuer');
         self::addDNPropsInternal($this->cert['tbsCertificate']['issuer'], $propName, $value);
     }
 
     public function addSubjectDNProp(string $propName, string|BaseString|array|Element|Constructed $value): void
     {
+        $this->decodeElementDN('subject');
         self::addDNPropsInternal($this->cert['tbsCertificate']['subject'], $propName, $value);
     }
 
@@ -532,31 +547,37 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
 
     public function hasSubjectDNProp(string $propName): bool
     {
+        $this->decodeElementDN('subject');
         return self::hasDNPropsInternal($this->cert['tbsCertificate']['subject'], $propName);
     }
 
     public function hasIssuerDNProp(string $propName): bool
     {
+        $this->decodeElementDN('issuer');
         return self::hasDNPropsInternal($this->cert['tbsCertificate']['issuer'], $propName);
     }
 
     public function getSubjectDNProps(string $propName): array
     {
+        $this->decodeElementDN('subject');
         return self::retrieveDNProps($this->cert['tbsCertificate']['subject'], $propName);
     }
 
     public function getIssuerDNProps(string $propName): array
     {
+        $this->decodeElementDN('issuer');
         return self::retrieveDNProps($this->cert['tbsCertificate']['issuer'], $propName);
     }
 
     public function getSubjectDN(int $format = self::DN_STRING): array|string
     {
+        $this->decodeElementDN('subject');
         return self::formatDN($this->cert['tbsCertificate']['subject'], $format);
     }
 
     public function getIssuerDN(int $format = self::DN_STRING): array|string
     {
+        $this->decodeElementDN('issuer');
         return self::formatDN($this->cert['tbsCertificate']['issuer'], $format);
     }
 
@@ -816,6 +837,26 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
         return false;
     }
 
+    /**
+     * The value of an extension as it is now: an array if it was set with setExtension() or an object if it was loaded
+     *
+     * getExtension() calls compile(), which encodes and reloads the whole certificate after any change, so methods
+     * that read an extension only to change it, and may be called repeatedly, use this instead. An Element is only
+     * decoded by compile(), though
+     */
+    private function getExtensionValueToUpdate(string $name): array|string|BaseType|Element|null
+    {
+        if (!isset($this->cert['tbsCertificate']['extensions'])) {
+            return null;
+        }
+        foreach ($this->cert['tbsCertificate']['extensions'] as $ext) {
+            if (self::extensionMatch($name, $ext['extnId'])) {
+                return $ext['extnValue'] instanceof Element ? $this->getExtension($name)['extnValue'] : $ext['extnValue'];
+            }
+        }
+        return null;
+    }
+
     // $value could be Element|BaseType|BigInteger|string|array|int|float|bool|null
     // and by array that means any of the non-array types in any combination. eg.
     // [Constructed, int] would be sufficient as would [array, BaseType]
@@ -961,7 +1002,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
         if (!$this->hasSubjectDNProp('id-at-commonName')) {
             $this->addSubjectDNProp('id-at-commonName', $domains[0]);
         }
-        $ext = $this->getExtension('id-ce-subjectAltName')['extnValue'] ?? [];
+        $ext = $this->getExtensionValueToUpdate('id-ce-subjectAltName') ?? [];
         foreach ($domains as $domain) {
             $ext[] = ['dNSName' => $domain];
         }
@@ -982,7 +1023,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
      */
     public function addIPAddresses(string ...$ipAddresses): void
     {
-        $ext = $this->getExtension('id-ce-subjectAltName')['extnValue'] ?? [];
+        $ext = $this->getExtensionValueToUpdate('id-ce-subjectAltName') ?? [];
         foreach ($ipAddresses as $ipAddress) {
             $ext[] = ['iPAddress' => $ipAddress];
         }
@@ -994,7 +1035,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
      */
     public function makeCA(): void
     {
-        $keyUsage = $this->getExtension('id-ce-keyUsage')['extnValue'] ?? [];
+        $keyUsage = $this->getExtensionValueToUpdate('id-ce-keyUsage') ?? [];
         if ($keyUsage instanceof BitString) {
             $keyUsage = $keyUsage->mappedValue;
         }
@@ -1002,7 +1043,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
             'id-ce-keyUsage',
             array_values(array_unique(array_merge($keyUsage, ['cRLSign', 'keyCertSign', 'digitalSignature'])))
         );
-        $basicConstraints = $this->getExtension('id-ce-basicConstraints')['extnValue'] ?? [];
+        $basicConstraints = $this->getExtensionValueToUpdate('id-ce-basicConstraints') ?? [];
         if ($basicConstraints instanceof Constructed) {
             $basicConstraints = $basicConstraints->toArray();
         }
@@ -1020,7 +1061,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
         // -- https://www.rfc-editor.org/rfc/rfc5280#section-4.2.1.9
         $this->setExtension(
             'id-ce-basicConstraints',
-            array_merge(['cA' => true], $basicConstraints),
+            array_merge($basicConstraints, ['cA' => true]),
             true
         );
 
@@ -1028,7 +1069,8 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
             $this->createSubjectKeyIdentifier();
         }
         if (!$this->hasExtension('id-ce-authorityKeyIdentifier')) {
-            $this->setAuthorityKeyIdentifier($this->getExtension('id-ce-subjectKeyIdentifier')['extnValue']->value);
+            $keyIdentifier = $this->getExtensionValueToUpdate('id-ce-subjectKeyIdentifier');
+            $this->setAuthorityKeyIdentifier($keyIdentifier instanceof OctetString ? $keyIdentifier->value : $keyIdentifier);
         }
     }
 

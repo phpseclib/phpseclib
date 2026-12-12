@@ -49,6 +49,7 @@ class X509Test extends PhpseclibTestCase
         X509::strictDNComparison();
         X509::checkNameConstraints();
         X509::clearCAStore();
+        X509::setTargetValidationDate('now');
         parent::tearDown();
     }
 
@@ -451,6 +452,20 @@ Mj93
         $this->assertFalse($x509->validateSignature());
     }
 
+    public function testMakeCAOverridesCAFalse(): void
+    {
+        $key = EC::createKey('ed25519');
+        $x509 = new X509($key->getPublicKey());
+        $x509->setDN(['commonName' => 'ca']);
+        $x509->setExtension('id-ce-basicConstraints', ['cA' => false, 'pathLenConstraint' => 2]);
+        $x509->makeCA();
+        $key->sign($x509);
+
+        $basicConstraints = X509::load("$x509")->getExtension('id-ce-basicConstraints')['extnValue'];
+        $this->assertTrue($basicConstraints['cA']->value);
+        $this->assertSame('2', (string) $basicConstraints['pathLenConstraint']);
+    }
+
     // fixed by #1104
     public function testMultipleDomainNames(): void
     {
@@ -465,6 +480,28 @@ Mj93
 
         // @phpstan-ignore staticMethod.alreadyNarrowedType (Retain the successful test marker.)
         self::assertTrue(true);
+    }
+
+    public function testRepeatedSubjectAltNameAdditions(): void
+    {
+        $key = EC::createKey('ed25519');
+        $x509 = new X509($key->getPublicKey());
+        $x509->addDomains('a.example.com');
+        $x509->addDomains('b.example.com', 'c.example.com');
+        $x509->addIPAddresses('192.0.2.1');
+        $key->sign($x509);
+
+        // the subjectAltName extension of a loaded certificate is decoded vs being the array setExtension() was given
+        $x509 = X509::load("$x509");
+        $x509->addDomains('d.example.com');
+        $x509->addIPAddresses('192.0.2.2');
+        $key->sign($x509);
+
+        $names = [];
+        foreach (X509::load("$x509")->getExtension('id-ce-subjectAltName')['extnValue'] as $name) {
+            $names[] = isset($name['dNSName']) ? (string) $name['dNSName'] : (string) $name['iPAddress'];
+        }
+        $this->assertSame(['a.example.com', 'b.example.com', 'c.example.com', '192.0.2.1', 'd.example.com', '192.0.2.2'], $names);
     }
 
     public function testUtcTimeWithoutSeconds(): void
@@ -620,6 +657,7 @@ HI8pYRZmT7tKW3HxlZLJGGVo5CgBawdiWngK5v+LwWiNRTqxJA==
         $this->assertNotNull($authorityKeyIdentifier);
         $this->assertFalse(isset($authorityKeyIdentifier['extnValue']['keyIdentifier']));
 
+        X509::setTargetValidationDate(null);
         $this->assertTrue($x509->validateSignature(false));
     }
 
@@ -676,6 +714,7 @@ G9eY1SJiwIHMcd5Eo41w+bN69EqOJhTY28LQc/m9i+Fuc1J6nkwDMKCtEeEUyhjl
 bEbVUszdgPQWON7Y2nS5OCb2BevxW8Xdf6gnf/PRRYmlZJgygwf0KpgSm5CxxsZW
 Fqfy+n5VpXOdrjic4yZ52yS5sUaq05s6ZZvnmdU=
 -----END CERTIFICATE-----');
+        X509::setTargetValidationDate(null);
         $this->assertTrue($cert->validateSignature());
         $cert->setStartDate('-1 day');
         $cert->setEndDate('+2 years');
@@ -2435,5 +2474,34 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
         } catch (UnexpectedValueException $e) {
         }
         $this->assertLessThan(3, microtime(true) - $start);
+    }
+
+    public function testResetOrReplaceElementDN(): void
+    {
+        $obj = new X509();
+        $obj->setSubjectDN(new Element("\x30\x00"));
+        $obj->resetSubjectDN();
+        $this->assertSame('', $obj->getSubjectDN());
+
+        $obj = new X509();
+        $obj->setSubjectDN(new Element("\x30\x00"));
+        $obj->setSubjectDN(['commonName' => 'phpseclib']);
+        $this->assertSame('CN = phpseclib', $obj->getSubjectDN());
+    }
+
+    public function testReadOrModifyElementDN(): void
+    {
+        // CN=raw-element
+        $name = new Element("\x30\x16\x31\x14\x30\x12\x06\x03\x55\x04\x03\x0c\x0braw-element");
+
+        $obj = new X509();
+        $obj->setSubjectDN($name);
+        $this->assertSame('CN = raw-element', $obj->getSubjectDN());
+        $this->assertTrue($obj->hasSubjectDNProp('id-at-commonName'));
+
+        $obj = new X509();
+        $obj->setSubjectDN($name);
+        $obj->addSubjectDNProp('id-at-organizationName', 'phpseclib');
+        $this->assertSame('CN = raw-element, O = phpseclib', $obj->getSubjectDN());
     }
 }

@@ -16,6 +16,7 @@ use phpseclib4\Crypt\RSA\PrivateKey;
 use phpseclib4\Crypt\RSA\PublicKey;
 use phpseclib4\File\CSR;
 use phpseclib4\File\ASN1;
+use phpseclib4\File\ASN1\Element;
 use phpseclib4\Tests\PhpseclibTestCase;
 
 class CSRTest extends PhpseclibTestCase
@@ -244,5 +245,34 @@ yGSdZsGMatjn2ld+Ndj3uAYlujyKlqGcAOb53bu+PswH5KXTJJquOJH84UoKraog
         $this->assertSame(['pkcs-9-at-extensionRequest'], $csr->listAttributes());
         $this->assertNotNull($csr->getAttribute('pkcs-9-at-extensionRequest'));
         $this->assertNull($csr->getAttribute('pkcs-9-at-challengePassword'));
+    }
+
+    public function testResetOrReplaceElementDN(): void
+    {
+        $obj = new CSR();
+        $obj->setSubjectDN(new Element("\x30\x00"));
+        $obj->resetSubjectDN();
+        $this->assertSame('', $obj->getDN());
+
+        $obj = new CSR();
+        $obj->setSubjectDN(new Element("\x30\x00"));
+        $obj->setSubjectDN(['commonName' => 'phpseclib']);
+        $this->assertSame('CN = phpseclib', $obj->getDN());
+    }
+
+    public function testReadOrModifyElementDN(): void
+    {
+        // CN=raw-element
+        $name = new Element("\x30\x16\x31\x14\x30\x12\x06\x03\x55\x04\x03\x0c\x0braw-element");
+
+        $obj = new CSR();
+        $obj->setSubjectDN($name);
+        $this->assertSame('CN = raw-element', $obj->getDN());
+        $this->assertTrue($obj->hasDNProp('id-at-commonName'));
+
+        $obj = new CSR();
+        $obj->setSubjectDN($name);
+        $obj->addDNProp('id-at-organizationName', 'phpseclib');
+        $this->assertSame('CN = raw-element, O = phpseclib', $obj->getDN());
     }
 }

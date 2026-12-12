@@ -38,6 +38,16 @@ class LoadKeyTest extends PhpseclibTestCase
         OpenSSH::setComment('phpseclib-generated-key');
     }
 
+    public function tearDown(): void
+    {
+        PKCS1::setEncryptionAlgorithm('AES-128-CBC');
+        PKCS8::setEncryptionAlgorithm('id-PBES2');
+        PKCS8::setEncryptionScheme('aes128-CBC-PAD');
+        PKCS8::setPRF('id-hmacWithSHA256');
+        OpenSSH::setComment('phpseclib-generated-key');
+        parent::tearDown();
+    }
+
     public static function getGarbageStrings()
     {
         return [
