@@ -482,6 +482,28 @@ Mj93
         self::assertTrue(true);
     }
 
+    public function testRepeatedSubjectAltNameAdditions(): void
+    {
+        $key = EC::createKey('ed25519');
+        $x509 = new X509($key->getPublicKey());
+        $x509->addDomains('a.example.com');
+        $x509->addDomains('b.example.com', 'c.example.com');
+        $x509->addIPAddresses('192.0.2.1');
+        $key->sign($x509);
+
+        // the subjectAltName extension of a loaded certificate is decoded vs being the array setExtension() was given
+        $x509 = X509::load("$x509");
+        $x509->addDomains('d.example.com');
+        $x509->addIPAddresses('192.0.2.2');
+        $key->sign($x509);
+
+        $names = [];
+        foreach (X509::load("$x509")->getExtension('id-ce-subjectAltName')['extnValue'] as $name) {
+            $names[] = isset($name['dNSName']) ? (string) $name['dNSName'] : (string) $name['iPAddress'];
+        }
+        $this->assertSame(['a.example.com', 'b.example.com', 'c.example.com', '192.0.2.1', 'd.example.com', '192.0.2.2'], $names);
+    }
+
     public function testUtcTimeWithoutSeconds(): void
     {
         $test = '-----BEGIN CERTIFICATE-----
