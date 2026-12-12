@@ -182,7 +182,9 @@ class SCP extends SSH2
 
         $this->send_channel_packet(self::CHANNEL_EXEC, chr(0));
 
-        if (!preg_match('#(?<perms>[^ ]+) (?<size>\d+) (?<name>.+)#', rtrim($info), $info)) {
+        // a match always starts at the first character of a run of non-spaces, so (?<![^ ]) doesn't change what's matched;
+        // it stops PCRE from trying every other character too, which takes quadratic time on PHP < 7.2 or without PCRE's JIT
+        if (!preg_match('#(?<![^ ])(?<perms>[^ ]+) (?<size>\d+) (?<name>.+)#', rtrim($info), $info)) {
             $this->close_channel(self::CHANNEL_EXEC);
             throw new UnexpectedSSHMessageException('Response did not meet expected format');
         }
