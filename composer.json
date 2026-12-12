@@ -64,9 +64,9 @@
         "ext-xml": "*",
         "brianium/paratest": "7.30.0",
         "php-parallel-lint/php-parallel-lint": "1.4.0",
-        "phpstan/phpstan": "2.3.7",
-        "phpstan/phpstan-phpunit": "2.1.4",
-        "phpunit/phpunit": "13.4.8",
+        "phpstan/phpstan": "2.4.0",
+        "phpstan/phpstan-phpunit": "2.1.7",
+        "phpunit/phpunit": "13.5.1",
         "squizlabs/php_codesniffer": "4.0.4"
     },
     "suggest": {
