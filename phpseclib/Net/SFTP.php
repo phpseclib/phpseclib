@@ -2431,7 +2431,6 @@ class SFTP extends SSH2
                 fseek($fp, $offset);
                 $size-= $offset;
             }
-
         } elseif ($dataCallback) {
             $size = 0;
         } else {

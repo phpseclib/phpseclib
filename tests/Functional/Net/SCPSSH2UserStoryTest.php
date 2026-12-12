@@ -11,9 +11,9 @@ use phpseclib\Net\SSH2;
 
 class Functional_Net_SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
 {
-    static protected $remoteFile;
-    static protected $exampleData;
-    static protected $exampleDataLength;
+    protected static $remoteFile;
+    protected static $exampleData;
+    protected static $exampleDataLength;
 
     public static function setUpBeforeClass()
     {
