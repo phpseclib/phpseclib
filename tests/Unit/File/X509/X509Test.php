@@ -452,6 +452,20 @@ Mj93
         $this->assertFalse($x509->validateSignature());
     }
 
+    public function testMakeCAOverridesCAFalse(): void
+    {
+        $key = EC::createKey('ed25519');
+        $x509 = new X509($key->getPublicKey());
+        $x509->setDN(['commonName' => 'ca']);
+        $x509->setExtension('id-ce-basicConstraints', ['cA' => false, 'pathLenConstraint' => 2]);
+        $x509->makeCA();
+        $key->sign($x509);
+
+        $basicConstraints = X509::load("$x509")->getExtension('id-ce-basicConstraints')['extnValue'];
+        $this->assertTrue($basicConstraints['cA']->value);
+        $this->assertSame('2', (string) $basicConstraints['pathLenConstraint']);
+    }
+
     // fixed by #1104
     public function testMultipleDomainNames(): void
     {

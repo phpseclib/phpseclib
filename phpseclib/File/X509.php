@@ -1040,7 +1040,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
         // -- https://www.rfc-editor.org/rfc/rfc5280#section-4.2.1.9
         $this->setExtension(
             'id-ce-basicConstraints',
-            array_merge(['cA' => true], $basicConstraints),
+            array_merge($basicConstraints, ['cA' => true]),
             true
         );
 
