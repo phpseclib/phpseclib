@@ -25,7 +25,12 @@ use phpseclib4\Crypt\EC\BaseCurves\{
     TwistedEdwards as TwistedEdwardsCurve
 };
 use phpseclib4\Crypt\EC\Curves\Curve25519;
-use phpseclib4\Exception\{UnexpectedValueException, UnsupportedCurveException, BadConfigurationException};
+use phpseclib4\Exception\{
+    UnexpectedValueException,
+    UnsupportedCurveException,
+    BadConfigurationException,
+    ResourceLimitException
+};
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1\OIDs\Curves;
@@ -99,6 +104,7 @@ trait Common
                     if (!isset($data['fieldID']['parameters']) || !$data['fieldID']['parameters'] instanceof BigInteger) {
                         throw new UnexpectedValueException('The prime of a prime-field curve must be an integer');
                     }
+                    self::checkCurveSize($data['fieldID']['parameters']->getLength(), $data['order']);
                     $curve = new PrimeCurve();
                     $curve->setModulo($data['fieldID']['parameters']);
                     $curve->setCoefficients(
@@ -126,7 +132,9 @@ trait Common
                             $modulo[] = (int) $temp['k1']->toString();
                     }
                     $modulo[] = 0;
+                    // BinaryField rejects degrees larger than 571 so this is only needed for the order
                     $curve->setModulo(...$modulo);
+                    self::checkCurveSize($modulo[0], $data['order']);
                     //$len = ceil($modulo[0] / 8);
                     $curve->setCoefficients(
                         Strings::bin2hex((string) $data['curve']['a']),
@@ -141,6 +149,32 @@ trait Common
             }
         }
         throw new UnexpectedValueException('No valid parameters are present');
+    }
+
+    /**
+     * Checks that the field and the order of a specified curve aren't excessively large
+     *
+     * Without these limits, loading a key and verifying a signature with a large enough curve can take minutes. The
+     * limits are OpenSSL's. The field can be at most 661 bits:
+     *
+     * https://github.com/openssl/openssl/blob/openssl-3.4.0/include/openssl/ec.h#L102-L104
+     * https://github.com/openssl/openssl/blob/openssl-3.4.0/crypto/ec/ec_asn1.c#L668-L672
+     *
+     * The order can be at most one bit longer than the field. Per Hasse's theorem, a curve over a field of size q has
+     * at most q + 1 + 2*sqrt(q) points, which is less than 2*q for q > 5, and the order of the base point divides the
+     * number of points, so a longer order can't be valid:
+     *
+     * https://en.wikipedia.org/wiki/Hasse%27s_theorem_on_elliptic_curves
+     * https://github.com/openssl/openssl/blob/openssl-3.4.0/crypto/ec/ec_asn1.c#L737-L740
+     */
+    private static function checkCurveSize(int $fieldBits, BigInteger $order): void
+    {
+        if ($fieldBits > 661) {
+            throw new ResourceLimitException('Fields larger than 661 bits are not supported');
+        }
+        if ($order->getLength() > $fieldBits + 1) {
+            throw new ResourceLimitException('The order cannot be more than one bit longer than the field');
+        }
     }
 
     /**
