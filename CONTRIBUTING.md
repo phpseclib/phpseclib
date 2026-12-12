@@ -32,6 +32,9 @@ This file covers how to set up a checkout and run the checks, which branch a cha
 
    1.0 and 2.0:
    ```sh
+   composer global require squizlabs/php_codesniffer:^3
+   phpcs -s --extensions=php --standard=build/code-sniffer-ruleset.xml phpseclib/
+   phpcs -s --extensions=php --standard=build/code-sniffer-ruleset-tests.xml tests/
    vendor/bin/phpunit
    ```
 
