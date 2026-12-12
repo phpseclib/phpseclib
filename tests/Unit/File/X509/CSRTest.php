@@ -116,6 +116,9 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
 -----END RSA PRIVATE KEY-----');
         $x509->setPrivateKey($rsa);
         $x509->setDN(array('cn' => 'website.com'));
-        $x509->saveCSR($x509->signCSR('sha256WithRSAEncryption'), X509::FORMAT_DER);
+        $this->assertSame(
+            'MIIBVTCBvwIBADAWMRQwEgYDVQQDDAt3ZWJzaXRlLmNvbTCBnzANBgkqhkiG9w0BAQEFAAOBjQAwgYkCgYEAqhirpDtQ3u84WY+vh9KrY05FccEwqbynuHgmdBT6q4tHG9iWX1yfw4GEher1KcJiRvMFUGSo3hnIwzi+VJbLrrBZ3As1gUO0SjVEnrJkETEhpFW9f94/rJGelLVvubtPZRzbI+rUOdbNUj6wgZHnWzX9E6dBmzCQ8keHvU9OGWcCAwEAAaAAMA0GCSqGSIb3DQEBCwUAA4GBAE0Adb8586ZuxuPRrT6DbAtB6zguWQVVANs82D0NPhU0bTvFpSnexO+DXtJga6/ykRnsq3YWBelYMoVTwGGwFQMDz03YOQFq38edzglBJ3Hlcd5dgxcvfeminPFlq6PtkAtsfCUUviyuIXpqcQePNOl7SMZtKYkiPfOeFOJI4qTX',
+            base64_encode($x509->saveCSR($x509->signCSR('sha256WithRSAEncryption'), X509::FORMAT_DER))
+        );
     }
 }

@@ -440,13 +440,15 @@ DzduF6XsQrCyo6dnIpGQCQ==
 Private-MAC: 35134b7434bf828b21404099861d455e660e8740';
 
         $rsa = new RSA();
+        $rsa->setPassword('password');
         $rsa->setPrivateKey($key);
-        $rsa->loadKey($key);
+        $this->assertTrue($rsa->loadKey($key));
 
         $rsa = new RSA();
-        $rsa->loadKey($key);
-        $rsa->setPrivateKey();
-        $rsa->loadKey($rsa);
+        $rsa->setPassword('password');
+        $this->assertTrue($rsa->loadKey($key));
+        $this->assertTrue($rsa->setPrivateKey());
+        $this->assertTrue($rsa->loadKey($rsa));
     }
 
     public function testRaw()
@@ -479,7 +481,10 @@ AAIBAAIBAAIBAAIBAA==
         $rsa->setHash('md5');
         $rsa->setMGFHash('md5');
 
-        $rsa->sign('zzzz');
+        $this->assertSame(
+            'oW0X9GlHa1qyC3Xj2gyzf5VwzLksmIB60icLdrneWA1kTW9RvkfskB4XLs8IVxYy+O8Tm/fJTIPpdNtRB7sfeQ==',
+            base64_encode($rsa->sign('zzzz'))
+        );
     }
 
     public function testGoodBad()

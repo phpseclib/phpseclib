@@ -469,7 +469,11 @@ Mj93
         $issuer->setDN($subject->getDN());
 
         $x509 = new X509();
-        $x509->sign($issuer, $subject);
+        $cert = $x509->sign($issuer, $subject);
+        $this->assertSame(
+            array(array('dNSName' => 'example.com'), array('dNSName' => 'example.net')),
+            $x509->getExtension('id-ce-subjectAltName', $cert)
+        );
     }
 
     public function testUtcTimeWithoutSeconds()
@@ -1360,7 +1364,7 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
 
     public function testOIDBomb()
     {
-        $cert = file_get_contents(dirname(__FILE__) . '/poc_oid_bomb_50x4096.der');;
+        $cert = file_get_contents(dirname(__FILE__) . '/poc_oid_bomb_50x4096.der');
 
         $x509 = new X509();
         $cert = $x509->loadX509($cert);

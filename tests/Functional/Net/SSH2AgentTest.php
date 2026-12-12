@@ -48,7 +48,11 @@ class Functional_Net_SSH2AgentTest extends PhpseclibFunctionalTestCase
         $this->assertEquals($username, trim($ssh->exec('whoami')));
 
         $agent->startSSHForwarding($ssh);
-        $this->assertEquals($username, trim($ssh->exec("ssh " . $username . "@" . $hostname . ' \'whoami\'')));
+        // this runs a second SSH login on the server, which can take longer than the default 10 s on CI runners
+        $ssh->setTimeout(30);
+        $output = $ssh->exec("ssh " . $username . "@" . $hostname . ' \'whoami\'');
+        $this->assertFalse($ssh->isTimeout(), 'Timed out waiting for the SSH login through the forwarded agent');
+        $this->assertEquals($username, trim($output));
 
         return $args;
     }

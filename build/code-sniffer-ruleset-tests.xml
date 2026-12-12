@@ -12,6 +12,9 @@
   <exclude name="PSR1.Classes.ClassDeclaration.MissingNamespace" />
   <exclude name="Squiz.Classes.ValidClassName.NotCamelCaps" />
   <exclude name="PSR1.Files.SideEffects.FoundWithSymbols" />
+
+  <!-- Tests may keep the helper classes they need next to them. -->
+  <exclude name="PSR1.Classes.ClassDeclaration.MultipleClasses" />
  </rule>
 
 </ruleset>
