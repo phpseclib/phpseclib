@@ -13,6 +13,7 @@ namespace phpseclib4\Tests\Unit\File\X509;
 use phpseclib4\Crypt\EC;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\File\ASN1;
+use phpseclib4\File\ASN1\Element;
 use phpseclib4\File\X509;
 use phpseclib4\Tests\PhpseclibTestCase;
 
@@ -103,5 +104,36 @@ class X509ExtensionTest extends PhpseclibTestCase
         $this->assertEquals('id-ce-keyUsage', $ext['extnId']);
         $this->assertEquals(true, $ext['critical']->value);
         $this->assertEquals(['digitalSignature'], $ext['extnValue']->toArray());
+    }
+
+    public function testUnknownExtensionsKeepTheirEncoding(): void
+    {
+        // extensions phpseclib has no mapping for, whose values are a NULL, a BOOLEAN and a SEQUENCE
+        $cert = X509::load('-----BEGIN CERTIFICATE-----
+MIIBhzCCAS6gAwIBAgIUV5qHa8Pgf9rwTJWPmNJFsYTiHTEwCgYIKoZIzj0EAwIw
+FjEUMBIGA1UEAwwLdW5rbm93bi1leHQwIBcNMjYxMjExMjE0NjE4WhgPMjEyNjEx
+MTcyMTQ2MThaMBYxFDASBgNVBAMMC3Vua25vd24tZXh0MFkwEwYHKoZIzj0CAQYI
+KoZIzj0DAQcDQgAE2O7u0rOrT4gmSQO7Z2cUkn2ujn6bqEeCg6GJCw1EXiDkqxGt
+er/U5G9eYAaGGz8NGcW37zvGvlDfIci5bXv8XqNYMFYwDwYJKwYBBAGDsgMBBAIF
+ADAQBgkrBgEEAYOyAwIEAwEB/zASBgkrBgEEAYOyAwMEBTADAgEFMB0GA1UdDgQW
+BBQ7f/iya5UO01ggWYKJnJgB1UTWOzAKBggqhkjOPQQDAgNHADBEAiBrMD6pt8ER
+31tieooOIymxTf8zO1in6EobKZVMWQ/ekQIgC1otShsWiGf+AUdqKIT+k9neBO/J
+L3MjVPqB1Lviml0=
+-----END CERTIFICATE-----');
+
+        // used to throw a TypeError, as the NULL and the BOOLEAN were left as the raw output of ASN1::decodeBER()
+        $cert->toArray(true);
+
+        $values = [
+            '1.3.6.1.4.1.55555.1' => "\x05\x00",
+            '1.3.6.1.4.1.55555.2' => "\x01\x01\xff",
+            '1.3.6.1.4.1.55555.3' => "\x30\x03\x02\x01\x05",
+        ];
+        foreach ($values as $oid => $value) {
+            $ext = $cert->getExtension($oid);
+            $this->assertNotNull($ext);
+            $this->assertInstanceOf(Element::class, $ext['extnValue']);
+            $this->assertSame($value, $ext['extnValue']->value);
+        }
     }
 }

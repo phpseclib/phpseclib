@@ -181,10 +181,7 @@ trait Extension
                         $ext['extnValue']->key = 'extnValue';
                     }
                 } else {
-                    $temp = ASN1::decodeBER((string) $ext['extnValue']);
-                    $ext['extnValue'] = $temp['content'] instanceof Constructed ?
-                        new Element($ext['extnValue']->value) :
-                        $temp;
+                    $ext['extnValue'] = new Element($ext['extnValue']->value);
                 }
             } catch (\Exception $e) {
                 $ext['extnValue'] = new Element($ext['extnValue']->value);
