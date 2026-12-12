@@ -1697,7 +1697,7 @@ Zf+6b317dHQhk60gz+CIt8s=
 
     public function testOIDBomb()
     {
-        $cert = file_get_contents(dirname(__FILE__) . '/poc_oid_bomb_50x4096.der');;
+        $cert = file_get_contents(dirname(__FILE__) . '/poc_oid_bomb_50x4096.der');
 
         $x509 = new X509();
         $cert = $x509->loadX509($cert);

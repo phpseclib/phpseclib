@@ -26,7 +26,6 @@ use phpseclib3\File\ASN1\Element;
 use phpseclib3\File\ASN1\Maps;
 use phpseclib3\Math\BigInteger;
 use phpseclib3\Tests\PhpseclibTestCase;
-
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class LoadKeyTest extends PhpseclibTestCase

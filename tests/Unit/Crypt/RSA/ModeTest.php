@@ -392,8 +392,8 @@ HERE;
         $engines = ['libsodium', 'OpenSSL', 'PHP', null];
         foreach ($engines as $engine) {
             try {
-               RSA::forceEngine($engine);
-               $this->assertTrue($rsa->verify($message, $signature));
+                RSA::forceEngine($engine);
+                $this->assertTrue($rsa->verify($message, $signature));
             } catch (BadConfigurationException $e) {
             }
         }

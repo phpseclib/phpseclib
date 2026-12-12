@@ -2,6 +2,7 @@
 <ruleset name="phpseclib">
     <file>../build/php-cs-fixer.php</file>
     <file>../phpseclib/</file>
+    <file>../tests/</file>
 
     <arg name="extensions" value="php"/>
     <arg name="basepath" value=".."/>
@@ -14,5 +15,10 @@
         <exclude name="Squiz.Classes.ValidClassName.NotCamelCaps"/>
         <exclude name="PSR1.Methods.CamelCapsMethodName.NotCamelCaps"/>
         <exclude name="PSR2.Methods.MethodDeclaration.Underscore"/>
+    </rule>
+
+    <!-- tests may keep the helper classes they need next to them -->
+    <rule ref="PSR1.Classes.ClassDeclaration.MultipleClasses">
+        <exclude-pattern>*/tests/*</exclude-pattern>
     </rule>
 </ruleset>
