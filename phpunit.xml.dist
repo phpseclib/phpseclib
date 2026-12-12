@@ -4,6 +4,7 @@
          colors="true"
          convertDeprecationsToExceptions="true"
          failOnWarning="true"
+         failOnRisky="true"
 >
     <testsuites>
         <testsuite name="phpseclib Unit Test Suite">
