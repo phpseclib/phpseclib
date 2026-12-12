@@ -168,6 +168,22 @@ abstract class Unit_Crypt_AES_TestCase extends PhpseclibTestCase
     }
 
     /**
+     * @return array
+     */
+    public function continuousBufferBatteryCombosWithoutSingleCombos()
+    {
+        $result = array();
+
+        foreach ($this->continuousBufferBatteryCombos() as $combo) {
+            if (count($combo[2]) > 1) {
+                $result[] = $combo;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
      * @dataProvider continuousBufferBatteryCombos
      */
     public function testContinuousBufferBattery($op, $mode, $test)
@@ -213,14 +229,10 @@ abstract class Unit_Crypt_AES_TestCase extends PhpseclibTestCase
     /**
      * Pretty much the same as testContinuousBufferBattery with the caveat that continuous mode is not enabled.
      *
-     * @dataProvider continuousBufferBatteryCombos
+     * @dataProvider continuousBufferBatteryCombosWithoutSingleCombos
      */
     public function testNonContinuousBufferBattery($op, $mode, $test)
     {
-        if (count($test) == 1) {
-            return;
-        }
-
         $iv = str_repeat('x', 16);
         $key = str_repeat('a', 16);
 
