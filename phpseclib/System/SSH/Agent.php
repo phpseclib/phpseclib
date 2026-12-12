@@ -265,7 +265,6 @@ class Agent
         $agent_reply_bytes = current(unpack('N', $this->readBytes(4)));
 
         $agent_reply_data = $this->readBytes($agent_reply_bytes);
-        $agent_reply_data = current(unpack('a*', $agent_reply_data));
 
         return pack('Na*', $agent_reply_bytes, $agent_reply_data);
     }
