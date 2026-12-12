@@ -1144,7 +1144,9 @@ class RSA
                    implementation are part of the standard, as well.
 
                    * OpenSSL is the de facto standard.  It's utilized by OpenSSH and other projects */
-                if (preg_match('#DEK-Info: (.+),(.+)#', $key, $matches)) {
+                // anchored like the Proc-Type / DEK-Info removal below; unanchored, a line with lots of
+                // "DEK-Info: "s and no comma took quadratic time on PHP < 7.2 or without PCRE's JIT
+                if (preg_match('#^DEK-Info: (.+),(.+)#m', $key, $matches)) {
                     $iv = pack('H*', trim($matches[2]));
                     $symkey = pack('H*', md5($this->password . substr($iv, 0, 8))); // symkey is short for symmetric key
                     $symkey.= pack('H*', md5($symkey . $this->password . substr($iv, 0, 8)));
@@ -1687,6 +1689,12 @@ class RSA
                 break;
             case 'D':
                 $this->current = &$this->components['privateExponent'];
+                break;
+            default:
+                // text that isn't in one of the above isn't part of the key so there's no need to collect it.
+                // collecting it means it gets converted to a Math_BigInteger when the element is closed,
+                // which, for long text (eg. the contents of the <xml> wrapper), takes a long time
+                return;
         }
         $this->current = '';
     }
@@ -1702,6 +1710,19 @@ class RSA
      */
     function _stop_element_handler($parser, $name)
     {
+        switch ($name) {
+            case 'MODULUS':
+            case 'EXPONENT':
+            case 'P':
+            case 'Q':
+            case 'DP':
+            case 'DQ':
+            case 'INVERSEQ':
+            case 'D':
+                break;
+            default:
+                return;
+        }
         if (isset($this->current)) {
             $this->current = new BigInteger(base64_decode($this->current), 256);
             unset($this->current);
