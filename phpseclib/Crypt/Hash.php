@@ -1472,7 +1472,7 @@ class Hash
         string $salt,
         int $iterationCount
     ): void {
-        if (!isset($this->blockSize)) {
+        if ($this->algo === 'umac' || $this->algo === 'aes_cmac') {
             throw new BadMethodCallException($this->hashParam . ' cannot be used with the PKCS#12 KDF');
         }
 
