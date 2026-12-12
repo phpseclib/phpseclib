@@ -1797,7 +1797,7 @@ abstract class Base
                 if (in_array($this->cipher_name_openssl, $methods)) {
                     // _openssl_ctr_process() uses ECB to recover the counter when continuous buffering is enabled, which it can
                     // be after the engine has been picked
-                    return $this->mode != CRYPT_MODE_CTR || in_array($this->cipher_name_openssl_ecb, $methods);
+                    return $this->mode != self::MODE_CTR || in_array($this->cipher_name_openssl_ecb, $methods);
                 }
                 // not all of openssl's symmetric cipher's support ctr. for those
                 // that don't we'll emulate it
