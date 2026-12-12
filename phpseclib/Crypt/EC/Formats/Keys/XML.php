@@ -243,16 +243,19 @@ abstract class XML
 
         switch ($type) {
             case 'prime-field':
-                $curve = new PrimeCurve();
                 // @phpstan-ignore variable.undefined ($p is assigned by the variable-variable loop above only when the prime-field query matched, which is exactly the case selected here.)
-                $curve->setModulo(new BigInteger($p, 256));
+                $p = new BigInteger($p, 256);
+                $order = new BigInteger($order, 256);
+                self::checkCurveSize($p->getLength(), $order);
+                $curve = new PrimeCurve();
+                $curve->setModulo($p);
                 $curve->setCoefficients(
                     new BigInteger($a, 256),
                     new BigInteger($b, 256)
                 );
                 $point = self::extractPoint("\0" . $base, $curve);
                 $curve->setBasePoint(...$point);
-                $curve->setOrder(new BigInteger($order, 256));
+                $curve->setOrder($order);
                 return $curve;
             case 'gnb':
             case 'tnb':
@@ -293,11 +296,13 @@ abstract class XML
 
         switch ($type) {
             case 'prime-field':
-                $curve = new PrimeCurve();
-
                 // @phpstan-ignore variable.undefined ($p is assigned by the variable-variable loop above only when the prime-field query matched, which is exactly the case selected here.)
-                $p = str_replace(["\r", "\n", ' ', "\t"], '', $p);
-                $curve->setModulo(new BigInteger($p));
+                $p = new BigInteger(str_replace(["\r", "\n", ' ', "\t"], '', $p));
+                $order = new BigInteger(str_replace(["\r", "\n", ' ', "\t"], '', $order));
+                self::checkCurveSize($p->getLength(), $order);
+
+                $curve = new PrimeCurve();
+                $curve->setModulo($p);
 
                 $a = str_replace(["\r", "\n", ' ', "\t"], '', $a);
                 $b = str_replace(["\r", "\n", ' ', "\t"], '', $b);
@@ -313,8 +318,7 @@ abstract class XML
                     new BigInteger($y)
                 );
 
-                $order = str_replace(["\r", "\n", ' ', "\t"], '', $order);
-                $curve->setOrder(new BigInteger($order));
+                $curve->setOrder($order);
                 return $curve;
             default:
                 throw new UnsupportedCurveException('Field Type of ' . $type . ' is not supported');
