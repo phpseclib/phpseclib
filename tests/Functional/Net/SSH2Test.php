@@ -174,15 +174,16 @@ class Functional_Net_SSH2Test extends PhpseclibFunctionalTestCase
             self::markTestSkipped('Ubuntu\'s OpenSSH >= 5.8 <= 6.9 didn\'t work well with multiple channels');
         }
 
-        $ssh->write("ping 127.0.0.1\n");
+        $this->assertTrue($ssh->write("ping 127.0.0.1\n"));
 
         $ssh->enablePTY();
-        $ssh->exec('bash');
+        $this->assertTrue($ssh->exec('bash'));
 
-        $ssh->write("ls -latr\n");
+        $this->assertTrue($ssh->write("ls -latr\n"));
 
         $ssh->setTimeout(1);
 
-        $ssh->read();
+        $this->assertIsString($ssh->read());
+        $this->assertTrue($ssh->isTimeout());
     }
 }
