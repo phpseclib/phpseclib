@@ -2486,7 +2486,6 @@ class Net_SFTP extends Net_SSH2
                 fseek($fp, $offset);
                 $size-= $offset;
             }
-
         } elseif ($dataCallback) {
             $size = 0;
         } else {
