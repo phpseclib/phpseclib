@@ -29,6 +29,18 @@ use phpseclib4\Tests\PhpseclibTestCase;
 
 class KeyTest extends PhpseclibTestCase
 {
+    public function tearDown(): void
+    {
+        // the formats' settings are static, so they would carry over into later tests
+        PKCS1::useNamedCurve();
+        PKCS8::useNamedCurve();
+        PKCS1::setImplicitCurve(null);
+        OpenSSH::setComment('phpseclib-generated-key');
+        PuTTY::setComment('phpseclib-generated-key');
+        XML::disableRFC4050Syntax();
+        parent::tearDown();
+    }
+
     public function testBinaryPKCS1PrivateParameters(): void
     {
         $key = PublicKeyLoader::load('-----BEGIN EC PARAMETERS-----
@@ -106,7 +118,6 @@ E5w=
 -----END EC PRIVATE KEY-----';
         PKCS1::useSpecifiedCurve();
         $this->assertSameNL($expected, $key->toString('PKCS1'));
-        PKCS8::useNamedCurve();
     }
 
     // openssl ecparam -name secp256k1 -genkey -noout -out secp256k1.pem
@@ -153,7 +164,6 @@ AFLpken6rN6lOEIeyNLdD097
 -----END PRIVATE KEY-----';
         PKCS8::useSpecifiedCurve();
         $this->assertSameNL($expected, $key->toString('PKCS8'));
-        PKCS8::useNamedCurve();
     }
 
     // openssl ecparam -name sect113r1 -genkey -noout -out sect113r1.pem
@@ -206,7 +216,6 @@ IgMgAAQBQu3OdMu7sPorh3jArVsAqSjQVHFXoh5nutPQ7/4=
 -----END EC PRIVATE KEY-----';
         PKCS1::useSpecifiedCurve();
         $this->assertSameNL($expected, $key->toString('PKCS1'));
-        PKCS8::useNamedCurve();
 
         $this->assertFalse($key->hasPassword());
         $key = $key->withPassword('password');
@@ -266,7 +275,6 @@ mR4Zrg==
 -----END PRIVATE KEY-----';
         PKCS8::useSpecifiedCurve();
         $this->assertSameNL($expected, $key->toString('PKCS8'));
-        PKCS8::useNamedCurve();
     }
 
     // openssl ecparam -name sect131r1 -genkey -noout -out sect131r1.pem -param_enc explicit
@@ -295,7 +303,6 @@ BjoJZJZQztmlj7Qep/sf1l8=
 -----END EC PRIVATE KEY-----';
         PKCS1::useSpecifiedCurve();
         $this->assertSameNL($expected, $key->toString('PKCS1'));
-        PKCS8::useNamedCurve();
     }
 
     // from https://tools.ietf.org/html/draft-ietf-curdle-pkix-07#section-10.1
