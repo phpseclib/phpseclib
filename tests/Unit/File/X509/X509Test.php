@@ -49,6 +49,7 @@ class X509Test extends PhpseclibTestCase
         X509::strictDNComparison();
         X509::checkNameConstraints();
         X509::clearCAStore();
+        X509::setTargetValidationDate('now');
         parent::tearDown();
     }
 
@@ -620,6 +621,7 @@ HI8pYRZmT7tKW3HxlZLJGGVo5CgBawdiWngK5v+LwWiNRTqxJA==
         $this->assertNotNull($authorityKeyIdentifier);
         $this->assertFalse(isset($authorityKeyIdentifier['extnValue']['keyIdentifier']));
 
+        X509::setTargetValidationDate(null);
         $this->assertTrue($x509->validateSignature(false));
     }
 
@@ -676,6 +678,7 @@ G9eY1SJiwIHMcd5Eo41w+bN69EqOJhTY28LQc/m9i+Fuc1J6nkwDMKCtEeEUyhjl
 bEbVUszdgPQWON7Y2nS5OCb2BevxW8Xdf6gnf/PRRYmlZJgygwf0KpgSm5CxxsZW
 Fqfy+n5VpXOdrjic4yZ52yS5sUaq05s6ZZvnmdU=
 -----END CERTIFICATE-----');
+        X509::setTargetValidationDate(null);
         $this->assertTrue($cert->validateSignature());
         $cert->setStartDate('-1 day');
         $cert->setEndDate('+2 years');

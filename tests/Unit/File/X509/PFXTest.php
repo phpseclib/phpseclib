@@ -246,6 +246,7 @@ class PFXTest extends PhpseclibTestCase
 
         X509::addCA((string) $pfx->getCertificates()[0]);
         $this->assertTrue($x509->validateSignature());
+        X509::clearCAStore();
     }
 
     public function testCreateEncryptedFromScratch(): void
