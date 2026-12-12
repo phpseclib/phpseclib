@@ -469,7 +469,11 @@ Mj93
         $issuer->setDN($subject->getDN());
 
         $x509 = new X509();
-        $x509->sign($issuer, $subject);
+        $cert = $x509->sign($issuer, $subject);
+        $this->assertSame(
+            array(array('dNSName' => 'example.com'), array('dNSName' => 'example.net')),
+            $x509->getExtension('id-ce-subjectAltName', $cert)
+        );
     }
 
     public function testUtcTimeWithoutSeconds()
