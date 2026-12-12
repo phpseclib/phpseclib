@@ -303,8 +303,12 @@ trait DN
     }
 
     /** @param-out ($props is Element ? Element : array|Choice) $dn */
-    private static function setDNInternal(array|Choice &$dn, array|string|Element $props): void
+    private static function setDNInternal(array|Choice|Element &$dn, array|string|Element $props): void
     {
+        // a DN that was set to a raw Element can only be replaced as a whole
+        if ($dn instanceof Element) {
+            $dn = [];
+        }
         $dn['rdnSequence'] = [];
 
         if ($props instanceof Element) {

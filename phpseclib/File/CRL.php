@@ -197,16 +197,19 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable
 
     public function hasIssuerDNProp(string $propName): bool
     {
+        $this->decodeElementDN('issuer');
         return self::hasDNPropsInternal($this->crl['tbsCertList']['issuer'], $propName);
     }
 
     public function getIssuerDNProps(string $propName): array
     {
+        $this->decodeElementDN('issuer');
         return self::retrieveDNProps($this->crl['tbsCertList']['issuer'], $propName);
     }
 
     public function getIssuerDN(int $format = self::DN_STRING): array|string
     {
+        $this->decodeElementDN('issuer');
         return self::formatDN($this->crl['tbsCertList']['issuer'], $format);
     }
 
@@ -218,6 +221,16 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable
     public function resetIssuerDN(): void
     {
         self::setDNInternal($this->crl['tbsCertList']['issuer'], []);
+    }
+
+    /**
+     * A DN that was set to an Element is decoded the way any other Element is: by encoding and reloading
+     */
+    private function decodeElementDN(string $which): void
+    {
+        if ($this->crl['tbsCertList'][$which] instanceof Element) {
+            $this->compile();
+        }
     }
 
     public function isRevoked(BigInteger|X509 $sn): bool

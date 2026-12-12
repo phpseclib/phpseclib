@@ -2436,4 +2436,33 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
         }
         $this->assertLessThan(3, microtime(true) - $start);
     }
+
+    public function testResetOrReplaceElementDN(): void
+    {
+        $obj = new X509();
+        $obj->setSubjectDN(new Element("\x30\x00"));
+        $obj->resetSubjectDN();
+        $this->assertSame('', $obj->getSubjectDN());
+
+        $obj = new X509();
+        $obj->setSubjectDN(new Element("\x30\x00"));
+        $obj->setSubjectDN(['commonName' => 'phpseclib']);
+        $this->assertSame('CN = phpseclib', $obj->getSubjectDN());
+    }
+
+    public function testReadOrModifyElementDN(): void
+    {
+        // CN=raw-element
+        $name = new Element("\x30\x16\x31\x14\x30\x12\x06\x03\x55\x04\x03\x0c\x0braw-element");
+
+        $obj = new X509();
+        $obj->setSubjectDN($name);
+        $this->assertSame('CN = raw-element', $obj->getSubjectDN());
+        $this->assertTrue($obj->hasSubjectDNProp('id-at-commonName'));
+
+        $obj = new X509();
+        $obj->setSubjectDN($name);
+        $obj->addSubjectDNProp('id-at-organizationName', 'phpseclib');
+        $this->assertSame('CN = raw-element, O = phpseclib', $obj->getSubjectDN());
+    }
 }
