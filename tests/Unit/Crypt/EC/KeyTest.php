@@ -935,6 +935,25 @@ Jq9z4moG4whp3JsuiBQG9wnaHVrQPA4=
         PublicKeyLoader::load(hex2bin($key));
     }
 
+    /**
+     * The prime of a specifiedCurve prime-field must be an INTEGER; any other tag made setModulo() fail
+     * with a TypeError instead of NoKeyLoadedException
+     */
+    public function testSpecifiedCurvePrimeNotInteger(): void
+    {
+        $this->expectException(NoKeyLoadedException::class);
+        PublicKeyLoader::load('-----BEGIN EC PRIVATE KEY-----
+MIIBaAIBAQQgx5k+rLSICAsuTbMpnofMD7vREUIuozNyKvhp5Xhcyp2ggfowgfcC
+AQEwLAYHKoZIzj0BAQQhAP////8AAAABAAAAAAAAAAAAAAAA////////////////
+MFsEIP////8AAAABAAAAAAAAAAAAAAAA///////////////8BCBaxjXYqjqT57Pr
+vVV2mIa8ZR0GsMxTsPY7zjw+J9JgSwMVAMSdNgiG5wSTamZ44ROdJreBn36QBEEE
+axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpZP40Li/hp/m47n60p8D54W
+K84zV2sxXs7LtkBoN79R9QIhAP////8AAAAA//////////+85vqtpxeehPO5ysL8
+YyVRAgEBoUQDQgAELw3f9ZZLOpEWTag6y8zEklit8Kru5PlNsqS0f9p/+/VEqrq5
+6m8cK85MaP7owhxTU+NKDiNCQmAJbwCUUjpYWg==
+-----END EC PRIVATE KEY-----');
+    }
+
     public function testCompressedSecp224r1PublicKey(): void
     {
         // secp224r1's p - 1 is divisible by 2**96, so decompressing the point needs every step of Tonelli-Shanks
