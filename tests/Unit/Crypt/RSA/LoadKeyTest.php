@@ -31,9 +31,9 @@ class Unit_Crypt_RSA_LoadKeyTest extends PhpseclibTestCase
     public function testLongDEKInfo()
     {
         // the DEK-Info regex used to take quadratic time with this on PHP < 7.2 or without PCRE's JIT
-        $rsa = new Crypt_RSA();
+        $rsa = new RSA();
         $start = microtime(true);
-        $this->assertFalse($rsa->loadKey(str_repeat('DEK-Info: ', 50 * 1024) . "\n,x", CRYPT_RSA_PRIVATE_FORMAT_PKCS1));
+        $this->assertFalse($rsa->loadKey(str_repeat('DEK-Info: ', 50 * 1024) . "\n,x", RSA::PRIVATE_FORMAT_PKCS1));
         $this->assertLessThan(1, microtime(true) - $start);
     }
 
@@ -41,9 +41,9 @@ class Unit_Crypt_RSA_LoadKeyTest extends PhpseclibTestCase
     {
         // all text in an XML key used to be converted to a Math_BigInteger, even text outside of
         // <Modulus>, <Exponent>, etc, which takes a long time when there's a lot of it
-        $rsa = new Crypt_RSA();
+        $rsa = new RSA();
         $start = microtime(true);
-        $this->assertFalse($rsa->loadKey(str_repeat('x', 50 * 1024), CRYPT_RSA_PRIVATE_FORMAT_XML));
+        $this->assertFalse($rsa->loadKey(str_repeat('x', 50 * 1024), RSA::PRIVATE_FORMAT_XML));
         $this->assertLessThan(1, microtime(true) - $start);
     }
 
