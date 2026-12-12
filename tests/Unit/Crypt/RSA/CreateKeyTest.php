@@ -66,6 +66,8 @@ class CreateKeyTest extends PhpseclibTestCase
         $rsa = RSA::load($rsa->getPublicKey()->toString('PKCS1'));
         $this->assertTrue($rsa->verify('zzz', $signature));
 
+        RSA::setSmallestPrime(4096);
+
         RSA::forceEngine();
     }
 

@@ -23,6 +23,17 @@ use phpseclib3\Tests\PhpseclibTestCase;
 
 class KeyTest extends PhpseclibTestCase
 {
+    public function tearDown()
+    {
+        // the formats' settings are static, so they would carry over into later tests
+        PKCS1::useNamedCurve();
+        PKCS8::useNamedCurve();
+        OpenSSH::setComment('phpseclib-generated-key');
+        PuTTY::setComment('phpseclib-generated-key');
+        XML::disableRFC4050Syntax();
+        parent::tearDown();
+    }
+
     public function testBinaryPKCS1PrivateParameters()
     {
         $key = PublicKeyLoader::load('-----BEGIN EC PARAMETERS-----
