@@ -451,6 +451,10 @@ HZ5LFXx7/Cul
         $this->assertEquals($plaintext, $cms->deriveFromKey($rsa)->decrypt());
         $this->assertEquals($plaintext, $cms->deriveFromPassword('password')->decrypt());
         $this->assertEquals($plaintext, $cms->withKey($key)->decrypt());
+
+        RSA\Formats\Keys\PKCS8::setIterationCount(2048);
+        CMS\EnvelopedData\Recipient::setIterationCount(2048);
+        CMS\EnvelopedData\KeyAgreeRecipient\EncryptedKey::setIterationCount(2048);
     }
 
     /**

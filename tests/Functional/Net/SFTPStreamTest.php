@@ -21,6 +21,12 @@ class SFTPStreamTest extends SFTPTestCase
         parent::setUpBeforeClass();
     }
 
+    public static function tearDownAfterClass(): void
+    {
+        stream_wrapper_unregister('sftp');
+        parent::tearDownAfterClass();
+    }
+
     public function testFopenFcloseCreatesFile(): void
     {
         $context = stream_context_create([
