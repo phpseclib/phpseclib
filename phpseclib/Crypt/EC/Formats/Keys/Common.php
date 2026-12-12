@@ -96,6 +96,9 @@ trait Common
             $data = $params['specifiedCurve'];
             switch ($data['fieldID']['fieldType']) {
                 case 'prime-field':
+                    if (!isset($data['fieldID']['parameters']) || !$data['fieldID']['parameters'] instanceof BigInteger) {
+                        throw new UnexpectedValueException('The prime of a prime-field curve must be an integer');
+                    }
                     $curve = new PrimeCurve();
                     $curve->setModulo($data['fieldID']['parameters']);
                     $curve->setCoefficients(
