@@ -2035,6 +2035,7 @@ class SSH2
                                     break;
                                 }
                             }
+                            // @phpstan-ignore booleanAnd.rightAlwaysFalse (The loop above stops at the first array or string, so it never sees both, and a string passed before the array is tried first.)
                             if ($hasArray && $hasString) {
                                 foreach ($args as $arg) {
                                     if (is_array($arg)) {

@@ -1972,6 +1972,7 @@ class SFTP extends SSH2
                             // @phpstan-ignore variable.undefined ($fclose_check is only true for a string $local_file, whose setup branch assigns $fp via Files::open, which throws on failure.)
                             fclose($fp);
                         }
+                        // @phpstan-ignore if.alwaysFalse (get_sftp_packet() throws instead of returning when the channel closes, so this reconnect never runs.)
                         if ($this->channel_close) {
                             $this->partial_init = false;
                             $this->init_sftp_connection();
@@ -2761,9 +2762,7 @@ class SFTP extends SSH2
             $this->append_log($packet_type, $packet);
         }
 
-        // @phpstan-ignore variable.undefined (FLOW-009: a non-null request ID reaches this only when request-id mode unpacked the validated packet above.)
         if (isset($request_id) && $this->use_request_id && $packet_id != $request_id) {
-            // @phpstan-ignore variable.undefined (FLOW-009: the guarded packet ID above is defined whenever request-id mode is enabled.)
             $this->requestBuffer[$packet_id] = [
                 'packet_type' => $this->packet_type,
                 'packet' => $packet,
