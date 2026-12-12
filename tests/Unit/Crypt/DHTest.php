@@ -350,4 +350,26 @@ Q3ADAIcv9LEmTBnSAOsCs1K9ExAmSv/T2/4+9dW28UYb+p/uV477d1wf+nCWS6VU
         $this->expectException(NoKeyLoadedException::class);
         DH::load($params);
     }
+
+    public static function ecKeys(): array
+    {
+        $keys = [];
+        foreach (['Curve25519', 'secp256r1'] as $curve) {
+            $private = EC::createKey($curve);
+            $keys["$curve private"] = [$private->toString('PKCS8')];
+            $keys["$curve public"] = [$private->getPublicKey()->toString('PKCS8')];
+        }
+        return $keys;
+    }
+
+    /**
+     * DH::load() used to try EC::load() first, which, with DH::load() returning static, could only end in a TypeError.
+     * EC keys should be loaded with EC::load() or PublicKeyLoader::load() and can then be passed to DH::computeSecret()
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('ecKeys')]
+    public function testLoadECKey(string $key): void
+    {
+        $this->expectException(NoKeyLoadedException::class);
+        DH::load($key);
+    }
 }

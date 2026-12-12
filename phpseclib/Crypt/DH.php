@@ -32,7 +32,6 @@ use phpseclib4\Exception\{
     BadConfigurationException,
     BadMethodCallException,
     InvalidArgumentException,
-    NoKeyLoadedException,
     ResourceLimitException,
     UnexpectedValueException,
     UnsupportedAlgorithmException
@@ -350,21 +349,6 @@ abstract class DH extends AsymmetricKey
             default:
                 throw new InvalidArgumentException('$public needs to be an instance of DH\PublicKey, a BigInteger or a string');
         }
-    }
-
-    /**
-     * Load the key
-     */
-    public static function load(
-        #[\SensitiveParameter] string|array $key,
-        #[\SensitiveParameter] ?string $password = null
-    ): static {
-        try {
-            return EC::load($key, $password); // @phpstan-ignore return.type (CRYPT-001: retain EC-first loading; the native return-contract mismatch remains unresolved; see CRYPT-001-dh-load-ec-return-typeerror.md.)
-        } catch (NoKeyLoadedException $e) {
-        }
-
-        return parent::load($key, $password);
     }
 
     /**
