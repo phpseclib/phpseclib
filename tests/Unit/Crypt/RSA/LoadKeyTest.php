@@ -22,7 +22,9 @@ use phpseclib4\Crypt\RSA\PrivateKey;
 use phpseclib4\Crypt\RSA\PublicKey;
 use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\Exception\InvalidArgumentException;
+use phpseclib4\Exception\KeyConstraintException;
 use phpseclib4\Exception\PasswordNeededException;
+use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Element;
 use phpseclib4\File\ASN1\Maps;
@@ -82,17 +84,6 @@ class LoadKeyTest extends PhpseclibTestCase
     {
         $this->expectException(NoKeyLoadedException::class);
         PublicKeyLoader::load($key);
-    }
-
-    public function testLoadModulusAndExponent(): void
-    {
-        $rsa = PublicKeyLoader::load([
-            'e' => new BigInteger('123', 16),
-            'n' => new BigInteger('123', 16),
-        ]);
-
-        $this->assertInstanceOf(PublicKey::class, $rsa);
-        $this->assertNotEmpty("$rsa");
     }
 
     public function testLongDashes(): void
@@ -1516,27 +1507,6 @@ vtpiPBM=
         $this->pkcs8tester($key, $pass);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1994')]
-    public function testCloseNumbers(): void
-    {
-        $rsa = PublicKeyLoader::load([
-            // Modulus
-            'n' => new BigInteger('5BDD6AFB1E1AFB50D1B2989F70B549B8D44AE3712B444F2C5D862C46C99526E998B79BF0B4F1461524E39D263F3130B9E08F3B17C2070785EFB0EDEC1E75C6C2B8185FA9596886D5DAF8B68E92FCF5F1B33E7CD772845555B086D2A2466B6398A04DFE1C727BB020g1ED2BF3F03D2826F89616D0846C18B1D87064616FAD394462', 16),
-
-            // Exponent
-            'e' => new BigInteger('6FE4F5D0AFCC16E8A5CC68955D4EF28255A546D06F34DD103540B9A7D202AEC96353072DB65D9C360E9030F413971142EE6A28974767CCF3ABFA4E7ADDAEAD81D3F8AE5FF1B8241CA9EF51C10941FFFA74482A636CBD909D29CF7A0346653D3C286EA1F392F4968AEF1489EC4B4BCEA4F248F3931B1C9BE2808DBD33B049731A', 16),
-        ]);
-        $this->assertInstanceOf(PublicKey::class, $rsa);
-        $rsa = $rsa
-            ->withPadding(RSA::SIGNATURE_PKCS1)
-            ->withHash('md5')
-            ->asPrivateKey();
-
-        $sig = bin2hex($rsa->sign('toto'));
-        $expected = '4370b3fd5dd318c0c3be8989574fbf4ededc805c6f225ada84f8d882d327b7b300f899878204ff99efdf03b17c26518b8941d602abd16dbdac637c5ae61814cb689da266fe07bc978d417fe6742f650bc35ee79dd2431912fc19e36012e61fcb7cdfd506ca3c5b80';
-        $this->assertSame($expected, $sig);
-    }
-
     #[\PHPUnit\Framework\Attributes\Group('github2085')]
     public function testNegativeModulo()
     {
@@ -1808,5 +1778,48 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
             'putty non-numeric Public-Lines' => [str_replace('Public-Lines: 1', 'Public-Lines: x', $putty)],
             'putty non-numeric Private-Lines' => [$putty . "Private-Lines: x\n"],
         ];
+    }
+
+    private static function rawKey(int $nBits, int $eBits): array
+    {
+        return [
+            'n' => new BigInteger("\x80" . str_repeat("\0", intdiv($nBits, 8) - 2) . "\x01", 256),
+            'e' => new BigInteger("\x80" . str_repeat("\0", intdiv($eBits, 8) - 2) . "\x01", 256),
+        ];
+    }
+
+    public function testModulusSizeLimit(): void
+    {
+        $this->assertInstanceOf(PublicKey::class, RSA::loadFormat('Raw', self::rawKey(16384, 24)));
+
+        $this->expectException(ResourceLimitException::class);
+        RSA::loadFormat('Raw', self::rawKey(16392, 24));
+    }
+
+    public function testPublicExponentSizeLimit(): void
+    {
+        // OpenSSL only limits the exponent to 64 bits for moduli larger than 3072 bits
+        $this->assertInstanceOf(PublicKey::class, RSA::loadFormat('Raw', self::rawKey(3072, 1024)));
+        $this->assertInstanceOf(PublicKey::class, RSA::loadFormat('Raw', self::rawKey(4096, 64)));
+
+        $this->expectException(ResourceLimitException::class);
+        RSA::loadFormat('Raw', self::rawKey(4096, 72));
+    }
+
+    public function testPublicExponentLargerThanModulus(): void
+    {
+        $this->expectException(KeyConstraintException::class);
+        RSA::loadFormat('Raw', self::rawKey(2048, 2056));
+    }
+
+    public function testOversizedKeyInOpenSSHFormat(): void
+    {
+        $key = self::rawKey(4096, 72);
+        $e = $key['e']->toBytes(true);
+        $n = $key['n']->toBytes(true);
+        $key = 'ssh-rsa ' . base64_encode(pack('Na*Na*Na*', 7, 'ssh-rsa', strlen($e), $e, strlen($n), $n));
+
+        $this->expectException(NoKeyLoadedException::class);
+        RSA::load($key);
     }
 }

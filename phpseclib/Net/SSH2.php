@@ -1576,6 +1576,14 @@ class SSH2
                 $prime = new BigInteger($primeBytes, -256);
                 $g = new BigInteger($gBytes, -256);
 
+                // the server could send a group of any size, ignoring the sizes we asked for. OpenSSH rejects such groups:
+                // https://github.com/openssh/openssh-portable/blob/V_9_9_P1/kexgexc.c#L109-L113
+                $primeBits = $prime->getLength();
+                if ($primeBits < $this->kex_dh_group_size_min || $primeBits > $this->kex_dh_group_size_max) {
+                    $this->disconnect_helper(DisconnectReason::KEY_EXCHANGE_FAILED);
+                    throw new UnexpectedValueException('Diffie-Hellman group size is out of range');
+                }
+
                 $exchange_hash_rfc4419 = $dh_group_sizes_packed . Strings::packSSH2(
                     'ss',
                     $primeBytes,
@@ -2035,6 +2043,7 @@ class SSH2
                                     break;
                                 }
                             }
+                            // @phpstan-ignore booleanAnd.rightAlwaysFalse (The loop above stops at the first array or string, so it never sees both, and a string passed before the array is tried first.)
                             if ($hasArray && $hasString) {
                                 foreach ($args as $arg) {
                                     if (is_array($arg)) {

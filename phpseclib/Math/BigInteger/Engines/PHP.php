@@ -759,7 +759,7 @@ abstract class PHP extends Engine
     protected static function compareHelper(array $x_value, bool $x_negative, array $y_value, bool $y_negative): int
     {
         if ($x_negative != $y_negative) {
-            return (!$x_negative && $y_negative) ? 1 : -1;
+            return $x_negative ? -1 : 1;
         }
 
         $result = $x_negative ? -1 : 1;

@@ -63,7 +63,9 @@ use phpseclib4\Exception\{
     BadMethodCallException,
     InvalidArgumentException,
     InvalidStateException,
+    KeyConstraintException,
     LengthException,
+    ResourceLimitException,
     UnsupportedAlgorithmException
 };
 use phpseclib4\Math\BigInteger;
@@ -398,6 +400,20 @@ abstract class RSA extends AsymmetricKey
         $key = $components['isPublicKey'] ?
             new PublicKey() :
             new PrivateKey();
+
+        // the same limits that OpenSSL uses. without them, verifying a signature with a large enough key can take minutes
+        // https://github.com/openssl/openssl/blob/openssl-3.4.0/crypto/rsa/rsa_ossl.c#L714-L730
+        // https://github.com/openssl/openssl/blob/openssl-3.4.0/include/openssl/rsa.h#L39-L57
+        $nLength = $components['modulus']->getLength();
+        if ($nLength > 16384) {
+            throw new ResourceLimitException('Moduli larger than 16384 bits are not supported');
+        }
+        if ($components['publicExponent']->compare($components['modulus']) >= 0) {
+            throw new KeyConstraintException('The public exponent must be smaller than the modulus');
+        }
+        if ($nLength > 3072 && $components['publicExponent']->getLength() > 64) {
+            throw new ResourceLimitException('Public exponents larger than 64 bits are not supported for moduli larger than 3072 bits');
+        }
 
         $key->modulus = $components['modulus'];
         $key->publicExponent = $components['publicExponent'];

@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace phpseclib4\Tests\Unit\Crypt;
 
 use phpseclib4\Crypt\Hash;
+use phpseclib4\Exception\BadMethodCallException;
 use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Exception\UnsupportedAlgorithmException;
 use phpseclib4\Exception\UnsupportedValueException;
@@ -582,5 +583,19 @@ class HashTest extends PhpseclibTestCase
         $hash = new Hash('sha256');
         $this->expectException(ResourceLimitException::class);
         $hash->setPassword('password', 'salt', 5000001);
+    }
+
+    public static function macsWithoutPKCS12Data(): array
+    {
+        return [['umac-32'], ['umac-128'], ['aes_cmac']];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('macsWithoutPKCS12Data')]
+    public function testPKCS12PasswordRejectsMACs(string $algo): void
+    {
+        $hash = new Hash($algo);
+        $hash->setKey('abcdefghijklmnop');
+        $this->expectException(BadMethodCallException::class);
+        $hash->setPassword('password', 'salt', 1000);
     }
 }
