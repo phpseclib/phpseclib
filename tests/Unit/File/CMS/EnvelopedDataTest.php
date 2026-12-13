@@ -17,6 +17,7 @@ use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\File\ASN1\{Element, Maps};
 use phpseclib4\File\CMS;
 use phpseclib4\File\CMS\EnvelopedData\KeyAgreeRecipient\EncryptedKey;
+use phpseclib4\File\CMS\EnvelopedData\{KEKRecipient, KeyTransRecipient, PasswordRecipient};
 use phpseclib4\File\X509;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\File\ASN1;
@@ -35,7 +36,9 @@ iq8UL3JxiWPigBC7AYnIQlC/X7rq8bcaeP9y
 -----END
  CMS-----');
         // https://xkcd.com/936/
-        $decrypted = $cms->getRecipients()[0]->withPassword('correct horse battery staple')->decrypt(); // @phpstan-ignore method.notFound (encoded fixture yields PasswordRecipient)
+        $recipient = $cms->getRecipients()[0];
+        $this->assertInstanceOf(PasswordRecipient::class, $recipient);
+        $decrypted = $recipient->withPassword('correct horse battery staple')->decrypt();
         $this->assertEquals("hello, world!\n", $decrypted);
     }
 
@@ -47,7 +50,9 @@ BAEFBCjqhj9+hBlqboSO9UybVUyjmeQ4eX8y/0x/s9JsdsWxTrrx1zNiFNzaMDwG
 CSqGSIb3DQEHATAdBglghkgBZQMEASoEEA2rq3jrXhfcwE8Doq+lErqAEFqBE6fW
 17lonTkG3xsJwzY=
 -----END CMS-----');
-        $decrypted = $cms->getRecipients()[0]->withKey(hex2bin('00112233445566778899AABBCCDDEEFF'))->decrypt(); // @phpstan-ignore method.notFound (encoded fixture yields KEKRecipient)
+        $recipient = $cms->getRecipients()[0];
+        $this->assertInstanceOf(KEKRecipient::class, $recipient);
+        $decrypted = $recipient->withKey(hex2bin('00112233445566778899AABBCCDDEEFF'))->decrypt();
         $this->assertEquals("hello, world!\n", $decrypted);
     }
 
@@ -61,7 +66,9 @@ CSqGSIb3DQEHATAdBglghkgBZQMEASoEEA2rq3jrXhfcwE8Doq+lErqAEFqBE6fW
         $decrypted = $recipient->withPassword($password)->decrypt();
         $this->assertEquals($plaintext, $decrypted);
         $cms = CMS::load("$cms");
-        $decrypted = $cms->getRecipients()[0]->withPassword($password)->decrypt(); // @phpstan-ignore method.notFound (encoded fixture yields PasswordRecipient)
+        $recipient = $cms->getRecipients()[0];
+        $this->assertInstanceOf(PasswordRecipient::class, $recipient);
+        $decrypted = $recipient->withPassword($password)->decrypt();
         $this->assertEquals($plaintext, $decrypted);
     }
 
@@ -75,7 +82,9 @@ CSqGSIb3DQEHATAdBglghkgBZQMEASoEEA2rq3jrXhfcwE8Doq+lErqAEFqBE6fW
         $decrypted = $recipient->withKey($key)->decrypt();
         $this->assertEquals($plaintext, $decrypted);
         $cms = CMS::load("$cms");
-        $decrypted = $cms->getRecipients()[0]->withKey($key)->decrypt(); // @phpstan-ignore method.notFound (encoded fixture yields KEKRecipient)
+        $recipient = $cms->getRecipients()[0];
+        $this->assertInstanceOf(KEKRecipient::class, $recipient);
+        $decrypted = $recipient->withKey($key)->decrypt();
         $this->assertEquals($plaintext, $decrypted);
     }
 
@@ -123,7 +132,10 @@ FndAlFnyh782RoE6ORRHxKgaO1qomK0ewReUTrO6mEt1SdbQDAHJX8XU2ro43Xl9
 9zr18xnnbU90RsMHUYLBWg==
 -----END PRIVATE KEY-----';
         $private = PublicKeyLoader::load($private);
-        $decrypted = $cms->getRecipients()[0]->withKey($private)->decrypt(); // @phpstan-ignore method.notFound (encoded fixture yields KeyTransRecipient)
+        $this->assertInstanceOf(RSA\PrivateKey::class, $private);
+        $recipient = $cms->getRecipients()[0];
+        $this->assertInstanceOf(KeyTransRecipient::class, $recipient);
+        $decrypted = $recipient->withKey($private)->decrypt();
         $this->assertEquals("hello, world!\n", $decrypted);
     }
 
@@ -169,7 +181,10 @@ FndAlFnyh782RoE6ORRHxKgaO1qomK0ewReUTrO6mEt1SdbQDAHJX8XU2ro43Xl9
 9zr18xnnbU90RsMHUYLBWg==
 -----END PRIVATE KEY-----';
         $private = PublicKeyLoader::load($private);
-        $decrypted = $cms->getRecipients()[0]->withKey($private)->decrypt(); // @phpstan-ignore method.notFound (encoded fixture yields KeyTransRecipient)
+        $this->assertInstanceOf(RSA\PrivateKey::class, $private);
+        $recipient = $cms->getRecipients()[0];
+        $this->assertInstanceOf(KeyTransRecipient::class, $recipient);
+        $decrypted = $recipient->withKey($private)->decrypt();
         $this->assertEquals("hello, world!\n", $decrypted);
     }
 
@@ -187,7 +202,9 @@ FndAlFnyh782RoE6ORRHxKgaO1qomK0ewReUTrO6mEt1SdbQDAHJX8XU2ro43Xl9
         $cms->createNewRecipientFromX509($x509);
 
         $cms = CMS::load("$cms");
-        $decrypted = $cms->getRecipients()[0]->withKey($private)->decrypt(); // @phpstan-ignore method.notFound (generated fixture yields EncryptedKey)
+        $recipient = $cms->getRecipients()[0];
+        $this->assertInstanceOf(EncryptedKey::class, $recipient);
+        $decrypted = $recipient->withKey($private)->decrypt();
         $this->assertEquals($plaintext, $decrypted);
     }
 
@@ -279,8 +296,11 @@ JXhYfxbdvEUY6P4PO+Y9EqdrGwb8gsZTWDF5Hldhcu1VO5ECp4WkLPN2
 -----END PRIVATE KEY-----';
 
         $private = PublicKeyLoader::load($private);
+        $this->assertInstanceOf(EC\PrivateKey::class, $private);
 
-        $decrypted = $cms->getRecipients()[0]->withKey($private)->decrypt(); // @phpstan-ignore method.notFound (encoded fixture yields EncryptedKey)
+        $recipient = $cms->getRecipients()[0];
+        $this->assertInstanceOf(EncryptedKey::class, $recipient);
+        $decrypted = $recipient->withKey($private)->decrypt();
         $this->assertEquals("hello, world!\n", $decrypted);
     }
 
@@ -292,12 +312,14 @@ BAEFBCjqhj9+hBlqboSO9UybVUyjmeQ4eX8y/0x/s9JsdsWxTrrx1zNiFNzaMDwG
 CSqGSIb3DQEHATAdBglghkgBZQMEASoEEA2rq3jrXhfcwE8Doq+lErqAEFqBE6fW
 17lonTkG3xsJwzY=
 -----END CMS-----');
-        $decrypted = $cms->findRecipients("\xde\xad\xbe\xef")[0]->withKey(hex2bin('00112233445566778899AABBCCDDEEFF'))->decrypt(); // @phpstan-ignore method.notFound (CMS-001: this fixed string-ID fixture yields KEKRecipient, whose withKey accepts a string.)
+        $recipient = $cms->findRecipients("\xde\xad\xbe\xef")[0];
+        $this->assertInstanceOf(KEKRecipient::class, $recipient);
+        $decrypted = $recipient->withKey(hex2bin('00112233445566778899AABBCCDDEEFF'))->decrypt();
         $this->assertEquals("hello, world!\n", $decrypted);
 
         $recipient = $cms->findRecipient("\xde\xad\xbe\xef");
-        $this->assertNotNull($recipient);
-        $decrypted = $recipient->withKey(hex2bin('00112233445566778899AABBCCDDEEFF'))->decrypt(); // @phpstan-ignore method.notFound (CMS-001: this fixed string-ID fixture yields KEKRecipient, whose withKey accepts a string.)
+        $this->assertInstanceOf(KEKRecipient::class, $recipient);
+        $decrypted = $recipient->withKey(hex2bin('00112233445566778899AABBCCDDEEFF'))->decrypt();
         $this->assertEquals("hello, world!\n", $decrypted);
     }
 
@@ -351,7 +373,10 @@ FndAlFnyh782RoE6ORRHxKgaO1qomK0ewReUTrO6mEt1SdbQDAHJX8XU2ro43Xl9
         $x509->setExtension('id-ce-keyUsage', ['keyEncipherment']);
 
         $private = PublicKeyLoader::load($private);
-        $decrypted = $cms->findRecipients($x509)[0]->withKey($private)->decrypt(); // @phpstan-ignore method.notFound (matching fixture yields KeyTransRecipient)
+        $this->assertInstanceOf(RSA\PrivateKey::class, $private);
+        $recipient = $cms->findRecipients($x509)[0];
+        $this->assertInstanceOf(KeyTransRecipient::class, $recipient);
+        $decrypted = $recipient->withKey($private)->decrypt();
         $this->assertEquals("hello, world!\n", $decrypted);
     }
 
@@ -373,13 +398,16 @@ JXhYfxbdvEUY6P4PO+Y9EqdrGwb8gsZTWDF5Hldhcu1VO5ECp4WkLPN2
 -----END PRIVATE KEY-----';
 
         $private = PublicKeyLoader::load($private);
+        $this->assertInstanceOf(EC\PrivateKey::class, $private);
 
         $x509 = new X509();
         $x509->setDN($cms->getRecipients()[0]['rid']['issuerAndSerialNumber']['issuer']->toArray());
         $x509->setSerialNumber($cms->getRecipients()[0]['rid']['issuerAndSerialNumber']['serialNumber']);
         $x509->setExtension('id-ce-keyUsage', ['keyAgreement']);
 
-        $decrypted = $cms->findRecipients($x509)[0]->withKey($private)->decrypt(); // @phpstan-ignore method.notFound (matching fixture yields EncryptedKey)
+        $recipient = $cms->findRecipients($x509)[0];
+        $this->assertInstanceOf(EncryptedKey::class, $recipient);
+        $decrypted = $recipient->withKey($private)->decrypt();
         $this->assertEquals("hello, world!\n", $decrypted);
     }
 
@@ -508,7 +536,9 @@ HZ5LFXx7/Cul
         $cms->createNewRecipientFromX509($x509);
 
         $cms = CMS::load("$cms");
-        $decrypted = $cms->getRecipients()[0]->withKey($private)->decrypt(); // @phpstan-ignore method.notFound (generated fixture yields KeyTransRecipient)
+        $recipient = $cms->getRecipients()[0];
+        $this->assertInstanceOf(KeyTransRecipient::class, $recipient);
+        $decrypted = $recipient->withKey($private)->decrypt();
         $this->assertEquals($plaintext, $decrypted);
     }
 }

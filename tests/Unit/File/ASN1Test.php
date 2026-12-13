@@ -15,6 +15,7 @@ use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Constructed;
 use phpseclib4\File\ASN1\MalformedData;
+use phpseclib4\File\ASN1\Types\BitString;
 use phpseclib4\File\ASN1\Types\Integer;
 use phpseclib4\File\ASN1\Maps;
 use phpseclib4\Common\Functions\Arrays;
@@ -125,9 +126,9 @@ class ASN1Test extends PhpseclibTestCase
                '+zoEIxqgXjGgPdrWkzU/H6rnXiqMtiZZqUXwWY0zkCmy';
 
         $decoded = ASN1::decodeBER(base64_decode($str));
-        $result = ASN1::map($decoded, $AS_REP)->toArray(); // @phpstan-ignore method.notFound
+        $result = ASN1::mapConstructed($decoded, $AS_REP)->toArray();
 
-        $this->assertIsArray($result);
+        $this->assertSame('CREATUITY.NET', (string) $result['crealm']);
     }
 
     /**
@@ -282,9 +283,8 @@ class ASN1Test extends PhpseclibTestCase
         ASN1::enableBlobsOnBadDecodes();
 
         $decoded = ASN1::decodeBER(base64_decode($str));
-        $result = ASN1::map($decoded, $AS_REP)->toArray(); // @phpstan-ignore method.notFound
+        $result = ASN1::mapConstructed($decoded, $AS_REP)->toArray();
 
-        $this->assertIsArray($result);
         $this->assertCount(3, $result);
 
         ASN1::disableBlobsOnBadDecodes();
@@ -398,9 +398,9 @@ class ASN1Test extends PhpseclibTestCase
 
         $a = pack('H*', '3026a011180f32303137303432313039303535305aa111180f32303138303432313230353935395a');
         $a = ASN1::decodeBER($a);
-        $a = ASN1::map($a, $map)->toArray(); // @phpstan-ignore method.notFound
+        $a = ASN1::mapConstructed($a, $map);
 
-        $this->assertIsArray($a);
+        $this->assertSame(['notBefore', 'notAfter'], $a->keys());
     }
 
     public static function badDecodes(): array
@@ -800,16 +800,16 @@ cKVMm1WnOQd4aQgCvzv2r7/gsdX++496vRpBMTfwa1qLBjG6
         ];
 
         // SEQUENCE { [2] EXPLICIT { [0] IMPLICIT SEQUENCE { INTEGER 5 } } }
-        $result = ASN1::map(ASN1::decodeBER("\x30\x07\xa2\x05\xa0\x03\x02\x01\x05"), $map);
+        $result = ASN1::mapConstructed(ASN1::decodeBER("\x30\x07\xa2\x05\xa0\x03\x02\x01\x05"), $map);
 
-        $this->assertSame(['second'], $result->keys()); // @phpstan-ignore method.notFound (The fixed SEQUENCE map decodes this valid fixture to a Constructed value.)
+        $this->assertSame(['second'], $result->keys());
         $this->assertSame('alpha', $result['second']->index);
         $this->assertSame('5', (string) $result['second']['alpha']['n']);
 
         // ...and the [1] sibling still resolves to itself
-        $result = ASN1::map(ASN1::decodeBER("\x30\x07\xa1\x05\xa0\x03\x02\x01\x05"), $map);
+        $result = ASN1::mapConstructed(ASN1::decodeBER("\x30\x07\xa1\x05\xa0\x03\x02\x01\x05"), $map);
 
-        $this->assertSame(['first'], $result->keys()); // @phpstan-ignore method.notFound (The same fixed SEQUENCE map decodes this valid sibling fixture to a Constructed value.)
+        $this->assertSame(['first'], $result->keys());
     }
 
     /**
@@ -863,8 +863,9 @@ MDAyIDQzMzk5ODkwMzEVMBMGA1UEBRMMMjQ5NzEyS0pNOTgwMTUwMwYDVQQDDCxD
 RVJUSU5PTUlTX1VOSVRFX0hPUk9EQVRBR0VfODE2MTBfMDA1MDAwMDQyMA==');
 
         $decoded = ASN1::decodeBER($sample);
-        $result = ASN1::map($decoded, Maps\TSTInfo::MAP)->toArray(); // @phpstan-ignore method.notFound
-        $this->assertIsArray($result);
+        $result = ASN1::mapConstructed($decoded, Maps\TSTInfo::MAP)->toArray();
+        $this->assertSame('1.2.250.1.86.5.1.2.1.1', (string) $result['policy']);
+        $this->assertSame('id-sha256', (string) $result['messageImprint']['hashAlgorithm']['algorithm']);
     }
 
     private const SEQUENCE_OF_ANY = [
@@ -1188,10 +1189,17 @@ RVJUSU5PTUlTX1VOSVRFX0hPUk9EQVRBR0VfODE2MTBfMDA1MDAwMDQyMA==');
         // KeyUsage (9 named bits) encoded in 16 bits with digitalSignature and keyCertSign set:
         // array_fill() got a negative count, a ValueError
         // the same as the minimal encoding 03 02 02 84; bits past the names are ignored
-        $minimal = ASN1::map(ASN1::decodeBER(hex2bin('03020284')), Maps\KeyUsage::MAP)->toArray(); // @phpstan-ignore method.notFound
+        $minimal = $this->mapKeyUsage('03020284');
         $this->assertSame(['keyCertSign', 'digitalSignature'], $minimal);
-        $this->assertSame($minimal, ASN1::map(ASN1::decodeBER(hex2bin('0303008400')), Maps\KeyUsage::MAP)->toArray()); // @phpstan-ignore method.notFound
-        $this->assertSame($minimal, ASN1::map(ASN1::decodeBER(hex2bin('0304008400ff')), Maps\KeyUsage::MAP)->toArray()); // @phpstan-ignore method.notFound
+        $this->assertSame($minimal, $this->mapKeyUsage('0303008400'));
+        $this->assertSame($minimal, $this->mapKeyUsage('0304008400ff'));
+    }
+
+    private function mapKeyUsage(string $hex): array
+    {
+        $keyUsage = ASN1::map(ASN1::decodeBER(hex2bin($hex)), Maps\KeyUsage::MAP);
+        $this->assertInstanceOf(BitString::class, $keyUsage);
+        return $keyUsage->toArray();
     }
 
     public function testNamedBitStringWithoutUnusedBitsOctet(): void
