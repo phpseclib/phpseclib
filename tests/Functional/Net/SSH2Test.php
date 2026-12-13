@@ -656,6 +656,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
                     $this->assertEquals($algorithm, $ssh->getAlgorithmsNegotiated()['server_to_client'][$type]);
                     break;
                 case 'mac':
+                    self::requireInternals(SSH2::class);
                     $macCryptAlgorithms = array_filter(
                         SSH2::getSupportedEncryptionAlgorithms(),
                         function ($algorithm) use ($ssh) {
