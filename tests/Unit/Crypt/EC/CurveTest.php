@@ -11,7 +11,10 @@ declare(strict_types=1);
 namespace phpseclib4\Tests\Unit\Crypt\EC;
 
 use phpseclib4\Crypt\EC;
+use phpseclib4\Crypt\EC\BaseCurves\Montgomery;
 use phpseclib4\Crypt\EC\BaseCurves\TwistedEdwards;
+use phpseclib4\Crypt\EC\Curves\Curve25519;
+use phpseclib4\Crypt\EC\Curves\Curve448;
 use phpseclib4\Crypt\EC\Curves\Ed25519;
 use phpseclib4\Crypt\EC\Curves\Ed448;
 use phpseclib4\Crypt\EC\PrivateKey;
@@ -19,6 +22,7 @@ use phpseclib4\Crypt\EC\PublicKey;
 use phpseclib4\Crypt\DH;
 use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Exception\BadConfigurationException;
+use phpseclib4\Exception\BadMethodCallException;
 use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\OIDs\Curves;
@@ -784,5 +788,19 @@ Private-MAC: b85ca0eb7c612df5d18af85128821bd53faaa3ef');
 
         $this->assertSame(str_pad('1', 8, '0', STR_PAD_LEFT), $small->newInteger($one)->toBits());
         $this->assertSame(str_pad('1', 256, '0', STR_PAD_LEFT), $large->newInteger($one)->toBits());
+    }
+
+    public static function montgomeryCurves(): array
+    {
+        return [[new Curve25519()], [new Curve448()]];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('montgomeryCurves')]
+    public function testMontgomeryMultiplyAddPoints(Montgomery $curve): void
+    {
+        // Montgomery curves can't add arbitrary points. multiplyAddPoints() used to call addPoint(), which they don't have
+        $p = $curve->getBasePoint();
+        $this->expectException(BadMethodCallException::class);
+        $curve->multiplyAddPoints([$p, $p], [$curve->convertInteger(new BigInteger(1)), $curve->convertInteger(new BigInteger(1))]);
     }
 }
