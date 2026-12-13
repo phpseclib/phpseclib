@@ -1055,7 +1055,7 @@ abstract class SymmetricKey
                 $xor = $this->encryptIV;
                 for ($i = 0; $i < strlen($plaintext); $i += $block_size) {
                     $block = substr($plaintext, $i, $block_size);
-                    // @phpstan-ignore binaryOp.invalid (CRYPT-004: successful CBC setup validates and initializes the working IV; failed setup remains changed.)
+                    // @phpstan-ignore binaryOp.invalid (setup() throws before clearing $changed when there is no IV, so the working IV is set here)
                     $block = $this->encryptBlock($block ^ $xor);
                     $xor = $block;
                     $ciphertext .= $block;
@@ -1381,7 +1381,7 @@ abstract class SymmetricKey
                 $xor = $this->decryptIV;
                 for ($i = 0; $i < strlen($ciphertext); $i += $block_size) {
                     $block = substr($ciphertext, $i, $block_size);
-                    // @phpstan-ignore binaryOp.invalid (CRYPT-004: successful CBC setup validates and initializes the working IV; failed setup remains changed.)
+                    // @phpstan-ignore binaryOp.invalid (setup() throws before clearing $changed when there is no IV, so the working IV is set here)
                     $plaintext .= $this->decryptBlock($block) ^ $xor;
                     $xor = $block;
                 }
