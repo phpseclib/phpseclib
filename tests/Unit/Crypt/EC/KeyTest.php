@@ -621,6 +621,25 @@ MIIEDwIBADATBgcqhkjOPQIBBggqhkjOPQMBBwSCA/MwggPvAgEBBIID6P//////
         $this->assertSameNL($raw, $key->toString('MontgomeryPrivate'));
     }
 
+    /**
+     * @group github2368
+     */
+    public function testMontgomeryPrivateLeadingZero()
+    {
+        $raws = [
+            pack('H*', '00a1c3e9b5f7d2e4c6a8b0f1e3d5c7b9a2b4c6d8e0f2a4b6c8d0e2f4a6b8c0d1'),
+            pack('H*', '00b2d4f6a8c0e2f4a6b8c0d2e4f6a8b0c2d4e6f8a0b2c4d6e8f0a2b4c6d8e0f2a4b6c8d0e2f4a6b8c0d2e4f6a8b0c2d4e6f8a0b2c4d6e8f0'),
+        ];
+        foreach ($raws as $raw) {
+            $key = EC::loadPrivateKeyFormat('MontgomeryPrivate', $raw);
+            $this->assertSame($raw, $key->toString('MontgomeryPrivate'));
+            $this->assertSame(
+                $key->getPublicKey()->toString('MontgomeryPublic'),
+                EC::loadPrivateKeyFormat('MontgomeryPrivate', $key->toString('MontgomeryPrivate'))->getPublicKey()->toString('MontgomeryPublic')
+            );
+        }
+    }
+
     public function testOpenSSHEncryptedCreation()
     {
         if (PHP_INT_SIZE == 4) {
