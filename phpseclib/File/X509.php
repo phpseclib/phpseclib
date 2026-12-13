@@ -5392,6 +5392,11 @@ class File_X509
      */
     function _extractBER($str)
     {
+        // DER can contain bytes that look like PEM, such as a PEM block in one of its strings
+        if ($this->_isDERSequence($str)) {
+            return $str;
+        }
+
         /* X.509 certs are assumed to be base64 encoded but sometimes they'll have additional things in them
          * above and beyond the ceritificate.
          * ie. some may have the following preceding the -----BEGIN CERTIFICATE----- line:
@@ -5415,6 +5420,32 @@ class File_X509
         $temp = preg_replace('#^-+[^-]+-+|(?<!-)-+[^-]+-+$#', '', $temp);
         $temp = preg_match('#^[a-zA-Z\d/+]*={0,2}$#', $temp) ? base64_decode($temp) : false;
         return $temp != false ? $temp : $str;
+    }
+
+    /**
+     * Checks whether a string is one SEQUENCE with a definite length
+     *
+     * @access private
+     * @param string $str
+     * @return bool
+     */
+    function _isDERSequence($str)
+    {
+        if (strlen($str) < 2 || $str[0] != "\x30") {
+            return false;
+        }
+        $length = ord($str[1]);
+        $start = 2;
+        if ($length & 0x80) {
+            $count = $length & 0x7F;
+            // 0x80 is the indefinite length, which DER doesn't allow, and lengths of more than 4 bytes aren't supported
+            if (!$count || $count > 4 || strlen($str) < 2 + $count) {
+                return false;
+            }
+            list(, $length) = unpack('N', str_pad(substr($str, 2, $count), 4, chr(0), STR_PAD_LEFT));
+            $start+= $count;
+        }
+        return $start + $length == strlen($str);
     }
 
     /**
