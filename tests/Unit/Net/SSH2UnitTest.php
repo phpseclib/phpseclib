@@ -17,6 +17,7 @@ use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Exception\InvalidStateException;
 use phpseclib4\Exception\TimeoutException;
 use phpseclib4\Exception\UnexpectedSSHMessageException;
+use phpseclib4\Exception\UnsupportedValueException;
 use phpseclib4\Net\SSH2;
 use phpseclib4\Net\SSH2\MessageType;
 use phpseclib4\Tests\PhpseclibTestCase;
@@ -529,5 +530,26 @@ class SSH2UnitTest extends PhpseclibTestCase
 
         $this->assertMatchesRegularExpression('/^\{[0-9a-f]{32}\}$/', $first->getResourceId());
         $this->assertNotSame($first->getResourceId(), $second->getResourceId());
+    }
+
+    public function testLotsOfLinesBeforeIdentificationString(): void
+    {
+        // servers can send other lines before the identification string. all the lines received so far used to be
+        // re-checked after every line, which took quadratic time and, past about 1MB, hit PCRE's backtrack limit
+        $fsock = fopen('php://temp', 'w+');
+        fwrite($fsock, str_repeat(str_repeat('x', 253) . "\r\n", 8 * 1024) . "SSH-1.5-test\r\nmore data\r\n");
+        rewind($fsock);
+
+        $ssh = new SSH2($fsock);
+        $ssh->setTimeout(0);
+        $start = microtime(true);
+        try {
+            $ssh->getServerIdentification();
+            $this->fail('UnsupportedValueException should have been thrown');
+        } catch (UnsupportedValueException $e) {
+            // the identification string was found and its version was extracted
+            $this->assertSame('Cannot connect to SSH 1.5 servers', $e->getMessage());
+        }
+        $this->assertLessThan(3, microtime(true) - $start);
     }
 }

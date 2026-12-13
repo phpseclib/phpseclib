@@ -1195,7 +1195,11 @@ class SSH2
            MUST be able to process such lines." */
         $data = '';
         $totalElapsed = 0;
-        while (!feof($this->fsock) && !preg_match('#(.*)^(SSH-(\d\.\d+).*)#ms', $data, $matches)) {
+        $line = '';
+        // only the line that was just read needs to be checked - the previous ones have already been checked.
+        // re-checking all of $data after every line takes quadratic time when the server sends lots of lines and,
+        // once there's enough data, PCRE's backtrack limit is hit and the identification string is never found
+        while (!feof($this->fsock) && !preg_match('#^SSH-(\d\.\d+)#', $line, $matches)) {
             $line = '';
             while (true) {
                 if ($this->curTimeout !== false) {
@@ -1252,10 +1256,10 @@ class SSH2
         $this->server_identifier = $data[count($data) - 1];
 
         // @phpstan-ignore variable.undefined (the loop only exits without a match on feof, which throws above; otherwise $matches was set by its preg_match)
-        if (version_compare($matches[3], '1.99', '<')) {
+        if (version_compare($matches[1], '1.99', '<')) {
             $this->bitmap = 0;
             // @phpstan-ignore variable.undefined (the loop only exits without a match on feof, which throws above; otherwise $matches was set by its preg_match)
-            throw new UnsupportedValueException("Cannot connect to SSH $matches[3] servers");
+            throw new UnsupportedValueException("Cannot connect to SSH $matches[1] servers");
         }
 
         // Ubuntu's OpenSSH from 5.8 to 6.9 didn't work with multiple channels. see
