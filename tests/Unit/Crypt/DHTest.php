@@ -130,8 +130,17 @@ i2REGZNPWmF3SRPrtq/4urrDRU0F2eQks7qnTkrauPK1/UvE1gwbqWrWgBko+6L+
 Q3ADAIcv9LEmTBnSAOsCs1K9ExAmSv/T2/4+9dW28UYb+p/uV477d1wf+nCWS6VU
 /gTm
 -----END PUBLIC KEY-----');
+        $this->assertInstanceOf(PrivateKey::class, $ourPriv);
         $this->assertInstanceOf(PublicKey::class, $theirPub);
-        $this->assertIsString(DH::computeSecret($ourPriv, $theirPub)); // @phpstan-ignore argument.type (The fixed PRIVATE KEY fixture loads as DH\PrivateKey; DH::load()'s facade return does not retain the role.)
+        $secret = DH::computeSecret($ourPriv, $theirPub);
+        // openssl pkeyutl -derive gets the same value from these keys
+        $this->assertSame(
+            'ea5858c0788ee1c3e4b664997cde98b3ca9fd7b1a1dfd598c17f834207f06193' .
+            'a807b8680c28576a7de601bc38e72b9547fcb9f0ffe0dab8aad6962153d25f09' .
+            '72d29ae23785afdc1634337412efcbe1b571fc0578fcbcab471c9dd3b85664cd' .
+            '59d484eca6266ee919e8262347e912e03e7a8e6093cc242424f5f11e14a4be8e',
+            (new BigInteger($secret, 256))->toHex()
+        );
     }
 
     public function testComputeSecret(): void

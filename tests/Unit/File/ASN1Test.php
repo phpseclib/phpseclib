@@ -479,8 +479,7 @@ class ASN1Test extends PhpseclibTestCase
     {
         $this->expectException(\Exception::class);
         $decoded = ASN1::decodeBER(pack('H*', $data));
-        // badDecodes supplies DigestInfo::MAP; preserve the negative-path exception test.
-        ASN1::map($decoded, $map)->toArray(); // @phpstan-ignore method.notFound
+        ASN1::mapConstructed($decoded, $map)->toArray();
     }
 
     /**
@@ -692,9 +691,8 @@ class ASN1Test extends PhpseclibTestCase
         $this->expectException(\Exception::class);
         $key = pack('H*', 'a309486df62e19383a7faecd02423d44fb28773f36403f8a5e3c45f62549c855');
         $decoded = ASN1::decodeBER($key);
-        // Preserve the owner's intentional malformed-input exception-path expression.
-        // The primitive-map success-path toArray() contract is not asserted as valid.
-        ASN1::map($decoded, \phpseclib4\File\ASN1\Maps\DSAPublicKey::MAP)->toArray(); // @phpstan-ignore method.notFound
+        // the data is constructed, so even the INTEGER map gives a Constructed, and toArray() is what finds the mismatch
+        ASN1::mapConstructed($decoded, \phpseclib4\File\ASN1\Maps\DSAPublicKey::MAP)->toArray();
     }
 
     public function testChoiceDecode(): void
