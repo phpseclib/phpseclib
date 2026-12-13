@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File\X509;
 
+use phpseclib4\Crypt\Common\PrivateKey;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\Crypt\RSA\PrivateKey as RSAPrivateKey;
 use phpseclib4\Crypt\EC;
@@ -154,27 +155,21 @@ class PFXTest extends PhpseclibTestCase
     {
         $temp = file_get_contents(__DIR__ . '/pfx3.der');
         $pfx = PFX::load($temp, 'password');
-        $old = "$pfx";
-        // @phpstan-ignore method.alreadyNarrowedType (Sole PFX serialization assertion.)
-        $this->assertIsString($old);
+        $this->assertRoundTrips($pfx, 'password');
     }
 
     public function testUnencryptedWithMAC(): void
     {
         $temp = file_get_contents(__DIR__ . '/pfx4.der');
         $pfx = PFX::load($temp);
-        $old = "$pfx";
-        // @phpstan-ignore method.alreadyNarrowedType (Sole PFX serialization assertion.)
-        $this->assertIsString($old);
+        $this->assertRoundTrips($pfx, null);
     }
 
     public function testMSExport(): void
     {
         $temp = file_get_contents(__DIR__ . '/pfx5.der');
         $pfx = PFX::load($temp, 'password');
-        $old = "$pfx";
-        // @phpstan-ignore method.alreadyNarrowedType (Sole PFX serialization assertion.)
-        $this->assertIsString($old);
+        $this->assertRoundTrips($pfx, 'password');
     }
 
     /**
@@ -262,9 +257,7 @@ class PFXTest extends PhpseclibTestCase
         $pfx->add($private);
         $pfx->add($x509);
         $pfx->setPassword('password');
-        $str = "$pfx";
-        // @phpstan-ignore method.alreadyNarrowedType (Sole PFX serialization assertion.)
-        $this->assertIsString($str);
+        $this->assertHolds(PFX::load("$pfx", 'password'), $private, $x509);
     }
 
     public function testCreateWithoutMAC(): void
@@ -308,9 +301,7 @@ class PFXTest extends PhpseclibTestCase
         $pfx->add($private);
         $pfx->add($x509);
         $pfx->setPassword('password');
-        $str = "$pfx";
-        // @phpstan-ignore method.alreadyNarrowedType (Sole PFX serialization assertion.)
-        $this->assertIsString($str);
+        $this->assertHolds(PFX::load("$pfx", 'password'), $private, $x509);
     }
 
     public function testCreateEncryptedAltPFX(): void
@@ -341,9 +332,7 @@ class PFXTest extends PhpseclibTestCase
         $pfx['authSafe']['content'][0]['content'][] = ...;
         */
         $pfx->setPassword('password');
-        $str = "$pfx";
-        // @phpstan-ignore method.alreadyNarrowedType (Sole PFX serialization assertion.)
-        $this->assertIsString($str);
+        $this->assertHolds(PFX::load("$pfx", 'password'), $private, $x509);
     }
 
     public function testCreateLoadPFX(): void
@@ -361,9 +350,7 @@ class PFXTest extends PhpseclibTestCase
         $pfx->add($private);
         $pfx->add($x509);
 
-        $pfx = PFX::load("$pfx", '')->toArray();
-        // @phpstan-ignore method.alreadyNarrowedType (Sole loaded-PFX assertion.)
-        $this->assertIsArray($pfx);
+        $this->assertHolds(PFX::load("$pfx", ''), $private, $x509);
     }
 
     /**
@@ -447,5 +434,27 @@ neIjrM9KA2z+glGqoA0CPw+lyCd8t0pkaJdDVNFb5SRckBJ+ZpyJ3p9XK9Gk9/Ay
             // don't break every test that runs after this one in the same process if it fails
             ASN1::enableCacheInvalidation();
         }
+    }
+
+    /**
+     * Checks that $pfx holds a private key and the certificate for it, and loads back with them after a round trip.
+     */
+    private function assertRoundTrips(PFX $pfx, ?string $password): void
+    {
+        $this->assertCount(1, $pfx->getPrivateKeys());
+        $this->assertCount(1, $pfx->getCertificates());
+        $key = $pfx->getPrivateKeys()[0];
+        $x509 = $pfx->getCertificates()[0];
+        $this->assertSame($x509->getPublicKey()->toString('PKCS8'), $key->getPublicKey()->toString('PKCS8'));
+        $this->assertHolds(PFX::load("$pfx", $password), $key, $x509);
+    }
+
+    private function assertHolds(PFX $pfx, PrivateKey $key, X509 $x509): void
+    {
+        $this->assertSame(["$x509"], array_map('strval', $pfx->getCertificates()));
+        $this->assertSame(
+            [$key->withoutPassword()->toString('PKCS8')],
+            array_map(fn (PrivateKey $loaded) => $loaded->withoutPassword()->toString('PKCS8'), $pfx->getPrivateKeys())
+        );
     }
 }

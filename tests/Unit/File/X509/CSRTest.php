@@ -34,10 +34,10 @@ npzHkI1Trraveu0gtRjT/EzHoqjCBI0ekCZ9+fhrex8Sm6Nsq9IgHYyrqnE+PQko
 v5RwaQHmQEzHofTzF7I+
 -----END CERTIFICATE REQUEST-----';
 
-        $csr = CSR::load($test)->toArray();
+        $csr = CSR::load($test);
 
-        // @phpstan-ignore method.alreadyNarrowedType (Sole decoded-CSR assertion.)
-        $this->assertIsArray($csr);
+        $this->assertSame('O = phpseclib demo cert', $csr->getSubjectDN());
+        $this->assertTrue($csr->validateSignature());
     }
 
     public function testCSRWithAttributes(): void
@@ -73,10 +73,16 @@ secxBTTCNgI48YezK3GDkn65cmlnkt6F6Mf0MwoDaXTuB88Jycbwb5ihKnHEJIsO
 draiRBZruwMPwPIP
 -----END NEW CERTIFICATE REQUEST-----';
 
-        $csr = CSR::load($test)->toArray();
+        $csr = CSR::load($test);
 
-        // @phpstan-ignore method.alreadyNarrowedType (Sole decoded-CSR assertion.)
-        $this->assertIsArray($csr);
+        $this->assertSame('DC = secure, CN = .Secure Enterprise CA 1', $csr->getSubjectDN());
+        $this->assertSame(['1.3.6.1.4.1.311.13.2.3', 'pkcs-9-at-extensionRequest'], $csr->listAttributes());
+        $this->assertSame(
+            ['1.3.6.1.4.1.311.21.1', 'id-ce-subjectKeyIdentifier', '1.3.6.1.4.1.311.20.2', 'id-ce-keyUsage', 'id-ce-basicConstraints'],
+            $csr->listExtensions()
+        );
+        $this->assertSame(['6.3.9600.2.'], $csr->toArray(true)['certificationRequestInfo']['attributes'][0]['value']);
+        $this->assertTrue($csr->validateSignature());
     }
 
     public function testCSRDER(): void
@@ -97,10 +103,11 @@ draiRBZruwMPwPIP
                'AjmgMowaN5otTXM=';
         $csr = base64_decode($csr);
 
-        $csr = CSR::load($csr)->toArray();
+        $csr = CSR::load($csr);
 
-        // @phpstan-ignore method.alreadyNarrowedType (Sole decoded-CSR assertion.)
-        $this->assertIsArray($csr);
+        $this->assertSame('CN = x', $csr->getSubjectDN());
+        $this->assertSame(['1.3.6.1.4.1.38235.1.9'], $csr->listExtensions());
+        $this->assertTrue($csr->validateSignature());
     }
 
     // on PHP 7.1, with older versions of phpseclib, this would produce a "A non-numeric value encountered" warning
