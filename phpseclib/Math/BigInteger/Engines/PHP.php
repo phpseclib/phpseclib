@@ -1148,7 +1148,8 @@ abstract class PHP extends Engine
     public function negate(): PHP
     {
         $temp = clone $this;
-        $temp->is_negative = !$temp->is_negative;
+        // zero has no sign: -0 would compare as less than 0 and be non-equal to it
+        $temp->is_negative = !$temp->is_negative && $temp->value != [];
 
         return $temp;
     }
