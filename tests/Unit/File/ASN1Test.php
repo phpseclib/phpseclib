@@ -496,17 +496,17 @@ class Unit_File_ASN1Test extends PhpseclibTestCase
 
     public function testImplicitTagging()
     {
-        $asn1 = new File_ASN1();
+        $asn1 = new ASN1();
         $map = array(
-            'class' => FILE_ASN1_CLASS_CONTEXT_SPECIFIC,
+            'class' => ASN1::CLASS_CONTEXT_SPECIFIC,
             'cast' => 0
         );
 
-        $this->assertSame('800105', bin2hex($asn1->encodeDER(5, array('type' => FILE_ASN1_TYPE_INTEGER) + $map)));
-        $this->assertSame('a000', bin2hex($asn1->encodeDER(array(), array('type' => FILE_ASN1_TYPE_SEQUENCE, 'children' => array()) + $map)));
+        $this->assertSame('800105', bin2hex($asn1->encodeDER(5, array('type' => ASN1::TYPE_INTEGER) + $map)));
+        $this->assertSame('a000', bin2hex($asn1->encodeDER(array(), array('type' => ASN1::TYPE_SEQUENCE, 'children' => array()) + $map)));
         $this->assertSame('a003020105', bin2hex($asn1->encodeDER(
             array('a' => 5),
-            array('type' => FILE_ASN1_TYPE_SEQUENCE, 'children' => array('a' => array('type' => FILE_ASN1_TYPE_INTEGER))) + $map
+            array('type' => ASN1::TYPE_SEQUENCE, 'children' => array('a' => array('type' => ASN1::TYPE_INTEGER))) + $map
         )));
     }
 
