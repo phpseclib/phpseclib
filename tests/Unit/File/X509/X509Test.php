@@ -1816,10 +1816,10 @@ oD5EoULMFSVUHX8gtyd463GgOQtBDwf3aZ4Xe6eDrhdfI/4IW098kVcg+qFO841L
 qzFkAKWjJj4KjfrbZX4C0Spfxw==
 -----END CERTIFICATE-----';
 
-        $x509 = X509::load($a)->toArray();
+        $x509 = X509::load($a);
 
-        // @phpstan-ignore method.alreadyNarrowedType (Keep sole multi-certificate parse check.)
-        $this->assertIsArray($x509);
+        // the PEM holds LinkedIn's certificate followed by the CA's, and only the first is loaded
+        $this->assertSame('LinkedIn Corporation', (string) $x509->getSubjectDNProps('id-at-organizationName')[0]);
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github1586')]
@@ -1920,10 +1920,11 @@ EbQ5UK6Zu74q0lQLp7t14zSQ2B5tclVnM7jY0RiRzpLgDCq3kpbaw6KvFzH9lfPP
 BbNA6tFZAwLoX18R6yEmzHAQ+R2Eliiaz7mgQ+M2d0ec6qQJFoO7aJsX
 -----END CERTIFICATE-----';
 
-        $x509 = X509::load($a)->toArray();
+        $extensions = X509::load($a)->toArray(true)['tbsCertificate']['extensions'];
 
-        // @phpstan-ignore method.alreadyNarrowedType (Keep sole malformed-extension parse check.)
-        $this->assertIsArray($x509);
+        // the authorityInfoAccess value is a lone 0x00 byte, too short to decode, so it's kept as is
+        $this->assertSame('id-pe-authorityInfoAccess', $extensions[3]['extnId']);
+        $this->assertSame("\0", $extensions[3]['extnValue']);
     }
 
     public function testWildcardCert(): void
@@ -2155,10 +2156,10 @@ WtMVvkUEMfjfJl3Vj2xHudqZZRE0qFopXAvrysgEzztpQ8nQMbCAoaHzrlhtCC1G
 XPKVItoiHkqP9zckhd6b4ho=
 -----END CERTIFICATE-----';
 
-        $x509 = X509::load($cert)->toArray();
+        $x509 = X509::load($cert)->toArray(true);
 
-        // @phpstan-ignore method.alreadyNarrowedType (Keep sole certificate parse check.)
-        $this->assertIsArray($x509);
+        $this->assertSame('CertDigital Validation Authority G2', $x509['tbsCertificate']['subject']['rdnSequence'][3][0]['value']);
+        $this->assertCount(10, $x509['tbsCertificate']['extensions']);
     }
 
     public function testLooseDNComparison(): void
@@ -2419,8 +2420,7 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
         $this->assertSame('c0a8000101', bin2hex($san[0]['iPAddress']));
         $nc = $x->getExtension('id-ce-nameConstraints')['extnValue']->toArray(true);
         $this->assertSame('0a000000ff00000001', bin2hex($nc['permittedSubtrees'][0]['base']['iPAddress']));
-        // @phpstan-ignore method.alreadyNarrowedType (Sole re-encoding assertion.)
-        $this->assertIsString($x->toString());
+        $this->assertSame($der, $x->toString(['binary' => true]));
     }
 
     public function testDNWithAnEmptyRDN(): void
