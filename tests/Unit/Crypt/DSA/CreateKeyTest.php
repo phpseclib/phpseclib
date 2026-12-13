@@ -77,6 +77,7 @@ class CreateKeyTest extends PhpseclibTestCase
 
     public function testGetFormat(): void
     {
+        $this->expectNotToPerformAssertions();
         $key = DSA::createKey();
         try {
             $key->getLoadedFormat();
@@ -88,8 +89,6 @@ class CreateKeyTest extends PhpseclibTestCase
             $this->fail('The public keys of generated keys should not have a loaded format');
         } catch (NoKeyLoadedException) {
         }
-        // @phpstan-ignore method.alreadyNarrowedType (Retain the successful test marker.)
-        $this->assertTrue(true);
     }
 
     public function testCreateKeyWithOpenSSL(): void
