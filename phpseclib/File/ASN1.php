@@ -1151,7 +1151,7 @@ class ASN1
                 $value = chr($tag) . $this->_encodeLength(strlen($value)) . $value;
                 $tag = ($mapping['class'] << 6) | 0x20 | $mapping['cast'];
             } else {
-                $tag = ($mapping['class'] << 6) | (ord($temp[0]) & 0x20) | $mapping['cast'];
+                $tag = ($mapping['class'] << 6) | ($tag & 0x20) | $mapping['cast'];
             }
         }
 
