@@ -469,13 +469,8 @@ HZ5LFXx7/Cul
             . 'kKaxge92mG+4iwiAMLGrSI50gVKTBdtDsWRw7TDMtUAKZk62PEHFF88AMlAGm4XyIFo0LD8mAZtS'
             . 'ohXPcQ=='
         ), ASN1::FORMAT_DER);
-        try {
-            $cms->toArray(true);
-            $this->fail('the recipient was accepted');
-        } catch (UnexpectedValueException) {
-        }
-        // @phpstan-ignore method.alreadyNarrowedType (Retain the successful test marker.)
-        $this->assertTrue(true);
+        $this->expectException(UnexpectedValueException::class);
+        $cms->toArray(true);
     }
 
     public function testKeyTransRecipientAlgorithmWithoutParameters(): void
