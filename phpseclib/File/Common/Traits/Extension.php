@@ -126,7 +126,7 @@ trait Extension
                             $el['qualifier'] = ASN1::map(ASN1::decodeBER($el['qualifier']->getEncoded()), Maps\UserNotice::MAP);
                         }
                         // in theory id-qt-cps maps to Maps\CPSuri::MAP but since id-qt-cps isn't a constructed type it will have
-                        // already been decoded to a string by the time it gets back aroud to map() and we don't want to
+                        // already been decoded to a string by the time it gets back around to map() and we don't want to
                         // decode it again
                     };
                     break;

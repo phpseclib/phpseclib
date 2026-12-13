@@ -40,12 +40,12 @@ class Binary extends Base
     protected BinaryField $factory;
 
     /**
-     * Cofficient for x^1
+     * Coefficient for x^1
      */
     protected BinaryInteger $a;
 
     /**
-     * Cofficient for x^0
+     * Coefficient for x^0
      */
     protected BinaryInteger $b;
 

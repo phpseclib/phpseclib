@@ -43,7 +43,12 @@ class SPKACTest extends PhpseclibTestCase
 
         $pubKey = $spkac->getPublicKey();
 
-        $this->assertIsString("$pubKey"); // @phpstan-ignore encapsedStringPart.nonString (This fixed, successfully verified SPKAC fixture loads a concrete public key that supports its existing string representation.)
+        $this->assertInstanceOf(RSA\PublicKey::class, $pubKey);
+        // the key encodes to the same SubjectPublicKeyInfo that the request holds
+        $this->assertStringContainsString(
+            base64_decode(preg_replace('#-----[^-]+-----|\s#', '', "$pubKey")),
+            base64_decode($test)
+        );
     }
 
     public function testSaveSPKAC(): void
