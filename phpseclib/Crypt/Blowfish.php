@@ -84,7 +84,7 @@
  *
  * # Credit
  *
- * phpseclib's bcrypt implementation is based losely off of OpenSSH's implementation:
+ * phpseclib's bcrypt implementation is based loosely off of OpenSSH's implementation:
  *
  * https://github.com/openssh/openssh-portable/blob/master/openbsd-compat/bcrypt_pbkdf.c
  *

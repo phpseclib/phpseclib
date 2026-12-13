@@ -420,7 +420,7 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable
     public function copySigningX509Attributes(X509 $x509): void
     {
         // signing a CSR with a PFX doesn't quite make as much sense as signing an X509 or CRL does
-        // but, regardless, this behavior is basically analgous to this:
+        // but, regardless, this behavior is basically analogous to this:
         // $csr = new CSR($x509);
         // $private->sign($csr);
         $this->setSubjectDN($x509->getSubjectDN());
