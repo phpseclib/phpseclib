@@ -2006,30 +2006,19 @@ abstract class SymmetricKey
         $key = $this->key;
 
         if ($this->openssl_emulate_ctr) {
+            // $buffer['ciphertext'] holds keystream left over from the last call and $encryptIV holds the counter for
+            // the next block of keystream
             $xor = $encryptIV;
-            if (strlen($buffer['ciphertext'])) {
-                for ($i = 0; $i < strlen($plaintext); $i += $block_size) {
-                    $block = substr($plaintext, $i, $block_size);
-                    if (strlen($block) > strlen($buffer['ciphertext'])) {
-                        $buffer['ciphertext'] .= openssl_encrypt($xor, $this->cipher_name_openssl_ecb, $key, OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING);
-                    }
-                    Strings::increment_str($xor);
-                    $otp = Strings::shift($buffer['ciphertext'], $block_size);
-                    $ciphertext .= $block ^ $otp;
-                }
-            } else {
-                for ($i = 0; $i < strlen($plaintext); $i += $block_size) {
-                    $block = substr($plaintext, $i, $block_size);
-                    $otp = openssl_encrypt($xor, $this->cipher_name_openssl_ecb, $key, OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING);
-                    Strings::increment_str($xor);
-                    $ciphertext .= $block ^ $otp;
-                }
+            $otp = $buffer['ciphertext'];
+            while (strlen($otp) < strlen($plaintext)) {
+                $otp .= openssl_encrypt($xor, $this->cipher_name_openssl_ecb, $key, OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING);
+                Strings::increment_str($xor);
             }
+            $ciphertext = $plaintext ^ $otp;
             if ($this->continuousBuffer) {
                 $encryptIV = $xor;
-                if ($start = strlen($plaintext) % $block_size) {
-                    $buffer['ciphertext'] = substr($key, $start) . $buffer['ciphertext'];
-                }
+                Strings::shift($otp, strlen($plaintext));
+                $buffer['ciphertext'] = $otp;
             }
 
             return $ciphertext;
