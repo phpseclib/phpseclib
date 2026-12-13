@@ -15,7 +15,7 @@
  *
  * Analogous to ssh-keygen's pem format (as specified by -m)
  *
- * Also, technically, PKCS1 decribes RSA but I am not aware of a formal specification for DSA.
+ * Also, technically, PKCS1 describes RSA but I am not aware of a formal specification for DSA.
  * The DSA private key format seems to have been adapted from the RSA private key format so
  * we're just re-using that as the name.
  *

@@ -298,7 +298,7 @@ abstract class SymmetricKey
     private bool $paddable = false;
 
     /**
-     * Holds which crypt engine internaly should be use,
+     * Holds which crypt engine internally should be used,
      * which will be determined automatically on __construct()
      *
      * Currently available $engines are:
@@ -2142,7 +2142,7 @@ abstract class SymmetricKey
      *
      *
      *     This ensures that _setupInlineCrypt() has always a
-     *     full ready2go initializated internal cipher $engine state
+     *     full ready2go initialized internal cipher $engine state
      *     where, for example, the keys already expanded,
      *     keys/block_size calculated and such.
      *
@@ -2217,7 +2217,7 @@ abstract class SymmetricKey
      *    - full loop unroll the (sometimes key-dependent) rounds
      *      avoiding this way ++$i counters and runtime-if's etc...
      *
-     *    The basic code architectur of the generated $inline en/decrypt()
+     *    The basic code architecture of the generated $inline en/decrypt()
      *    lambda function, in pseudo php, is:
      *
      *    <code>
@@ -2233,7 +2233,7 @@ abstract class SymmetricKey
      *    |     switch ($action) {                                                                       |
      *    |         case 'encrypt':                                                                      |
      *    |             INSERT PHP CODE OF:                                                              |
-     *    |             $cipher_code['init_encrypt'];       // encrypt sepcific init code.               |
+     *    |             $cipher_code['init_encrypt'];       // encrypt specific init code.               |
      *    |                                                    ie: specified $key or $box                |
      *    |                                                        declarations for encrypt'ing.         |
      *    |                                                                                              |
@@ -2254,7 +2254,7 @@ abstract class SymmetricKey
      *    |                                                                                              |
      *    |         case 'decrypt':                                                                      |
      *    |             INSERT PHP CODE OF:                                                              |
-     *    |             $cipher_code['init_decrypt'];       // decrypt sepcific init code                |
+     *    |             $cipher_code['init_decrypt'];       // decrypt specific init code                |
      *    |                                                    ie: specified $key or $box                |
      *    |                                                        declarations for decrypt'ing.         |
      *    |             foreach ($plaintext) {                                                           |

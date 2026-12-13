@@ -1474,7 +1474,7 @@ abstract class ASN1
     public static function extractBER(string $str): string
     {
         /* X.509 certs are assumed to be base64 encoded but sometimes they'll have additional things in them
-         * above and beyond the ceritificate.
+         * above and beyond the certificate.
          * ie. some may have the following preceding the -----BEGIN CERTIFICATE----- line:
          *
          * Bag Attributes
@@ -1521,7 +1521,7 @@ abstract class ASN1
      * of phpseclib may not be unmapped in the next version, so apps that are looking at this OID may not be able
      * to work from version to version.
      *
-     * This method will return the OID if a name is passed to it and if no mapping is avialable it'll assume that
+     * This method will return the OID if a name is passed to it and if no mapping is available it'll assume that
      * what's being passed to it already is an OID and return that instead. A few examples.
      *
      * getOID('2.16.840.1.101.3.4.2.1') == '2.16.840.1.101.3.4.2.1'
@@ -1539,7 +1539,7 @@ abstract class ASN1
     /**
      * Returns the name corresponding to an OID
      *
-     * This method will return the name if an OID is passed to it and if no mapping is avialable it'll assume that
+     * This method will return the name if an OID is passed to it and if no mapping is available it'll assume that
      * what's being passed to it already is a name and will return that instead. A few examples.
      *
      * getOID('2.16.840.1.101.3.4.2.1') == 'id-sha256'
