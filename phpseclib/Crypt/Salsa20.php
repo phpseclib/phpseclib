@@ -80,6 +80,24 @@ class Salsa20 extends StreamCipher
     }
 
     /**
+     * Sets the key length.
+     *
+     * SymmetricKey::setPassword() relies on this to reject derived key lengths it can't use before doing any work.
+     */
+    public function setKeyLength(int $length): void
+    {
+        switch ($length) {
+            case 128:
+            case 256:
+                break;
+            default:
+                throw new LengthException('Key size of ' . $length . ' bits is not supported by this algorithm. Only keys of sizes 128 or 256 bits are supported');
+        }
+
+        parent::setKeyLength($length);
+    }
+
+    /**
      * Sets the key.
      */
     public function setKey(#[\SensitiveParameter] string $key): void

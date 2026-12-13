@@ -9,6 +9,7 @@
 namespace phpseclib4\Tests\Unit\Crypt;
 
 use phpseclib4\Crypt\DES;
+use phpseclib4\Exception\LengthException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
 // the AES tests establish the correctness of the modes of operation. this test is intended to establish the consistency of
@@ -62,5 +63,16 @@ class DESTest extends PhpseclibTestCase
             $test = $des->decrypt("d\0\0\0\0\0\0\0");
             $this->assertEquals($result, $test, "Failed asserting that the $engine engine produced the correct result");
         }
+    }
+
+    public function testSetPasswordKeyLength(): void
+    {
+        $des = new DES('cbc');
+        $des->setPassword('password', 'pbkdf2', 'sha256', 'salt', 1000, 8);
+
+        // setKeyLength() rejects it before the key is derived. setKey() would only reject it afterwards
+        $this->expectException(LengthException::class);
+        $this->expectExceptionMessage('Key size of 72 bits is not supported');
+        (new DES('cbc'))->setPassword('password', 'pbkdf2', 'sha256', 'salt', 1000, 9);
     }
 }
