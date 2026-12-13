@@ -1076,6 +1076,13 @@ class X509
             return false;
         }
 
+        // IPv6 addresses in URLs are enclosed in square brackets
+        $host = $components['host'];
+        if (strlen($host) > 2 && $host[0] == '[' && $host[strlen($host) - 1] == ']') {
+            $host = substr($host, 1, -1);
+        }
+        $ip = @inet_pton($host);
+
         if ($names = $this->getExtension('id-ce-subjectAltName')) {
             foreach ($names as $name) {
                 foreach ($name as $key => $value) {
@@ -1098,7 +1105,7 @@ class X509
                                In some cases, the URI is specified as an IP address rather than a
                                hostname. In this case, the iPAddress subjectAltName must be present
                                in the certificate and must exactly match the IP in the URI. */
-                            if (preg_match('#(?:\d{1-3}\.){4}#', $components['host'] . '.') && $this->matchesWildcard($value, $components['host'])) {
+                            if ($ip !== false && @inet_pton($value) === $ip) {
                                 return true;
                             }
                     }
