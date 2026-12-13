@@ -1083,7 +1083,7 @@ abstract class PHP extends Engine
                 break;
             }
         }
-        // @phpstan-ignore variable.undefined (BI-007 remains open for zero input: no inner iteration initializes $j, and the public zero contract is undefined. See BI-007-biginteger-zero-input-contracts.md.)
+        // @phpstan-ignore variable.undefined (zero is rejected above, so the loop runs at least once and sets $j)
         $s = static::BASE * $i + $j;
         $r->rshift($s);
         return $s;
