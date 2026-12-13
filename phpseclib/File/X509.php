@@ -2157,6 +2157,13 @@ class File_X509
             return false;
         }
 
+        // IPv6 addresses in URLs are enclosed in square brackets
+        $host = $components['host'];
+        if (strlen($host) > 2 && $host[0] == '[' && $host[strlen($host) - 1] == ']') {
+            $host = substr($host, 1, -1);
+        }
+        $ip = $this->_packIP($host);
+
         if ($names = $this->getExtension('id-ce-subjectAltName')) {
             foreach ($names as $name) {
                 foreach ($name as $key => $value) {
@@ -2179,7 +2186,7 @@ class File_X509
                                In some cases, the URI is specified as an IP address rather than a
                                hostname. In this case, the iPAddress subjectAltName must be present
                                in the certificate and must exactly match the IP in the URI. */
-                            if (preg_match('#(?:\d{1-3}\.){4}#', $components['host'] . '.') && $this->_matchesWildcard($value, $components['host'])) {
+                            if ($ip !== false && $this->_packIP($value) === $ip) {
                                 return true;
                             }
                     }
@@ -2754,8 +2761,42 @@ class File_X509
     function _decodeIP($ip)
     {
         $ip = base64_decode($ip);
+        // IPv6 addresses are 16 bytes. inet_ntop() isn't available prior to PHP 5.1.0 (or on Windows prior to
+        // PHP 5.3.0) so, without it, they're returned as-is vs as the IPv4 address their first four bytes would
+        // make for
+        if (strlen($ip) != 4) {
+            return function_exists('inet_ntop') ? inet_ntop($ip) : $ip;
+        }
         list(, $ip) = unpack('N', $ip);
         return long2ip($ip);
+    }
+
+    /**
+     * Converts an IP address to its binary form
+     *
+     * Returns false if $ip isn't an IPv4 or IPv6 address
+     *
+     * @param string $ip
+     * @access private
+     * @return string|false
+     */
+    function _packIP($ip)
+    {
+        if (function_exists('inet_pton')) {
+            return @inet_pton($ip);
+        }
+
+        // inet_pton() isn't available prior to PHP 5.1.0 (or on Windows prior to PHP 5.3.0). ip2long() isn't used
+        // because, prior to PHP 5.1.0, it returned -1 for invalid IP addresses, which is also what 255.255.255.255 is
+        if (!preg_match('#^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$#', $ip, $matches)) {
+            return false;
+        }
+        for ($i = 1; $i <= 4; $i++) {
+            if ($matches[$i] > 255) {
+                return false;
+            }
+        }
+        return pack('C4', $matches[1], $matches[2], $matches[3], $matches[4]);
     }
 
     /**
