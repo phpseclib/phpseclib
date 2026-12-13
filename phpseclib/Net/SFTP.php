@@ -1155,18 +1155,11 @@ class SFTP extends SSH2
             return $stat;
         }
 
-        $pwd = $this->pwd;
-        // @phpstan-ignore method.void, ternary.alwaysFalse (FLOW-007: reproduced chdir fallback defect; runtime classification policy remains open; see FLOW-007-sftp-stat-fallback-classification.md.)
-        $stat['type'] = $this->chdir($filename) ?
-            FileType::DIRECTORY :
-            FileType::REGULAR;
-        $this->pwd = $pwd;
-
-        // @phpstan-ignore equal.alwaysFalse (FLOW-007: downstream of the reproduced chdir fallback defect; runtime classification policy remains open; see FLOW-007-sftp-stat-fallback-classification.md.)
+        $stat['type'] = $this->get_type_by_opendir($filename);
+        // an unknown type isn't cached so that it's asked for again
         if ($stat['type'] == FileType::DIRECTORY) {
-            $filename .= '/.';
+            $this->update_stat_cache("$filename/.", (object) ['stat' => $stat]);
         }
-        $this->update_stat_cache($filename, (object) ['stat' => $stat]);
 
         return $stat;
     }
@@ -1206,28 +1199,40 @@ class SFTP extends SSH2
             return $lstat;
         }
 
-        $stat = $this->stat_helper($filename, SFTPPacketType::STAT);
-
-        if ($lstat != $stat) {
-            $lstat = array_merge($lstat, ['type' => FileType::SYMLINK]);
-            $this->update_stat_cache($filename, (object) ['lstat' => $lstat]);
-            return $stat;
+        try {
+            $this->readlink($filename);
+            $lstat['type'] = FileType::SYMLINK;
+        } catch (FileSystemException) {
+            // READLINK needs no more access than the LSTAT that worked, so the file isn't a symlink, which OPENDIR
+            // would have followed
+            $lstat['type'] = $this->get_type_by_opendir($filename);
         }
-
-        $pwd = $this->pwd;
-        // @phpstan-ignore method.void, ternary.alwaysFalse (FLOW-007: reproduced chdir fallback defect; runtime classification policy remains open; see FLOW-007-sftp-stat-fallback-classification.md.)
-        $lstat['type'] = $this->chdir($filename) ?
-            FileType::DIRECTORY :
-            FileType::REGULAR;
-        $this->pwd = $pwd;
-
-        // @phpstan-ignore equal.alwaysFalse (FLOW-007: downstream of the reproduced chdir fallback defect; runtime classification policy remains open; see FLOW-007-sftp-stat-fallback-classification.md.)
-        if ($lstat['type'] == FileType::DIRECTORY) {
-            $filename .= '/.';
+        // an unknown type isn't cached so that it's asked for again
+        if ($lstat['type'] != FileType::UNKNOWN) {
+            $this->update_stat_cache($lstat['type'] == FileType::DIRECTORY ? "$filename/." : $filename, (object) ['lstat' => $lstat]);
         }
-        $this->update_stat_cache($filename, (object) ['lstat' => $lstat]);
 
         return $lstat;
+    }
+
+    /**
+     * Gets the type of a file whose attributes don't include it
+     *
+     * A file that can be opened as a directory is one. Anything else is unknown: SFTPv3 servers report every OPENDIR
+     * failure as SSH_FX_FAILURE, whether the file isn't a directory or can't be read, and SSH_FX_NOT_A_DIRECTORY
+     * (SFTPv5+) doesn't say which of the other types it is.
+     */
+    private function get_type_by_opendir(string $path): int
+    {
+        $this->send_sftp_packet(SFTPPacketType::OPENDIR, Strings::packSSH2('s', $path));
+        try {
+            $response = $this->get_sftp_packet_or_error([SFTPPacketType::HANDLE, SFTPPacketType::STATUS]);
+        } catch (FileSystemException) {
+            return FileType::UNKNOWN;
+        }
+        $this->close_handle(substr($response, 4));
+
+        return FileType::DIRECTORY;
     }
 
     /**
@@ -2295,7 +2300,9 @@ class SFTP extends SSH2
             FileType::DIRECTORY => 'dir',
             FileType::FIFO => 'fifo',
             FileType::REGULAR => 'file',
+            FileType::SOCKET => 'socket',
             FileType::SYMLINK => 'link',
+            FileType::SPECIAL, FileType::UNKNOWN => 'unknown',
             default => throw new UnexpectedValueException("Unable to map file type ($type) to a known type")
         };
     }

@@ -9,6 +9,7 @@ use phpseclib4\Exception\ConnectionClosedException;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Net\SFTP;
 use phpseclib4\Net\SFTP\Attribute;
+use phpseclib4\Net\SFTP\FileType;
 use phpseclib4\Net\SFTP\PacketType;
 use phpseclib4\Net\SFTP\StatusCode;
 use phpseclib4\Net\SSH2;
@@ -43,8 +44,29 @@ class SFTPUnitTest extends PhpseclibTestCase
         );
     }
 
+    public function testStatWithoutFileType(): void
+    {
+        $sftp = self::createSFTP();
+
+        $this->assertSame(FileType::DIRECTORY, $sftp->stat('subdir')['type']);
+        $this->assertTrue($sftp->is_dir('subdir'));
+        $this->assertSame(FileType::DIRECTORY, $sftp->lstat('subdir')['type']);
+
+        // that a file can't be opened as a directory doesn't say what it is
+        $this->assertSame(FileType::UNKNOWN, $sftp->stat('file.txt')['type']);
+        $this->assertFalse($sftp->is_file('file.txt'));
+        $this->assertFalse($sftp->is_dir('file.txt'));
+        $this->assertSame('unknown', $sftp->filetype('file.txt'));
+        $this->assertSame(FileType::UNKNOWN, $sftp->lstat('file.txt')['type']);
+
+        $this->assertSame(FileType::SYMLINK, $sftp->lstat('link')['type']);
+        $this->assertTrue($sftp->is_link('link'));
+    }
+
     public function testTruncatedRequestIdPacketIsRejectedWithoutBuffering(): void
     {
+        self::requireInternals(SFTP::class);
+
         $sftp = new class extends SFTP {
             /**
              * SFTP packets waiting to be read
@@ -97,12 +119,17 @@ class SFTPUnitTest extends PhpseclibTestCase
      * SFTP requests on the SSH channel:
      *
      * /home/test/file.txt
+     * /home/test/link -> subdir
      * /home/test/subdir/leaf.txt
+     *
+     * STAT and LSTAT return attributes without the file type
      *
      * @param ?string $interruptListingOf Directory whose listing fails because the connection is lost
      */
     private static function createSFTP(?string $interruptListingOf = null): SFTP
     {
+        self::requireInternals(SFTP::class);
+
         return new class ($interruptListingOf) extends SFTP {
             /**
              * SFTP packets waiting to be read
@@ -135,10 +162,26 @@ class SFTPUnitTest extends PhpseclibTestCase
                 $type = ord($data[4]);
                 $payload = substr($data, 5);
                 [$dir] = Strings::unpackSSH2('s', $payload);
+                $failure = pack('N', StatusCode::FAILURE) . Strings::packSSH2('ss', '', '');
                 switch ($type) {
+                    case PacketType::STAT:
+                    case PacketType::LSTAT:
+                        $this->respond(PacketType::ATTRS, pack('N', 0));
+                        break;
+                    case PacketType::READLINK:
+                        if ($dir !== '/home/test/link') {
+                            $this->respond(PacketType::STATUS, $failure);
+                            break;
+                        }
+                        $this->respond(PacketType::NAME, pack('N', 1) . Strings::packSSH2('ssN', 'subdir', 'subdir', 0));
+                        break;
                     case PacketType::OPENDIR:
                         if ($dir === $this->interruptListingOf) {
                             throw new ConnectionClosedException("Connection lost while listing $dir");
+                        }
+                        if (str_ends_with($dir, '.txt')) {
+                            $this->respond(PacketType::STATUS, $failure);
+                            break;
                         }
                         $this->respond(PacketType::HANDLE, Strings::packSSH2('s', $dir));
                         break;
