@@ -2466,6 +2466,62 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
         $this->assertSame((string) $x509->getPublicKey(), $publicKey);
     }
 
+    public function testManyWildcards(): void
+    {
+        // names with lots of *'s used to become regexes that backtracked so much that PCRE gave up, which made
+        // checking lots of them slow. they aren't valid names so they don't match anything now
+        $key = EC::createKey('Ed25519');
+        $x509 = new X509($key->getPublicKey());
+        $x509->setDN('CN=test');
+        $names = [];
+        for ($i = 0; $i < 1000; $i++) {
+            $names[] = ['dNSName' => str_repeat('*a', 30) . '*.example.org'];
+        }
+        $x509->setExtension('id-ce-subjectAltName', $names);
+        $key->sign($x509);
+        $x509 = X509::load("$x509");
+
+        $start = microtime(true);
+        $this->assertFalse($x509->validateURL('https://' . str_repeat('a', 60) . '.example.org/'));
+        $this->assertLessThan(1, microtime(true) - $start);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('wildcardProvider')]
+    public function testWildcardMatching(string $name, string $host, bool $expected): void
+    {
+        // RFC 9525 section 6.3: only one wildcard, as the entire left-most label, matching exactly one label
+        $key = EC::createKey('Ed25519');
+        $x509 = new X509($key->getPublicKey());
+        $x509->setDN('CN=test');
+        $x509->setExtension('id-ce-subjectAltName', [['dNSName' => $name]]);
+        $key->sign($x509);
+        $x509 = X509::load("$x509");
+        $this->assertSame($expected, $x509->validateURL('https://' . $host . '/'));
+    }
+
+    /**
+     * @return list<array{string, string, bool}>
+     */
+    public static function wildcardProvider(): array
+    {
+        return [
+            ['*.example.com', 'www.example.com', true],
+            ['*.example.com', 'WWW.Example.COM', true],
+            ['*.Example.com', 'www.example.com', true],
+            ['www.example.com', 'WWW.EXAMPLE.COM', true],
+            ['*.example.com', 'example.com', false],
+            ['*.example.com', 'a.b.example.com', false],
+            ['*.example.com', 'www.example.org', false],
+            ['f*.example.com', 'foo.example.com', false],
+            ['*o.example.com', 'foo.example.com', false],
+            ['www.*.example.com', 'www.foo.example.com', false],
+            ['*.*.example.com', 'a.b.example.com', false],
+            ['**.example.com', 'www.example.com', false],
+            ['*', 'localhost', false],
+            ['*.', 'a.', false],
+        ];
+    }
+
     public function testLoadLongDashes(): void
     {
         // ASN1::extractBER() used to take quadratic time with this on PHP < 7.2 or without PCRE's JIT
