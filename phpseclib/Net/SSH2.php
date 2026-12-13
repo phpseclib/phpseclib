@@ -1462,7 +1462,11 @@ class SSH2
            MUST be able to process such lines." */
         $data = '';
         $totalElapsed = 0;
-        while (!feof($this->fsock) && !preg_match('#(.*)^(SSH-(\d\.\d+).*)#ms', $data, $matches)) {
+        $line = '';
+        // only the line that was just read needs to be checked - the previous ones have already been checked.
+        // re-checking all of $data after every line takes quadratic time when the server sends lots of lines and,
+        // once there's enough data, PCRE's backtrack limit is hit and the identification string is never found
+        while (!feof($this->fsock) && !preg_match('#^SSH-(\d\.\d+)#', $line, $matches)) {
             $line = '';
             while (true) {
                 if ($this->curTimeout !== false) {
@@ -1509,7 +1513,7 @@ class SSH2
             throw new ConnectionClosedException('Connection closed by server; are you sure you\'re connected to an SSH server?');
         }
 
-        $extra = $matches[1];
+        $extra = substr($data, 0, -strlen($line));
 
         // earlier the SSH specs were quoted.
         // "The server MAY send other lines of data before sending the version string." they said.
@@ -1522,9 +1526,9 @@ class SSH2
             $this->errors[] = $data;
         }
 
-        if (version_compare($matches[3], '1.99', '<')) {
+        if (version_compare($matches[1], '1.99', '<')) {
             $this->bitmap = 0;
-            throw new UnableToConnectException("Cannot connect to SSH $matches[3] servers");
+            throw new UnableToConnectException("Cannot connect to SSH $matches[1] servers");
         }
 
         // Ubuntu's OpenSSH from 5.8 to 6.9 didn't work with multiple channels. see

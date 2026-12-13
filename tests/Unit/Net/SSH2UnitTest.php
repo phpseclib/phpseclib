@@ -11,6 +11,7 @@ namespace phpseclib3\Tests\Unit\Net;
 use phpseclib3\Common\Functions\Strings;
 use phpseclib3\Exception\InsufficientSetupException;
 use phpseclib3\Exception\TimeoutException;
+use phpseclib3\Exception\UnableToConnectException;
 use phpseclib3\Net\SSH2;
 use phpseclib3\Tests\PhpseclibTestCase;
 
@@ -411,5 +412,26 @@ class SSH2UnitTest extends PhpseclibTestCase
         // PHPUnit 10 removed setMethods(), and onlyMethods() needs PHPUnit 8.3+
         $builder = method_exists($builder, 'onlyMethods') ? $builder->onlyMethods($methods) : $builder->setMethods($methods);
         return $builder->getMock();
+    }
+
+    public function testLotsOfLinesBeforeIdentificationString()
+    {
+        // servers can send other lines before the identification string. all the lines received so far used to be
+        // re-checked after every line, which took quadratic time and, past about 1MB, hit PCRE's backtrack limit
+        $fsock = fopen('php://temp', 'w+');
+        fwrite($fsock, str_repeat(str_repeat('x', 253) . "\r\n", 8 * 1024) . "SSH-1.5-test\r\nmore data\r\n");
+        rewind($fsock);
+
+        $ssh = new SSH2($fsock);
+        $ssh->setTimeout(0);
+        $start = microtime(true);
+        try {
+            $ssh->getServerIdentification();
+            $this->fail('UnableToConnectException should have been thrown');
+        } catch (UnableToConnectException $e) {
+            // the identification string was found and its version was extracted
+            $this->assertSame('Cannot connect to SSH 1.5 servers', $e->getMessage());
+        }
+        $this->assertLessThan(3, microtime(true) - $start);
     }
 }
