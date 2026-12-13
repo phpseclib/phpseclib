@@ -94,7 +94,7 @@ class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
         $scp->exec('rm ' . self::$remoteFile);
         try {
             $scp->get(self::$remoteFile);
-            self::fail('Failed asserting that get() on a non-existant file failed');
+            self::fail('Failed asserting that get() on a non-existent file failed');
         } catch (FileSystemException) {
         }
         $scp->put(self::$remoteFile, self::$exampleData);

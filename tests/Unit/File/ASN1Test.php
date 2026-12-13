@@ -308,7 +308,7 @@ class ASN1Test extends PhpseclibTestCase
             'type'     => ASN1::TYPE_SEQUENCE,
             'children' => [
                 // technically, default implies optional, but we'll define it as being optional, none-the-less, just to
-                // reenforce that fact
+                // reinforce that fact
                 'version'             => [
                     // if class isn't present it's assumed to be ASN1::CLASS_UNIVERSAL or
                     // (if constant is present) ASN1::CLASS_CONTEXT_SPECIFIC
