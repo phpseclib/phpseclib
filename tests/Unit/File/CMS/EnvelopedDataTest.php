@@ -491,8 +491,8 @@ HZ5LFXx7/Cul
             . 'cy9ma1ObxSLfYbQfvtN4ymUOSDOKAT7Dmw+H5u0rR4sgHkvInUxHvHrJ8LEax0fV8YthuTQYDrov'
             . '43dtXQ=='
         ), ASN1::FORMAT_DER);
-        // @phpstan-ignore method.alreadyNarrowedType (Sole decode assertion.)
-        $this->assertIsArray($cms->toArray(true));
+        $recipient = $cms->toArray(true)['content']['recipientInfos'][0]['ktri'];
+        $this->assertSame(['algorithm' => 'rsaEncryption'], $recipient['keyEncryptionAlgorithm']);
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2289')]
