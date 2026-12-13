@@ -1308,4 +1308,19 @@ RVJUSU5PTUlTX1VOSVRFX0hPUk9EQVRBR0VfODE2MTBfMDA1MDAwMDQyMA==');
         // every level is still referenced, via the parent of the level below it
         $this->assertLessThan(16 * 1024 * 1024, memory_get_usage() - $before);
     }
+
+    public function testImplicitTagging(): void
+    {
+        $map = [
+            'class' => ASN1::CLASS_CONTEXT_SPECIFIC,
+            'cast' => 0,
+        ];
+
+        $this->assertSame('800105', bin2hex(ASN1::encodeDER(5, ['type' => ASN1::TYPE_INTEGER] + $map)));
+        $this->assertSame('a000', bin2hex(ASN1::encodeDER([], ['type' => ASN1::TYPE_SEQUENCE, 'children' => []] + $map)));
+        $this->assertSame('a003020105', bin2hex(ASN1::encodeDER(
+            ['a' => 5],
+            ['type' => ASN1::TYPE_SEQUENCE, 'children' => ['a' => ['type' => ASN1::TYPE_INTEGER]]] + $map
+        )));
+    }
 }
