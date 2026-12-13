@@ -1565,6 +1565,11 @@ abstract class ASN1
      */
     public static function extractBER($str)
     {
+        // DER and BER can hold bytes that look like PEM, but PEM has no control characters besides whitespace
+        if (is_string($str) && preg_match('#[\x00-\x08\x0B\x0C\x0E-\x1F]#', $str)) {
+            return $str;
+        }
+
         /* X.509 certs are assumed to be base64 encoded but sometimes they'll have additional things in them
          * above and beyond the ceritificate.
          * ie. some may have the following preceding the -----BEGIN CERTIFICATE----- line:
