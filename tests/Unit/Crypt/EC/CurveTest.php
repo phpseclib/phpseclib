@@ -681,6 +681,7 @@ Private-MAC: b85ca0eb7c612df5d18af85128821bd53faaa3ef');
 
     public function testGetFormat(): void
     {
+        $this->expectNotToPerformAssertions();
         $key = EC::createKey('nistp256');
         try {
             $key->getLoadedFormat();
@@ -692,8 +693,6 @@ Private-MAC: b85ca0eb7c612df5d18af85128821bd53faaa3ef');
             $this->fail('The public keys of generated keys should not have a loaded format');
         } catch (NoKeyLoadedException) {
         }
-        // @phpstan-ignore method.alreadyNarrowedType (Retain the successful test marker.)
-        $this->assertTrue(true);
     }
 
     public static function twistedEdwardCurves(): array

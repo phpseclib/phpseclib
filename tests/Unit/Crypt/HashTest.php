@@ -179,15 +179,16 @@ class HashTest extends PhpseclibTestCase
         $this->assertHMACsTo($hash, $key, $message, $result);
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('hmacData')]
+    #[\PHPUnit\Framework\Attributes\DataProvider('hmac96Data')]
     public function testHMAC96($hash, $key, $message, $result): void
     {
-        if ($hash == 'aes_cmac') {
-            // @phpstan-ignore method.alreadyNarrowedType (Mark the unsupported data-provider row.)
-            $this->assertTrue(true);
-            return;
-        }
         $this->assertHMACsTo($hash . '-96', $key, $message, substr($result, 0, 24));
+    }
+
+    public static function hmac96Data(): array
+    {
+        // AES-CMAC has no -96 variant
+        return array_filter(self::hmacData(), fn (array $row) => $row[0] != 'aes_cmac');
     }
 
     public static function hmacData(): array
