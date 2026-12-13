@@ -2279,16 +2279,12 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
         $validateNonRevokedStatus = new \ReflectionMethod($x509, 'validateNonRevokedStatus');
 
         $this->assertTrue($validateNonRevokedStatus->invoke($x509));
-        $this->assertSame(0, $cacheHits);
-        $this->assertSame(1, $cacheMisses);
+        $this->assertSame(['hits' => 0, 'misses' => 1], ['hits' => $cacheHits, 'misses' => $cacheMisses]);
 
         $crl = CRL::load(file_get_contents(__DIR__ . '/crl.bin'));
         $x509->setSerialNumber($crl->getRevokedByIndex(0)['userCertificate']);
         $this->assertFalse($validateNonRevokedStatus->invoke($x509));
-        // @phpstan-ignore method.impossibleType (The CRL callback mutates this counter by reference during invoke.)
-        $this->assertSame(1, $cacheHits);
-        // @phpstan-ignore method.alreadyNarrowedType (The CRL callback can mutate this counter by reference during invoke.)
-        $this->assertSame(1, $cacheMisses);
+        $this->assertSame(['hits' => 1, 'misses' => 1], ['hits' => $cacheHits, 'misses' => $cacheMisses]);
     }
 
     public function testWithPadding(): void

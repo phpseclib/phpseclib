@@ -188,14 +188,14 @@ final class CurveTest extends PhpseclibTestCase
                 $privatekey = EC::createKey($name);
                 $publickey = $privatekey->getPublicKey();
                 $sig = $privatekey->sign($plaintext);
-                break;
             } catch (BadConfigurationException $e) {
+                continue;
             }
-        }
 
-        EC::forceEngine('PHP');
-        // @phpstan-ignore variable.undefined, variable.undefined (The current curves provider and engine loop produce both values on a supported engine before this assertion.)
-        $this->assertTrue($publickey->verify($plaintext, $sig));
+            EC::forceEngine('PHP');
+            $this->assertTrue($publickey->verify($plaintext, $sig));
+            break;
+        }
 
         // reset engine
         EC::forceEngine();
@@ -634,6 +634,7 @@ hk6TVQ4mP3lH+96p9keQBMRAY1D5znOyPk9107PceO+3kwoat1zKzw==
         $private = hex2bin('006f88c07302c7f28db7fa89e34f92650d2647642e66f828741db9406acaed5d');
         $public = hex2bin('024f5670bbc1ade282c08400b979af965521c5d3be0b95cb6be2cdfc48b01600');
         $private = EC::loadFormat('MontgomeryPrivate', $private);
+        $this->assertInstanceOf(PrivateKey::class, $private);
 
         $expected = hex2bin('af7faf0997a924bb476a90c2f945c293f4d6b7f24fbbb05ba4c7e09182584017');
 
@@ -641,7 +642,7 @@ hk6TVQ4mP3lH+96p9keQBMRAY1D5znOyPk9107PceO+3kwoat1zKzw==
         foreach ($engines as $engine) {
             try {
                 EC::forceEngine($engine);
-                $secret = DH::computeSecret($private, $public); // @phpstan-ignore argument.type (The fixed MontgomeryPrivate format and scalar fixture load as EC\PrivateKey; the EC facade type loses that role.)
+                $secret = DH::computeSecret($private, $public);
                 $this->assertSame($expected, $secret);
             } catch (BadConfigurationException $e) {
             }
