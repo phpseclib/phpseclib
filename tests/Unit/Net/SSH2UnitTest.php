@@ -45,6 +45,8 @@ class SSH2UnitTest extends PhpseclibTestCase
      */
     public function testBitmapMasks()
     {
+        self::requireInternals(SSH2::class);
+
         $reflection = new \ReflectionClass(SSH2::class);
         $masks = array_filter($reflection->getConstants(), function ($k) {
             return strpos($k, 'MASK_') === 0;
@@ -60,6 +62,8 @@ class SSH2UnitTest extends PhpseclibTestCase
     /** @dataProvider formatLogDataProvider */
     public function testFormatLog(array $message_log, array $message_number_log, $expected)
     {
+        self::requireInternals(SSH2::class);
+
         $ssh = new SSH2('localhost');
 
         $result = self::callFunc($ssh, 'format_log', [$message_log, $message_number_log]);
@@ -68,6 +72,8 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testGenerateIdentifier()
     {
+        self::requireInternals(SSH2::class);
+
         $identifier = self::callFunc(new SSH2('localhost'), 'generate_identifier');
         $this->assertStringStartsWith('SSH-2.0-phpseclib_3.0', $identifier);
 
@@ -168,6 +174,8 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testWriteOpensShell()
     {
+        self::requireInternals(SSH2::class);
+
         $ssh = $this->createPartialSSHMock(['__destruct', 'isAuthenticated', 'openShell', 'send_channel_packet']);
         $ssh->expects($this->once())
             ->method('isAuthenticated')
@@ -204,6 +212,8 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testTimeoutCountdownEndingOnZero()
     {
+        self::requireInternals(SSH2::class);
+
         $ssh = new SSH2('localhost');
         $ssh->setTimeout(1);
         self::setVar($ssh, 'fsock', fopen('php://memory', 'r'));
@@ -216,6 +226,8 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testChannelDataForUnopenedChannel()
     {
+        self::requireInternals(SSH2::class);
+
         $ssh = new SSH2('localhost');
         self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED | SSH2::MASK_LOGIN);
         // SSH_MSG_CHANNEL_DATA for the agent forwarding channel, which was never opened
@@ -238,6 +250,8 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testChannelOpenTimeout()
     {
+        self::requireInternals(SSH2::class);
+
         $ssh = new SSH2('localhost');
         self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED | SSH2::MASK_LOGIN);
         // the server never responds to the channel open
@@ -252,6 +266,8 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testGetStreamTimeout()
     {
+        self::requireInternals(SSH2::class);
+
         $default = ini_get('default_socket_timeout');
         // no curTimeout, no keepAlive
         $ssh = new SSH2('localhost');
@@ -300,6 +316,8 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testSendChannelPacketNoBufferedData()
     {
+        self::requireInternals(SSH2::class);
+
         $ssh = $this->createPartialSSHMock(['get_channel_packet', 'send_binary_packet']);
         $ssh->expects($this->once())
             ->method('get_channel_packet')
@@ -321,6 +339,8 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testSendChannelPacketBufferedData()
     {
+        self::requireInternals(SSH2::class);
+
         $ssh = $this->createPartialSSHMock(['get_channel_packet', 'send_binary_packet']);
         $ssh->expects($this->once())
             ->method('get_channel_packet')
@@ -343,6 +363,8 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testSendChannelPacketTimeout()
     {
+        self::requireInternals(SSH2::class);
+
         $this->expectException(TimeoutException::class);
         $this->expectExceptionMessage('Timed out waiting for server');
 
@@ -367,6 +389,8 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testSendChannelPacketNoWindowAdjustment()
     {
+        self::requireInternals(SSH2::class);
+
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Data window was not adjusted');
 
@@ -386,6 +410,8 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testDisconnectHelper()
     {
+        self::requireInternals(SSH2::class);
+
         $ssh = $this->createPartialSSHMock(['__destruct', 'isConnected', 'send_binary_packet']);
         $ssh->expects($this->once())
             ->method('isConnected')
