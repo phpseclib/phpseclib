@@ -1236,8 +1236,9 @@ n9dyFZYXxil/cgFG/PDMnuXy1Wcl8hb8iwQag4Y7ohiLXVTJa/0BAgMBAAE=
             'p' => $key['primes'][1],
             'q' => $key['primes'][2],
         ];
-        $str2 = (string) PublicKeyLoader::loadPrivateKey($key); // @phpstan-ignore cast.string (The fixed Raw RSA private components load as a concrete serializable RSA private key, compared with its original encoding below.)
-        $this->assertSame($str1, $str2);
+        $loaded = PublicKeyLoader::loadPrivateKey($key);
+        $this->assertInstanceOf(PrivateKey::class, $loaded);
+        $this->assertSame($str1, (string) $loaded);
 
         $str2 = (string) RSA::loadFormat('Raw', $key);
         $this->assertSame($str1, $str2);

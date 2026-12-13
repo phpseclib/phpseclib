@@ -3066,7 +3066,7 @@ class SSH2
      * 1: phpseclib takes an active approach to see if the connection is still active by sending an SSH_MSG_IGNORE
      *    packet that doesn't require a response
      * 2: phpseclib takes an active approach to see if the connection is still active by sending an SSH_MSG_CHANNEL_OPEN
-     *    packet and imediately trying to close that channel. some routers, in particular, however, will only let you
+     *    packet and immediately trying to close that channel. some routers, in particular, however, will only let you
      *    open one channel, so this approach could yield false positives
      */
     public function isConnected(int $level = 0): bool
@@ -4534,7 +4534,7 @@ class SSH2
      * Quoting the SSH2 specs, "the server MAY send other lines of data before sending the version
      * string." The implication is that lines preceeeding the version string are *not* part of the
      * version string. getServerIdentification() returns the server string. This function returns
-     * the server string and the lines preceeding it.
+     * the server string and the lines preceding it.
      */
     public function getRawServerIdentification(): string
     {
@@ -4698,7 +4698,7 @@ class SSH2
                 switch ($algo) {
                     // Eval engines do not exist for ChaCha20 or RC4 because they would not benefit from one.
                     // to benefit from an Eval engine they'd need to loop a variable amount of times, they'd
-                    // need to do table lookups (eg. sbox subsitutions). ChaCha20 doesn't do either because
+                    // need to do table lookups (eg. sbox substitutions). ChaCha20 doesn't do either because
                     // it's a so-called ARX cipher, meaning that the only operations it does are add (A), rotate (R)
                     // and XOR (X). RC4 does do table lookups but being a stream cipher it works differently than
                     // block ciphers. with RC4 you XOR the plaintext against a keystream and the keystream changes

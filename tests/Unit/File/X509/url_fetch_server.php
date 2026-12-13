@@ -3,7 +3,7 @@
 /**
  * Answers one HTTP request for X509Test's URL fetch tests
  *
- * Prints the port it listens on, then answers the way $argv[1] says:
+ * Prints the port it listens on, then answers the way its first argument says:
  *
  * - "trickle" sends a status line and then a byte every 0.2 seconds for 5 seconds
  * - "large" sends a 64 KB body, so the whole response is just over 64 KB
@@ -13,10 +13,12 @@
  * - "pause" sends a 1500 byte response, then waits a second before closing the connection
  * - "late" waits a second, then sends a 5 byte body
  * - "host" sends the request's Host header as the body
- * - "body" sends $argv[2], base64 decoded, as the body
+ * - "body" sends its second argument, base64 decoded, as the body
  */
 
 declare(strict_types=1);
+
+[, $mode, $body] = $_SERVER['argv'];
 
 $server = stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr);
 if (!$server) {
@@ -36,8 +38,7 @@ while (($line = fgets($conn)) !== false && $line != "\r\n") {
 }
 
 // the client may hang up part way through
-// @phpstan-ignore variable.undefined (This script only runs from the command line, where PHP defines $argv.)
-switch ($argv[1]) {
+switch ($mode) {
     case 'trickle':
         fwrite($conn, "HTTP/1.0 200 OK\r\n");
         for ($i = 0; $i < 25; $i++) {
@@ -71,6 +72,6 @@ switch ($argv[1]) {
         fwrite($conn, "HTTP/1.0 200 OK\r\n\r\n" . ($matches[1] ?? ''));
         break;
     case 'body':
-        fwrite($conn, "HTTP/1.0 200 OK\r\n\r\n" . base64_decode($argv[2]));
+        fwrite($conn, "HTTP/1.0 200 OK\r\n\r\n" . base64_decode($body));
 }
 fclose($conn);
