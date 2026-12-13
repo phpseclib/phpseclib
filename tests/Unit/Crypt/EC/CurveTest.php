@@ -712,31 +712,27 @@ Private-MAC: b85ca0eb7c612df5d18af85128821bd53faaa3ef');
 
     /** (0, 1) + (0, -1) = (0, -1) */
     #[\PHPUnit\Framework\Attributes\DataProvider('twistedEdwardCurves')]
-    public function testAddNeutralToOrderTwoPoint(TwistedEdwards $c): void
+    public function testAddNeutralToOrderTwoPoint(Ed25519|Ed448 $c): void
     {
         $neutral = $c->convertToInternal([]);
         $orderTwo = $c->convertToInternal([$neutral[0], $neutral[1]->negate()]);
 
-        // @phpstan-ignore method.notFound (Built-in Ed25519 and Ed448 curves provide addPoint().)
         $actual = $c->addPoint($neutral, $orderTwo);
         $this->assertSamePoint($c, $orderTwo, $actual);
     }
 
     /** B + 2B with 2B in a different (but equally valid) projective scaling */
     #[\PHPUnit\Framework\Attributes\DataProvider('twistedEdwardCurves')]
-    public function testAddRescaledPoint(TwistedEdwards $c): void
+    public function testAddRescaledPoint(Ed25519|Ed448 $c): void
     {
         $b = $c->convertToInternal($c->getBasePoint());
-        // @phpstan-ignore method.notFound (Built-in Ed25519 and Ed448 curves provide addPoint().)
         $b2 = $c->doublePoint($b);
 
         // multiply every coordinate of 2B so that its stored X equals B's stored X
         $m = $b[0]->divide($b2[0]);
         $b2Rescaled = array_map(fn ($v) => $v->multiply($m), $b2);
 
-        // @phpstan-ignore method.notFound (Built-in Ed25519 and Ed448 curves provide addPoint().)
         $expected = $c->addPoint($b, $b2);
-        // @phpstan-ignore method.notFound (Built-in Ed25519 and Ed448 curves provide addPoint().)
         $actual = $c->addPoint($b, $b2Rescaled);
         $this->assertSamePoint($c, $expected, $actual);
     }
