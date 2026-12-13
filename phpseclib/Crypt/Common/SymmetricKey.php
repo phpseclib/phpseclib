@@ -1595,7 +1595,10 @@ abstract class SymmetricKey
         $key = $this->key;
 
         if ($this->openssl_emulate_ctr) {
+            // $buffer['ciphertext'] holds keystream left over from the last call and $encryptIV holds the counter for
+            // the next block of keystream
             $xor = $encryptIV;
+<<<<<<< HEAD
             if (strlen($buffer['ciphertext'])) {
                 for ($i = 0; $i < strlen($plaintext); $i += $block_size) {
                     $block = substr($plaintext, $i, $block_size);
@@ -1614,14 +1617,26 @@ abstract class SymmetricKey
                     // @phpstan-ignore binaryOp.invalid (Available ECB, valid key/counter block; established OpenSSL success contract.)
                     $ciphertext .= $block ^ $otp;
                 }
+=======
+            $otp = $buffer['ciphertext'];
+            while (strlen($otp) < strlen($plaintext)) {
+                $otp .= openssl_encrypt($xor, $this->cipher_name_openssl_ecb, $key, OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING);
+                Strings::increment_str($xor);
+>>>>>>> 3.0
             }
+            $ciphertext = $plaintext ^ $otp;
             if ($this->continuousBuffer) {
                 $encryptIV = $xor;
+<<<<<<< HEAD
                 if ($start = strlen($plaintext) % $block_size) {
                     // CRYPT-007: partial-block buffering remains open; see
                     // CRYPT-007-openssl-emulated-ctr-buffering.md.
                     $buffer['ciphertext'] = substr($key, $start) . $buffer['ciphertext'];
                 }
+=======
+                Strings::shift($otp, strlen($plaintext));
+                $buffer['ciphertext'] = $otp;
+>>>>>>> 3.0
             }
 
             return $ciphertext;
