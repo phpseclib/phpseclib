@@ -46,6 +46,8 @@ class SSH2UnitTest extends PhpseclibTestCase
      */
     public function testBitmapMasks(): void
     {
+        self::requireInternals(SSH2::class);
+
         $reflection = new \ReflectionClass(SSH2::class);
         $masks = array_filter($reflection->getConstants(), fn ($k) => str_starts_with($k, 'MASK_'), ARRAY_FILTER_USE_KEY);
         $bitmap = 0;
@@ -59,6 +61,8 @@ class SSH2UnitTest extends PhpseclibTestCase
     #[DataProvider('formatLogDataProvider')]
     public function testFormatLog(array $message_log, array $message_number_log, $expected): void
     {
+        self::requireInternals(SSH2::class);
+
         $ssh = new SSH2('localhost');
 
         $result = self::callFunc($ssh, 'format_log', [$message_log, $message_number_log]);
@@ -75,6 +79,8 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testGenerateIdentifier(): void
     {
+        self::requireInternals(SSH2::class);
+
         $identifier = self::callFunc(new SSH2('localhost'), 'generate_identifier');
         $this->assertStringStartsWith('SSH-2.0-phpseclib_4.0', $identifier);
 
@@ -229,6 +235,8 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testWriteOpensShell(): void
     {
+        self::requireInternals(SSH2::class);
+
         $ssh = $this->getMockBuilder(SSH2::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['__destruct', 'isAuthenticated', 'openShell', 'send_channel_packet'])
@@ -267,6 +275,8 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testTimeoutCountdownEndingOnZero(): void
     {
+        self::requireInternals(SSH2::class);
+
         $ssh = new SSH2('localhost');
         $ssh->setTimeout(1);
         self::setVar($ssh, 'fsock', fopen('php://memory', 'r'));
@@ -279,6 +289,8 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testChannelDataForUnopenedChannel(): void
     {
+        self::requireInternals(SSH2::class);
+
         $ssh = new SSH2('localhost');
         self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED | SSH2::MASK_LOGIN);
         // SSH_MSG_CHANNEL_DATA for the agent forwarding channel, which was never opened
@@ -301,6 +313,8 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testChannelOpenTimeout(): void
     {
+        self::requireInternals(SSH2::class);
+
         $ssh = new SSH2('localhost');
         self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED | SSH2::MASK_LOGIN);
         // the server never responds to the channel open
@@ -315,6 +329,8 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testGetStreamTimeout(): void
     {
+        self::requireInternals(SSH2::class);
+
         $default = ini_get('default_socket_timeout');
         // no curTimeout, no keepAlive
         $ssh = new SSH2('localhost');
@@ -363,6 +379,8 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testSendChannelPacketNoBufferedData(): void
     {
+        self::requireInternals(SSH2::class);
+
         $ssh = $this->getMockBuilder('phpseclib4\Net\SSH2')
             ->disableOriginalConstructor()
             ->onlyMethods(['get_channel_packet', 'send_binary_packet'])
@@ -388,6 +406,8 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testSendChannelPacketBufferedData(): void
     {
+        self::requireInternals(SSH2::class);
+
         $ssh = $this->getMockBuilder('phpseclib4\Net\SSH2')
             ->disableOriginalConstructor()
             ->onlyMethods(['get_channel_packet', 'send_binary_packet'])
@@ -414,6 +434,8 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testSendChannelPacketTimeout(): void
     {
+        self::requireInternals(SSH2::class);
+
         $this->expectException(TimeoutException::class);
         $this->expectExceptionMessage('Timed out waiting for server');
 
@@ -442,6 +464,8 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testSendChannelPacketNoWindowAdjustment(): void
     {
+        self::requireInternals(SSH2::class);
+
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Data window was not adjusted');
 
@@ -464,6 +488,8 @@ class SSH2UnitTest extends PhpseclibTestCase
 
     public function testDisconnectHelper(): void
     {
+        self::requireInternals(SSH2::class);
+
         $ssh = $this->getMockBuilder('phpseclib4\Net\SSH2')
             ->disableOriginalConstructor()
             ->onlyMethods(['__destruct', 'isConnected', 'send_binary_packet'])
