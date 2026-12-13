@@ -5,7 +5,8 @@
  * @license   http://www.opensource.org/licenses/mit-license.html  MIT License
  */
 
-require_once 'Crypt/AES.php';
+use phpseclib\Crypt\AES;
+use phpseclib\Crypt\Base;
 
 class Unit_Crypt_AES_OpenSSLEmulatedCTRTest extends PhpseclibTestCase
 {
@@ -51,13 +52,13 @@ class Unit_Crypt_AES_OpenSSLEmulatedCTRTest extends PhpseclibTestCase
         $key = str_repeat('a', 16);
         $iv = str_repeat('x', 16);
 
-        $aes = new OpenSSLEmulatedCTRTest_AES(CRYPT_MODE_CTR);
-        self::requireInternals('Crypt_Base');
-        $aes->setPreferredEngine(CRYPT_ENGINE_OPENSSL);
+        $aes = new OpenSSLEmulatedCTRTest_AES(Base::MODE_CTR);
+        self::requireInternals('phpseclib\Crypt\Base');
+        $aes->setPreferredEngine(Base::ENGINE_OPENSSL);
         $aes->enableContinuousBuffer();
         $aes->setKey($key);
         $aes->setIV($iv);
-        if ($aes->getEngine() != CRYPT_ENGINE_OPENSSL || !in_array('aes-128-ctr', openssl_get_cipher_methods())) {
+        if ($aes->getEngine() != Base::ENGINE_OPENSSL || !in_array('aes-128-ctr', openssl_get_cipher_methods())) {
             self::markTestSkipped('Unable to initialize OpenSSL engine');
         }
 
@@ -82,10 +83,10 @@ class Unit_Crypt_AES_OpenSSLEmulatedCTRTest extends PhpseclibTestCase
     }
 }
 
-class OpenSSLEmulatedCTRTest_AES extends Crypt_AES
+class OpenSSLEmulatedCTRTest_AES extends AES
 {
     function _openssl_translate_mode()
     {
-        return $this->mode == CRYPT_MODE_CTR ? 'unavailable' : parent::_openssl_translate_mode();
+        return $this->mode == self::MODE_CTR ? 'unavailable' : parent::_openssl_translate_mode();
     }
 }
