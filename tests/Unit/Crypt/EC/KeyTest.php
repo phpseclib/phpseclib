@@ -12,6 +12,7 @@ namespace phpseclib4\Tests\Unit\Crypt\EC;
 
 use phpseclib4\Crypt\EC;
 use phpseclib4\Crypt\EC\Curves\secp384r1;
+use phpseclib4\Crypt\EC\Curves\sect163r2;
 use phpseclib4\Crypt\EC\Formats\Keys\OpenSSH;
 use phpseclib4\Crypt\EC\Formats\Keys\PKCS1;
 use phpseclib4\Crypt\EC\Formats\Keys\PKCS8;
@@ -25,6 +26,7 @@ use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Exception\PasswordNeededException;
+use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
 class KeyTest extends PhpseclibTestCase
@@ -589,6 +591,33 @@ pomV7r6gmoMYteGVABfgAAAAD3ZhZ3JhbnRAdmFncmFudAECAwQFBg==
         // the valid coordinates come first, which are the ones that used to be used
         $this->assertDuplicateRejected(self::rfc4050Key(), 'Public Key / X coordinate', '#<X Value="\d+" />#', '<X Value="0" />');
         $this->assertDuplicateRejected(self::rfc4050Key(), 'Public Key / Y coordinate', '#<Y Value="\d+" />#', '<Y Value="0" />');
+    }
+
+    public function testXMLBinaryCurveRFC4050(): void
+    {
+        // RFC4050 encodes characteristic-two field elements as octet strings. these are sect163r2's base point
+        // coordinates from SEC 2
+        $x = '03f0eba16286a2d57ea0991168d4994637e8343e36';
+        $y = '00d51fbc6c71a0094fa2cdd545b11c5c0c797324f1';
+
+        XML::enableRFC4050Syntax();
+        $curve = new sect163r2();
+        $xml = XML::savePublicKey($curve, $curve->getBasePoint());
+        $this->assertStringContainsString("<X Value=\"$x\" />", $xml);
+        $this->assertStringContainsString("<Y Value=\"$y\" />", $xml);
+
+        $key = XML::load($xml);
+        $this->assertSame($x, $key['QA'][0]->toHex());
+        $this->assertSame($y, $key['QA'][1]->toHex());
+
+        // the decimal coordinates that used to be written aren't octet strings
+        $xml = str_replace($x, (new BigInteger($x, 16))->toString(), $xml);
+        try {
+            XML::load($xml);
+            $this->fail('A binary curve coordinate that is not an octet string should not have been loaded');
+        } catch (UnexpectedValueException $e) {
+            $this->assertSame('Coordinates for binary curves must be hex encoded octet strings as long as the field', $e->getMessage());
+        }
     }
 
     private function assertDuplicateRejected(string $xml, string $name, string $pattern, string $duplicate = '\0'): void
