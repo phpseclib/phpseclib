@@ -1754,6 +1754,24 @@ AAQgQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE=
         $this->assertLessThan(1, $elapsed, 'Key took longer to load than it should have');
     }
 
+    public function testLargeDESKey(): void
+    {
+        // PBES2 with desCBC and a PBKDF2 keyLength of 400,000 bytes. DES used to accept any key length, so all of it was
+        // derived before the key was rejected
+        $start = microtime(true);
+        try {
+            PublicKeyLoader::load('-----BEGIN ENCRYPTED PRIVATE KEY-----
+MHswVwYJKoZIhvcNAQUNMEowNQYJKoZIhvcNAQUMMCgEEHNhbHRzYWx0c2FsdHNh
+bHQCAWQCAwYagDAMBggqhkiG9w0CCQUAMBEGBSsOAwIHBAgAAAAAAAAAAAQgQUFB
+QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE=
+-----END ENCRYPTED PRIVATE KEY-----', 'wrong-password');
+            $this->fail('Key loaded when it should not have');
+        } catch (NoKeyLoadedException) {
+        }
+        $elapsed = microtime(true) - $start;
+        $this->assertLessThan(1, $elapsed, 'Key took longer to load than it should have');
+    }
+
     /**
      * '0' is a valid password even though empty('0') is true
      */

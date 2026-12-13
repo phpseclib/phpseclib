@@ -12,6 +12,7 @@ namespace phpseclib4\Tests\Unit\Crypt;
 
 use phpseclib4\Crypt\Salsa20;
 use phpseclib4\Exception\BadDecryptionException;
+use phpseclib4\Exception\LengthException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
 class Salsa20Test extends PhpseclibTestCase
@@ -188,5 +189,19 @@ class Salsa20Test extends PhpseclibTestCase
 
         $this->expectException(BadDecryptionException::class);
         $decryptor->decrypt($ciphertext);
+    }
+
+    public function testSetPasswordKeyLength(): void
+    {
+        foreach ([16, 32] as $length) {
+            $salsa20 = new Salsa20();
+            $salsa20->setPassword('password', 'pbkdf2', 'sha256', 'salt', 1000, $length);
+            $this->assertSame($length << 3, $salsa20->getKeyLength());
+        }
+
+        // setKeyLength() rejects it before the key is derived. setKey() would only reject it afterwards
+        $this->expectException(LengthException::class);
+        $this->expectExceptionMessage('Key size of 160 bits is not supported');
+        (new Salsa20())->setPassword('password', 'pbkdf2', 'sha256', 'salt', 1000, 20);
     }
 }
