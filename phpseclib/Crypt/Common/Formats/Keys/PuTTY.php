@@ -307,6 +307,9 @@ abstract class PuTTY
         $encryption = isset($password) ? 'aes256-cbc' : 'none';
         $comment = $options['comment'] ?? self::$comment;
         $version = $options['version'] ?? self::$version;
+        if ($version !== 2 && $version !== 3) {
+            throw new UnsupportedValueException('Only supported versions are 2 and 3');
+        }
 
         $key = "PuTTY-User-Key-File-$version: $type\r\n";
         $key .= "Encryption: $encryption\r\n";
@@ -363,9 +366,7 @@ abstract class PuTTY
                     $hash->setKey(sha1($hashkey, true));
             }
 
-            // @phpstan-ignore variable.undefined (FLOW-005 remains open: unsupported per-call versions can leave the encryption key unset; see FLOW-005-putty-invalid-encryption-and-version.md.)
             $crypto->setKey($symkey);
-            // @phpstan-ignore variable.undefined (FLOW-005 remains open: unsupported per-call versions can leave the initialization vector unset; see FLOW-005-putty-invalid-encryption-and-version.md.)
             $crypto->setIV($symiv);
             $crypto->disablePadding();
             $private = $crypto->encrypt($private);
@@ -374,7 +375,6 @@ abstract class PuTTY
         $private = Strings::base64_encode($private);
         $key .= 'Private-Lines: ' . ((strlen($private) + 63) >> 6) . "\r\n";
         $key .= chunk_split($private, 64);
-        // @phpstan-ignore variable.undefined (FLOW-005 remains open: unsupported per-call versions can leave the MAC hash unset; see FLOW-005-putty-invalid-encryption-and-version.md.)
         $key .= 'Private-MAC: ' . Strings::bin2hex($hash->hash($source)) . "\r\n";
 
         return $key;
