@@ -1808,4 +1808,22 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
         $this->expectException(\RuntimeException::class);
         RSA::load($key);
     }
+
+    public function testLoadDERThatHoldsPEM()
+    {
+        $pem = '-----BEGIN RSA PUBLIC KEY-----
+MIIBCgKCAQEA61BjmfXGEvWmegnBGSuS+rU9soUg2FnODva32D1AqhwdziwHINFa
+D1MVlcrYG6XRKfkcxnaXGfFDWHLEvNBSEVCgJjtHAGZIm5GL/KA86KDp/CwDFMSw
+luowcXwDwoyinmeOY9eKyh6aY72xJh7noLBBq1N0bWi1e2i+83txOCg4yV2oVXhB
+o8pYEJ8LT3el6Smxol3C1oFMVdwPgc0vTl25XucMcG/ALE/KNY6pqC2AQ6R2ERlV
+gPiUWOPatVkt7+Bs3h5Ramxh7XjBOXeulmCpGSynXNcpZ/06+vofGi/2MlpQZNhH
+Ao8eayMp6FcvNucIpUndo1X8dKMv3Y26ZQIDAQAB
+-----END RSA PUBLIC KEY-----';
+        // extractBER() used to find the PEM inside this DER and load its key
+        $der = "\x30\x82" . pack('n', strlen($pem) + 5) . "\x04\x82" . pack('n', strlen($pem) + 1) . "\n" . $pem;
+
+        $this->assertInstanceOf(PublicKey::class, PublicKeyLoader::load($pem));
+        $this->expectException(NoKeyLoadedException::class);
+        PublicKeyLoader::load($der);
+    }
 }
