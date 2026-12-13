@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\RSA;
 
+use phpseclib4\Crypt\Hash;
 use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\Crypt\RSA\Formats\Keys\PKCS8;
@@ -18,6 +19,7 @@ use phpseclib4\Crypt\RSA\PublicKey;
 use phpseclib4\Exception\BadConfigurationException;
 use phpseclib4\Exception\BadDecryptionException;
 use phpseclib4\Exception\KeyConstraintException;
+use phpseclib4\Exception\UnsupportedAlgorithmException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
@@ -721,5 +723,30 @@ MTATKJx2XrHhR+1DcKJzQBSTAGnpYVaqpsARap+nwRipr3nUTuxyGohBTSmjJ2usSeQXHI3b
         // reset
         RSA::forceEngine();
         RSA::enableSaltLengthDiscovery();
+    }
+
+    public function testPKCS1SignatureWithUnsupportedHash(): void
+    {
+        // withHash() only accepts hashes that PKCS#1 v1.5 has a DigestInfo for so the hash is set directly. an
+        // unsupported hash used to make for an UnhandledMatchError
+        $private = RSA::createKey(1024)->withPadding(RSA::SIGNATURE_PKCS1);
+        $public = $private->getPublicKey();
+        self::requireInternals($private);
+        self::setVar($private, 'hash', new Hash('sha256-96'));
+        self::setVar($public, 'hash', new Hash('sha256-96'));
+
+        // OpenSSL would be used to sign if it were available
+        RSA::forceEngine('PHP');
+        try {
+            $private->sign('abc');
+            $this->fail('UnsupportedAlgorithmException should have been thrown');
+        } catch (UnsupportedAlgorithmException $e) {
+            $this->assertSame('sha256-96 is not supported by PKCS#1 v1.5', $e->getMessage());
+        } finally {
+            RSA::forceEngine();
+        }
+
+        $this->expectException(UnsupportedAlgorithmException::class);
+        $public->verify('abc', str_repeat("\0", 128));
     }
 }
