@@ -522,6 +522,58 @@ pomV7r6gmoMYteGVABfgAAAAD3ZhZ3JhbnRAdmFncmFudAECAwQFBg==
         $this->assertSameNL($expected, $actual);
     }
 
+    public function testXMLRoundTrip()
+    {
+        $key = EC::loadFormat('XML', self::rfc4050Key());
+        foreach ([false, true] as $rfc4050) {
+            $rfc4050 ? XML::enableRFC4050Syntax() : XML::disableRFC4050Syntax();
+            foreach ([true, false] as $namedCurve) {
+                $xml = $key->toString('XML', ['namedCurve' => $namedCurve]);
+                $this->assertSame($xml, EC::loadFormat('XML', $xml)->toString('XML', ['namedCurve' => $namedCurve]));
+            }
+        }
+    }
+
+    public function testXMLKeyWithDuplicateElements()
+    {
+        $key = EC::loadFormat('XML', self::rfc4050Key());
+        foreach ([false, true] as $rfc4050) {
+            $rfc4050 ? XML::enableRFC4050Syntax() : XML::disableRFC4050Syntax();
+            $this->assertDuplicateRejected($key->toString('XML'), 'NamedCurve', '#<NamedCurve [^>]+/>#');
+            $this->assertDuplicateRejected($key->toString('XML', ['namedCurve' => false]), 'Order', '#<Order>[^<]+</Order>#');
+        }
+
+        // the valid coordinates come first, which are the ones that used to be used
+        $this->assertDuplicateRejected(self::rfc4050Key(), 'Public Key / X coordinate', '#<X Value="\d+" />#', '<X Value="0" />');
+        $this->assertDuplicateRejected(self::rfc4050Key(), 'Public Key / Y coordinate', '#<Y Value="\d+" />#', '<Y Value="0" />');
+    }
+
+    private function assertDuplicateRejected($xml, $name, $pattern, $duplicate = '\0')
+    {
+        $xml = preg_replace($pattern, '\0' . $duplicate, $xml, 1, $count);
+        $this->assertSame(1, $count);
+        try {
+            EC::loadFormat('XML', $xml);
+            $this->fail("A key with two of $name should not have been loaded");
+        } catch (\RuntimeException $e) {
+            $this->assertSame("Exactly one $name must be present", $e->getMessage());
+        }
+    }
+
+    // from https://www.w3.org/TR/xmldsig-core/#sec-RFC4050Compat
+    private static function rfc4050Key()
+    {
+        return '<ECDSAKeyValue xmlns="http://www.w3.org/2001/04/xmldsig-more#">
+<DomainParameters>
+  <NamedCurve URN="urn:oid:1.2.840.10045.3.1.7" />
+</DomainParameters>
+<PublicKey>
+  <X Value="58511060653801744393249179046482833320204931884267326155134056258624064349885" />
+  <Y Value="102403352136827775240910267217779508359028642524881540878079119895764161434936" />
+</PublicKey>
+</ECDSAKeyValue>';
+    }
+
     public function assertSameNL($expected, $actual, $message = '')
     {
         $expected = str_replace("\r\n", "\n", $expected);
