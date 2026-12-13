@@ -626,6 +626,22 @@ class ASN1Test extends PhpseclibTestCase
         $this->assertLessThan(16 * 1024 * 1024, memory_get_peak_usage() - $before);
     }
 
+    public function testImplicitTagging()
+    {
+        $asn1 = new ASN1();
+        $map = array(
+            'class' => ASN1::CLASS_CONTEXT_SPECIFIC,
+            'cast' => 0
+        );
+
+        $this->assertSame('800105', bin2hex($asn1->encodeDER(5, array('type' => ASN1::TYPE_INTEGER) + $map)));
+        $this->assertSame('a000', bin2hex($asn1->encodeDER(array(), array('type' => ASN1::TYPE_SEQUENCE, 'children' => array()) + $map)));
+        $this->assertSame('a003020105', bin2hex($asn1->encodeDER(
+            array('a' => 5),
+            array('type' => ASN1::TYPE_SEQUENCE, 'children' => array('a' => array('type' => ASN1::TYPE_INTEGER))) + $map
+        )));
+    }
+
     /**
      * Xdebug aborts once the call stack is deeper than xdebug.max_nesting_level, which was 100 before Xdebug 2.3
      */
