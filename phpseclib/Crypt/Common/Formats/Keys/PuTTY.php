@@ -236,6 +236,9 @@ abstract class PuTTY
                         $symiv = str_repeat("\0", $crypto->getBlockLength() >> 3);
                         $hashkey .= $password;
                 }
+                $crypto->setKey($symkey);
+                $crypto->setIV($symiv);
+                $crypto->disablePadding();
                 break;
             default:
                 throw new UnsupportedAlgorithmException('Unsupported PuTTY key encryption: ' . $encryption);
@@ -258,14 +261,7 @@ abstract class PuTTY
         $privateLength = (int) $privateLength;
         $private = Strings::base64_decode(implode('', array_map('trim', array_slice($key, $offset, $privateLength))));
 
-        if ($encryption != 'none') {
-            // @phpstan-ignore variable.undefined, variable.undefined (FLOW-005 remains open: unsupported PuTTY encryption can leave the cipher and key unset; see FLOW-005-putty-invalid-encryption-and-version.md.)
-            $crypto->setKey($symkey);
-            // @phpstan-ignore variable.undefined, variable.undefined (FLOW-005 remains open: unsupported PuTTY encryption can leave the cipher and IV unset; see FLOW-005-putty-invalid-encryption-and-version.md.)
-            $crypto->setIV($symiv);
-            // @phpstan-ignore variable.undefined (FLOW-005 remains open: unsupported PuTTY encryption can leave the cipher unset; see FLOW-005-putty-invalid-encryption-and-version.md.)
-            $crypto->disablePadding();
-            // @phpstan-ignore variable.undefined (FLOW-005 remains open: unsupported PuTTY encryption can leave the cipher unset; see FLOW-005-putty-invalid-encryption-and-version.md.)
+        if (isset($crypto)) {
             $private = $crypto->decrypt($private);
         }
 
