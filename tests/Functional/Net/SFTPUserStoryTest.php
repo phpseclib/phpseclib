@@ -236,8 +236,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     public function testChModOnFile(SFTP $sftp)
     {
         $sftp->chmod('file1.txt', 0o755);
-        // @phpstan-ignore method.alreadyNarrowedType (Retain chmod completion marker.)
-        $this->assertTrue(true);
+        $this->assertSame(0o755, $sftp->stat('file1.txt')['mode'] & 0o777);
 
         return $sftp;
     }
@@ -292,14 +291,15 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     #[\PHPUnit\Framework\Attributes\Depends('testChModOnFile')]
     public function testChDirOnFile(SFTP $sftp)
     {
+        $pwd = $sftp->pwd();
         try {
             $sftp->chdir('file1.txt');
+            self::fail('Failed to assert that the cwd cannot be changed to a file');
         } catch (FileSystemException) {
-            // @phpstan-ignore method.alreadyNarrowedType (Retain expected-exception success marker.)
-            $this->assertTrue(true);
-            return $sftp;
         }
-        self::fail('Failed to assert that the cwd cannot be changed to a file');
+        $this->assertSame($pwd, $sftp->pwd());
+
+        return $sftp;
     }
 
     #[\PHPUnit\Framework\Attributes\Depends('testChDirOnFile')]
@@ -414,8 +414,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     public function testSymlink(SFTP $sftp)
     {
         $sftp->symlink('file3.txt', 'symlink');
-        // @phpstan-ignore method.alreadyNarrowedType (Retain symlink completion marker.)
-        $this->assertTrue(true);
+        $this->assertSame('file3.txt', $sftp->readlink('symlink'));
 
         return $sftp;
     }
@@ -712,10 +711,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         $sftp->enablePTY();
         $sftp->exec('ping google.com -c 5');
         sleep(5);
-        $sftp->nlist();
-
-        // @phpstan-ignore method.alreadyNarrowedType (Retain command/listing completion marker.)
-        $this->assertTrue(true);
+        $this->assertContains('offset.txt', $sftp->nlist());
 
         return $sftp;
     }

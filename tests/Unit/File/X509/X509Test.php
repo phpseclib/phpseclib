@@ -478,8 +478,12 @@ Mj93
         $x509->addDomains('example.com', 'example.net');
         $privatekey->sign($x509);
 
-        // @phpstan-ignore staticMethod.alreadyNarrowedType (Retain the successful test marker.)
-        self::assertTrue(true);
+        $x509 = X509::load("$x509");
+        $this->assertSame('CN = example.com', $x509->getSubjectDN());
+        $this->assertSame(
+            [['dNSName' => 'example.com'], ['dNSName' => 'example.net']],
+            $x509->getExtension('id-ce-subjectAltName')['extnValue']->toArray(true)
+        );
     }
 
     public function testRepeatedSubjectAltNameAdditions(): void
@@ -2350,8 +2354,6 @@ cKVMm1WnOQd4aQgCvzv2r7/gsdX++496vRpBMTfwa1qLBjG6
         ASN1::disableBlobsOnBadDecodes();
         $x509 = X509::load($cert)->toArray();
         $this->assertisArray($x509['tbsCertificate']);
-        // @phpstan-ignore method.alreadyNarrowedType (Retain the successful decode marker.)
-        $this->assertTrue(true);
     }
 
     public function testBadElements(): void
