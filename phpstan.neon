@@ -8,7 +8,9 @@ parameters:
         - phpseclib
         - tests
 
-    phpVersion: 80100 # Minimum supported PHP version; keep aligned with composer.json.
+    phpVersion:
+        min: 80100
+        max: 80699
 
     reportUnmatchedIgnoredErrors: true
     checkMissingOverrideMethodAttribute: false
