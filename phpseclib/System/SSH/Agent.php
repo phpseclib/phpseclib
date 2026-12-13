@@ -350,7 +350,6 @@ class Agent
             user_error('Connection closed while reading data response');
             return false;
         }
-        $agent_reply_data = current(unpack('a*', $agent_reply_data));
 
         return pack('Na*', $agent_reply_bytes, $agent_reply_data);
     }
