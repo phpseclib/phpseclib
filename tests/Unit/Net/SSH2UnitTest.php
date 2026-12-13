@@ -174,4 +174,30 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
             ->setMethods(array('__destruct'))
             ->getMock();
     }
+
+    public function testLotsOfLinesBeforeIdentificationString()
+    {
+        // servers can send other lines before the identification string. all the lines received so far used to be
+        // re-checked after every line, which took quadratic time and, past about 1MB, hit PCRE's backtrack limit
+        $fsock = fopen('php://temp', 'w+');
+        fwrite($fsock, str_repeat(str_repeat('x', 253) . "\r\n", 8 * 1024) . "SSH-1.5-test\r\nmore data\r\n");
+        rewind($fsock);
+
+        $ssh = new SSH2($fsock);
+        $ssh->setTimeout(0);
+        $errors = array();
+        set_error_handler(function ($errno, $errstr) use (&$errors) {
+            $errors[] = $errstr;
+            return true;
+        });
+        $start = microtime(true);
+        $result = $ssh->getServerIdentification();
+        $elapsed = microtime(true) - $start;
+        restore_error_handler();
+
+        // the identification string was found and its version was extracted
+        $this->assertSame('SSH-1.5-test', $result);
+        $this->assertSame(array('Cannot connect to SSH 1.5 servers'), $errors);
+        $this->assertLessThan(3, $elapsed);
+    }
 }

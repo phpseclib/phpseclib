@@ -1409,7 +1409,11 @@ class SSH2
            in ISO-10646 UTF-8 [RFC3629] (language is not specified).  Clients
            MUST be able to process such lines." */
         $data = '';
-        while (!feof($this->fsock) && !preg_match('#(.*)^(SSH-(\d\.\d+).*)#ms', $data, $matches)) {
+        $line = '';
+        // only the line that was just read needs to be checked - the previous ones have already been checked.
+        // re-checking all of $data after every line takes quadratic time when the server sends lots of lines and,
+        // once there's enough data, PCRE's backtrack limit is hit and the identification string is never found
+        while (!feof($this->fsock) && !preg_match('#^SSH-(\d\.\d+)#', $line, $matches)) {
             $line = '';
             while (true) {
                 if ($this->curTimeout !== false) {
@@ -1457,10 +1461,10 @@ class SSH2
             return false;
         }
 
-        $extra = $matches[1];
+        $extra = substr($data, 0, -strlen($line));
 
         if (defined('NET_SSH2_LOGGING')) {
-            $this->_append_log('<-', $matches[0]);
+            $this->_append_log('<-', $data);
             $this->_append_log('->', $this->identifier . "\r\n");
         }
 
@@ -1471,8 +1475,8 @@ class SSH2
             $this->errors[] = $data;
         }
 
-        if (version_compare($matches[3], '1.99', '<')) {
-            user_error("Cannot connect to SSH $matches[3] servers");
+        if (version_compare($matches[1], '1.99', '<')) {
+            user_error("Cannot connect to SSH $matches[1] servers");
             return false;
         }
 
