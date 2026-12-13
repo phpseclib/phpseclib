@@ -944,6 +944,15 @@ abstract class Engine implements \JsonSerializable
             throw new ResourceLimitException("Primality testing is not supported for numbers larger than 8196 bits ($length)");
         }
 
+        // 0, 1 and negative numbers are not prime; 2 is, but the Miller-Rabin
+        // loop in testPrimality() has no valid base to pick for it
+        if ($this->compare(static::$two[static::class]) < 0) {
+            return false;
+        }
+        if ($this->equals(static::$two[static::class])) {
+            return true;
+        }
+
         if (!isset($t)) {
             $t = $this->setupIsPrime();
         }

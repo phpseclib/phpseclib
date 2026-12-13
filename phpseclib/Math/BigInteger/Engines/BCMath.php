@@ -640,7 +640,7 @@ class BCMath extends Engine
     {
         $temp = clone $this;
 
-        if (!strlen($temp->value)) {
+        if (!strlen($temp->value) || $temp->value === '0') {
             return $temp;
         }
 
