@@ -151,7 +151,7 @@ abstract class PhpseclibTestCase extends TestCase
      */
     protected static function requireInternals($class)
     {
-        $reflection = new ReflectionClass($class);
+        $reflection = new \ReflectionClass($class);
         $dir = realpath(__DIR__ . '/../phpseclib');
         $file = realpath($reflection->getFileName());
         if ($dir === false || $file === false || strpos($file, $dir . DIRECTORY_SEPARATOR) !== 0) {
