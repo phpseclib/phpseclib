@@ -6,18 +6,20 @@
  * @license   http://www.opensource.org/licenses/mit-license.html  MIT License
  */
 
-namespace phpseclib3\Tests\Unit\Crypt\AES;
+declare(strict_types=1);
 
-use phpseclib3\Crypt\AES;
-use phpseclib3\Crypt\Common\SymmetricKey;
-use phpseclib3\Tests\PhpseclibTestCase;
+namespace phpseclib4\Tests\Unit\Crypt\AES;
+
+use phpseclib4\Crypt\AES;
+use phpseclib4\Crypt\Common\SymmetricKey;
+use phpseclib4\Tests\PhpseclibTestCase;
 
 class OpenSSLEmulatedCTRTest extends PhpseclibTestCase
 {
     /**
-     * @return array
+     * @return list<array{string, list<int>}>
      */
-    public static function emulatedCTRCombos()
+    public static function emulatedCTRCombos(): array
     {
         $combos = [
             [1, 3],
@@ -31,7 +33,7 @@ class OpenSSLEmulatedCTRTest extends PhpseclibTestCase
             [31, 31],
             [17, 33, 50],
             [2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
-            [0, 3, 0, 5]
+            [0, 3, 0, 5],
         ];
 
         $result = [];
@@ -49,15 +51,21 @@ class OpenSSLEmulatedCTRTest extends PhpseclibTestCase
      * ciphers. Since AES-CTR is supported by OpenSSL the emulation is forced by making AES ask OpenSSL for a CTR
      * cipher that doesn't exist.
      *
-     * @dataProvider emulatedCTRCombos
+     * @param list<int> $test
      */
-    public function testContinuousBuffer($op, $test)
+    #[\PHPUnit\Framework\Attributes\DataProvider('emulatedCTRCombos')]
+    public function testContinuousBuffer(string $op, array $test): void
     {
         $key = str_repeat('a', 16);
         $iv = str_repeat('x', 16);
 
         self::requireInternals(SymmetricKey::class);
-        $aes = new EmulatedCTRAES('ctr');
+        $aes = new class ('ctr') extends AES {
+            protected function openssl_translate_mode(): ?string
+            {
+                return $this->mode == self::MODE_CTR ? 'unavailable' : parent::openssl_translate_mode();
+            }
+        };
         $aes->setPreferredEngine('OpenSSL');
         $aes->enableContinuousBuffer();
         $aes->setKey($key);
@@ -82,13 +90,5 @@ class OpenSSLEmulatedCTRTest extends PhpseclibTestCase
 
         $this->assertTrue(self::getVar($aes, 'openssl_emulate_ctr'));
         $this->assertSame(bin2hex($expected), bin2hex($result));
-    }
-}
-
-class EmulatedCTRAES extends AES
-{
-    protected function openssl_translate_mode()
-    {
-        return $this->mode == self::MODE_CTR ? 'unavailable' : parent::openssl_translate_mode();
     }
 }
