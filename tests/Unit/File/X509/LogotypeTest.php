@@ -12,6 +12,7 @@ namespace phpseclib4\Tests\Unit\File\X509;
 
 use phpseclib4\Crypt\EC;
 use phpseclib4\File\ASN1;
+use phpseclib4\File\ASN1\Constructed;
 use phpseclib4\File\ASN1\Maps\LogotypeExtn;
 use phpseclib4\File\X509;
 use phpseclib4\Tests\PhpseclibTestCase;
@@ -33,11 +34,11 @@ class LogotypeTest extends PhpseclibTestCase
         'logotypeURI' => ['https://example.com/logo.svg'],
     ];
 
-    private static function roundtrip(array $value): \phpseclib4\File\ASN1\Types\BaseType
+    private static function roundtrip(array $value): Constructed
     {
         $der = ASN1::encodeDER($value, LogotypeExtn::MAP);
 
-        return ASN1::map(ASN1::decodeBER($der), LogotypeExtn::MAP);
+        return ASN1::mapConstructed(ASN1::decodeBER($der), LogotypeExtn::MAP);
     }
 
     /**
@@ -216,7 +217,7 @@ class LogotypeTest extends PhpseclibTestCase
 
         $this->assertSame(
             ['communityLogos', 'issuerLogo', 'subjectLogo', 'otherLogos'],
-            $result->keys() // @phpstan-ignore method.notFound (The fixed LogotypeExtn map and valid roundtrip produce a Constructed result.)
+            $result->keys()
         );
     }
 
@@ -237,11 +238,11 @@ class LogotypeTest extends PhpseclibTestCase
 
         $this->assertSame(
             ['subjectLogo'],
-            ASN1::map(ASN1::decodeBER($subject), LogotypeExtn::MAP)->keys() // @phpstan-ignore method.notFound (The fixed LogotypeExtn map decodes this valid subjectLogo fixture to Constructed.)
+            ASN1::mapConstructed(ASN1::decodeBER($subject), LogotypeExtn::MAP)->keys()
         );
         $this->assertSame(
             ['issuerLogo'],
-            ASN1::map(ASN1::decodeBER($issuer), LogotypeExtn::MAP)->keys() // @phpstan-ignore method.notFound (The fixed LogotypeExtn map decodes this valid issuerLogo fixture to Constructed.)
+            ASN1::mapConstructed(ASN1::decodeBER($issuer), LogotypeExtn::MAP)->keys()
         );
     }
 
