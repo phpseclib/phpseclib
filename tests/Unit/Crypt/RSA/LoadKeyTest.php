@@ -25,6 +25,7 @@ use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Exception\KeyConstraintException;
 use phpseclib4\Exception\PasswordNeededException;
 use phpseclib4\Exception\ResourceLimitException;
+use phpseclib4\Exception\UnsupportedValueException;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Element;
 use phpseclib4\File\ASN1\Maps;
@@ -1328,6 +1329,35 @@ Private-MAC: d26baf87446604974287b682ed9e0c00ce54e460e1cb719953a81291147b3c59
 
         $key = PublicKeyLoader::load($key, 'demo');
         $this->assertInstanceOf(PrivateKey::class, $key);
+    }
+
+    public function testPuTTYVersionOption(): void
+    {
+        $key = RSA::createKey(1024);
+        $versions = function_exists('sodium_crypto_pwhash') ? [2, 3] : [2];
+        foreach ($versions as $version) {
+            $putty = $key->toString('PuTTY', ['version' => $version]);
+            $this->assertStringStartsWith("PuTTY-User-Key-File-$version: ssh-rsa", $putty);
+            $loaded = PublicKeyLoader::load($putty);
+            $this->assertInstanceOf(PrivateKey::class, $loaded);
+            $this->assertSame($key->getPublicKey()->toString('PKCS8'), $loaded->getPublicKey()->toString('PKCS8'));
+
+            $putty = $key->withPassword('demo')->toString('PuTTY', ['version' => $version]);
+            $this->assertStringStartsWith("PuTTY-User-Key-File-$version: ssh-rsa", $putty);
+            $loaded = PublicKeyLoader::load($putty, 'demo');
+            $this->assertInstanceOf(PrivateKey::class, $loaded);
+            $this->assertSame($key->getPublicKey()->toString('PKCS8'), $loaded->getPublicKey()->toString('PKCS8'));
+        }
+
+        // unsupported versions used to get as far as using a MAC hash or an encryption key that was never set
+        foreach ([$key, $key->withPassword('demo')] as $key) {
+            try {
+                $key->toString('PuTTY', ['version' => 4]);
+                $this->fail('UnsupportedValueException should have been thrown');
+            } catch (UnsupportedValueException $e) {
+                $this->assertSame('Only supported versions are 2 and 3', $e->getMessage());
+            }
+        }
     }
 
     public function testOpenSSHEncrypted(): void

@@ -1203,8 +1203,7 @@ abstract class ASN1
                 $value = chr($tag) . self::encodeLength(strlen($value)) . $value;
                 $tag = ($mapping['class'] << 6) | 0x20 | $mapping['cast'];
             } else {
-                // FLOW-006: retain the original implicit-tag calculation pending independent ASN.1 semantic validation; the undefined $temp access is a confirmed runtime defect, not fixed by this suppression.
-                $tag = ($mapping['class'] << 6) | (ord($temp[0]) & 0x20) | $mapping['cast']; // @phpstan-ignore variable.undefined (FLOW-006: deliberately retain the original implementation; runtime defect remains open. See FLOW-006-asn1-implicit-tag-undefined-temp.md.)
+                $tag = ($mapping['class'] << 6) | ($tag & 0x20) | $mapping['cast'];
             }
         }
 
