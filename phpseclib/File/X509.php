@@ -1164,8 +1164,6 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
             foreach ($names['extnValue'] as $name) {
                 $key = $name->index;
                 $value = (string) $name->value;
-                $value = preg_quote($value, '#');
-                $value = str_replace('\*', '[^.]*', $value);
                 switch ($key) {
                     case 'dNSName':
                         /* From RFC2818 "HTTP over TLS":
@@ -1175,7 +1173,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
                            field in the Subject field of the certificate MUST be used. Although
                            the use of the Common Name is existing practice, it is deprecated and
                            Certification Authorities are encouraged to use the dNSName instead. */
-                        if (preg_match('#^' . $value . '$#', $components['host'])) {
+                        if ($this->matchesWildcard($value, $components['host'])) {
                             return true;
                         }
                         break;
@@ -1185,7 +1183,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
                            In some cases, the URI is specified as an IP address rather than a
                            hostname. In this case, the iPAddress subjectAltName must be present
                            in the certificate and must exactly match the IP in the URI. */
-                        if (preg_match('#(?:\d{1-3}\.){4}#', $components['host'] . '.') && preg_match('#^' . $value . '$#', $components['host'])) {
+                        if (preg_match('#(?:\d{1-3}\.){4}#', $components['host'] . '.') && $this->matchesWildcard($value, $components['host'])) {
                             return true;
                         }
                 }
@@ -1194,12 +1192,41 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
         }
 
         if ($value = $this->getSubjectDNProps('id-at-commonName')) {
-            $value = preg_quote((string) $value[0], '#');
-            $value = str_replace('\*', '[^.]*', $value);
-            return preg_match('#^' . $value . '$#', $components['host']) === 1;
+            return $this->matchesWildcard((string) $value[0], $components['host']);
         }
 
         return false;
+    }
+
+    /**
+     * Check a host against a name from a certificate
+     *
+     * Names are compared case-insensitively. Per RFC 9525 section 6.3, a wildcard is only honored when it's
+     * the only one in the name and it's the entire left-most label (eg. *.example.com). It then matches
+     * exactly one label, which can't be empty. Names with wildcards anywhere else (eg. f*.example.com,
+     * www.*.example.com or *.*.example.com) are invalid and match nothing.
+     *
+     * This used to be done by turning the name into a regex, with each * becoming [^.]*. That allowed
+     * wildcards anywhere and names with lots of them (eg. *a*a*a*a*a.example.com) made for regexes that
+     * backtracked so much that PCRE gave up.
+     */
+    private function matchesWildcard(string $name, string $host): bool
+    {
+        if (strpos($name, '*') === false) {
+            return strcasecmp($name, $host) == 0;
+        }
+
+        if (substr_count($name, '*') != 1 || strlen($name) < 3 || substr($name, 0, 2) != '*.') {
+            return false;
+        }
+
+        // the left-most label of the host is what the wildcard matches. strpos() returning 0 means it's empty
+        $pos = strpos($host, '.');
+        if (!$pos) {
+            return false;
+        }
+
+        return strcasecmp(substr($name, 1), substr($host, $pos)) == 0;
     }
 
     /**
