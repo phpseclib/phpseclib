@@ -1317,6 +1317,35 @@ Private-MAC: d26baf87446604974287b682ed9e0c00ce54e460e1cb719953a81291147b3c59
         $this->assertInstanceOf(PrivateKey::class, $key);
     }
 
+    public function testPuTTYVersionOption()
+    {
+        $key = RSA::createKey(1024);
+        $versions = function_exists('sodium_crypto_pwhash') ? [2, 3] : [2];
+        foreach ($versions as $version) {
+            $putty = $key->toString('PuTTY', ['version' => $version]);
+            $this->assertStringStartsWith("PuTTY-User-Key-File-$version: ssh-rsa", $putty);
+            $loaded = PublicKeyLoader::load($putty);
+            $this->assertInstanceOf(PrivateKey::class, $loaded);
+            $this->assertSame($key->getPublicKey()->toString('PKCS8'), $loaded->getPublicKey()->toString('PKCS8'));
+
+            $putty = $key->withPassword('demo')->toString('PuTTY', ['version' => $version]);
+            $this->assertStringStartsWith("PuTTY-User-Key-File-$version: ssh-rsa", $putty);
+            $loaded = PublicKeyLoader::load($putty, 'demo');
+            $this->assertInstanceOf(PrivateKey::class, $loaded);
+            $this->assertSame($key->getPublicKey()->toString('PKCS8'), $loaded->getPublicKey()->toString('PKCS8'));
+        }
+
+        // unsupported versions used to get as far as using a MAC hash or an encryption key that was never set
+        foreach ([$key, $key->withPassword('demo')] as $key) {
+            try {
+                $key->toString('PuTTY', ['version' => 4]);
+                $this->fail('RuntimeException should have been thrown');
+            } catch (\RuntimeException $e) {
+                $this->assertSame('Only supported versions are 2 and 3', $e->getMessage());
+            }
+        }
+    }
+
     public function testOpenSSHEncrypted()
     {
         if (PHP_INT_SIZE == 4) {
