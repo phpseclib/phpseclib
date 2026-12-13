@@ -1399,7 +1399,7 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
     {
         // names with lots of *'s used to become regexes that backtracked so much that PCRE gave up, which made
         // checking lots of them slow. they aren't valid names so they don't match anything now
-        $x509 = new File_X509();
+        $x509 = new X509();
         $x509->loadX509('-----BEGIN CERTIFICATE-----
 MIICtTCCAZ0CCQDcTlkpIgIQ6TANBgkqhkiG9w0BAQsFADASMRAwDgYDVQQDDAd0
 ZXN0LWNhMB4XDTI2MTExMzE0MjE1NloXDTI2MTExNTE0MjE1NlowJzElMCMGA1UE
@@ -1434,7 +1434,7 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
     public function testWildcardMatching($name, $host, $expected)
     {
         // RFC 9525 section 6.3: only one wildcard, as the entire left-most label, matching exactly one label
-        $x509 = new File_X509();
+        $x509 = new X509();
         $x509->loadX509('-----BEGIN CERTIFICATE-----
 MIICtTCCAZ0CCQDcTlkpIgIQ6TANBgkqhkiG9w0BAQsFADASMRAwDgYDVQQDDAd0
 ZXN0LWNhMB4XDTI2MTExMzE0MjE1NloXDTI2MTExNTE0MjE1NlowJzElMCMGA1UE
