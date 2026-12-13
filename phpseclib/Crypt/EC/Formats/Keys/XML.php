@@ -23,6 +23,7 @@ namespace phpseclib4\Crypt\EC\Formats\Keys;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\EC\BaseCurves\{
     Base as BaseCurve,
+    Binary as BinaryCurve,
     Montgomery as MontgomeryCurve,
     Prime as PrimeCurve,
     TwistedEdwards as TwistedEdwardsCurve
@@ -177,14 +178,32 @@ abstract class XML
             throw new UnexpectedValueException('Exactly one Public Key / Y coordinate must be present');
         }
         $point = [
-            $curve->convertInteger(new BigInteger($x->item(0)->getAttribute('Value'))), // @phpstan-ignore method.notFound (XPath selects the X element; DOM list typing is broader)
-            $curve->convertInteger(new BigInteger($y->item(0)->getAttribute('Value'))), // @phpstan-ignore method.notFound (XPath selects the Y element; DOM list typing is broader)
+            self::decodeCoordinateRFC4050($curve, $x->item(0)->getAttribute('Value')), // @phpstan-ignore method.notFound (XPath selects the X element; DOM list typing is broader)
+            self::decodeCoordinateRFC4050($curve, $y->item(0)->getAttribute('Value')), // @phpstan-ignore method.notFound (XPath selects the Y element; DOM list typing is broader)
         ];
         // @phpstan-ignore method.notFound (XML's private loaders construct Prime curves or named Prime/Binary curves from the fixed OID table; these implement verifyPoint().)
         if (!$curve->verifyPoint($point)) {
             throw new UnexpectedValueException('Unable to verify that point exists on curve');
         }
         return $point;
+    }
+
+    /**
+     * Decodes an RFC4050 coordinate
+     *
+     * Per RFC4050 section 3.4.3, prime field elements are encoded as integers and characteristic-two field elements
+     * as octet strings (xs:hexBinary)
+     */
+    private static function decodeCoordinateRFC4050(BaseCurve $curve, string $value): Integer
+    {
+        if (!$curve instanceof BinaryCurve) {
+            return $curve->convertInteger(new BigInteger($value));
+        }
+        $result = $curve->convertInteger(new BigInteger($value, 16));
+        if (strtolower($value) !== $result->toHex()) {
+            throw new UnexpectedValueException('Coordinates for binary curves must be hex encoded octet strings as long as the field');
+        }
+        return $result;
     }
 
     /**
@@ -384,8 +403,11 @@ abstract class XML
         }
 
         if (self::$rfc4050) {
-            // XML-002 remains open; see XML-002-rfc4050-binary-coordinate-encoding.md.
-            // @phpstan-ignore binaryOp.invalid, binaryOp.invalid (XML-002: X/Y binary coordinates are emitted as decimal, not RFC4050 hex octets; no runtime fix.)
+            // per RFC4050 section 3.4.3, prime field elements are encoded as integers and characteristic-two field
+            // elements as octet strings (xs:hexBinary)
+            if ($curve instanceof BinaryCurve) {
+                $publicKey = [$publicKey[0]->toHex(), $publicKey[1]->toHex()];
+            }
             return '<' . $pre . 'ECDSAKeyValue xmlns' . $post . '="http://www.w3.org/2001/04/xmldsig-more#">' . "\r\n" .
                    self::encodeXMLParameters($curve, $pre, $options) . "\r\n" .
                    '<' . $pre . 'PublicKey>' . "\r\n" .
