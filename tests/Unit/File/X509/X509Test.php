@@ -1728,6 +1728,87 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
         $this->assertFalse($x509->validateURL('https://bank.internal.test/'));
     }
 
+    public function testManyWildcards()
+    {
+        // names with lots of *'s used to become regexes that backtracked so much that PCRE gave up, which made
+        // checking lots of them slow. they aren't valid names so they don't match anything now
+        $x509 = new X509();
+        $x509->loadX509('-----BEGIN CERTIFICATE-----
+MIICtTCCAZ0CCQDcTlkpIgIQ6TANBgkqhkiG9w0BAQsFADASMRAwDgYDVQQDDAd0
+ZXN0LWNhMB4XDTI2MTExMzE0MjE1NloXDTI2MTExNTE0MjE1NlowJzElMCMGA1UE
+AwwcYmFuay5pbnRlcm5hbC50ZXN0fGV2aWwudGVzdDCCASIwDQYJKoZIhvcNAQEB
+BQADggEPADCCAQoCggEBALoKwh9LHObuXFrWE/Up/IRFeQtQR64OF1TJvX9gXcfp
+wunJ9LDh31fglcj+7etbJ36OhrAk5nd2l7GpkYPs5tExf2gpdIUSH3zyPXNVWMgU
+N3XgFJtMyTW8gn6Ve/pjRvcFsq7XN+V2F0hnb0iTl6Ta2nf9FzQvvjdz7ymhqPb1
+1bbUEAuED8klcYBO+Igwihz8Rsrrlp4RaDOZ+0tmJq8BgQLh5jW/nAfdQk0i8pSA
+UC0hevCmG2IRZVIA3xsS5I7LoJe+c6GULAMpO1qFfrpKMwBaND5vVc3hXW+G5w+2
+8TIA3dldq4/I5nknS/JEvm6pY+mYF7QRzDFOTf5yjP0CAwEAATANBgkqhkiG9w0B
+AQsFAAOCAQEAKEGAq7rvey0pVggLoXwLDk9XQ3D8Nco7X2V1NaF39w0ZGbpManh7
+xAkJgBjGFFosFr1yissz/FocKyU1opGeL33duvx0XQ/4RbuJLjJQA7GeZNBlzfJm
+3GQmcjsKnkb/efYEkrjLxqfqUwhu2no0DLF0gxEZMtAuJFRA/g6iV7mE8tJ5oZpf
+OtsZ2Kk/ePeci0H9BRLY8YDELOCHtjCrgUmlrh211TYMN9XBOSA/vLKvazTlmybC
+SGufzep/12RfSMqh1ohXDJBv0hTsXQboEju1Fyde9xD055zUBmFJJIpbjpKpchhD
+OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
+-----END CERTIFICATE-----');
+        $names = [];
+        for ($i = 0; $i < 1000; $i++) {
+            $names[] = ['dNSName' => str_repeat('*a', 30) . '*.example.org'];
+        }
+        $x509->setExtension('id-ce-subjectAltName', $names);
+
+        $start = microtime(true);
+        $this->assertFalse($x509->validateURL('https://' . str_repeat('a', 60) . '.example.org/'));
+        $this->assertLessThan(1, microtime(true) - $start);
+    }
+
+    /**
+     * @dataProvider wildcardProvider
+     */
+    public function testWildcardMatching($name, $host, $expected)
+    {
+        // RFC 9525 section 6.3: only one wildcard, as the entire left-most label, matching exactly one label
+        $x509 = new X509();
+        $x509->loadX509('-----BEGIN CERTIFICATE-----
+MIICtTCCAZ0CCQDcTlkpIgIQ6TANBgkqhkiG9w0BAQsFADASMRAwDgYDVQQDDAd0
+ZXN0LWNhMB4XDTI2MTExMzE0MjE1NloXDTI2MTExNTE0MjE1NlowJzElMCMGA1UE
+AwwcYmFuay5pbnRlcm5hbC50ZXN0fGV2aWwudGVzdDCCASIwDQYJKoZIhvcNAQEB
+BQADggEPADCCAQoCggEBALoKwh9LHObuXFrWE/Up/IRFeQtQR64OF1TJvX9gXcfp
+wunJ9LDh31fglcj+7etbJ36OhrAk5nd2l7GpkYPs5tExf2gpdIUSH3zyPXNVWMgU
+N3XgFJtMyTW8gn6Ve/pjRvcFsq7XN+V2F0hnb0iTl6Ta2nf9FzQvvjdz7ymhqPb1
+1bbUEAuED8klcYBO+Igwihz8Rsrrlp4RaDOZ+0tmJq8BgQLh5jW/nAfdQk0i8pSA
+UC0hevCmG2IRZVIA3xsS5I7LoJe+c6GULAMpO1qFfrpKMwBaND5vVc3hXW+G5w+2
+8TIA3dldq4/I5nknS/JEvm6pY+mYF7QRzDFOTf5yjP0CAwEAATANBgkqhkiG9w0B
+AQsFAAOCAQEAKEGAq7rvey0pVggLoXwLDk9XQ3D8Nco7X2V1NaF39w0ZGbpManh7
+xAkJgBjGFFosFr1yissz/FocKyU1opGeL33duvx0XQ/4RbuJLjJQA7GeZNBlzfJm
+3GQmcjsKnkb/efYEkrjLxqfqUwhu2no0DLF0gxEZMtAuJFRA/g6iV7mE8tJ5oZpf
+OtsZ2Kk/ePeci0H9BRLY8YDELOCHtjCrgUmlrh211TYMN9XBOSA/vLKvazTlmybC
+SGufzep/12RfSMqh1ohXDJBv0hTsXQboEju1Fyde9xD055zUBmFJJIpbjpKpchhD
+OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
+-----END CERTIFICATE-----');
+        $x509->setExtension('id-ce-subjectAltName', [['dNSName' => $name]]);
+        $this->assertSame($expected, $x509->validateURL('https://' . $host . '/'));
+    }
+
+    public static function wildcardProvider()
+    {
+        return [
+            ['*.example.com', 'www.example.com', true],
+            ['*.example.com', 'WWW.Example.COM', true],
+            ['*.Example.com', 'www.example.com', true],
+            ['www.example.com', 'WWW.EXAMPLE.COM', true],
+            ['*.example.com', 'example.com', false],
+            ['*.example.com', 'a.b.example.com', false],
+            ['*.example.com', 'www.example.org', false],
+            ['f*.example.com', 'foo.example.com', false],
+            ['*o.example.com', 'foo.example.com', false],
+            ['www.*.example.com', 'www.foo.example.com', false],
+            ['*.*.example.com', 'a.b.example.com', false],
+            ['**.example.com', 'www.example.com', false],
+            ['*', 'localhost', false],
+            ['*.', 'a.', false],
+        ];
+    }
+
     public function testLoadX509LongDashes()
     {
         // ASN1::extractBER() used to take quadratic time with this on PHP < 7.2 or without PCRE's JIT
