@@ -98,6 +98,6 @@ abstract class MontgomeryPrivate
             throw new UnsupportedFormatException('MontgomeryPrivate private keys do not support encryption');
         }
 
-        return str_pad($privateKey->toBytes(), $curve::SIZE, "\0", STR_PAD_RIGHT);
+        return str_pad($privateKey->toBytes(), $curve::SIZE, "\0", STR_PAD_LEFT);
     }
 }
