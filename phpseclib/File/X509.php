@@ -1143,15 +1143,15 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
     /**
      * Validate an X.509 certificate against a URL
      *
-     * From RFC2818 "HTTP over TLS":
+     * The URL's host is checked against the certificate's dNSName and
+     * iPAddress subjectAltNames, a match with any one of them being enough. If
+     * there's no subjectAltName extension the subject's common name is used
+     * instead.
      *
-     * Matching is performed using the matching rules specified by
-     * [RFC2459].  If more than one identity of a given type is present in
-     * the certificate (e.g., more than one dNSName name, a match in any one
-     * of the set is considered acceptable.) Names may contain the wildcard
-     * character * which is considered to match any single domain name
-     * component or component fragment. E.g., *.a.com matches foo.a.com but
-     * not bar.foo.a.com. f*.com matches foo.com but not bar.com.
+     * Per RFC 9525, a wildcard is only honored as the entire left-most label
+     * of a name, where it matches exactly one label. E.g., *.a.com matches
+     * foo.a.com but not bar.foo.a.com or a.com. Names with wildcards anywhere
+     * else (e.g., f*.com) don't match anything.
      */
     public function validateURL(string $url): bool
     {
