@@ -317,23 +317,26 @@ class Integer extends Base
             }
         }
 
-        $m = new BigInteger($s);
+        $m = $s;
         $c = $z->powMod($q, $modulo);
         $t = $this->value->powMod($q, $modulo);
         list($temp) = $q->add($one)->divide($two);
         $r = $this->value->powMod($temp, $modulo);
 
         while (!$t->equals($one)) {
-            for ($i = clone $one; $i->compare($m) < 0; $i = $i->add($one)) {
-                if ($t->powMod($two->pow($i), $modulo)->equals($one)) {
-                    break;
+            $i = 0;
+            $temp = $t;
+            do {
+                if (++$i == $m) {
+                    return false;
                 }
-            }
+                $temp = $reduce($temp->multiply($temp));
+            } while (!$temp->equals($one));
 
-            if ($i->compare($m) == 0) {
-                return false;
+            $b = $c;
+            for ($j = $m - $i - 1; $j > 0; $j--) {
+                $b = $reduce($b->multiply($b));
             }
-            $b = $c->powMod($two->pow($m->subtract($i)->subtract($one)), $modulo);
             $m = $i;
             $c = $reduce($b->multiply($b));
             $t = $reduce($t->multiply($c));
