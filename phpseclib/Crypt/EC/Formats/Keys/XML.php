@@ -20,6 +20,7 @@ namespace phpseclib3\Crypt\EC\Formats\Keys;
 
 use phpseclib3\Common\Functions\Strings;
 use phpseclib3\Crypt\EC\BaseCurves\Base as BaseCurve;
+use phpseclib3\Crypt\EC\BaseCurves\Binary as BinaryCurve;
 use phpseclib3\Crypt\EC\BaseCurves\Montgomery as MontgomeryCurve;
 use phpseclib3\Crypt\EC\BaseCurves\Prime as PrimeCurve;
 use phpseclib3\Crypt\EC\BaseCurves\TwistedEdwards as TwistedEdwardsCurve;
@@ -186,13 +187,35 @@ abstract class XML
             throw new \RuntimeException('Exactly one Public Key / Y coordinate must be present');
         }
         $point = [
-            $curve->convertInteger(new BigInteger($x->item(0)->getAttribute('Value'))),
-            $curve->convertInteger(new BigInteger($y->item(0)->getAttribute('Value')))
+            self::decodeCoordinateRFC4050($curve, $x->item(0)->getAttribute('Value')),
+            self::decodeCoordinateRFC4050($curve, $y->item(0)->getAttribute('Value'))
         ];
         if (!$curve->verifyPoint($point)) {
             throw new \RuntimeException('Unable to verify that point exists on curve');
         }
         return $point;
+    }
+
+    /**
+     * Decodes an RFC4050 coordinate
+     *
+     * Per RFC4050 section 3.4.3, prime field elements are encoded as integers and characteristic-two field elements
+     * as octet strings (xs:hexBinary)
+     *
+     * @param BaseCurve $curve
+     * @param string $value
+     * @return object
+     */
+    private static function decodeCoordinateRFC4050(BaseCurve $curve, $value)
+    {
+        if (!$curve instanceof BinaryCurve) {
+            return $curve->convertInteger(new BigInteger($value));
+        }
+        $result = $curve->convertInteger(new BigInteger($value, 16));
+        if (strtolower($value) !== $result->toHex()) {
+            throw new \RuntimeException('Coordinates for binary curves must be hex encoded octet strings as long as the field');
+        }
+        return $result;
     }
 
     /**
@@ -403,6 +426,11 @@ abstract class XML
         }
 
         if (self::$rfc4050) {
+            // per RFC4050 section 3.4.3, prime field elements are encoded as integers and characteristic-two field
+            // elements as octet strings (xs:hexBinary)
+            if ($curve instanceof BinaryCurve) {
+                $publicKey = [$publicKey[0]->toHex(), $publicKey[1]->toHex()];
+            }
             return '<' . $pre . 'ECDSAKeyValue xmlns' . $post . '="http://www.w3.org/2001/04/xmldsig-more#">' . "\r\n" .
                    self::encodeXMLParameters($curve, $pre, $options) . "\r\n" .
                    '<' . $pre . 'PublicKey>' . "\r\n" .
