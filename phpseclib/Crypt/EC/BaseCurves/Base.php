@@ -195,7 +195,7 @@ abstract class Base
         $p2 = $this->convertToInternal($points[1]);
         $p1 = $this->multiplyPoint($p1, $scalars[0]->toBigInteger());
         $p2 = $this->multiplyPoint($p2, $scalars[1]->toBigInteger());
-        // @phpstan-ignore method.notFound (EC-001 remains open: inherited multiplyAddPoints() is exposed on Montgomery curves without addPoint(). See EC-001-montgomery-multiply-add-contract.md.)
+        // @phpstan-ignore method.notFound (the curves that use this define addPoint(); Montgomery curves can't and override this to throw an exception)
         $r = $this->addPoint($p1, $p2);
         return $this->convertToAffine($r);
     }

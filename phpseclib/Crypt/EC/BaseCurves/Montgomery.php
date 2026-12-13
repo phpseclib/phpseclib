@@ -27,7 +27,7 @@ declare(strict_types=1);
 namespace phpseclib4\Crypt\EC\BaseCurves;
 
 use phpseclib4\Crypt\EC\Curves\Curve25519;
-use phpseclib4\Exception\{InvalidStateException, UnsupportedValueException};
+use phpseclib4\Exception\{BadMethodCallException, InvalidStateException, UnsupportedValueException};
 use phpseclib4\Math\Common\FiniteField\Integer as FiniteFieldInteger;
 use phpseclib4\Math\{BigInteger, PrimeField};
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
@@ -225,6 +225,17 @@ class Montgomery extends Base
         }
 
         return $alreadyInternal ? $p1 : $this->convertToAffine($p1);
+    }
+
+    /**
+     * Multiply and Add Points
+     *
+     * The Montgomery ladder only uses the x-coordinate and, without the y-coordinate, arbitrary points can't be added
+     * together. Montgomery curves are only used for key agreement (eg. X25519 and X448), which doesn't need this.
+     */
+    public function multiplyAddPoints(array $points, array $scalars): array
+    {
+        throw new BadMethodCallException('Montgomery curves do not support the addition of arbitrary points');
     }
 
     /**
