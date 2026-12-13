@@ -452,6 +452,19 @@ Mj93
         $this->assertFalse($x509->validateSignature());
     }
 
+    public function testMakeCAWithKeyWhoseDERLooksLikePEM(): void
+    {
+        // the key's DER ends in "\n-a-", which looks like a PEM footer
+        $key = EC::loadPublicKey('-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAYs0HIKbQTHBdj22aDVfgbfrnrPwVZTp6H8VkRwotYS0=
+-----END PUBLIC KEY-----');
+        $this->assertStringEndsWith("\n-a-", $key->toString('PKCS8', ['binary' => true]));
+        $ca = new X509($key);
+        $ca->setDN('CN=Test CA');
+        $ca->makeCA();
+        $this->assertTrue($ca->hasExtension('id-ce-subjectKeyIdentifier'));
+    }
+
     public function testMakeCAOverridesCAFalse(): void
     {
         $key = EC::createKey('ed25519');
@@ -2597,5 +2610,28 @@ NDEuGt30Vl2de7G1glnhaceB6Q9KfH7p2gAwNP9JMTtx3PtEcA==
         $obj->setSubjectDN($name);
         $obj->addSubjectDNProp('id-at-organizationName', 'phpseclib');
         $this->assertSame('CN = raw-element, O = phpseclib', $obj->getSubjectDN());
+    }
+
+    public function testLoadX509DERThatHoldsPEM(): void
+    {
+        $pem = '-----BEGIN CERTIFICATE-----
+MIICADCCAWmgAwIBAgIUJXQulcz5xkTam8UGC/yn6iVaiWwwDQYJKoZIhvcNAQEF
+BQAwHDEaMBgGA1UECgwRcGhwc2VjbGliIGRlbW8gQ0EwHhcNMTgwMTIxMTc0NzM0
+WhcNMTkwMTIxMTc0NzM0WjAcMRowGAYDVQQKDBFwaHBzZWNsaWIgZGVtbyBDQTCB
+nzANBgkqhkiG9w0BAQEFAAOBjQAwgYkCgYEAqSrTRQXbUXfHhXKuy+0cb5HnlBXH
+OEA2OqywyVKTxqdai/S+6ZfqytC+ukxkrPsGUzOGsAz9ne+R2Rtv/Szl+V8uKAG+
+2ktj4iw0JlWvNbdbAONm7N1AcWpPcOI3I+tt4HrAxunTdbBaalavf2eCTpzybtT1
+88HLo97eyeUCxUsCAwEAAaM/MD0wCwYDVR0PBAQDAgEGMA8GA1UdEwEB/wQFMAMB
+Af8wHQYDVR0OBBYEFCS1BJ12nN8ObQWE4OgOOSH9DxTRMA0GCSqGSIb3DQEBBQUA
+A4GBAHkSnlJnlkwDEUcENKWFZpfNgZu9HUvEuLDVOnhvsdd2MDr8EbVbgMHYNWnV
++ZOS/dqbuCd9Vd27JsBC2YHklaq9/V5zMbrEBiMLo5P5WL9qrz0qbmK/aruP+VX7
+cKVMm1WnOQd4aQgCvzv2r7/gsdX++496vRpBMTfwa1qLBjG6
+-----END CERTIFICATE-----';
+        // extractBER() used to find the PEM inside this DER and load its certificate
+        $der = "\x30\x82" . pack('n', strlen($pem) + 5) . "\x04\x82" . pack('n', strlen($pem) + 1) . "\n" . $pem;
+
+        $this->assertSame('O = phpseclib demo CA', X509::load($pem)->getSubjectDN(X509::DN_STRING));
+        $this->expectException(UnexpectedValueException::class);
+        X509::load($der)->getSubjectDN(X509::DN_STRING);
     }
 }

@@ -1473,6 +1473,11 @@ abstract class ASN1
      */
     public static function extractBER(string $str): string
     {
+        // DER can contain bytes that look like PEM, such as "\n-a-" at the end of a key
+        if (self::isDERSequence($str)) {
+            return $str;
+        }
+
         /* X.509 certs are assumed to be base64 encoded but sometimes they'll have additional things in them
          * above and beyond the certificate.
          * ie. some may have the following preceding the -----BEGIN CERTIFICATE----- line:
@@ -1495,6 +1500,23 @@ abstract class ASN1
         // remove the -----BEGIN CERTIFICATE----- and -----END CERTIFICATE----- stuff
         $temp = preg_replace('#^-+[^-]+-+|(?<!-)-+[^-]+-+$#', '', $temp);
         return preg_match('#^[a-zA-Z\d/+]*={0,2}$#', $temp) ? Strings::base64_decode($temp) : $str;
+    }
+
+    /**
+     * Checks whether a string is one SEQUENCE with a definite length
+     */
+    private static function isDERSequence(string $str): bool
+    {
+        if (!isset($str[1]) || $str[0] !== "\x30") {
+            return false;
+        }
+        $pos = 1;
+        try {
+            $length = self::decodeLength($str, $pos);
+        } catch (UnexpectedValueException) {
+            return false;
+        }
+        return $length !== null && $pos + $length === strlen($str);
     }
 
     /**

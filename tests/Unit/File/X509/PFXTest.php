@@ -354,11 +354,11 @@ class PFXTest extends PhpseclibTestCase
     }
 
     /**
-     * A DER certificate whose bytes look like PEM armor to ASN1::extractBER()
+     * A DER certificate whose bytes look like PEM armor
      *
      * RSA with PKCS#1 v1.5 padding is deterministic so, with a fixed key, DN, serial and validity period, this
      * certificate is byte-for-byte the same every time. The CN contains "\n-" and the signature ends in "-", so
-     * ASN1::extractBER() treats everything from the "\n-" to the end as a "-----BEGIN ...-----" line and strips it.
+     * everything from the "\n-" to the end looks like a "-----BEGIN ...-----" line.
      * Random keys run into this about once in tens of thousands of certificates.
      */
     private static function certThatLooksLikePEM(): X509
@@ -396,7 +396,9 @@ neIjrM9KA2z+glGqoA0CPw+lyCd8t0pkaJdDVNFb5SRckBJ+ZpyJ3p9XK9Gk9/Ay
         $x509 = self::certThatLooksLikePEM();
         $der = $x509->toString(['binary' => true]);
         // if this fails the fixture no longer triggers the problem and the rest of the test proves nothing
-        $this->assertSame('', ASN1::extractBER($der), 'certificate no longer looks like PEM to extractBER()');
+        $this->assertMatchesRegularExpression('#^-+[^-]+-+$#m', $der, 'certificate no longer looks like PEM');
+        $this->assertSame($der, ASN1::extractBER($der));
+        $this->assertSame($der, X509::load($der)->toString(['binary' => true]));
 
         // id-encryptedData cert bag
         $pfx = new PFX();
