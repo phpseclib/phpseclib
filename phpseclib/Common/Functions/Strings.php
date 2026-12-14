@@ -168,7 +168,7 @@ abstract class Strings
                         throw new UnsupportedValueException('An integer was expected.');
                     }
                     // 4294967296 == 1 << 32
-                    $result .= pack('NN', $element / 4294967296, $element);
+                    $result .= pack('NN', (int) ($element / 4294967296), $element);
                     break;
                 case 'N':
                     if (is_float($element)) {
