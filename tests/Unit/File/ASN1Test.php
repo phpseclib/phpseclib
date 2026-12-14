@@ -849,6 +849,14 @@ cKVMm1WnOQd4aQgCvzv2r7/gsdX++496vRpBMTfwa1qLBjG6
         $this->assertSame('untagged', $result['only']->index);
     }
 
+    public function testExtractBERReturnsDERUnchanged(): void
+    {
+        // the OCTET STRING ends in bytes that look like a PEM footer
+        $der = "\x30\x07\x04\x05x\n-a-";
+        $this->assertSame($der, ASN1::extractBER($der));
+        $this->assertSame("$der\n", ASN1::extractBER("$der\n"));
+    }
+
     #[\PHPUnit\Framework\Attributes\Group('github2178')]
     public function testTSTInfo(): void
     {
