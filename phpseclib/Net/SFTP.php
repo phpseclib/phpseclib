@@ -2368,7 +2368,7 @@ class Net_SFTP extends Net_SSH2
      *
      * If $mode & (NET_SFTP_RESUME | NET_SFTP_RESUME_START) then NET_SFTP_RESUME_START will be assumed.
      *
-     * $start and $local_start give you more fine grained control over this process and take precident over NET_SFTP_RESUME
+     * $start and $local_start give you more fine grained control over this process and take precedence over NET_SFTP_RESUME
      * when they're non-negative. ie. $start could let you write at the end of a file (like NET_SFTP_RESUME) or in the middle
      * of one. $local_start could let you start your reading from the end of a file (like NET_SFTP_RESUME_START) or in the
      * middle of one.
@@ -3204,7 +3204,7 @@ class Net_SFTP extends Net_SSH2
     }
 
     /**
-     * Return a stat properity
+     * Return a stat property
      *
      * Uses cache if appropriate.
      *
@@ -3219,7 +3219,7 @@ class Net_SFTP extends Net_SSH2
     }
 
     /**
-     * Return an lstat properity
+     * Return an lstat property
      *
      * Uses cache if appropriate.
      *
@@ -3234,7 +3234,7 @@ class Net_SFTP extends Net_SSH2
     }
 
     /**
-     * Return a stat or lstat properity
+     * Return a stat or lstat property
      *
      * Uses cache if appropriate.
      *
