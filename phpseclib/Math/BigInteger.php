@@ -1928,7 +1928,7 @@ class Math_BigInteger
      * Sliding Window k-ary Modular Exponentiation
      *
      * Based on {@link http://www.cacr.math.uwaterloo.ca/hac/about/chap14.pdf#page=27 HAC 14.85} /
-     * {@link http://math.libtomcrypt.com/files/tommath.pdf#page=210 MPM 7.7}.  In a departure from those algorithims,
+     * {@link http://math.libtomcrypt.com/files/tommath.pdf#page=210 MPM 7.7}.  In a departure from those algorithms,
      * however, this function performs a modular reduction after every multiplication and squaring operation.
      * As such, this function has the same preconditions that the reductions being used do.
      *
@@ -2628,9 +2628,9 @@ class Math_BigInteger
      * @param Math_BigInteger $n
      * @return Math_BigInteger
      * @access public
-     * @internal Calculates the GCD using the binary xGCD algorithim described in
+     * @internal Calculates the GCD using the binary xGCD algorithm described in
      *    {@link http://www.cacr.math.uwaterloo.ca/hac/about/chap14.pdf#page=19 HAC 14.61}.  As the text above 14.61 notes,
-     *    the more traditional algorithim requires "relatively costly multiple-precision divisions".
+     *    the more traditional algorithm requires "relatively costly multiple-precision divisions".
      */
     function extendedGCD($n)
     {
@@ -2644,9 +2644,9 @@ class Math_BigInteger
                     'y'   => $this->_normalize(new Math_BigInteger($t))
                 );
             case MATH_BIGINTEGER_MODE_BCMATH:
-                // it might be faster to use the binary xGCD algorithim here, as well, but (1) that algorithim works
+                // it might be faster to use the binary xGCD algorithm here, as well, but (1) that algorithm works
                 // best when the base is a power of 2 and (2) i don't think it'd make much difference, anyway.  as is,
-                // the basic extended euclidean algorithim is what we're using.
+                // the basic extended euclidean algorithm is what we're using.
 
                 $u = $this->value;
                 $v = $n->value;
@@ -3039,7 +3039,7 @@ class Math_BigInteger
      */
     function bitwise_not()
     {
-        // calculuate "not" without regard to $this->precision
+        // calculate "not" without regard to $this->precision
         // (will always result in a smaller number.  ie. ~1 isn't 1111 1110 - it's 0)
         $temp = $this->toBytes();
         if ($temp == '') {
@@ -3465,7 +3465,7 @@ class Math_BigInteger
     }
 
     /**
-     * Checks a numer to see if it's prime
+     * Checks a number to see if it's prime
      *
      * Assuming the $t parameter is not set, this function has an error rate of 2**-80.  The main motivation for the
      * $t parameter is distributability.  Math_BigInteger::randomPrime() can be distributed across multiple pageloads

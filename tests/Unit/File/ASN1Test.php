@@ -309,7 +309,7 @@ class Unit_File_ASN1Test extends PhpseclibTestCase
             'type'     => FILE_ASN1_TYPE_SEQUENCE,
             'children' => array(
                 // technically, default implies optional, but we'll define it as being optional, none-the-less, just to
-                // reenforce that fact
+                // reinforce that fact
                 'version'             => array(
                     // if class isn't present it's assumed to be FILE_ASN1_CLASS_UNIVERSAL or
                     // (if constant is present) FILE_ASN1_CLASS_CONTEXT_SPECIFIC
