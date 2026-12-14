@@ -8,7 +8,7 @@
 use phpseclib\Crypt\Base;
 use phpseclib\Crypt\DES;
 
-// the AES tests establish the correctness of the modes of operation. this test is inteded to establish the consistency of
+// the AES tests establish the correctness of the modes of operation. this test is intended to establish the consistency of
 // key and iv padding between the multiple engines
 class Unit_Crypt_DESTest extends PhpseclibTestCase
 {
