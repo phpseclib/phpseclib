@@ -284,7 +284,7 @@ abstract class Base
      * and the time it would be needed for it's
      * initialization [by mcrypt_generic_init()]
      * which, typically, depends on the complexity
-     * on its internaly Key-expanding algorithm.
+     * on its internally Key-expanding algorithm.
      *
      * @see self::encrypt()
      * @var int
@@ -322,7 +322,7 @@ abstract class Base
     var $paddable = false;
 
     /**
-     * Holds which crypt engine internaly should be use,
+     * Holds which crypt engine internally should be used,
      * which will be determined automatically on __construct()
      *
      * Currently available $engines are:
@@ -2199,7 +2199,7 @@ abstract class Base
      *
      *
      *     This ensures that _setupInlineCrypt() has always a
-     *     full ready2go initializated internal cipher $engine state
+     *     full ready2go initialized internal cipher $engine state
      *     where, for example, the keys allready expanded,
      *     keys/block_size calculated and such.
      *
@@ -2284,7 +2284,7 @@ abstract class Base
      *    - full loop unroll the (sometimes key-dependent) rounds
      *      avoiding this way ++$i counters and runtime-if's etc...
      *
-     *    The basic code architectur of the generated $inline en/decrypt()
+     *    The basic code architecture of the generated $inline en/decrypt()
      *    lambda function, in pseudo php, is:
      *
      *    <code>
@@ -2300,7 +2300,7 @@ abstract class Base
      *    |     switch ($action) {                                                                       |
      *    |         case 'encrypt':                                                                      |
      *    |             INSERT PHP CODE OF:                                                              |
-     *    |             $cipher_code['init_encrypt'];       // encrypt sepcific init code.               |
+     *    |             $cipher_code['init_encrypt'];       // encrypt specific init code.               |
      *    |                                                    ie: specified $key or $box                |
      *    |                                                        declarations for encrypt'ing.         |
      *    |                                                                                              |
@@ -2321,7 +2321,7 @@ abstract class Base
      *    |                                                                                              |
      *    |         case 'decrypt':                                                                      |
      *    |             INSERT PHP CODE OF:                                                              |
-     *    |             $cipher_code['init_decrypt'];       // decrypt sepcific init code                |
+     *    |             $cipher_code['init_decrypt'];       // decrypt specific init code                |
      *    |                                                    ie: specified $key or $box                |
      *    |                                                        declarations for decrypt'ing.         |
      *    |             foreach ($plaintext) {                                                           |
