@@ -11,7 +11,7 @@ namespace phpseclib3\Tests\Unit\Crypt;
 use phpseclib3\Crypt\DES;
 use phpseclib3\Tests\PhpseclibTestCase;
 
-// the AES tests establish the correctness of the modes of operation. this test is inteded to establish the consistency of
+// the AES tests establish the correctness of the modes of operation. this test is intended to establish the consistency of
 // key and iv padding between the multiple engines
 class DESTest extends PhpseclibTestCase
 {

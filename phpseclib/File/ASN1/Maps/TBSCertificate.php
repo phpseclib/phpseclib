@@ -27,7 +27,7 @@ abstract class TBSCertificate
         'type' => ASN1::TYPE_SEQUENCE,
         'children' => [
             // technically, default implies optional, but we'll define it as being optional, none-the-less, just to
-            // reenforce that fact
+            // reinforce that fact
             'version' => [
                 'type' => ASN1::TYPE_INTEGER,
                 'constant' => 0,

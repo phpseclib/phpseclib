@@ -186,7 +186,7 @@ class TripleDESTest extends PhpseclibTestCase
                 self::markTestSkipped("Unable to initialize $engine engine");
             }
             $result = bin2hex($des->encrypt(str_repeat('a', 16)));
-            $this->assertEquals($result, $expected, "Failed asserting inner chainin worked correctly in $engine engine");
+            $this->assertEquals($result, $expected, "Failed asserting inner chaining worked correctly in $engine engine");
         }
     }
 

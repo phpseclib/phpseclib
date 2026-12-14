@@ -42,14 +42,14 @@ class Prime extends Base
     protected $factory;
 
     /**
-     * Cofficient for x^1
+     * Coefficient for x^1
      *
      * @var object
      */
     protected $a;
 
     /**
-     * Cofficient for x^0
+     * Coefficient for x^0
      *
      * @var object
      */
