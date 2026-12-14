@@ -30,6 +30,7 @@ use phpseclib4\Common\Functions\{Arrays, Strings};
 use phpseclib4\Crypt\Common\{AsymmetricKey, PublicKey, PrivateKey};
 use phpseclib4\Crypt\{EC, Hash, PublicKeyLoader, RSA};
 use phpseclib4\Exception\{
+    BadConfigurationException,
     BadMethodCallException,
     InvalidArgumentException,
     InvalidStateException,
@@ -1022,6 +1023,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
         $isSVG = self::isSVG($mediaType);
         // the hash is calculated over the uncompressed SVG
         if ($isSVG && str_starts_with($data, "\x1f\x8b")) {
+            if (!function_exists('gzdecode')) {
+                throw new BadConfigurationException('gzdecode() is not available');
+            }
             $data = @gzdecode($data);
             if ($data === false) {
                 throw new InvalidArgumentException('Unable to decompress gzip compressed SVG');
@@ -1053,13 +1057,13 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
             // "When an SVG image is embedded in the certificate extension using the "data" URL
             //  scheme, the SVG image data MUST be provided in GZIP-compressed form"
             // -- https://www.rfc-editor.org/rfc/rfc9399#section-5
+            if ($isSVG && !function_exists('gzencode')) {
+                throw new BadConfigurationException('gzencode() is not available');
+            }
             $uris = "data:$mediaType;base64," . base64_encode($isSVG ? gzencode($data, 9) : $data);
         }
 
-        $ext = $this->getExtension('id-pe-logotype')['extnValue'] ?? [];
-        if ($ext instanceof Constructed) {
-            $ext = $ext->toArray();
-        }
+        $ext = $this->hasExtension('id-pe-logotype') ? $this->getExtension('id-pe-logotype')['extnValue'] : [];
         if (isset($ext[$type]) && !isset($ext[$type]['direct'])) {
             throw new InvalidStateException("$type uses indirect addressing so no image can be added to it");
         }
@@ -1104,11 +1108,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
 
     private function getLogos(string $type): array
     {
-        $ext = $this->getExtension('id-pe-logotype')['extnValue'] ?? null;
-        if (!$ext instanceof Constructed) {
-            return [];
-        }
-        $ext = $ext->toArray(true);
+        $ext = $this->hasExtension('id-pe-logotype') ? $this->getExtension('id-pe-logotype')['extnValue'] : [];
         if (!isset($ext[$type]['direct']['image'])) {
             return [];
         }
@@ -1116,20 +1116,26 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
         $logos = [];
         foreach ($ext[$type]['direct']['image'] as $image) {
             $details = $image['imageDetails'];
+            // only the values that are returned are converted to strings - converting the
+            // whole extension with toArray(true) would also decode everything else in it
             $hashes = [];
             foreach ($details['logotypeHash'] as $hash) {
-                $hashes[preg_replace('#^id-#', '', $hash['hashAlg']['algorithm'])] = $hash['hashValue'];
+                $hashes[preg_replace('#^id-#', '', (string) $hash['hashAlg']['algorithm'])] = (string) $hash['hashValue'];
+            }
+            $uris = [];
+            foreach ($details['logotypeURI'] as $uri) {
+                $uris[] = (string) $uri;
             }
             $data = null;
-            foreach ($details['logotypeURI'] as $uri) {
+            foreach ($uris as $uri) {
                 $data = self::decodeDataURL($uri);
                 if (isset($data)) {
                     break;
                 }
             }
             $logos[] = [
-                'mediaType' => $details['mediaType'],
-                'uris' => $details['logotypeURI'],
+                'mediaType' => (string) $details['mediaType'],
+                'uris' => $uris,
                 'hashes' => $hashes,
                 'data' => $data,
             ];
@@ -1158,6 +1164,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
             base64_decode($matches[2]) :
             rawurldecode($matches[2]);
         if (str_starts_with($data, "\x1f\x8b")) {
+            if (!function_exists('gzdecode')) {
+                throw new BadConfigurationException('gzdecode() is not available');
+            }
             $decompressed = @gzdecode($data);
             if ($decompressed !== false) {
                 $data = $decompressed;
