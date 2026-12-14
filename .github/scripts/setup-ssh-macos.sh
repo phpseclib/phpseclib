@@ -74,8 +74,9 @@ sudo /usr/sbin/sshd -f /etc/ssh/sshd_config_2fa
 wait_for_port 23
 wait_for_port 24
 
-sudo ssh-keyscan -t rsa localhost > "/tmp/known_hosts"
-sudo cp "/tmp/known_hosts" "$PHPSECLIB_SSH_HOME/.ssh/known_hosts"
+# ssh-keyscan sometimes times out on the runners, so read the host key from its file instead
+host_key=$(sudo ssh-keygen -y -f /etc/ssh/ssh_host_rsa_key)
+echo "localhost $host_key" | sudo tee "$PHPSECLIB_SSH_HOME/.ssh/known_hosts" > /dev/null
 sudo chown -R "$PHPSECLIB_SSH_USERNAME:staff" "$PHPSECLIB_SSH_HOME/.ssh/"
 
 echo "PHPSECLIB_SSH_HOSTNAME=localhost" >> "$GITHUB_ENV"
