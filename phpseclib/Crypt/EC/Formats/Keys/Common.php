@@ -491,7 +491,7 @@ trait Common
              * ecdpVer3:
              *   - base point is generated verifiably at random but curve is not. curve.seed is present
              */
-            // other (optional) parameters can be calculated using the methods discused at
+            // other (optional) parameters can be calculated using the methods discussed at
             // https://crypto.stackexchange.com/q/28947/4520
             $data = [
                 'version' => 'ecdpVer1',
@@ -620,7 +620,7 @@ trait Common
     /**
      * Use Specified Curve
      *
-     * A specified curve has all the coefficients, the base points, etc, explicitely included.
+     * A specified curve has all the coefficients, the base points, etc, explicitly included.
      * A specified curve is a more verbose way of representing a curve
      */
     public static function useSpecifiedCurve()

@@ -44,7 +44,7 @@ class Montgomery extends Base
     protected $factory;
 
     /**
-     * Cofficient for x
+     * Coefficient for x
      *
      * @var object
      */

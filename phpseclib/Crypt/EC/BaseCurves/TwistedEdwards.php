@@ -45,14 +45,14 @@ class TwistedEdwards extends Base
     protected $modulo;
 
     /**
-     * Cofficient for x^2
+     * Coefficient for x^2
      *
      * @var object
      */
     protected $a;
 
     /**
-     * Cofficient for x^2*y^2
+     * Coefficient for x^2*y^2
      *
      * @var object
      */

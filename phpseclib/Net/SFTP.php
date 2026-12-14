@@ -2167,7 +2167,7 @@ class SFTP extends SSH2
      *
      * If $mode & (self::RESUME | self::RESUME_START) then self::RESUME_START will be assumed.
      *
-     * $start and $local_start give you more fine grained control over this process and take precident over self::RESUME
+     * $start and $local_start give you more fine grained control over this process and take precedence over self::RESUME
      * when they're non-negative. ie. $start could let you write at the end of a file (like self::RESUME) or in the middle
      * of one. $local_start could let you start your reading from the end of a file (like self::RESUME_START) or in the
      * middle of one.
@@ -3002,7 +3002,7 @@ class SFTP extends SSH2
     }
 
     /**
-     * Return a stat properity
+     * Return a stat property
      *
      * Uses cache if appropriate.
      *
@@ -3016,7 +3016,7 @@ class SFTP extends SSH2
     }
 
     /**
-     * Return an lstat properity
+     * Return an lstat property
      *
      * Uses cache if appropriate.
      *
@@ -3030,7 +3030,7 @@ class SFTP extends SSH2
     }
 
     /**
-     * Return a stat or lstat properity
+     * Return a stat or lstat property
      *
      * Uses cache if appropriate.
      *
