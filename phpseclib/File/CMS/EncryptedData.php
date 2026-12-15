@@ -576,7 +576,7 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator
         }
 
         $publicKey = $x509->getPublicKey();
-        if (!$publicKey instanceof RSA && !$publicKey instanceof EC) {
+        if (!$publicKey instanceof RSA\PublicKey && !$publicKey instanceof EC\PublicKey) {
             throw new UnexpectedValueException('Public key must be RSA or EC');
         }
         if ($publicKey instanceof RSA) {
@@ -625,7 +625,6 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator
             $this->placeRecipient($recipient, 'ktri');
         } else {
             $privateKey = EC::createKey($publicKey->getCurve());
-            // @phpstan-ignore argument.type (CMS-002 remains open: X509 can hold EC/Common\PublicKey implementations that DH::computeSecret() rejects; see CMS-002-cms-recipient-custom-ec-public-key.md.)
             $secret = \phpseclib4\Crypt\DH::computeSecret($privateKey, $publicKey);
             $parameters = new ASN1\Element(ASN1::encodeDER(['algorithm' => 'id-aes128-wrap'], Maps\AlgorithmIdentifier::MAP));
             $sharedInfo = [
