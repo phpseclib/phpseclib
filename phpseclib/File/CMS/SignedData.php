@@ -549,10 +549,30 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable
             throw new UnexpectedValueException('$data should be either a resource or a string');
         }
         if (is_resource($data)) {
+            // the attached data replaces any content the message already has, just as a string does
+            unset($this->cms['content']['encapContentInfo']['eContent']);
             $this->fp = $data;
         } else {
             $this->cms['content']['encapContentInfo']['eContent'] = $data;
         }
+    }
+
+    /**
+     * Returns the signed content: the content the message has or, for detached signatures, the attached data
+     */
+    public function getContent(): string
+    {
+        if (isset($this->cms['content']['encapContentInfo']['eContent'])) {
+            return (string) $this->cms['content']['encapContentInfo']['eContent'];
+        }
+        if (!isset($this->fp)) {
+            throw new BadMethodCallException('There is no content');
+        }
+        $pos = ftell($this->fp);
+        rewind($this->fp);
+        $content = stream_get_contents($this->fp);
+        fseek($this->fp, $pos);
+        return $content;
     }
 
     public function detach(): void

@@ -517,7 +517,7 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable
         */
         $signatureSubject = count($this->signer['signedAttrs']) ?
             chr(ASN1::TYPE_SET | 0x20) . substr((string) $this->signer['signedAttrs'], 1) :
-            (string) $this->cms['content']['encapContentInfo']['eContent'];
+            $this->cms->getContent();
 
         if ($caonly && !$signingCert->validateSignature()) {
             return false;
@@ -534,11 +534,11 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable
 
     public function getSignableSection(): string
     {
-        if (isset($this->signer['signedAttrs'])) {
+        if (count($this->signer['signedAttrs'] ?? [])) {
             $this->compile();
             return chr(ASN1::TYPE_SET | 0x20) . substr((string) $this->signer['signedAttrs'], 1);
         } else {
-            return (string) $this->cms['content']['encapContentInfo']['eContent'];
+            return $this->cms->getContent();
         }
     }
 
