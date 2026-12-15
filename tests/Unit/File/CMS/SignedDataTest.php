@@ -451,6 +451,64 @@ ybcPA9iklr0wAwYBAAMBAA==
         $this->assertTrue($cms->validateSignature(false));
     }
 
+    /**
+     * An attached signature passed off as the detached signature of some other file shouldn't validate that file
+     */
+    public function testAttachingStreamToAttachedSignature(): void
+    {
+        [$private, $x509] = self::createSigningKey();
+        $cms = new SignedData('signed document');
+        $private->sign($cms->addSigner($x509));
+        $cms = "$cms";
+
+        $other = CMS::load($cms);
+        $other->attach(self::createStream('some other file'));
+        $this->assertFalse($other->validateSignature(false));
+
+        $same = CMS::load($cms);
+        $same->attach(self::createStream('signed document'));
+        $this->assertTrue($same->validateSignature(false));
+    }
+
+    public function testDetachedSigWithoutSignedAttrs(): void
+    {
+        [$private, $x509] = self::createSigningKey();
+        $cms = new SignedData(self::createStream('signed document'));
+        $signer = $cms->addSigner($x509);
+        $signer['signedAttrs'] = [];
+        $private->sign($signer);
+        $cms = "$cms";
+
+        $same = CMS::load($cms);
+        $same->attach(self::createStream('signed document'));
+        $this->assertTrue($same->validateSignature(false));
+
+        $other = CMS::load($cms);
+        $other->attach(self::createStream('some other file'));
+        $this->assertFalse($other->validateSignature(false));
+    }
+
+    private static function createSigningKey(): array
+    {
+        $private = EC::createKey('nistp256');
+        $x509 = new X509($private->getPublicKey());
+        $x509->setDN('O=phpseclib');
+        $x509->makeCA();
+        $private->sign($x509);
+        return [$private, $x509];
+    }
+
+    /**
+     * @return resource
+     */
+    private static function createStream(string $data)
+    {
+        $fp = fopen('php://memory', 'r+');
+        fwrite($fp, $data);
+        rewind($fp);
+        return $fp;
+    }
+
     public function testTwoNewSigners(): void
     {
         $private = EC::createKey('nistp256');
