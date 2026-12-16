@@ -455,6 +455,18 @@ Private-MAC: 8a06821a1c8b8b40fc40f876e543c4ea3fb81bb9
         $this->assertSameNL($expected, $key->toString('OpenSSH'));
     }
 
+    public function testPuTTYEncryptedEd25519()
+    {
+        $key = EC::createKey('Ed25519');
+        $versions = function_exists('sodium_crypto_pwhash') ? [2, 3] : [2];
+        foreach ($versions as $version) {
+            $putty = $key->withPassword('demo')->toString('PuTTY', ['version' => $version]);
+            $loaded = PublicKeyLoader::load($putty, 'demo');
+            $this->assertInstanceOf(PrivateKey::class, $loaded);
+            $this->assertSame($key->toString('PKCS8'), $loaded->withPassword()->toString('PKCS8'));
+        }
+    }
+
     public function testlibsodium()
     {
         if (!function_exists('sodium_crypto_sign_keypair')) {
