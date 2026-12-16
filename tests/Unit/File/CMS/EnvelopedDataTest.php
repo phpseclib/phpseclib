@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace phpseclib4\Tests\Unit\File\CMS;
 
 use phpseclib4\Crypt\{DH, EC, Hash};
+use phpseclib4\Crypt\Common\PublicKey;
 use phpseclib4\Crypt\EC\PublicKey as ECPublicKey;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\Crypt\PublicKeyLoader;
@@ -206,6 +207,49 @@ FndAlFnyh782RoE6ORRHxKgaO1qomK0ewReUTrO6mEt1SdbQDAHJX8XU2ro43Xl9
         $this->assertInstanceOf(EncryptedKey::class, $recipient);
         $decrypted = $recipient->withKey($private)->decrypt();
         $this->assertEquals($plaintext, $decrypted);
+    }
+
+    /**
+     * X509 accepts any PublicKey implementation but CMS only supports phpseclib's own EC public keys
+     */
+    public function testCustomECPublicKeyIsRejected(): void
+    {
+        // wraps a real key so that X509 can use it
+        $custom = new class (EC::createKey('nistp256')->getPublicKey()) extends EC implements PublicKey {
+            public function __construct(private ECPublicKey $delegate)
+            {
+                parent::__construct();
+            }
+
+            public function verify(string $message, string|array $signature): bool
+            {
+                return $this->delegate->verify($message, $signature);
+            }
+
+            public function toString(string $type, array $options = []): string
+            {
+                return $this->delegate->toString($type, $options);
+            }
+
+            public function getFingerprint(string $algorithm): string
+            {
+                return $this->delegate->getFingerprint($algorithm);
+            }
+
+            protected static function onLoad(array $components): static
+            {
+                throw new \LogicException('unused');
+            }
+        };
+
+        $cms = new CMS\EncryptedData('hello, world!');
+        try {
+            $cms->createNewRecipientFromX509(new X509($custom));
+            $this->fail('A custom EC public key should not have been accepted');
+        } catch (UnexpectedValueException $e) {
+            $this->assertSame('Public key must be RSA or EC', $e->getMessage());
+        }
+        $this->assertCount(0, $cms->getRecipients());
     }
 
     public function testEncryptedKeyLateStaticLoadAndSerialization(): void

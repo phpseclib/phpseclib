@@ -3449,7 +3449,20 @@ class SSH2
                     $this->decompress_context = inflate_init(ZLIB_ENCODING_RAW, ['window' => $cinfo + 8]);
                     $payload = substr($payload, 2);
                 }
-                $payload = inflate_add($this->decompress_context, $payload, ZLIB_PARTIAL_FLUSH);
+                // inflate_add() doesn't limit how much it outputs and DEFLATE can compress data by a factor of over
+                // 1000 so the payload is decompressed a little at a time. quoting
+                // <https://www.rfc-editor.org/rfc/rfc4253#section-6.1>, "all implementations MUST be able to process
+                // packets with an uncompressed payload length of 32768 bytes or less". 0x9000 is used as the limit,
+                // just as it is for the packet length
+                $decompressed = '';
+                for ($i = 0; $i < strlen($payload); $i += 64) {
+                    $decompressed .= inflate_add($this->decompress_context, substr($payload, $i, 64), ZLIB_PARTIAL_FLUSH);
+                    if (strlen($decompressed) > 0x9000) {
+                        $this->disconnect_helper(DisconnectReason::PROTOCOL_ERROR);
+                        throw new UnexpectedValueException('Decompressed packet is too large');
+                    }
+                }
+                $payload = $decompressed;
         }
 
         $this->get_seq_no++;
