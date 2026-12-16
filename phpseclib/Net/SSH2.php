@@ -3904,7 +3904,20 @@ class SSH2
                     $payload = substr($payload, 2);
                 }
                 if ($this->decompress_context) {
-                    $payload = inflate_add($this->decompress_context, $payload, ZLIB_PARTIAL_FLUSH);
+                    // inflate_add() doesn't limit how much it outputs and DEFLATE can compress data by a factor of over
+                    // 1000 so the payload is decompressed a little at a time. quoting
+                    // <https://www.rfc-editor.org/rfc/rfc4253#section-6.1>, "all implementations MUST be able to process
+                    // packets with an uncompressed payload length of 32768 bytes or less". 0x9000 is used as the limit,
+                    // just as it is for the packet length
+                    $decompressed = '';
+                    for ($i = 0; $i < strlen($payload); $i+= 64) {
+                        $decompressed.= inflate_add($this->decompress_context, substr($payload, $i, 64), ZLIB_PARTIAL_FLUSH);
+                        if (strlen($decompressed) > 0x9000) {
+                            user_error('Decompressed packet is too large');
+                            return $this->_disconnect(NET_SSH2_DISCONNECT_PROTOCOL_ERROR);
+                        }
+                    }
+                    $payload = $decompressed;
                 }
         }
 
