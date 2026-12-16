@@ -6,6 +6,8 @@ class Unit_Net_SFTPUnitTest extends PhpseclibTestCase
 {
     public function testRecursiveRawlist()
     {
+        self::requireInternals('phpseclib\Net\SFTP');
+
         $sftp = new SFTPUnitTest_FakeSFTP();
 
         $list = $sftp->rawlist('.', true);
@@ -16,6 +18,8 @@ class Unit_Net_SFTPUnitTest extends PhpseclibTestCase
 
     public function testRawlistAfterInterruptedRecursiveRawlist()
     {
+        self::requireInternals('phpseclib\Net\SFTP');
+
         $sftp = new SFTPUnitTest_FakeSFTP();
         $sftp->interruptListingOf = './subdir';
         try {

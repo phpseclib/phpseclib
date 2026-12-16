@@ -32,6 +32,8 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
      */
     public function testFormatLog(array $message_log, array $message_number_log, $expected)
     {
+        self::requireInternals('phpseclib\Net\SSH2');
+
         $ssh = $this->createSSHMock();
 
         $result = $ssh->_format_log($message_log, $message_number_log);
@@ -40,6 +42,8 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
 
     public function testGenerateIdentifier()
     {
+        self::requireInternals('phpseclib\Net\SSH2');
+
         $identifier = $this->createSSHMock()->_generate_identifier();
         $this->assertStringStartsWith('SSH-2.0-phpseclib_2.0', $identifier);
 
@@ -72,20 +76,20 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
 
     public function testGetExitStatusIfNotConnected()
     {
-        $ssh = $this->createSSHMock();
+        $ssh = new SSH2('localhost');
 
         $this->assertFalse($ssh->getExitStatus());
     }
 
     public function testPTYIDefaultValue()
     {
-        $ssh = $this->createSSHMock();
+        $ssh = new SSH2('localhost');
         $this->assertFalse($ssh->isPTYEnabled());
     }
 
     public function testEnablePTY()
     {
-        $ssh = $this->createSSHMock();
+        $ssh = new SSH2('localhost');
 
         $ssh->enablePTY();
         $this->assertTrue($ssh->isPTYEnabled());
@@ -96,14 +100,14 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
 
     public function testQuietModeDefaultValue()
     {
-        $ssh = $this->createSSHMock();
+        $ssh = new SSH2('localhost');
 
         $this->assertFalse($ssh->isQuietModeEnabled());
     }
 
     public function testEnableQuietMode()
     {
-        $ssh = $this->createSSHMock();
+        $ssh = new SSH2('localhost');
 
         $ssh->enableQuietMode();
         $this->assertTrue($ssh->isQuietModeEnabled());
@@ -124,6 +128,8 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
 
     public function testTimeoutCountdownEndingOnZero()
     {
+        self::requireInternals('phpseclib\Net\SSH2');
+
         $ssh = new SSH2('localhost');
         $ssh->setTimeout(1);
         $ssh->fsock = fopen('php://memory', 'r');
@@ -136,6 +142,8 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
 
     public function testChannelDataForUnopenedChannel()
     {
+        self::requireInternals('phpseclib\Net\SSH2');
+
         $ssh = new SSH2('localhost');
         $ssh->bitmap = SSH2::MASK_CONNECTED | SSH2::MASK_LOGIN;
         // SSH_MSG_CHANNEL_DATA for the agent forwarding channel, which was never opened
@@ -153,6 +161,8 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
 
     public function testChannelOpenTimeout()
     {
+        self::requireInternals('phpseclib\Net\SSH2');
+
         $ssh = new SSH2('localhost');
         $ssh->bitmap = SSH2::MASK_CONNECTED | SSH2::MASK_LOGIN;
         // the server never responds to the channel open
@@ -169,12 +179,12 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
         if (!function_exists('deflate_init')) {
             self::markTestSkipped('zlib is not available');
         }
+        self::requireInternals('phpseclib\Net\SSH2');
 
         // 32768 bytes is the largest uncompressed payload RFC4253 requires support for. the second payload compresses
         // to less than 100 bytes but, at one byte over the 0x9000 limit, decompresses to more than it should
         foreach (array(32768 => true, 0x9001 => false) as $length => $expected) {
             $ssh = new SSH2('localhost');
-            self::requireInternals($ssh);
             $ssh->bitmap = SSH2::MASK_CONNECTED;
             $ssh->decompress = SSH2::NET_SSH2_COMPRESSION_ZLIB;
             $ssh->regenerate_decompression_context = true;

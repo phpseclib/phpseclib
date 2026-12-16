@@ -14,6 +14,8 @@ class Unit_System_SSH_AgentTest extends PhpseclibTestCase
 
     public function testForwardDataKeepsTrailingNulBytes()
     {
+        self::requireInternals('phpseclib\System\SSH\Agent');
+
         // about one RSA signature in 256 ends in a NUL byte
         $reply = pack('CNa*', Agent::SSH_AGENT_SIGN_RESPONSE, 3, "\1\2\0");
         $agent = new AgentTest_FakeAgent(pack('Na*', strlen($reply), $reply));
