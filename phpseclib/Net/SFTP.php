@@ -1711,7 +1711,7 @@ class SFTP extends SSH2
      */
     function truncate($filename, $new_size)
     {
-        $attr = pack('N3', NET_SFTP_ATTR_SIZE, $new_size / 4294967296, $new_size); // 4294967296 == 0x100000000 == 1<<32
+        $attr = pack('N3', NET_SFTP_ATTR_SIZE, (int) ($new_size / 4294967296), $new_size); // 4294967296 == 0x100000000 == 1<<32
 
         return $this->_setstat($filename, $attr, false);
     }
@@ -1751,9 +1751,9 @@ class SFTP extends SSH2
             $attr = pack(
                 'N5',
                 NET_SFTP_ATTR_ACCESSTIME | NET_SFTP_ATTR_MODIFYTIME,
-                $atime / 4294967296,
+                (int) ($atime / 4294967296),
                 $atime,
-                $time / 4294967296,
+                (int) ($time / 4294967296),
                 $time
             );
         }
@@ -2313,7 +2313,7 @@ class SFTP extends SSH2
      *
      * If $mode & (self::RESUME | self::RESUME_START) then self::RESUME_START will be assumed.
      *
-     * $start and $local_start give you more fine grained control over this process and take precident over self::RESUME
+     * $start and $local_start give you more fine grained control over this process and take precedence over self::RESUME
      * when they're non-negative. ie. $start could let you write at the end of a file (like self::RESUME) or in the middle
      * of one. $local_start could let you start your reading from the end of a file (like self::RESUME_START) or in the
      * middle of one.
@@ -2458,7 +2458,7 @@ class SFTP extends SSH2
             }
 
             $subtemp = $offset + $sent;
-            $packet = pack('Na*N3a*', strlen($handle), $handle, $subtemp / 4294967296, $subtemp, strlen($temp), $temp);
+            $packet = pack('Na*N3a*', strlen($handle), $handle, (int) ($subtemp / 4294967296), $subtemp, strlen($temp), $temp);
             if (!$this->_send_sftp_packet(NET_SFTP_WRITE, $packet, $j)) {
                 if ($mode & self::SOURCE_LOCAL_FILE) {
                     fclose($fp);
@@ -2505,9 +2505,9 @@ class SFTP extends SSH2
                     $attr = pack(
                         'N5',
                         NET_SFTP_ATTR_ACCESSTIME | NET_SFTP_ATTR_MODIFYTIME,
-                        $stat['atime'] / 4294967296,
+                        (int) ($stat['atime'] / 4294967296),
                         $stat['atime'],
-                        $stat['mtime'] / 4294967296,
+                        (int) ($stat['mtime'] / 4294967296),
                         $stat['mtime']
                     );
                 }
@@ -2669,7 +2669,7 @@ class SFTP extends SSH2
 
                 $packet_size = $length > 0 ? min($this->max_sftp_packet, $length - $read) : $this->max_sftp_packet;
 
-                $packet = pack('Na*N3', strlen($handle), $handle, $tempoffset / 4294967296, $tempoffset, $packet_size);
+                $packet = pack('Na*N3', strlen($handle), $handle, (int) ($tempoffset / 4294967296), $tempoffset, $packet_size);
                 if (!$this->_send_sftp_packet(NET_SFTP_READ, $packet, $i)) {
                     if ($fclose_check) {
                         fclose($fp);
@@ -3149,7 +3149,7 @@ class SFTP extends SSH2
     }
 
     /**
-     * Return a stat properity
+     * Return a stat property
      *
      * Uses cache if appropriate.
      *
@@ -3164,7 +3164,7 @@ class SFTP extends SSH2
     }
 
     /**
-     * Return an lstat properity
+     * Return an lstat property
      *
      * Uses cache if appropriate.
      *
@@ -3179,7 +3179,7 @@ class SFTP extends SSH2
     }
 
     /**
-     * Return a stat or lstat properity
+     * Return a stat or lstat property
      *
      * Uses cache if appropriate.
      *
