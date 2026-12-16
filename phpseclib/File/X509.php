@@ -552,7 +552,7 @@ class File_X509
             'type'     => FILE_ASN1_TYPE_SEQUENCE,
             'children' => array(
                 // technically, default implies optional, but we'll define it as being optional, none-the-less, just to
-                // reenforce that fact
+                // reinforce that fact
                 'version'             => array(
                                              'constant' => 0,
                                              'optional' => true,
@@ -5392,8 +5392,13 @@ class File_X509
      */
     function _extractBER($str)
     {
+        // DER and BER can hold bytes that look like PEM, but PEM has no control characters besides whitespace
+        if (is_string($str) && preg_match('#[\x00-\x08\x0B\x0C\x0E-\x1F]#', $str)) {
+            return $str;
+        }
+
         /* X.509 certs are assumed to be base64 encoded but sometimes they'll have additional things in them
-         * above and beyond the ceritificate.
+         * above and beyond the certificate.
          * ie. some may have the following preceding the -----BEGIN CERTIFICATE----- line:
          *
          * Bag Attributes
@@ -5425,7 +5430,7 @@ class File_X509
      * of phpseclib may not be unmapped in the next version, so apps that are looking at this OID may not be able
      * to work from version to version.
      *
-     * This method will return the OID if a name is passed to it and if no mapping is avialable it'll assume that
+     * This method will return the OID if a name is passed to it and if no mapping is available it'll assume that
      * what's being passed to it already is an OID and return that instead. A few examples.
      *
      * getOID('2.16.840.1.101.3.4.2.1') == '2.16.840.1.101.3.4.2.1'
