@@ -173,9 +173,10 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
         // 32768 bytes is the largest uncompressed payload RFC4253 requires support for. the second payload compresses
         // to less than 100 bytes but, at one byte over the 0x9000 limit, decompresses to more than it should
         foreach (array(32768 => true, 0x9001 => false) as $length => $expected) {
-            $ssh = new Net_SSH2('localhost');
-            $ssh->bitmap = NET_SSH2_MASK_CONNECTED;
-            $ssh->decompress = NET_SSH2_COMPRESSION_ZLIB;
+            $ssh = new SSH2('localhost');
+            self::requireInternals($ssh);
+            $ssh->bitmap = SSH2::MASK_CONNECTED;
+            $ssh->decompress = SSH2::NET_SSH2_COMPRESSION_ZLIB;
             $ssh->regenerate_decompression_context = true;
 
             $context = deflate_init(ZLIB_ENCODING_RAW, array('window' => 15));
