@@ -321,6 +321,16 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame($a->toString(), '0');
     }
 
+    public function testIsOdd()
+    {
+        $this->assertFalse($this->getInstance(0)->isOdd());
+        $this->assertTrue($this->getInstance(1)->isOdd());
+        $this->assertFalse($this->getInstance(2)->isOdd());
+        $this->assertTrue($this->getInstance(-3)->isOdd());
+        $this->assertTrue($this->getInstance('10000000000000000000000000000001', 16)->isOdd());
+        $this->assertFalse($this->getInstance('10000000000000000000000000000000', 16)->isOdd());
+    }
+
     public function testBitwiseLeftShift()
     {
         $x = $this->getInstance('0x0000000FF0000000', 16);

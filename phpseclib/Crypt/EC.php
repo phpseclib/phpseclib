@@ -488,7 +488,7 @@ abstract class EC extends AsymmetricKey
      * Convert point to public key
      *
      * For Weierstrass curves, if only the x coordinate is present (as is the case after doing a round of ECDH)
-     * then we'll guess at the y coordinate. There are only two possible y values and, atleast in-so-far as
+     * then we'll guess at the y coordinate. There are only two possible y values and, at least in-so-far as
      * multiplication is concerned, neither value affects the resultant x value
      *
      * If $toPublicKey is set to false then a string will be returned - a kind of public key precursor

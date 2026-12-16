@@ -262,9 +262,9 @@ class BCMath extends Engine
      */
     public function extendedGCD(BCMath $n)
     {
-        // it might be faster to use the binary xGCD algorithim here, as well, but (1) that algorithim works
+        // it might be faster to use the binary xGCD algorithm here, as well, but (1) that algorithm works
         // best when the base is a power of 2 and (2) i don't think it'd make much difference, anyway.  as is,
-        // the basic extended euclidean algorithim is what we're using.
+        // the basic extended euclidean algorithm is what we're using.
 
         $u = $this->value;
         $v = $n->value;

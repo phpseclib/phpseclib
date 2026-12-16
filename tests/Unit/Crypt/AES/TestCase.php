@@ -146,7 +146,7 @@ abstract class TestCase extends PhpseclibTestCase
             [17],
             [1, 16],
             [3, 6, 7], // (3 to test the openssl_encrypt call and the buffer creation, 6 to test the exclusive use of the buffer and 7 to test the buffer's exhaustion and recreation)
-            [15, 4], // (15 to test openssl_encrypt call and buffer creation and 4 to test something that spans multpile bloc
+            [15, 4], // (15 to test openssl_encrypt call and buffer creation and 4 to test something that spans multiple blocks)
             [3, 6, 10, 16], // this is why the strlen check in the buffer-only code was needed
             [16, 16], // two full size blocks
             [3, 6, 7, 16], // partial block + full size block

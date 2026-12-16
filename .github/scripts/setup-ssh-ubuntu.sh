@@ -16,8 +16,9 @@ eval `ssh-agent -s`
 ssh-add "$HOME/.ssh/id_rsa"
 sudo mkdir -p "/home/$PHPSECLIB_SSH_USERNAME/.ssh/"
 sudo cp "$HOME/.ssh/id_rsa.pub" "/home/$PHPSECLIB_SSH_USERNAME/.ssh/authorized_keys"
-sudo ssh-keyscan -t rsa localhost > "/tmp/known_hosts"
-sudo cp "/tmp/known_hosts" "/home/$PHPSECLIB_SSH_USERNAME/.ssh/known_hosts"
+# ssh-keyscan sometimes times out on the runners, so read the host key from its file instead
+host_key=$(sudo ssh-keygen -y -f /etc/ssh/ssh_host_rsa_key)
+echo "localhost $host_key" | sudo tee "/home/$PHPSECLIB_SSH_USERNAME/.ssh/known_hosts" > /dev/null
 sudo chown "$PHPSECLIB_SSH_USERNAME:$PHPSECLIB_SSH_USERNAME" "/home/$PHPSECLIB_SSH_USERNAME/.ssh/" -R
 
 # on some runners (the AWS-hosted ones) sshd refuses passwords, which fails every password

@@ -1184,7 +1184,7 @@ abstract class PHP extends Engine
      */
     public function isOdd()
     {
-        return (bool)($this->value[0] & 1);
+        return isset($this->value[0]) && ($this->value[0] & 1);
     }
 
     /**
