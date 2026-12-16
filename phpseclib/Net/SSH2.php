@@ -3877,11 +3877,11 @@ class SSH2
                     // packets with an uncompressed payload length of 32768 bytes or less". 0x9000 is used as the limit,
                     // just as it is for the packet length
                     $decompressed = '';
-                    for ($i = 0; $i < strlen($payload); $i+= 64) {
-                        $decompressed.= inflate_add($this->decompress_context, substr($payload, $i, 64), ZLIB_PARTIAL_FLUSH);
+                    for ($i = 0; $i < strlen($payload); $i += 64) {
+                        $decompressed .= inflate_add($this->decompress_context, substr($payload, $i, 64), ZLIB_PARTIAL_FLUSH);
                         if (strlen($decompressed) > 0x9000) {
-                            user_error('Decompressed packet is too large');
-                            return $this->_disconnect(NET_SSH2_DISCONNECT_PROTOCOL_ERROR);
+                            $this->disconnect_helper(NET_SSH2_DISCONNECT_PROTOCOL_ERROR);
+                            throw new ConnectionClosedException('Decompressed packet is too large');
                         }
                     }
                     $payload = $decompressed;

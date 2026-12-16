@@ -9,6 +9,7 @@
 namespace phpseclib3\Tests\Unit\Net;
 
 use phpseclib3\Common\Functions\Strings;
+use phpseclib3\Exception\ConnectionClosedException;
 use phpseclib3\Exception\InsufficientSetupException;
 use phpseclib3\Exception\TimeoutException;
 use phpseclib3\Exception\UnableToConnectException;
@@ -434,30 +435,35 @@ class SSH2UnitTest extends PhpseclibTestCase
         if (!function_exists('deflate_init')) {
             self::markTestSkipped('zlib is not available');
         }
+        self::requireInternals(SSH2::class);
 
         // 32768 bytes is the largest uncompressed payload RFC4253 requires support for. the second payload compresses
         // to less than 100 bytes but, at one byte over the 0x9000 limit, decompresses to more than it should
-        foreach (array(32768 => true, 0x9001 => false) as $length => $expected) {
+        foreach ([32768 => true, 0x9001 => false] as $length => $expected) {
             $ssh = new SSH2('localhost');
-            self::requireInternals($ssh);
-            $ssh->bitmap = SSH2::MASK_CONNECTED;
-            $ssh->decompress = SSH2::NET_SSH2_COMPRESSION_ZLIB;
-            $ssh->regenerate_decompression_context = true;
+            self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED);
+            self::setVar($ssh, 'decompress', SSH2::NET_SSH2_COMPRESSION_ZLIB);
+            self::setVar($ssh, 'regenerate_decompression_context', true);
 
-            $context = deflate_init(ZLIB_ENCODING_RAW, array('window' => 15));
+            $context = deflate_init(ZLIB_ENCODING_RAW, ['window' => 15]);
             $payload = "\x78\x9C" . deflate_add($context, chr(200) . str_repeat('A', $length - 1), ZLIB_PARTIAL_FLUSH);
             $padding = 8 - ((strlen($payload) + 5) % 8);
-            $padding+= $padding < 4 ? 8 : 0;
+            $padding += $padding < 4 ? 8 : 0;
             $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
-            list($ssh->fsock, $server) = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+            list($client, $server) = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
             fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
-            $ssh->curTimeout = 5;
+            self::setVar($ssh, 'fsock', $client);
+            self::setVar($ssh, 'curTimeout', 5);
 
-            $result = @$ssh->_get_binary_packet();
             if ($expected) {
-                $this->assertSame(chr(200) . str_repeat('A', $length - 1), $result);
+                $this->assertSame(chr(200) . str_repeat('A', $length - 1), self::callFunc($ssh, 'get_binary_packet'));
             } else {
-                $this->assertFalse($result);
+                try {
+                    self::callFunc($ssh, 'get_binary_packet');
+                    $this->fail('ConnectionClosedException should have been thrown');
+                } catch (ConnectionClosedException $e) {
+                    $this->assertSame('Decompressed packet is too large', $e->getMessage());
+                }
                 $this->assertFalse($ssh->isConnected());
             }
         }
