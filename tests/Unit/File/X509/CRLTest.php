@@ -135,4 +135,32 @@ xbyT0osik+w=
         $this->assertTrue($crl->hasExtension('id-ce-cRLNumber'));
         $this->assertFalse($crl->hasExtension('id-ce-deltaCRLIndicator'));
     }
+
+    public static function newAndLoadedCRLs(): array
+    {
+        $crl = new CRL();
+        $crl->revoke(new BigInteger(1));
+        $crl->revoke(new BigInteger(2));
+        $crl->revoke(new BigInteger(3));
+
+        return [
+            'new' => [$crl],
+            'loaded' => [CRL::load("$crl")],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('newAndLoadedCRLs')]
+    public function testUnrevoke(CRL $crl): void
+    {
+        $this->assertTrue($crl->unrevoke(new BigInteger(2)));
+        $this->assertFalse($crl->unrevoke(new BigInteger(2)));
+        $this->assertSame(2, $crl->numRevoked());
+        $this->assertTrue($crl->isRevoked(new BigInteger(3)));
+        $this->assertTrue($crl->isRevoked(new BigInteger(1)));
+
+        $crl = CRL::load("$crl");
+        $this->assertSame(2, $crl->numRevoked());
+        $this->assertFalse($crl->isRevoked(new BigInteger(2)));
+        $this->assertTrue($crl->isRevoked(new BigInteger(3)));
+    }
 }

@@ -338,7 +338,13 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable
         if (!isset($idx)) {
             return false;
         }
-        unset($this->crl['tbsCertList']['revokedCertificates'][$idx]);
+        $list = &$this->crl['tbsCertList']['revokedCertificates'];
+        unset($list[$idx]);
+        if ($list instanceof Constructed) {
+            $list->rekey();
+        } else {
+            $list = array_values($list);
+        }
         return true;
     }
 
