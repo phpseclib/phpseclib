@@ -607,6 +607,8 @@ pomV7r6gmoMYteGVABfgAAAAD3ZhZ3JhbnRAdmFncmFudAECAwQFBg==
 
     public function testXMLBinaryCurveRFC4050(): void
     {
+        self::requireInternals(XML::class);
+
         // RFC4050 encodes characteristic-two field elements as octet strings. these are sect163r2's base point
         // coordinates from SEC 2
         $x = '03f0eba16286a2d57ea0991168d4994637e8343e36';
