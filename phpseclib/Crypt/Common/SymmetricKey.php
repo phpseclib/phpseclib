@@ -918,6 +918,12 @@ abstract class SymmetricKey
 
         $this->setup();
 
+        // enablePoly1305() only makes for a Poly1305 key with ciphers that can create one themselves (ChaCha20 and
+        // Salsa20). without one, encrypting wouldn't produce a tag and decrypting wouldn't check one
+        if ($this->usePoly1305 && !isset($this->poly1305Key)) {
+            throw new InvalidStateException('Poly1305 key has not been set - call setPoly1305Key() first');
+        }
+
         if ($this->mode == self::MODE_GCM) {
             $oldIV = $this->iv;
             Strings::increment_str($this->iv);
@@ -940,7 +946,7 @@ abstract class SymmetricKey
         if (isset($this->poly1305Key)) {
             $cipher = clone $this;
             unset($cipher->poly1305Key);
-            $this->usePoly1305 = false;
+            $cipher->usePoly1305 = false;
             $ciphertext = $cipher->encrypt($plaintext);
             $this->newtag = $this->poly1305($ciphertext);
             return $ciphertext;
@@ -1219,6 +1225,12 @@ abstract class SymmetricKey
         }
         $this->setup();
 
+        // enablePoly1305() only makes for a Poly1305 key with ciphers that can create one themselves (ChaCha20 and
+        // Salsa20). without one, encrypting wouldn't produce a tag and decrypting wouldn't check one
+        if ($this->usePoly1305 && !isset($this->poly1305Key)) {
+            throw new InvalidStateException('Poly1305 key has not been set - call setPoly1305Key() first');
+        }
+
         if ($this->mode == self::MODE_GCM || isset($this->poly1305Key)) {
             if (!isset($this->oldtag)) {
                 throw new InvalidStateException('Authentication Tag has not been set - call setTag() first');
@@ -1243,21 +1255,16 @@ abstract class SymmetricKey
                 $cipher->encryptIV = $this->iv = $this->encryptIV = $this->decryptIV = $oldIV;
                 $newtag = $cipher->encrypt($s);
             }
-            if ($this->oldtag != substr($newtag, 0, strlen($newtag))) {
-                // only Poly1305 decrypts with a copy of the cipher. GCM has already decrypted the ciphertext and a
-                // copy of a GCM cipher would end up back here, with the same tag, over and over again
-                if (isset($this->poly1305Key)) {
-                    $cipher = clone $this;
-                    unset($cipher->poly1305Key);
-                    $this->usePoly1305 = false;
-                    $plaintext = $cipher->decrypt($ciphertext);
-                }
+            if (!hash_equals(substr($newtag, 0, strlen($this->oldtag)), $this->oldtag)) {
                 $this->oldtag = null;
                 throw new BadDecryptionException('Derived authentication tag and supplied authentication tag do not match');
             }
+            // only Poly1305 decrypts with a copy of the cipher. GCM has already decrypted the ciphertext and a
+            // copy of a GCM cipher would end up back here, with the same tag, over and over again
             if (isset($this->poly1305Key)) {
                 $cipher = clone $this;
                 unset($cipher->poly1305Key);
+                $cipher->usePoly1305 = false;
                 $plaintext = $cipher->decrypt($ciphertext);
             }
             $this->oldtag = null;

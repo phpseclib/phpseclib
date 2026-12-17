@@ -649,4 +649,80 @@ abstract class TestCase extends PhpseclibTestCase
 
         $this->assertSame($expected, bin2hex($aes->encrypt('attack at dawn')));
     }
+
+    private function poly1305AES(?string $poly1305Key): AES
+    {
+        $aes = new AES('ctr');
+        $aes->setPreferredEngine($this->engine);
+        $aes->setKey(str_repeat('k', 16));
+        $aes->setIV(str_repeat('i', 16));
+        if ($poly1305Key === null) {
+            $aes->enablePoly1305();
+        } else {
+            $aes->setPoly1305Key($poly1305Key);
+        }
+        $this->_checkEngine($aes);
+        return $aes;
+    }
+
+    public function testPoly1305WithoutKey(): void
+    {
+        // only ChaCha20 and Salsa20 can make their own Poly1305 key. without one, decrypt() used to return the plaintext
+        // without checking the tag
+        $aes = $this->poly1305AES(null);
+        $aes->setTag(str_repeat("\0", 16));
+        try {
+            $aes->decrypt('tampered ciphertext');
+            $this->fail('InvalidStateException should have been thrown');
+        } catch (InvalidStateException $e) {
+            $this->assertSame('Poly1305 key has not been set - call setPoly1305Key() first', $e->getMessage());
+        }
+
+        $this->expectException(InvalidStateException::class);
+        $this->poly1305AES(null)->encrypt('plaintext');
+    }
+
+    public function testPoly1305WithKey(): void
+    {
+        // encrypt() and decrypt() used to disable Poly1305 on the object itself vs the copy they made of it, which
+        // made getTag() and setTag() throw exceptions after the first message and, for decrypt(), the plaintext was
+        // never set
+        $key = str_repeat('p', 32);
+        $encryptor = $this->poly1305AES($key);
+        $decryptor = $this->poly1305AES($key);
+        foreach (['first message', 'second message'] as $plaintext) {
+            $ciphertext = $encryptor->encrypt($plaintext);
+            // the full tag is used for the first message and a truncated one for the second
+            $tag = $encryptor->getTag($plaintext == 'first message' ? 16 : 8);
+
+            $decryptor->setTag(str_repeat("\0", 16));
+            try {
+                $decryptor->decrypt($ciphertext);
+                $this->fail('BadDecryptionException should have been thrown');
+            } catch (BadDecryptionException $e) {
+            }
+
+            $decryptor->setTag($tag);
+            $this->assertSame($plaintext, $decryptor->decrypt($ciphertext));
+        }
+    }
+
+    public function testGCMTruncatedTag(): void
+    {
+        // tags can be between 4 and 16 bytes long but decrypt() used to compare the supplied tag to the full tag
+        $encryptor = new AES('gcm');
+        $encryptor->setPreferredEngine($this->engine);
+        $encryptor->setKey(str_repeat('k', 16));
+        $encryptor->setNonce(str_repeat('n', 12));
+        $this->_checkEngine($encryptor);
+        $ciphertext = $encryptor->encrypt('plaintext');
+
+        $decryptor = clone $encryptor;
+        $decryptor->setTag($encryptor->getTag(8));
+        $this->assertSame('plaintext', $decryptor->decrypt($ciphertext));
+
+        $decryptor->setTag(substr($encryptor->getTag(), 0, 7) . 'x');
+        $this->expectException(BadDecryptionException::class);
+        $decryptor->decrypt($ciphertext);
+    }
 }
