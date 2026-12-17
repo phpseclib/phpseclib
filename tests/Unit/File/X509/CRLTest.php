@@ -173,4 +173,26 @@ xbyT0osik+w=
         $this->assertSame(1, $crl->numRevoked());
         $this->assertSame(1, CRL::load("$crl")->numRevoked());
     }
+
+    public static function emptyCRLs(): array
+    {
+        $crl = new CRL();
+
+        return [
+            'new' => [$crl],
+            'loaded' => [CRL::load("$crl")],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('emptyCRLs')]
+    public function testNoRevokedCertificates(CRL $crl): void
+    {
+        $encoded = $crl->toString(['binary' => true]);
+
+        $this->assertSame(0, $crl->numRevoked());
+        $this->assertFalse($crl->isRevoked(new BigInteger(1)));
+        $this->assertSame([], $crl->getRevokedAsArray());
+        $this->assertFalse($crl->unrevoke(new BigInteger(1)));
+        $this->assertSame($encoded, $crl->toString(['binary' => true]));
+    }
 }

@@ -251,6 +251,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable
         if ($sn instanceof X509) {
             $sn = $sn['tbsCertificate']['serialNumber'];
         }
+        if (!isset($this->crl['tbsCertList']['revokedCertificates'])) {
+            return null;
+        }
         $list = &$this->crl['tbsCertList']['revokedCertificates'];
         $total = count($list);
         for ($i = 0; $i < $total; $i++) {
@@ -266,6 +269,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable
     public function getRevokedAsArray(): array
     {
         $result = [];
+        if (!isset($this->crl['tbsCertList']['revokedCertificates'])) {
+            return $result;
+        }
         $list = &$this->crl['tbsCertList']['revokedCertificates'];
         $total = count($list);
         for ($i = 0; $i < $total; $i++) {
@@ -294,6 +300,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable
 
     public function numRevoked(): int
     {
+        if (!isset($this->crl['tbsCertList']['revokedCertificates'])) {
+            return 0;
+        }
         return count($this->crl['tbsCertList']['revokedCertificates']);
     }
 
