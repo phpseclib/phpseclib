@@ -633,10 +633,10 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable
 
     public function hasExtension(string $name): bool
     {
-        if (!isset($this->crl['tbsCertificate']['crlExtensions'])) {
+        if (!isset($this->crl['tbsCertList']['crlExtensions'])) {
             return false;
         }
-        foreach ($this->crl['tbsCertificate']['crlExtensions'] as $ext) {
+        foreach ($this->crl['tbsCertList']['crlExtensions'] as $ext) {
             if ("$ext[extnId]" == $name) {
                 return true;
             }

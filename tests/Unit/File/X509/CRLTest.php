@@ -123,4 +123,16 @@ xbyT0osik+w=
         $this->assertSame('CN = raw-element', $obj->getIssuerDN());
         $this->assertTrue($obj->hasIssuerDNProp('id-at-commonName'));
     }
+
+    public function testHasExtension(): void
+    {
+        $crl = new CRL();
+        $crl->setExtension('id-ce-cRLNumber', new BigInteger(1));
+        $this->assertTrue($crl->hasExtension('id-ce-cRLNumber'));
+        $this->assertFalse($crl->hasExtension('id-ce-deltaCRLIndicator'));
+
+        $crl = CRL::load(file_get_contents(__DIR__ . '/crl.bin'));
+        $this->assertTrue($crl->hasExtension('id-ce-cRLNumber'));
+        $this->assertFalse($crl->hasExtension('id-ce-deltaCRLIndicator'));
+    }
 }
