@@ -486,6 +486,10 @@ class X509
             return $cert;
         }
 
+        if (!is_string($cert)) {
+            return false;
+        }
+
         if ($mode != self::FORMAT_DER) {
             $newcert = ASN1::extractBER($cert);
             if ($mode == self::FORMAT_PEM && $cert == $newcert) {

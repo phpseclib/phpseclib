@@ -1888,4 +1888,10 @@ cKVMm1WnOQd4aQgCvzv2r7/gsdX++496vRpBMTfwa1qLBjG6
         $this->assertFalse($x509->loadX509("$der\n"));
         $this->assertFalse($x509->loadX509($ber));
     }
+
+    public function testLoadX509NonCertArray()
+    {
+        $x509 = new X509();
+        $this->assertFalse($x509->loadX509(['xxx']));
+    }
 }
