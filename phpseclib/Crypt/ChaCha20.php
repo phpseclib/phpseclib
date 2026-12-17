@@ -170,7 +170,7 @@ class ChaCha20 extends Salsa20
                 $this->createPoly1305Key();
             }
             $newtag = $this->poly1305($ciphertext);
-            if ($this->oldtag != substr($newtag, 0, strlen($this->oldtag))) {
+            if (!hash_equals(substr($newtag, 0, strlen($this->oldtag)), $this->oldtag)) {
                 $this->oldtag = false;
                 throw new BadDecryptionException('Derived authentication tag and supplied authentication tag do not match');
             }
