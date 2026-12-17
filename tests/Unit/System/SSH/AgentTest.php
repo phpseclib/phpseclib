@@ -24,6 +24,46 @@ class Unit_System_SSH_AgentTest extends PhpseclibTestCase
             bin2hex($agent->_forward_data(pack('Na*', strlen($request), $request)))
         );
     }
+
+    public function testForwardDataRejectsMessagesAfterAnAllowedOne()
+    {
+        $reply = pack('NCN', 5, SYSTEM_SSH_AGENT_IDENTITIES_ANSWER, 0);
+        $agent = new AgentTest_FakeAgent($reply . $reply);
+
+        $request = pack('NC', 1, SYSTEM_SSH_AGENTC_REQUEST_IDENTITIES);
+        // SSH_AGENTC_REMOVE_ALL_IDENTITIES
+        $removeAll = pack('NC', 1, 19);
+
+        $this->assertFalse($agent->_forward_data(substr($request, 0, 4)));
+        $this->assertSame(
+            bin2hex($reply . pack('NC', 1, SYSTEM_SSH_AGENT_FAILURE)),
+            bin2hex($agent->_forward_data(substr($request, 4) . $removeAll))
+        );
+        $this->assertSame(bin2hex($request), bin2hex(AgentTest_FakeAgentStream::$written));
+    }
+
+    public function testForwardDataOneByteAtATime()
+    {
+        $reply = pack('NCN', 5, SYSTEM_SSH_AGENT_IDENTITIES_ANSWER, 0);
+        $agent = new AgentTest_FakeAgent($reply);
+
+        $request = pack('NC', 1, SYSTEM_SSH_AGENTC_REQUEST_IDENTITIES);
+        for ($i = 0; $i < strlen($request) - 1; $i++) {
+            $this->assertFalse($agent->_forward_data($request[$i]));
+        }
+        $this->assertSame(bin2hex($reply), bin2hex($agent->_forward_data($request[$i])));
+    }
+
+    public function testForwardDataRejectsLongMessages()
+    {
+        $agent = new AgentTest_FakeAgent('');
+
+        $this->assertSame(
+            bin2hex(pack('NC', 1, SYSTEM_SSH_AGENT_FAILURE)),
+            bin2hex($agent->_forward_data(pack('NC', 0x7FFFFFFF, SYSTEM_SSH_AGENTC_REQUEST_IDENTITIES)))
+        );
+        $this->assertSame('', AgentTest_FakeAgentStream::$written);
+    }
 }
 
 class AgentTest_FakeAgent extends System_SSH_Agent
@@ -39,6 +79,8 @@ class AgentTest_FakeAgent extends System_SSH_Agent
  */
 class AgentTest_FakeAgentStream
 {
+    public static $written = '';
+
     var $context;
 
     var $reply;
@@ -46,11 +88,13 @@ class AgentTest_FakeAgentStream
     function stream_open($path, $mode, $options, &$opened_path)
     {
         $this->reply = pack('H*', substr($path, strlen('agenttest://')));
+        self::$written = '';
         return true;
     }
 
     function stream_write($data)
     {
+        self::$written.= $data;
         return strlen($data);
     }
 
