@@ -300,7 +300,10 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable
     public function getRevokedByIndex(int $idx): ?array
     {
         $this->compile();
-        return $this->crl['tbsCertList']['revokedCertificates'][$idx]?->toArray() ?? null;
+        if (!isset($this->crl['tbsCertList']['revokedCertificates'][$idx])) {
+            return null;
+        }
+        return $this->crl['tbsCertList']['revokedCertificates'][$idx]->toArray();
     }
 
     public function revoke(BigInteger|X509 $cert, ?string $reason = null, \DateTimeInterface|string|null $date = null): void

@@ -163,4 +163,14 @@ xbyT0osik+w=
         $this->assertFalse($crl->isRevoked(new BigInteger(2)));
         $this->assertTrue($crl->isRevoked(new BigInteger(3)));
     }
+
+    public function testGetRevokedByIndexOutOfRange(): void
+    {
+        $crl = new CRL();
+        $crl->revoke(new BigInteger(1));
+
+        $this->assertNull($crl->getRevokedByIndex(1));
+        $this->assertSame(1, $crl->numRevoked());
+        $this->assertSame(1, CRL::load("$crl")->numRevoked());
+    }
 }
