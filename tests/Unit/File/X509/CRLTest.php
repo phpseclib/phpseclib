@@ -164,6 +164,17 @@ xbyT0osik+w=
         $this->assertTrue($crl->isRevoked(new BigInteger(3)));
     }
 
+    #[\PHPUnit\Framework\Attributes\DataProvider('newAndLoadedCRLs')]
+    public function testUnrevokeAll(CRL $crl): void
+    {
+        $crl->unrevoke(new BigInteger(1));
+        $crl->unrevoke(new BigInteger(2));
+        $crl->unrevoke(new BigInteger(3));
+
+        $this->assertSame(0, $crl->numRevoked());
+        $this->assertArrayNotHasKey('revokedCertificates', CRL::load("$crl")->toArray()['tbsCertList']);
+    }
+
     public function testGetRevokedByIndexOutOfRange(): void
     {
         $crl = new CRL();
