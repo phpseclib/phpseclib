@@ -268,6 +268,7 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable
 
     public function getRevokedAsArray(): array
     {
+        $this->compile();
         $result = [];
         if (!isset($this->crl['tbsCertList']['revokedCertificates'])) {
             return $result;

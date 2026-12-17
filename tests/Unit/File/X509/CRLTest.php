@@ -195,4 +195,14 @@ xbyT0osik+w=
         $this->assertFalse($crl->unrevoke(new BigInteger(1)));
         $this->assertSame($encoded, $crl->toString(['binary' => true]));
     }
+
+    public function testGetRevokedAsArray(): void
+    {
+        $crl = new CRL();
+        $crl->revoke(new BigInteger(1), 'keyCompromise', '2025-12-01 12:00:00');
+
+        $expected = ['01' => ['revocationDate' => '2025-12-01 12:00:00', 'reason' => 'keyCompromise']];
+        $this->assertSame($expected, $crl->getRevokedAsArray());
+        $this->assertSame($expected, CRL::load("$crl")->getRevokedAsArray());
+    }
 }
