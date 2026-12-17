@@ -15,9 +15,9 @@ use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\TripleDES;
 use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Exception\InvalidStateException;
+use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Exception\TimeoutException;
 use phpseclib4\Exception\UnexpectedSSHMessageException;
-use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Exception\UnsupportedValueException;
 use phpseclib4\Net\SSH2;
 use phpseclib4\Net\SSH2\MessageType;
@@ -540,8 +540,8 @@ class SSH2UnitTest extends PhpseclibTestCase
             } else {
                 try {
                     self::callFunc($ssh, 'get_binary_packet');
-                    $this->fail('UnexpectedValueException should have been thrown');
-                } catch (UnexpectedValueException $e) {
+                    $this->fail('ResourceLimitException should have been thrown');
+                } catch (ResourceLimitException $e) {
                     $this->assertSame('Decompressed packet is too large', $e->getMessage());
                 }
                 $this->assertFalse($ssh->isConnected());
