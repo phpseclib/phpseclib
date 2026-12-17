@@ -93,13 +93,6 @@ class Agent
     var $socket_buffer = '';
 
     /**
-     * Tracking the number of bytes we are expecting
-     * to arrive for the agent socket on the SSH data
-     * channel
-     */
-    var $expected_bytes = 0;
-
-    /**
      * Default Constructor
      *
      * @return \phpseclib\System\SSH\Agent
@@ -308,49 +301,53 @@ class Agent
      */
     function _forward_data($data)
     {
-        if ($this->expected_bytes > 0) {
-            $this->socket_buffer.= $data;
-            $this->expected_bytes -= strlen($data);
-        } else {
-            $agent_data_bytes = current(unpack('N', $data));
-            $current_data_bytes = strlen($data);
-            $this->socket_buffer = $data;
-            if ($current_data_bytes != $agent_data_bytes + 4) {
-                $this->expected_bytes = ($agent_data_bytes + 4) - $current_data_bytes;
+        // the server decides how agent messages are split up into SSH_MSG_CHANNEL_DATA packets. a packet can hold part of
+        // a message (even less than its length), the end of one message and the start of another or several messages
+        $this->socket_buffer.= $data;
+
+        $response = '';
+        while (strlen($this->socket_buffer) >= 4) {
+            $agent_data_bytes = current(unpack('N', substr($this->socket_buffer, 0, 4)));
+            // 256 * 1024 is what AGENT_MAX_LEN is set to in OpenSSH's ssh-agent.c, per
+            // https://github.com/openssh/openssh-portable/blob/V_9_9_P1/ssh-agent.c#L99
+            if ($agent_data_bytes < 1 || $agent_data_bytes > 256 * 1024) {
+                $this->socket_buffer = '';
+                return $response . pack('NC', 1, self::SSH_AGENT_FAILURE);
+            }
+            if (strlen($this->socket_buffer) < $agent_data_bytes + 4) {
+                break;
+            }
+            $message = substr($this->socket_buffer, 0, $agent_data_bytes + 4);
+            $this->socket_buffer = (string) substr($this->socket_buffer, $agent_data_bytes + 4);
+
+            // the server can list keys and get signatures but key management (adding and removing keys, locking the
+            // agent, etc) can only be done locally
+            if (!in_array(ord($message[4]), array(self::SSH_AGENTC_REQUEST_IDENTITIES, self::SSH_AGENTC_SIGN_REQUEST, self::SSH_AGENTC_EXTENSION))) {
+                $response.= pack('NC', 1, self::SSH_AGENT_FAILURE);
+                continue;
+            }
+
+            if (strlen($message) != fwrite($this->fsock, $message)) {
+                user_error('Connection closed attempting to forward data to SSH agent');
                 return false;
             }
+
+            $temp = fread($this->fsock, 4);
+            if (strlen($temp) != 4) {
+                user_error('Connection closed while reading data response');
+                return false;
+            }
+            $agent_reply_bytes = current(unpack('N', $temp));
+
+            $agent_reply_data = fread($this->fsock, $agent_reply_bytes);
+            if (strlen($agent_reply_data) != $agent_reply_bytes) {
+                user_error('Connection closed while reading data response');
+                return false;
+            }
+
+            $response.= pack('Na*', $agent_reply_bytes, $agent_reply_data);
         }
 
-        // the server can list keys and get signatures but key management (adding and removing keys, locking the
-        // agent, etc) can only be done locally
-        $type = strlen($this->socket_buffer) > 4 ? ord($this->socket_buffer[4]) : 0;
-        if (!in_array($type, array(self::SSH_AGENTC_REQUEST_IDENTITIES, self::SSH_AGENTC_SIGN_REQUEST, self::SSH_AGENTC_EXTENSION))) {
-            $this->socket_buffer = '';
-            $this->expected_bytes = 0;
-            return pack('NC', 1, self::SSH_AGENT_FAILURE);
-        }
-
-        if (strlen($this->socket_buffer) != fwrite($this->fsock, $this->socket_buffer)) {
-            user_error('Connection closed attempting to forward data to SSH agent');
-            return false;
-        }
-
-        $this->socket_buffer = '';
-        $this->expected_bytes = 0;
-
-        $temp = fread($this->fsock, 4);
-        if (strlen($temp) != 4) {
-            user_error('Connection closed while reading data response');
-            return false;
-        }
-        $agent_reply_bytes = current(unpack('N', $temp));
-
-        $agent_reply_data = fread($this->fsock, $agent_reply_bytes);
-        if (strlen($agent_reply_data) != $agent_reply_bytes) {
-            user_error('Connection closed while reading data response');
-            return false;
-        }
-
-        return pack('Na*', $agent_reply_bytes, $agent_reply_data);
+        return strlen($response) ? $response : false;
     }
 }
