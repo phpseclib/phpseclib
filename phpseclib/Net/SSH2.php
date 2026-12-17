@@ -70,6 +70,7 @@ use phpseclib4\Exception\{
     InvalidStateException,
     LengthException,
     NoSupportedAlgorithmsException,
+    ResourceLimitException,
     ServiceUnavailableException,
     SSHChannelExitSignalException,
     TimeoutException,
@@ -3459,7 +3460,7 @@ class SSH2
                     $decompressed .= inflate_add($this->decompress_context, substr($payload, $i, 64), ZLIB_PARTIAL_FLUSH);
                     if (strlen($decompressed) > 0x9000) {
                         $this->disconnect_helper(DisconnectReason::PROTOCOL_ERROR);
-                        throw new UnexpectedValueException('Decompressed packet is too large');
+                        throw new ResourceLimitException('Decompressed packet is too large');
                     }
                 }
                 $payload = $decompressed;
