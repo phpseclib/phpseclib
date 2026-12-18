@@ -413,8 +413,8 @@ abstract class TestCase extends PhpseclibTestCase
         $rand1 = $class::randomRange($min, $max);
         // technically $rand1 can equal $min but with the $min and $max we've
         // chosen it's just not that likely
-        $this->assertTrue($rand1->compare($min) > 0);
-        $this->assertTrue($rand1->compare($max) < 0);
+        $this->assertGreaterThan(0, $rand1->compare($min));
+        $this->assertLessThan(0, $rand1->compare($max));
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github279')]
