@@ -869,7 +869,6 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
             return true;
         });
 
-        $this->urlFetches = [];
         $this->assertFalse($x509->validateSignature());
         $this->assertCount(1, $this->urlFetches);
         // the root was already in the CA store so it isn't added again
