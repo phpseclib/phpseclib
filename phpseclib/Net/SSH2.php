@@ -1413,6 +1413,7 @@ class SSH2
             0 // reserved for future extension
         );
 
+        $extra_packets = 0;
         if (!isset($kexinit_payload_server) && $send_kex) {
             $this->send_binary_packet($kexinit_payload_client);
 
@@ -1424,6 +1425,26 @@ class SSH2
                     case MessageType::DISCONNECT:
                         $this->handleDisconnect($kexinit_payload_server);
                 }
+
+                // packets that are buffered during a key re-exchange were sent with the old keys and are processed
+                // once the key re-exchange is done. packets that are sent before the server's SSH_MSG_KEXINIT during
+                // the initial key exchange aren't encrypted or authenticated, so they can't be processed later as
+                // though they had been. SSH_MSG_IGNORE, SSH_MSG_DEBUG and SSH_MSG_UNIMPLEMENTED can be sent at any
+                // time, per https://www.rfc-editor.org/rfc/rfc4253#section-11, so those are skipped. anything else is
+                // a protocol error
+                if (!isset($this->session_id)) {
+                    $type = strlen($kexinit_payload_server) ? ord($kexinit_payload_server[0]) : -1;
+                    switch ($type) {
+                        case MessageType::IGNORE:
+                        case MessageType::DEBUG:
+                        case MessageType::UNIMPLEMENTED:
+                            $extra_packets++;
+                            continue 2;
+                    }
+                    $this->disconnect_helper(DisconnectReason::PROTOCOL_ERROR);
+                    throw new UnexpectedSSHMessageException('Expected SSH_MSG_KEXINIT');
+                }
+
                 $this->kex_buffer[] = $kexinit_payload_server;
             }
 
@@ -1452,7 +1473,7 @@ class SSH2
                 // [kex-strict-s-v00@openssh.com is] only valid in the initial SSH2_MSG_KEXINIT and MUST be ignored
                 // if [it is] present in subsequent SSH2_MSG_KEXINIT packets
                 $this->strict_kex_flag = true;
-                if (count($this->kex_buffer)) {
+                if ($extra_packets) {
                     throw new UnexpectedValueException('Possible Terrapin Attack detected');
                 }
             }
