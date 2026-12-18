@@ -15,9 +15,11 @@ use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\TripleDES;
 use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Exception\InvalidStateException;
+use phpseclib4\Exception\NoSupportedAlgorithmsException;
 use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Exception\TimeoutException;
 use phpseclib4\Exception\UnexpectedSSHMessageException;
+use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Exception\UnsupportedValueException;
 use phpseclib4\Net\SSH2;
 use phpseclib4\Net\SSH2\MessageType;
@@ -617,5 +619,55 @@ class SSH2UnitTest extends PhpseclibTestCase
             $this->assertSame('Cannot connect to SSH 1.5 servers', $e->getMessage());
         }
         $this->assertLessThan(3, microtime(true) - $start);
+    }
+
+    public function testPacketsBeforeInitialKEXINIT(): void
+    {
+        self::requireInternals(SSH2::class);
+
+        $kexinit = pack('Ca*', MessageType::KEXINIT, str_repeat("\0", 16));
+        $strict_kexinit = $kexinit . pack('Na*', strlen('kex-strict-s-v00@openssh.com'), 'kex-strict-s-v00@openssh.com');
+        $kexinit .= pack('Na*', strlen('unsupported'), 'unsupported');
+        for ($i = 0; $i < 9; $i++) {
+            $kexinit .= pack('N', 0);
+            $strict_kexinit .= pack('N', 0);
+        }
+        $kexinit .= "\0\0\0\0\0";
+        $strict_kexinit .= "\0\0\0\0\0";
+
+        $ignore = pack('CN', MessageType::IGNORE, 0);
+        $accept = pack('CNa*', MessageType::SERVICE_ACCEPT, strlen('ssh-userauth'), 'ssh-userauth');
+
+        $tests = [
+            // anything but SSH_MSG_IGNORE, SSH_MSG_DEBUG or SSH_MSG_UNIMPLEMENTED should end the key exchange
+            [[$accept, $kexinit], UnexpectedSSHMessageException::class, 'Expected SSH_MSG_KEXINIT'],
+            // SSH_MSG_IGNORE should be skipped (the key exchange then fails due to there being no common algorithms)
+            [[$ignore, $kexinit], NoSupportedAlgorithmsException::class, 'No compatible server to client encryption algorithms found'],
+            // when strict key exchange is in effect SSH_MSG_KEXINIT should be the first packet
+            [[$ignore, $strict_kexinit], UnexpectedValueException::class, 'Possible Terrapin Attack detected'],
+        ];
+
+        foreach ($tests as [$packets, $class, $message]) {
+            $ssh = new SSH2('localhost');
+            self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED);
+            $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+            [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+            foreach ($packets as $payload) {
+                $padding = 8 - ((strlen($payload) + 5) % 8);
+                $padding += $padding < 4 ? 8 : 0;
+                fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
+            }
+            self::setVar($ssh, 'fsock', $client);
+            self::setVar($ssh, 'curTimeout', 5);
+
+            try {
+                self::callFunc($ssh, 'key_exchange');
+                $this->fail($class . ' should have been thrown');
+            } catch (\Exception $e) {
+                $this->assertInstanceOf($class, $e);
+                $this->assertSame($message, $e->getMessage());
+            }
+            $this->assertSame([], self::getVar($ssh, 'kex_buffer'));
+        }
     }
 }
