@@ -895,7 +895,7 @@ MIIEDwIBADATBgcqhkjOPQIBBggqhkjOPQMBBwSCA/MwggPvAgEBBIID6P//////
 
     public function testMislabledPKCS8PubKey(): void
     {
-        $this->expectException('\phpseclib4\Exception\NoKeyLoadedException');
+        $this->expectException(NoKeyLoadedException::class);
 
         $key = '-----BEGIN PRIVATE KEY-----
 MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAErPJyxEu2/oKCrJaaTVTrq39DKJ2X

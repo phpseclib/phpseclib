@@ -21,6 +21,6 @@ class DefaultTest extends TestCase
 
     public static function getStaticClass(): string
     {
-        return 'phpseclib4\Math\BigInteger';
+        return BigInteger::class;
     }
 }

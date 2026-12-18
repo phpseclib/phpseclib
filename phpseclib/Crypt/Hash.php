@@ -358,7 +358,7 @@ class Hash implements \Stringable
                 'length' => $this->length,
                 'padding' => $this->paddingType,
             ];
-            $hash = ['phpseclib4\Crypt\Hash', PHP_INT_SIZE == 8 ? 'sha3_64' : 'sha3_32'];
+            $hash = [self::class, PHP_INT_SIZE == 8 ? 'sha3_64' : 'sha3_32'];
         }
 
         if (is_array($hash)) {
