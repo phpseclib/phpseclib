@@ -424,7 +424,7 @@ class HashTest extends PhpseclibTestCase
     public function testConstructorDefault(): void
     {
         $hash = new Hash();
-        $this->assertSame($hash->getHash(), 'sha256');
+        $this->assertSame('sha256', $hash->getHash());
     }
 
     public function testConstructorArgumentInvalid(): void
@@ -454,9 +454,9 @@ class HashTest extends PhpseclibTestCase
     public function testSetHashValid(): void
     {
         $hash = new Hash('md5');
-        $this->assertSame($hash->getHash(), 'md5');
+        $this->assertSame('md5', $hash->getHash());
         $hash->setHash('sha1');
-        $this->assertSame($hash->getHash(), 'sha1');
+        $this->assertSame('sha1', $hash->getHash());
     }
 
     public function testCustomHashAlgorithmsRejectResourceInput(): void

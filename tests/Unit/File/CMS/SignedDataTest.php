@@ -208,7 +208,7 @@ ybcPA9iklr0wAwYBAAMBAA==
         $cms['content']['certificates'][0]['certificate'] = $temp;
         $cms = (string) $cms;
         $cms = CMS::load($cms);
-        $this->assertSame((string) $cms['content']['certificates'][0]['certificate'], "$temp");
+        $this->assertSame("$temp", (string) $cms['content']['certificates'][0]['certificate']);
     }
 
     public function testPostalAddress(): void

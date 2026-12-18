@@ -29,8 +29,8 @@ class CreateKeyTest extends PhpseclibTestCase
         $publickey = $privatekey->getPublicKey();
         $this->assertNotEmpty("$privatekey");
         $this->assertNotEmpty("$publickey");
-        $this->assertSame($privatekey->getLength(), 768);
-        $this->assertSame($publickey->getLength(), 768);
+        $this->assertSame(768, $privatekey->getLength());
+        $this->assertSame(768, $publickey->getLength());
 
         return [$publickey, $privatekey];
     }
@@ -42,7 +42,7 @@ class CreateKeyTest extends PhpseclibTestCase
         $ciphertext = $publickey->encrypt('zzz');
         $this->assertIsString($ciphertext);
         $plaintext = $privatekey->decrypt($ciphertext);
-        $this->assertSame($plaintext, 'zzz');
+        $this->assertSame('zzz', $plaintext);
     }
 
     public function testMultiPrime(): void
@@ -53,14 +53,14 @@ class CreateKeyTest extends PhpseclibTestCase
         $publickey = $privatekey->getPublicKey();
         $this->assertNotEmpty($privatekey->toString('PKCS1'));
         $this->assertNotEmpty($publickey->toString('PKCS1'));
-        $this->assertSame($privatekey->getLength(), 1024);
-        $this->assertSame($publickey->getLength(), 1024);
+        $this->assertSame(1024, $privatekey->getLength());
+        $this->assertSame(1024, $publickey->getLength());
         $r = PKCS1::load($privatekey->toString('PKCS1'));
         $this->assertCount(4, $r['primes']);
         // the last prime number could be slightly over. eg. 99 * 99 == 9801 but 10 * 10 = 100. the more numbers you're
         // multiplying the less certain you are to have each of them multiply to an n-bit number
         foreach (array_slice($r['primes'], 0, 3) as $prime) {
-            $this->assertSame($prime->getLength(), 256);
+            $this->assertSame(256, $prime->getLength());
         }
 
         $rsa = RSA::load($privatekey->toString('PKCS1'));
@@ -81,7 +81,7 @@ class CreateKeyTest extends PhpseclibTestCase
             ->withPassword('demo')
             ->toString('PKCS8', ['encryptionAlgorithm' => 'pbeWithSHAAnd3-KeyTripleDES-CBC']);
         $actual = PKCS8::extractEncryptionAlgorithm($key)['algorithm'];
-        $this->assertEquals($actual, 'pbeWithSHAAnd3-KeyTripleDES-CBC');
+        $this->assertEquals('pbeWithSHAAnd3-KeyTripleDES-CBC', $actual);
     }
 
     public function testBinaryOutput(): void
