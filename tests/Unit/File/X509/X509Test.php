@@ -831,6 +831,52 @@ lA0hIrEDiB6ihpC3f2lHgwEaRLh9D6whampzKI8LcPkZFXgjecw7iA==
         $this->assertTrue($x509->validateSignature());
     }
 
+    // the cert at a leaf's AIA URL can be a CA the store trusts without being the leaf's issuer. it
+    // mustn't be fetched again and again, each time with a fresh timeout, for as long as it's served
+    public function testAIACertThatIsntTheIssuerIsFetchedOnce(): void
+    {
+        // the root from testAuthorityInfoAccess(), which is trusted and is what the leaf's AIA URL serves
+        $root = '-----BEGIN CERTIFICATE-----
+MIIDFjCCAf6gAwIBAgIBATANBgkqhkiG9w0BAQsFADAbMRkwFwYDVQQDDBBBSUEg
+VGVzdCBSb290IENBMCAXDTI2MTEzMDAwMDAwMFoYDzk5OTkxMjMxMjM1OTU5WjAb
+MRkwFwYDVQQDDBBBSUEgVGVzdCBSb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOC
+AQ8AMIIBCgKCAQEA3pPOzc2Np4yOuoRjP1CgsxvUeweXQQQrZmfro1yZnVi0yHLY
+ohvK53BsHWf889V9C1STO9imqRlWXkdAgTWyXZxigXYlnsAKx4207iroNT0u2AgY
+h4ko+iUSVZDvxKnkSQkd45pTUnWzMg/sIY6xm1+G4A61O7eKQqXlDMfus9rASAOM
+DOeUBwlY+XNmHLulRTh93avf9Aw0maDvNOS5Hg1GewTW3iEgPfOEVs68K7WhFsMx
+pdlxjMZl/tG2UcN7Qgq6S4CaSZ0admjiZV2KTmnmH9fMmPbXYjcDfLgRtw4LNCeB
+B1016blwC/6ZtOQagFQebeLNOrz0JlCXCoJlmQIDAQABo2MwYTAdBgNVHQ4EFgQU
+vVkf43on+Nl1PJAnnvO+ynuPD9AwHwYDVR0jBBgwFoAUvVkf43on+Nl1PJAnnvO+
+ynuPD9AwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwDQYJKoZIhvcN
+AQELBQADggEBAEBGwrwjJKd0Ghn67kXhTiCTWyjBr8c1ZieMVtXMBzOdxxIy4/I/
+nr0altDVrNbckxBnHpLI5PMqWwHMFibLPi6sNqlgHjZoPt/Rty9SfMmXDmMPCGjp
+rFUJGoErdoXS5JocuzGX2FO6ntbSKYWuef+bCKkE1k+HEmCuhMsM7FvFfsY5umy7
+EvdQXm/h24lB4E2pFdVHcniVw1FMcuxM79+3jByI/+2gEasCVMNL2n6DoNE0VORP
+GQF8Cav6UFjJeUTuyWNobjN+EOGCN5R07aY11aEIVKmesgGPy8mk+qkvqHCCo1pO
+NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
+-----END CERTIFICATE-----';
+        X509::addCA($root);
+
+        // the leaf's issuer is "Untrusted CA", which isn't in the store and isn't what its AIA URL serves.
+        // the server answers one request, so a second fetch is refused, but it's still a fetch
+        $x509 = X509::load($this->getUntrustedAIACert());
+        $x509->setExtension('id-pe-authorityInfoAccess', [[
+            'accessMethod' => 'id-ad-caIssuers',
+            'accessLocation' => ['uniformResourceIdentifier' => $this->startURLFetchServer('body', X509::load($root)->toString(['binary' => true]))],
+        ]]);
+        X509::setURLFetchCallback(function (string $host, string $ip, int $port, string $scheme): bool {
+            $this->urlFetches[] = "$host:$port";
+            return true;
+        });
+
+        $this->urlFetches = [];
+        $this->assertFalse($x509->validateSignature());
+        $this->assertCount(1, $this->urlFetches);
+        // the root was already in the CA store so it isn't added again
+        self::requireInternals(X509::class);
+        $this->assertCount(1, self::getVar(new X509(), 'CAs'));
+    }
+
     public function testIssuerNeedsBasicConstraintsForKeyCertSign(): void
     {
         $cert = new X509();

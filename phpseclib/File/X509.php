@@ -1580,8 +1580,13 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
      * Validate a signature
      *
      * Performs said validation whilst keeping track of how many times validation method is called
+     *
+     * Once an intermediate has been fetched via the authority info access extension the cert is validated
+     * again, with $fetched set, against the CA store that now has the intermediate. If the intermediate
+     * didn't issue the cert it isn't fetched again: that would be the same URL, the same intermediate and
+     * a fresh timeout every time, for as long as the server kept sending it.
      */
-    private function validateSignatureCountable(bool $caonly, int $count): bool
+    private function validateSignatureCountable(bool $caonly, int $count, bool $fetched = false): bool
     {
         if ($count == self::$recur_limit) {
             return false;
@@ -1598,13 +1603,13 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
 
         if (!isset($signingCert)) {
             if ($caonly) {
-                return $this->testForIntermediate(true, $count) && $this->validateSignature(true);
+                return !$fetched && $this->testForIntermediate(true, $count) && $this->validateSignatureCountable(true, $count, true);
             } else {
                 try {
                     $this->testForSelfSigned();
                     $signingCert = $this;
                 } catch (BadMethodCallException) {
-                    return $this->testForIntermediate(true, $count) && $this->validateSignature(true);
+                    return !$fetched && $this->testForIntermediate(true, $count) && $this->validateSignatureCountable(true, $count, true);
                 }
             }
         }
@@ -1695,6 +1700,12 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
             return false;
         }
 
+        // the issuer is kept so that it needn't be downloaded again but it's only added once
+        foreach (self::$CAs as $ca) {
+            if ((string) $ca->cert['signature'] === (string) $parent->cert['signature']) {
+                return true;
+            }
+        }
         self::$CAs[] = $parent;
 
         return true;
