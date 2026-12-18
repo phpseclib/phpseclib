@@ -1396,7 +1396,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      */
     private function matchesWildcard(string $name, string $host): bool
     {
-        if (strpos($name, '*') === false) {
+        if (!str_contains($name, '*')) {
             return strcasecmp($name, $host) == 0;
         }
 
@@ -2036,7 +2036,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             return null;
         }
 
-        $target = strpos($ip, ':') !== false ? "[$ip]" : $ip;
+        $target = str_contains($ip, ':') ? "[$ip]" : $ip;
 
         switch ($parts['scheme']) {
             case 'http':
@@ -2079,7 +2079,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                         return null;
                     }
                     // anything but a 200 can be turned down as soon as the status line is in
-                    if (strpos($response, "\r\n") !== false && (!preg_match('#^HTTP/1\.\d (\d{3})#', $response, $matches) || $matches[1] != '200')) {
+                    if (str_contains($response, "\r\n") && (!preg_match('#^HTTP/1\.\d (\d{3})#', $response, $matches) || $matches[1] != '200')) {
                         return null;
                     }
                 }
