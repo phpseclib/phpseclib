@@ -244,4 +244,54 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
         $this->assertSame(array('Cannot connect to SSH 1.5 servers'), $errors);
         $this->assertLessThan(3, $elapsed);
     }
+
+    public function testPacketsBeforeInitialKEXINIT()
+    {
+        self::requireInternals('phpseclib\Net\SSH2');
+
+        // the NET_SSH2_MSG_* constants are defined by the constructor
+        new SSH2('localhost');
+
+        $kexinit = pack('Ca*', NET_SSH2_MSG_KEXINIT, str_repeat("\0", 16));
+        $strict_kexinit = $kexinit . pack('Na*', strlen('kex-strict-s-v00@openssh.com'), 'kex-strict-s-v00@openssh.com');
+        $kexinit.= pack('Na*', strlen('unsupported'), 'unsupported');
+        for ($i = 0; $i < 9; $i++) {
+            $kexinit.= pack('N', 0);
+            $strict_kexinit.= pack('N', 0);
+        }
+        $kexinit.= "\0\0\0\0\0";
+        $strict_kexinit.= "\0\0\0\0\0";
+
+        $ignore = pack('CN', NET_SSH2_MSG_IGNORE, 0);
+        // SSH_MSG_SERVICE_ACCEPT
+        $accept = pack('CNa*', 6, strlen('ssh-userauth'), 'ssh-userauth');
+
+        $tests = array(
+            // anything but SSH_MSG_IGNORE, SSH_MSG_DEBUG or SSH_MSG_UNIMPLEMENTED should end the key exchange
+            array(array($accept, $kexinit), 'Expected SSH_MSG_KEXINIT'),
+            // SSH_MSG_IGNORE should be skipped (the key exchange then fails due to there being no common algorithms)
+            array(array($ignore, $kexinit), 'No compatible server to client encryption algorithms found'),
+            // when strict key exchange is in effect SSH_MSG_KEXINIT should be the first packet
+            array(array($ignore, $strict_kexinit), 'Possible Terrapin Attack detected')
+        );
+
+        foreach ($tests as $test) {
+            list($packets, $error) = $test;
+            $ssh = new SSH2('localhost');
+            $ssh->bitmap = SSH2::MASK_CONNECTED;
+            $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+            list($ssh->fsock, $server) = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+            foreach ($packets as $payload) {
+                $padding = 8 - ((strlen($payload) + 5) % 8);
+                $padding+= $padding < 4 ? 8 : 0;
+                fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
+            }
+            $ssh->curTimeout = 5;
+
+            $this->assertFalse(@$ssh->_key_exchange());
+            $last = error_get_last();
+            $this->assertSame($error, $last['message']);
+            $this->assertSame(array(), $ssh->kex_buffer);
+        }
+    }
 }
