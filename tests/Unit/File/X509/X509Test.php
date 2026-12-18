@@ -986,20 +986,21 @@ EvdQXm/h24lB4E2pFdVHcniVw1FMcuxM79+3jByI/+2gEasCVMNL2n6DoNE0VORP
 GQF8Cav6UFjJeUTuyWNobjN+EOGCN5R07aY11aEIVKmesgGPy8mk+qkvqHCCo1pO
 NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
 -----END CERTIFICATE-----';
-        $ca = new File_X509();
+        $ca = new X509();
         $ca->loadX509($root);
 
         // the leaf's issuer is "Untrusted CA", which isn't in the store and isn't what its AIA URL serves.
         // the server answers one request, so a second fetch is refused, but it's still a fetch
-        $x509 = new File_X509();
+        $x509 = new X509();
         $x509->loadCA($root);
-        $x509->loadX509($this->getAIACert($this->startURLFetchServer('body', $ca->saveX509($ca->currentCert, FILE_X509_FORMAT_DER))));
+        $x509->loadX509($this->getAIACert($this->startURLFetchServer('body', $ca->saveX509($ca->currentCert, X509::FORMAT_DER))));
         $x509->setURLFetchCallback(array($this, 'allowURLFetch'));
 
         $this->urlFetches = array();
         $this->assertFalse($x509->validateSignature());
         $this->assertCount(1, $this->urlFetches);
         // the root was already in the CA store so it isn't added again
+        self::requireInternals('phpseclib\File\X509');
         $this->assertCount(1, $x509->CAs);
     }
 
