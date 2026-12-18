@@ -107,7 +107,7 @@ M0OBYZe9ntgapIKsumKkfhOzo65F41fsyi2n6U8gLE0m6QYy+bMI0ElWXfjDA5eT
         $new = CMS::load("$cms");
         $attr = $new->getSigners()[0]->getSignedAttr('pkcs-9-at-smimeCapabilities')[0];
         foreach ($attr as $algo) {
-            $this->assertEquals('aes192-CBC-PAD', (string) $algo['algorithm']);
+            $this->assertSame('aes192-CBC-PAD', (string) $algo['algorithm']);
         }
     }
 
@@ -252,7 +252,7 @@ ybcPA9iklr0wAwYBAAMBAA==
         ];
 
         $actual = (string) $cms['content']['signerInfos'][0]['signedAttrs'][0]['value'][0];
-        $this->assertEquals($expected, $actual);
+        $this->assertSame($expected, $actual);
     }
 
     public function testAddESSSigner(): void

@@ -142,13 +142,13 @@ class PFXTest extends PhpseclibTestCase
         $old = "$pfx";
         $pfx->setPassword('password');
         $new = "$pfx";
-        $this->assertNotEquals($old, $new);
+        $this->assertNotSame($old, $new);
 
         $x509 = new X509(EC::createKey('nistp256')->getPublicKey());
         $old = "$x509";
         $result = $pfx->sign($x509);
         $new = "$x509";
-        $this->assertNotEquals($old, $new);
+        $this->assertNotSame($old, $new);
     }
 
     public function testEncryptedNoMAC(): void
