@@ -246,6 +246,32 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
         $this->assertLessThan(3, $elapsed);
     }
 
+    /**
+     * @var array
+     */
+    private $userErrors;
+
+    public function recordUserError($errno, $errstr)
+    {
+        if ($errno & (E_USER_ERROR | E_USER_WARNING | E_USER_NOTICE)) {
+            $this->userErrors[] = $errstr;
+        }
+        return true;
+    }
+
+    /**
+     * @return array the user errors the key exchange raised
+     */
+    private function failedKeyExchangeErrors(SSH2 $ssh)
+    {
+        $this->userErrors = array();
+        set_error_handler(array($this, 'recordUserError'));
+        $result = $ssh->_key_exchange();
+        restore_error_handler();
+        $this->assertFalse($result);
+        return $this->userErrors;
+    }
+
     public function testPacketsBeforeInitialKEXINIT()
     {
         self::requireInternals('phpseclib\Net\SSH2');
@@ -289,9 +315,7 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
             }
             $ssh->curTimeout = 5;
 
-            $this->assertFalse(@$ssh->_key_exchange());
-            $last = error_get_last();
-            $this->assertSame($error, $last['message']);
+            $this->assertSame(array($error), $this->failedKeyExchangeErrors($ssh));
             $this->assertSame(array(), $ssh->kex_buffer);
         }
     }
@@ -348,12 +372,11 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
             }
             $ssh->curTimeout = 5;
 
-            $this->assertFalse(@$ssh->_key_exchange());
-            $last = error_get_last();
+            $errors = $this->failedKeyExchangeErrors($ssh);
             if ($valid) {
-                $this->assertNotSame('Invalid public DH value', $last['message']);
+                $this->assertNotContains('Invalid public DH value', $errors);
             } else {
-                $this->assertSame('Invalid public DH value', $last['message']);
+                $this->assertSame(array('Invalid public DH value'), $errors);
             }
         }
     }
