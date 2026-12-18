@@ -700,9 +700,7 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     public function setExtension(string $name, mixed $value, ?bool $critical = null): void
     {
         $origCritical = $critical;
-        if (!isset($critical)) {
-            $critical = self::getExtensionCriticalValue($name);
-        }
+        $critical ??= self::getExtensionCriticalValue($name);
         $extensionRequestTemplate = [
             'type' => 'pkcs-9-at-extensionRequest',
             'value' => [[[

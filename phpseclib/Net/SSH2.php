@@ -2881,9 +2881,7 @@ class SSH2 implements \Stringable
         $this->curTimeout = $this->timeout ?: false;
         $this->is_timeout = false;
 
-        if ($channel === null) {
-            $channel = $this->get_interactive_channel();
-        }
+        $channel ??= $this->get_interactive_channel();
 
         if (!$this->is_channel_status_data($channel) && empty($this->channel_buffers[$channel])) {
             if ($channel != self::CHANNEL_SHELL) {
@@ -2940,9 +2938,7 @@ class SSH2 implements \Stringable
             throw new InvalidStateException('Operation disallowed prior to login()');
         }
 
-        if ($channel === null) {
-            $channel = $this->get_interactive_channel();
-        }
+        $channel ??= $this->get_interactive_channel();
 
         if (!$this->is_channel_status_data($channel)) {
             if ($channel != self::CHANNEL_SHELL) {
@@ -3021,9 +3017,7 @@ class SSH2 implements \Stringable
      */
     public function reset(?int $channel = null): void
     {
-        if ($channel === null) {
-            $channel = $this->get_interactive_channel();
-        }
+        $channel ??= $this->get_interactive_channel();
         if ($this->isInteractiveChannelOpen($channel)) {
             $this->close_channel($channel);
         }
@@ -3040,9 +3034,7 @@ class SSH2 implements \Stringable
      */
     public function sendEOF(?int $channel = null): void
     {
-        if ($channel === null) {
-            $channel = $this->get_interactive_channel();
-        }
+        $channel ??= $this->get_interactive_channel();
 
         $excludeStatuses = [MessageType::CHANNEL_EOF, MessageType::CHANNEL_CLOSE];
         if (isset($this->channel_status[$channel]) && !in_array($this->channel_status[$channel], $excludeStatuses)) {
@@ -4087,9 +4079,7 @@ class SSH2 implements \Stringable
             throw new ConnectionClosedException('Connection closed prematurely');
         }
 
-        if (!isset($logged)) {
-            $logged = $data;
-        }
+        $logged ??= $data;
 
         switch ($this->compress) {
             case self::NET_SSH2_COMPRESSION_ZLIB_AT_OPENSSH:

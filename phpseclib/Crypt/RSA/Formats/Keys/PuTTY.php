@@ -47,9 +47,7 @@ abstract class PuTTY extends Progenitor
         #[\SensitiveParameter] ?string $password
     ): array {
         static $one;
-        if (!isset($one)) {
-            $one = new BigInteger(1);
-        }
+        $one ??= new BigInteger(1);
 
         $components = parent::load($key, $password);
         if (!isset($components['private'])) {

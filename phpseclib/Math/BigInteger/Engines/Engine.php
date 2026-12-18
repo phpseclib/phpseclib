@@ -777,9 +777,7 @@ abstract class Engine implements \JsonSerializable, \Stringable
             $min = $temp;
         }
 
-        if (!isset(static::$one[static::class])) {
-            static::$one[static::class] = new static(1);
-        }
+        static::$one[static::class] ??= new static(1);
 
         $max = $max->subtract($min->subtract(static::$one[static::class]));
 
@@ -825,9 +823,7 @@ abstract class Engine implements \JsonSerializable, \Stringable
      */
     protected static function randomRangePrimeInner(Engine $x, Engine $min, Engine $max): ?Engine
     {
-        if (!isset(static::$two[static::class])) {
-            static::$two[static::class] = new static('2');
-        }
+        static::$two[static::class] ??= new static('2');
 
         $x->make_odd();
         if ($x->compare($max) > 0) {
@@ -953,9 +949,7 @@ abstract class Engine implements \JsonSerializable, \Stringable
             return true;
         }
 
-        if (!isset($t)) {
-            $t = $this->setupIsPrime();
-        }
+        $t ??= $this->setupIsPrime();
         return $this->testPrimality($t);
     }
 

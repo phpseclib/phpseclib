@@ -40,9 +40,7 @@ trait PKCS12Helper
     private static function pkcs12helper(int $n, Hash $hashObj, string $i, string $d, int $count): string
     {
         static $one;
-        if (!isset($one)) {
-            $one = new BigInteger(1);
-        }
+        $one ??= new BigInteger(1);
 
         $blockLength = $hashObj->getBlockLength() >> 3;
 

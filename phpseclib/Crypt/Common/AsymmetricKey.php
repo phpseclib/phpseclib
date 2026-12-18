@@ -113,9 +113,7 @@ abstract class AsymmetricKey implements \Stringable
             self::$one = new BigInteger(1);
         }
 
-        if (!isset(self::$configFile)) {
-            self::$configFile = dirname(__FILE__) . '/../../openssl.cnf';
-        }
+        self::$configFile ??= dirname(__FILE__) . '/../../openssl.cnf';
 
         self::loadPlugins('Keys');
         if (static::ALGORITHM != 'RSA' && static::ALGORITHM != 'DH') {

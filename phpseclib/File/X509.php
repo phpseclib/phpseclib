@@ -153,11 +153,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             };
         }
 
-        if (!isset(self::$urlFetchCallback)) {
-            self::$urlFetchCallback = function (string $host, string $ip, int $port, string $scheme): bool {
-                return false;
-            };
-        }
+        self::$urlFetchCallback ??= function (string $host, string $ip, int $port, string $scheme): bool {
+            return false;
+        };
 
         ASN1::loadOIDs('X509');
 
@@ -865,9 +863,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     public function setExtension(string $name, mixed $value, ?bool $critical = null): void
     {
         $origCritical = $critical;
-        if (!isset($critical)) {
-            $critical = self::getExtensionCriticalValue($name);
-        }
+        $critical ??= self::getExtensionCriticalValue($name);
         if (isset($this->cert['tbsCertificate']['extensions'])) {
             foreach ($this->cert['tbsCertificate']['extensions'] as $i => $ext) {
                 $ext = &$this->cert['tbsCertificate']['extensions'][$i];
