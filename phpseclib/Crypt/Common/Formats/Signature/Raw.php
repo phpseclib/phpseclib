@@ -31,17 +31,13 @@ abstract class Raw
      */
     public static function load(array $sig): array
     {
-        switch (true) {
-            case !isset($sig['r']) || !isset($sig['s']):
-            case !$sig['r'] instanceof BigInteger:
-            case !$sig['s'] instanceof BigInteger:
-                return [];
-        }
-
-        return [
-            'r' => $sig['r'],
-            's' => $sig['s'],
-        ];
+        return match (true) {
+            !isset($sig['r']) || !isset($sig['s']), !$sig['r'] instanceof BigInteger, !$sig['s'] instanceof BigInteger => [],
+            default => [
+                'r' => $sig['r'],
+                's' => $sig['s'],
+            ],
+        };
     }
 
     /**

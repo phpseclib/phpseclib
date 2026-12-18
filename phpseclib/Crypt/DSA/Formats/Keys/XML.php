@@ -99,14 +99,10 @@ abstract class XML
             throw new UnexpectedValueException('Key is missing y component');
         }
 
-        switch (true) {
-            case !isset($components['p']):
-            case !isset($components['q']):
-            case !isset($components['g']):
-                return ['y' => $components['y']];
-        }
-
-        return $components;
+        return match (true) {
+            !isset($components['p']), !isset($components['q']), !isset($components['g']) => ['y' => $components['y']],
+            default => $components,
+        };
     }
 
     /**
