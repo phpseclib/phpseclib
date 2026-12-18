@@ -251,6 +251,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable
         if ($sn instanceof X509) {
             $sn = $sn['tbsCertificate']['serialNumber'];
         }
+        if (!isset($this->crl['tbsCertList']['revokedCertificates'])) {
+            return null;
+        }
         $list = &$this->crl['tbsCertList']['revokedCertificates'];
         $total = count($list);
         for ($i = 0; $i < $total; $i++) {
@@ -265,7 +268,11 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable
 
     public function getRevokedAsArray(): array
     {
+        $this->compile();
         $result = [];
+        if (!isset($this->crl['tbsCertList']['revokedCertificates'])) {
+            return $result;
+        }
         $list = &$this->crl['tbsCertList']['revokedCertificates'];
         $total = count($list);
         for ($i = 0; $i < $total; $i++) {
@@ -294,13 +301,19 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable
 
     public function numRevoked(): int
     {
+        if (!isset($this->crl['tbsCertList']['revokedCertificates'])) {
+            return 0;
+        }
         return count($this->crl['tbsCertList']['revokedCertificates']);
     }
 
     public function getRevokedByIndex(int $idx): ?array
     {
         $this->compile();
-        return $this->crl['tbsCertList']['revokedCertificates'][$idx]?->toArray() ?? null;
+        if (!isset($this->crl['tbsCertList']['revokedCertificates'][$idx])) {
+            return null;
+        }
+        return $this->crl['tbsCertList']['revokedCertificates'][$idx]->toArray();
     }
 
     public function revoke(BigInteger|X509 $cert, ?string $reason = null, \DateTimeInterface|string|null $date = null): void
@@ -338,7 +351,15 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable
         if (!isset($idx)) {
             return false;
         }
-        unset($this->crl['tbsCertList']['revokedCertificates'][$idx]);
+        $list = &$this->crl['tbsCertList']['revokedCertificates'];
+        unset($list[$idx]);
+        if (!count($list)) {
+            unset($this->crl['tbsCertList']['revokedCertificates']);
+        } elseif ($list instanceof Constructed) {
+            $list->rekey();
+        } else {
+            $list = array_values($list);
+        }
         return true;
     }
 
@@ -633,10 +654,10 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable
 
     public function hasExtension(string $name): bool
     {
-        if (!isset($this->crl['tbsCertificate']['crlExtensions'])) {
+        if (!isset($this->crl['tbsCertList']['crlExtensions'])) {
             return false;
         }
-        foreach ($this->crl['tbsCertificate']['crlExtensions'] as $ext) {
+        foreach ($this->crl['tbsCertList']['crlExtensions'] as $ext) {
             if ("$ext[extnId]" == $name) {
                 return true;
             }
