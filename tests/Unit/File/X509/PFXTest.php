@@ -420,7 +420,7 @@ neIjrM9KA2z+glGqoA0CPw+lyCd8t0pkaJdDVNFb5SRckBJ+ZpyJ3p9XK9Gk9/Ay
             try {
                 PFX::load('not a pfx');
                 $this->fail('PFX::load() should have thrown');
-            } catch (UnexpectedValueException $e) {
+            } catch (UnexpectedValueException) {
             }
 
             // makeCA() sets the subject key identifier and then reads it back. if a failed load left cache

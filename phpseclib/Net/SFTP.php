@@ -1290,7 +1290,7 @@ class SFTP extends SSH2
             // the file didn't exist and was created with the desired times
             $this->close_handle(substr($response, 4));
             return;
-        } catch (FileSystemException $e) {
+        } catch (FileSystemException) {
             // the file already exists so its times will need to be set
         }
 
@@ -2117,7 +2117,7 @@ class SFTP extends SSH2
         try {
             $this->stat($path);
             return true;
-        } catch (FileSystemException $e) {
+        } catch (FileSystemException) {
             return false;
         }
     }
@@ -2129,7 +2129,7 @@ class SFTP extends SSH2
     {
         try {
             return $this->get_stat_cache_prop($path, 'type') === FileType::DIRECTORY;
-        } catch (FileSystemException $e) {
+        } catch (FileSystemException) {
             return false;
         }
     }
@@ -2141,7 +2141,7 @@ class SFTP extends SSH2
     {
         try {
             return $this->get_stat_cache_prop($path, 'type') === FileType::REGULAR;
-        } catch (FileSystemException $e) {
+        } catch (FileSystemException) {
             return false;
         }
     }
@@ -2153,7 +2153,7 @@ class SFTP extends SSH2
     {
         try {
             return $this->get_lstat_cache_prop($path, 'type') === FileType::SYMLINK;
-        } catch (FileSystemException $e) {
+        } catch (FileSystemException) {
             return false;
         }
     }

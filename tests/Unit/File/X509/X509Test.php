@@ -2623,7 +2623,7 @@ NDEuGt30Vl2de7G1glnhaceB6Q9KfH7p2gAwNP9JMTtx3PtEcA==
         try {
             X509::load(str_repeat('-', 512 * 1024) . 'x');
             $this->fail('UnexpectedValueException should have been thrown');
-        } catch (UnexpectedValueException $e) {
+        } catch (UnexpectedValueException) {
         }
         $this->assertLessThan(3, microtime(true) - $start);
     }

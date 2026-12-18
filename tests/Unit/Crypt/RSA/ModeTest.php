@@ -65,7 +65,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
                 $this->assertInstanceOf(PrivateKey::class, $rsa);
                 $rsa = $rsa->withPadding(RSA::ENCRYPTION_NONE);
                 $this->assertEquals(trim($rsa->decrypt($result), "\0"), $plaintext);
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
             }
         }
         // reset
@@ -149,7 +149,7 @@ p0GbMJDyR4e9T04ZZwIDAQAB
             try {
                 RSA::forceEngine($engine);
                 $this->assertTrue($rsa->verify('zzzz', $sig));
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
             }
         }
         // reset
@@ -239,7 +239,7 @@ p0GbMJDyR4e9T04ZZwIDAQAB
                     $rsa->encrypt($plaintext);
                      // libsodium and OpenSSL should both return BadConfigurationException's - only the PHP engine should
                      // throw a LengthException
-                } catch (BadConfigurationException $e) {
+                } catch (BadConfigurationException) {
                 }
             }
         } finally {
@@ -282,7 +282,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
                 // Check we can verify the signature correctly.
                 $rsa = $rsa->getPublicKey();
                 $this->assertTrue($rsa->verify($plaintext, $sig));
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
             }
         }
 
@@ -315,7 +315,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
             try {
                 RSA::forceEngine($engine);
                 $this->assertTrue($rsa->verify($payload, $sig));
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
             }
         }
         // reset
@@ -380,7 +380,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
             try {
                 RSA::forceEngine($engine);
                 $this->assertTrue($rsa->verify($message, $signature));
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
             }
         }
         // reset
@@ -434,7 +434,7 @@ zUlir0ACPypC1Q==
                 $decrypted = $privateKey->withLabel('whatever')->decrypt($ciphertext);
 
                 $this->assertSame($data, $decrypted);
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
             }
         }
         // reset
@@ -717,7 +717,7 @@ MTATKJx2XrHhR+1DcKJzQBSTAGnpYVaqpsARap+nwRipr3nUTuxyGohBTSmjJ2usSeQXHI3b
                 $this->assertTrue($public->verify($msg, $sig), "Failed asserting that the long salt validates with $engine and salt length discovery enabled");
                 RSA::disableSaltLengthDiscovery();
                 $this->assertFalse($public->verify($msg, $sig), "Failed asserting that the long salt validates with $engine and salt length discovery disabled");
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
             }
         }
         // reset

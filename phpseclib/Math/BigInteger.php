@@ -136,7 +136,7 @@ class BigInteger implements \JsonSerializable, \Stringable
                 try {
                     self::setEngine($engine[0], $engine[1]);
                     return;
-                } catch (\Exception $e) {
+                } catch (\Exception) {
                 }
             }
 

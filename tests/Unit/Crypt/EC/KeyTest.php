@@ -67,7 +67,7 @@ Jq9z4moG4whp3JsuiBQG9wnaHVrQPA4=
         try {
             EC::load($key);
             $this->fail('NoKeyLoadedException should have been thrown');
-        } catch (NoKeyLoadedException $e) {
+        } catch (NoKeyLoadedException) {
         }
         $this->assertLessThan(3, microtime(true) - $start);
     }

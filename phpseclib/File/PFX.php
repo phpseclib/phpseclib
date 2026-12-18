@@ -117,7 +117,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
                                     'CertBag' => self::handleCertBag("$value[bagValue]"),
                                     default => $value['bagValue']
                                 };
-                            } catch (\Exception $e) {
+                            } catch (\Exception) {
                             }
                         }
                         break;
@@ -165,7 +165,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         $hashAlgorithm = preg_replace('#^id-#', '', $algorithm);
         try {
             $hash = new Hash($hashAlgorithm);
-        } catch (\Exception $e) {
+        } catch (\Exception) {
             throw new UnsupportedAlgorithmException("$algorithm is not a supported MAC algorithm");
         }
         $iterations = isset($macData['iterations']) ? (int) (string) $macData['iterations'] : 1;

@@ -760,7 +760,7 @@ E252896950917476ECE5E8FC27D5F053D6018D91B502C4787558A002B9283DA7', 16);
         }
         try {
             $class::setModExpEngine('Reductions\EvalBarrett');
-        } catch (BadConfigurationException $e) {
+        } catch (BadConfigurationException) {
             self::markTestSkipped('This engine has no EvalBarrett reduction.');
         }
 
