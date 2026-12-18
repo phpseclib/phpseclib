@@ -36,7 +36,7 @@ use phpseclib4\File\CMS\SignedData\Signer;
  * @implements \ArrayAccess<string, mixed>
  * @implements \Iterator<string, mixed>
  */
-class Choice implements \ArrayAccess, \Countable, \Iterator, BaseType
+class Choice implements \ArrayAccess, \Countable, \Iterator, BaseType, \Stringable
 {
     public array $rules = [];
     public Choice|Constructed|null $parent = null;

@@ -39,7 +39,7 @@ use phpseclib4\File\Common\Signable;
  * @implements \ArrayAccess<string, mixed>
  * @implements \Iterator<string, mixed>
  */
-class PFX implements \ArrayAccess, \Countable, \Iterator
+class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
 {
     use \phpseclib4\Crypt\Common\Traits\ASN1AlgorithmIdentifier;
 

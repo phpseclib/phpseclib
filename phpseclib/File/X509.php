@@ -58,7 +58,7 @@ use phpseclib4\Math\BigInteger;
  * @implements \ArrayAccess<string, mixed>
  * @implements \Iterator<string, mixed>
  */
-class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
+class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 {
     use \phpseclib4\File\Common\Traits\Extension;
     use \phpseclib4\File\Common\Traits\DN;

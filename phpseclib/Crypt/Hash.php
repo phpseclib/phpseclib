@@ -48,7 +48,7 @@ use phpseclib4\Math\{BigInteger, PrimeField};
  * @author  Jim Wigginton <terrafrost@php.net>
  * @author  Andreas Fischer <bantu@phpbb.com>
  */
-class Hash
+class Hash implements \Stringable
 {
     use Common\Traits\PKCS12Helper;
 
@@ -1460,7 +1460,7 @@ class Hash
     /**
      *  __toString() magic method
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->getHash();
     }

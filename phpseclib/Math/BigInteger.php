@@ -39,7 +39,7 @@ use phpseclib4\Math\BigInteger\Engines\Engine;
  * @author  Jim Wigginton <terrafrost@php.net>
  * @phpstan-consistent-constructor
  */
-class BigInteger implements \JsonSerializable
+class BigInteger implements \JsonSerializable, \Stringable
 {
     /**
      * Main Engine

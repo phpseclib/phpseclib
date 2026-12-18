@@ -30,7 +30,7 @@ use phpseclib4\Math\BigInteger;
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
-abstract class AsymmetricKey
+abstract class AsymmetricKey implements \Stringable
 {
     /**
      * Precomputed Zero

@@ -96,7 +96,7 @@ use phpseclib4\System\SSH\Agent\Identity;
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
-class SSH2
+class SSH2 implements \Stringable
 {
     /**#@+
      * Compression Types

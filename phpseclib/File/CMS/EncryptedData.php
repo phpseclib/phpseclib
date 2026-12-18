@@ -46,7 +46,7 @@ use phpseclib4\File\CMS\EnvelopedData\{
  * @implements \ArrayAccess<string, mixed>
  * @implements \Iterator<string, mixed>
  */
-class EncryptedData implements \ArrayAccess, \Countable, \Iterator
+class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
 {
     use \phpseclib4\File\Common\Traits\KeyDerivation;
 
