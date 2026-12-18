@@ -160,8 +160,8 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         $decoded = ASN1::decodeBER($content->value);
         if ($cms['contentType'] == 'id-envelopedData') {
             $rules = [];
-            $rules['originatorInfo']['certs'] = [CMS::class, 'mapInCerts'];
-            $rules['originatorInfo']['crls'] = [CMS::class, 'mapInCRLs'];
+            $rules['originatorInfo']['certs'] = CMS::mapInCerts(...);
+            $rules['originatorInfo']['crls'] = CMS::mapInCRLs(...);
             ASN1::disableCacheInvalidation();
             try {
                 $cms['content'] = ASN1::mapConstructed($decoded, Maps\EnvelopedData::MAP, $rules);
