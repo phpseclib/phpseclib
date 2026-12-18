@@ -15,6 +15,7 @@ use phpseclib4\Crypt\RSA;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Element;
 use phpseclib4\File\X509;
+use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
 class X509ExtensionTest extends PhpseclibTestCase
@@ -72,7 +73,7 @@ class X509ExtensionTest extends PhpseclibTestCase
         }
 
         $this->assertTrue($customExtensionDecodedData['toggle']->value);
-        $this->assertInstanceOf('phpseclib4\Math\BigInteger', $customExtensionDecodedData['num']);
+        $this->assertInstanceOf(BigInteger::class, $customExtensionDecodedData['num']);
         $this->assertSame('3', (string) $customExtensionDecodedData['num']);
         $this->assertSame('Johnny', (string) $customExtensionDecodedData['name']);
         $this->assertSame(['foo', 'bar'], array_map(fn($x) => "$x", $customExtensionDecodedData['list']->toArray()));
