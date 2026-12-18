@@ -36,7 +36,7 @@ class CreateKeyTest extends PhpseclibTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Depends('testCreateKey')]
-    public function testEncryptDecrypt($args): void
+    public function testEncryptDecrypt(array $args): void
     {
         [$publickey, $privatekey] = $args;
         $ciphertext = $publickey->encrypt('zzz');
