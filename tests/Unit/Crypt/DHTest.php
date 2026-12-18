@@ -334,6 +334,44 @@ Q3ADAIcv9LEmTBnSAOsCs1K9ExAmSv/T2/4+9dW28UYb+p/uV477d1wf+nCWS6VU
         }
     }
 
+    public function testInvalidPublicValue(): void
+    {
+        // see https://www.rfc-editor.org/rfc/rfc3526#section-3
+        $prime = new BigInteger(
+            'FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74' .
+            '020BBEA63B139B22514A08798E3404DDEF9519B3CD3A431B302B0A6DF25F1437' .
+            '4FE1356D6D51C245E485B576625E7EC6F44C42E9A637ED6B0BFF5CB6F406B7ED' .
+            'EE386BFB5A899FA5AE9F24117C4B1FE649286651ECE45B3DC2007CB8A163BF05' .
+            '98DA48361C55D39A69163FA8FD24CF5F83655D23DCA3AD961C62F356208552BB' .
+            '9ED529077096966D670C354E4ABC9804F1746C08CA18217C32905E462E36CE3B' .
+            'E39E772C180E86039B2783A2EC07A28FB5C55DF06F4C52C9DE2BCBF695581718' .
+            '3995497CEA956AE515D2261898FA051015728E5A8AACAA68FFFFFFFFFFFFFFFF',
+            16
+        );
+        $one = new BigInteger(1);
+        $ours = DH::createKey(DH::createParameters($prime, new BigInteger(2)));
+
+        $theirsArr = [
+            new BigInteger(0),
+            $one,
+            $prime->subtract($one),
+            $prime,
+            $prime->add($one),
+            "\xFF", // -1
+        ];
+
+        foreach ($theirsArr as $theirs) {
+            try {
+                DH::computeSecret($ours, $theirs);
+                $this->fail('UnexpectedValueException should have been thrown');
+            } catch (UnexpectedValueException $e) {
+                $this->assertSame('Invalid public DH value', $e->getMessage());
+            }
+        }
+
+        $this->assertIsString(DH::computeSecret($ours, new BigInteger(2)));
+    }
+
     public function testPrimeSizeLimit(): void
     {
         $prime = new BigInteger("\x80" . str_repeat("\0", 1248) . "\x01", 256); // 10000 bits

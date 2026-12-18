@@ -21,6 +21,7 @@ use phpseclib4\Exception\TimeoutException;
 use phpseclib4\Exception\UnexpectedSSHMessageException;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Exception\UnsupportedValueException;
+use phpseclib4\Math\BigInteger;
 use phpseclib4\Net\SSH2;
 use phpseclib4\Net\SSH2\MessageType;
 use phpseclib4\Tests\PhpseclibTestCase;
@@ -668,6 +669,73 @@ class SSH2UnitTest extends PhpseclibTestCase
                 $this->assertSame($message, $e->getMessage());
             }
             $this->assertSame([], self::getVar($ssh, 'kex_buffer'));
+        }
+    }
+
+    public function testInvalidPublicDHValue(): void
+    {
+        self::requireInternals(SSH2::class);
+
+        $kexinit = pack('Ca*', MessageType::KEXINIT, str_repeat("\0", 16));
+        $lists = ['diffie-hellman-group14-sha1', 'ssh-rsa', 'aes128-ctr', 'aes128-ctr', 'hmac-sha1', 'hmac-sha1', 'none', 'none', '', ''];
+        foreach ($lists as $list) {
+            $kexinit .= pack('Na*', strlen($list), $list);
+        }
+        $kexinit .= "\0\0\0\0\0";
+
+        // see https://www.rfc-editor.org/rfc/rfc3526#section-3
+        $prime = new BigInteger(
+            'FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74' .
+            '020BBEA63B139B22514A08798E3404DDEF9519B3CD3A431B302B0A6DF25F1437' .
+            '4FE1356D6D51C245E485B576625E7EC6F44C42E9A637ED6B0BFF5CB6F406B7ED' .
+            'EE386BFB5A899FA5AE9F24117C4B1FE649286651ECE45B3DC2007CB8A163BF05' .
+            '98DA48361C55D39A69163FA8FD24CF5F83655D23DCA3AD961C62F356208552BB' .
+            '9ED529077096966D670C354E4ABC9804F1746C08CA18217C32905E462E36CE3B' .
+            'E39E772C180E86039B2783A2EC07A28FB5C55DF06F4C52C9DE2BCBF695581718' .
+            '3995497CEA956AE515D2261898FA051015728E5A8AACAA68FFFFFFFFFFFFFFFF',
+            16
+        );
+        $one = new BigInteger(1);
+
+        $tests = [
+            ['', false],
+            ["\1", false],
+            ["\xFF", false],
+            [$prime->subtract($one)->toBytes(true), false],
+            [$prime->toBytes(true), false],
+            ["\2", true],
+        ];
+
+        foreach ($tests as [$f, $valid]) {
+            $ssh = new SSH2('localhost');
+            self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED);
+            $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+            [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+            $hostkey = pack('Na*', strlen('ssh-rsa'), 'ssh-rsa');
+            $signature = pack('Na*Na*', strlen('ssh-rsa'), 'ssh-rsa', 0, '');
+            $reply = pack('CNa*Na*Na*', MessageType::KEXDH_REPLY, strlen($hostkey), $hostkey, strlen($f), $f, strlen($signature), $signature);
+            foreach ([$kexinit, $reply] as $payload) {
+                $padding = 8 - ((strlen($payload) + 5) % 8);
+                $padding += $padding < 4 ? 8 : 0;
+                fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
+            }
+            stream_socket_shutdown($server, STREAM_SHUT_WR);
+            self::setVar($ssh, 'fsock', $client);
+            self::setVar($ssh, 'curTimeout', 5);
+            self::setVar($ssh, 'identifier', 'SSH-2.0-phpseclib');
+            self::setVar($ssh, 'server_identifier', 'SSH-2.0-test');
+
+            try {
+                self::callFunc($ssh, 'key_exchange');
+                $this->fail('An exception should have been thrown');
+            } catch (\Exception $e) {
+                if ($valid) {
+                    $this->assertNotSame('Invalid public DH value', $e->getMessage());
+                } else {
+                    $this->assertInstanceOf(UnexpectedValueException::class, $e);
+                    $this->assertSame('Invalid public DH value', $e->getMessage());
+                }
+            }
         }
     }
 }
