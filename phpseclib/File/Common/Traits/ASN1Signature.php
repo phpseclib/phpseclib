@@ -127,16 +127,11 @@ trait ASN1Signature
         }
 
         if ($key instanceof DSA) {
-            switch ($signatureAlgorithm) {
-                case 'id-dsa-with-sha1':
-                case 'id-dsa-with-sha224':
-                case 'id-dsa-with-sha256':
-                    $key = $key
-                        ->withHash(preg_replace('#^id-dsa-with-#', '', strtolower($signatureAlgorithm)));
-                    break;
-                default:
-                    throw new UnsupportedAlgorithmException('Signature algorithm unsupported');
-            }
+            $key = match ($signatureAlgorithm) {
+                'id-dsa-with-sha1', 'id-dsa-with-sha224', 'id-dsa-with-sha256' => $key
+                    ->withHash(preg_replace('#^id-dsa-with-#', '', strtolower($signatureAlgorithm))),
+                default => throw new UnsupportedAlgorithmException('Signature algorithm unsupported'),
+            };
         }
 
         if ($key instanceof EC) {
