@@ -38,7 +38,7 @@ class BinaryField extends FiniteField
      */
     protected int $instanceID;
 
-    private BigInteger $randomMax;
+    private readonly BigInteger $randomMax;
 
     /**
      * Default constructor
