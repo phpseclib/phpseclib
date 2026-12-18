@@ -29,7 +29,7 @@ use phpseclib4\File\{ASN1, CMS};
  * @implements \ArrayAccess<string, mixed>
  * @implements \Iterator<string, mixed>
  */
-class CompressedData implements \ArrayAccess, \Countable, \Iterator
+class CompressedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
 {
     private Constructed|array $cms;
     private ?string $decompressed = null;

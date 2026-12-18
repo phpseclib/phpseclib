@@ -51,7 +51,7 @@ use phpseclib4\Exception\{
  * @method static int scan1divide(Engine $r)
  * @phpstan-consistent-constructor
  */
-abstract class Engine implements \JsonSerializable
+abstract class Engine implements \JsonSerializable, \Stringable
 {
     public const ENGINE_DIR = '';
     public const FAST_BITWISE = false;

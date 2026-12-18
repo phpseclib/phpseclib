@@ -34,7 +34,7 @@ use phpseclib4\File\Common\Signable;
  * @implements \ArrayAccess<string, mixed>
  * @implements \Iterator<string, mixed>
  */
-class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable
+class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 {
     use \phpseclib4\File\Common\Traits\ASN1Signature;
     use \phpseclib4\File\Common\Traits\Extension; // pretty much just for extensionMatch()

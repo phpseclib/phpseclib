@@ -42,7 +42,7 @@ use phpseclib4\File\CMS\SignedData\Signer;
  * @implements \ArrayAccess<int|string, mixed>
  * @implements \Iterator<int|string, mixed>
  */
-class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType
+class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Stringable
 {
     private ?array $mapping = null;
     public ?array $decoded = null;
