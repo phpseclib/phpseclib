@@ -197,7 +197,7 @@ abstract class PHP extends Engine
         }
 
         $result = $this->bitwise_small_split(8);
-        $result = implode('', array_map('chr', $result));
+        $result = implode('', array_map(chr(...), $result));
 
         return $this->precision > 0 ?
             str_pad(

@@ -452,7 +452,7 @@ neIjrM9KA2z+glGqoA0CPw+lyCd8t0pkaJdDVNFb5SRckBJ+ZpyJ3p9XK9Gk9/Ay
 
     private function assertHolds(PFX $pfx, PrivateKey $key, X509 $x509): void
     {
-        $this->assertSame(["$x509"], array_map('strval', $pfx->getCertificates()));
+        $this->assertSame(["$x509"], array_map(strval(...), $pfx->getCertificates()));
         $this->assertSame(
             [$key->withoutPassword()->toString('PKCS8')],
             array_map(fn (PrivateKey $loaded) => $loaded->withoutPassword()->toString('PKCS8'), $pfx->getPrivateKeys())
