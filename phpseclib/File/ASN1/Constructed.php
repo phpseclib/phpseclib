@@ -67,13 +67,13 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
      */
     public function __construct(
         string $encoded,
-        private int $class,
+        private readonly int $class,
         private int $tag,
-        private int $start,
-        private int $encoded_pos,
-        private int $headerlength,
+        private readonly int $start,
+        private readonly int $encoded_pos,
+        private readonly int $headerlength,
         private string $rawheader,
-        private bool $indefinite,
+        private readonly bool $indefinite,
         ?int $contentStart = null,
         ?int $contentEnd = null
     ) {

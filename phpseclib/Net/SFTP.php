@@ -252,7 +252,7 @@ class SFTP extends SSH2
      * @see self::__construct()
      * @see self::get()
      */
-    private int $max_sftp_packet;
+    private readonly int $max_sftp_packet;
 
     /**
      * Stat Cache Flag
