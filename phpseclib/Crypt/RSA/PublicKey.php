@@ -84,16 +84,16 @@ final class PublicKey extends RSA implements Common\PublicKey
         try {
             $em2 = $this->emsa_pkcs1_v1_5_encode($m, $this->k);
             $r1 = hash_equals($em, $em2);
-        } catch (LengthException $e) {
+        } catch (LengthException) {
             $exception = true;
         }
 
         try {
             $em3 = $this->emsa_pkcs1_v1_5_encode_without_null($m, $this->k);
             $r2 = hash_equals($em, $em3);
-        } catch (LengthException $e) {
+        } catch (LengthException) {
             $exception = true;
-        } catch (UnsupportedAlgorithmException $e) {
+        } catch (UnsupportedAlgorithmException) {
             $r2 = false;
         }
 
