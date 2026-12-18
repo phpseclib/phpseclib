@@ -378,10 +378,10 @@ class ANSI
         //}
 
         while ($this->y >= $this->max_y) {
-            $this->history = array_merge($this->history, [array_shift($this->screen)]);
+            $this->history[] = array_shift($this->screen);
             $this->screen[] = '';
 
-            $this->history_attrs = array_merge($this->history_attrs, [array_shift($this->attrs)]);
+            $this->history_attrs[] = array_shift($this->attrs);
             $this->attrs[] = $this->attr_row;
 
             if (count($this->history) >= $this->max_history) {
