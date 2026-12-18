@@ -2034,14 +2034,6 @@ class SSH2
         $temp = unpack('Nlength', $this->_string_shift($response, 4));
         $fBytes = $this->_string_shift($response, $temp['length']);
 
-        // per https://www.rfc-editor.org/rfc/rfc4253#section-8 "the client SHOULD verify that 1 < f < p-1". 0, 1 and
-        // p-1 would make the shared secret a value that anyone could work out. OpenSSH does the same check:
-        // https://github.com/openssh/openssh-portable/blob/V_9_9_P1/dh.c#L236
-        if ($f->compare($one) <= 0 || $f->compare($prime->subtract($one)) >= 0) {
-            user_error('Invalid public DH value');
-            return $this->_disconnect(NET_SSH2_DISCONNECT_KEY_EXCHANGE_FAILED);
-        }
-
         if (strlen($response) < 4) {
             return false;
         }
@@ -2070,6 +2062,15 @@ class SSH2
             }
         } else {
             $f = new BigInteger($fBytes, -256);
+
+            // per https://www.rfc-editor.org/rfc/rfc4253#section-8 "the client SHOULD verify that 1 < f < p-1". 0, 1 and
+            // p-1 would make the shared secret a value that anyone could work out. OpenSSH does the same check:
+            // https://github.com/openssh/openssh-portable/blob/V_9_9_P1/dh.c#L236
+            if ($f->compare($one) <= 0 || $f->compare($prime->subtract($one)) >= 0) {
+                user_error('Invalid public DH value');
+                return $this->_disconnect(NET_SSH2_DISCONNECT_KEY_EXCHANGE_FAILED);
+            }
+
             $key = $f->modPow($x, $prime);
         }
         $keyBytes = $key->toBytes(true);

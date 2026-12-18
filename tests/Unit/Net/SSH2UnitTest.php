@@ -6,6 +6,7 @@
  * @license   http://www.opensource.org/licenses/mit-license.html  MIT License
  */
 
+use phpseclib\Math\BigInteger;
 use phpseclib\Net\SSH2;
 
 class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
@@ -297,8 +298,10 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
 
     public function testInvalidPublicDHValue()
     {
+        self::requireInternals('phpseclib\Net\SSH2');
+
         // the NET_SSH2_MSG_* constants are defined by the constructor
-        new Net_SSH2('localhost');
+        new SSH2('localhost');
 
         $kexinit = pack('Ca*', NET_SSH2_MSG_KEXINIT, str_repeat("\0", 16));
         $lists = array('diffie-hellman-group14-sha1', 'ssh-rsa', 'aes128-ctr', 'aes128-ctr', 'hmac-sha1', 'hmac-sha1', 'none', 'none', '', '');
@@ -308,7 +311,7 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
         $kexinit.= "\0\0\0\0\0";
 
         // see https://www.rfc-editor.org/rfc/rfc3526#section-3
-        $prime = new Math_BigInteger(
+        $prime = new BigInteger(
             'FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74' .
             '020BBEA63B139B22514A08798E3404DDEF9519B3CD3A431B302B0A6DF25F1437' .
             '4FE1356D6D51C245E485B576625E7EC6F44C42E9A637ED6B0BFF5CB6F406B7ED' .
@@ -319,7 +322,7 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
             '3995497CEA956AE515D2261898FA051015728E5A8AACAA68FFFFFFFFFFFFFFFF',
             16
         );
-        $one = new Math_BigInteger(1);
+        $one = new BigInteger(1);
 
         $tests = array(
             array('', false),
@@ -332,8 +335,8 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
 
         foreach ($tests as $test) {
             list($f, $valid) = $test;
-            $ssh = new Net_SSH2('localhost');
-            $ssh->bitmap = NET_SSH2_MASK_CONNECTED;
+            $ssh = new SSH2('localhost');
+            $ssh->bitmap = SSH2::MASK_CONNECTED;
             $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
             list($ssh->fsock, $server) = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
             $signature = pack('Na*Na*', strlen('ssh-rsa'), 'ssh-rsa', 0, '');
