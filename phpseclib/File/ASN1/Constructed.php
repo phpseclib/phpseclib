@@ -324,9 +324,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
                 break;
             case ASN1::TYPE_BIT_STRING:
             case ASN1::TYPE_OCTET_STRING:
-                if (!isset($result)) {
-                    $result = '';
-                }
+                $result ??= '';
                 $excessivelyDeepData = false;
                 $segments = [];
                 foreach ($decoded as $content) {

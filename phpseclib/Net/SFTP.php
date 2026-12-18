@@ -1055,9 +1055,7 @@ class SFTP extends SSH2
             if (is_object($temp)) {
                 $temp = [];
             }
-            if (!isset($temp[$dir])) {
-                $temp[$dir] = [];
-            }
+            $temp[$dir] ??= [];
             if ($i === $max) {
                 if (is_object($temp[$dir]) && is_object($value)) {
                     if (!isset($value->stat) && isset($temp[$dir]->stat)) {
@@ -1273,12 +1271,8 @@ class SFTP extends SSH2
 
         $filename = $this->realpath($filename);
 
-        if (!isset($time)) {
-            $time = time();
-        }
-        if (!isset($atime)) {
-            $atime = $time;
-        }
+        $time ??= time();
+        $atime ??= $time;
 
         $attr = $this->version < 4 ?
             pack('N3', Attribute::ACCESSTIME, $atime, $time) :

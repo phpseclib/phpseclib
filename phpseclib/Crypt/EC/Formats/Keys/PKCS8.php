@@ -157,9 +157,7 @@ abstract class PKCS8 extends Progenitor
         }
 
         if (isset($key['publicKey'])) {
-            if (!isset($components['curve'])) {
-                $components['curve'] = $key['publicKeyAlgorithm']['algorithm'] == 'id-Ed25519' ? new Ed25519() : new Ed448();
-            }
+            $components['curve'] ??= $key['publicKeyAlgorithm']['algorithm'] == 'id-Ed25519' ? new Ed25519() : new Ed448();
 
             $components['QA'] = self::extractPoint($key['publicKey'], $components['curve']);
         }
@@ -190,9 +188,7 @@ abstract class PKCS8 extends Progenitor
         }
 
         if (isset($key['publicKey'])) {
-            if (!isset($components['curve'])) {
-                $components['curve'] = $key['publicKeyAlgorithm']['algorithm'] == 'id-X25519' ? new Curve25519() : new Curve448();
-            }
+            $components['curve'] ??= $key['publicKeyAlgorithm']['algorithm'] == 'id-X25519' ? new Curve25519() : new Curve448();
 
             $components['QA'] = [$components['curve']->convertInteger(new BigInteger(strrev($key['publicKey']), 256))];
         }

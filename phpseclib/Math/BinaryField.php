@@ -142,9 +142,7 @@ class BinaryField extends FiniteField
     public function randomInteger(): Integer
     {
         static $one;
-        if (!isset($one)) {
-            $one = new BigInteger(1);
-        }
+        $one ??= new BigInteger(1);
 
         return new Integer($this->instanceID, BigInteger::randomRange($one, $this->randomMax)->toBytes());
     }

@@ -80,9 +80,7 @@ abstract class PKCS1 extends Progenitor
                 throw new UnexpectedValueException('EC PARAMETERS does not correspond to EC PRIVATE KEY');
             }
 
-            if (!isset($components['curve'])) {
-                $components['curve'] = $ecParams;
-            }
+            $components['curve'] ??= $ecParams;
 
             $components['dA'] = new BigInteger((string) $ecPrivate['privateKey'], 256);
             $components['curve']->rangeCheck($components['dA']);

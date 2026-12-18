@@ -281,9 +281,7 @@ class RC2 extends BlockCipher
     {
         $this->orig_key = $key;
 
-        if ($t1 === null) {
-            $t1 = $this->default_key_length;
-        }
+        $t1 ??= $this->default_key_length;
 
         if ($t1 < 1 || $t1 > 1024) {
             throw new LengthException('Key size of ' . $t1 . ' bits is not supported by this algorithm. Only keys between 1 and 1024 bits, inclusive, are supported');

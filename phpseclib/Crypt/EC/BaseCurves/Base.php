@@ -102,9 +102,7 @@ abstract class Base
     public function createRandomMultiplier(): BigInteger
     {
         static $one;
-        if (!isset($one)) {
-            $one = new BigInteger(1);
-        }
+        $one ??= new BigInteger(1);
 
         return BigInteger::randomRange($one, $this->order->subtract($one));
     }
@@ -115,9 +113,7 @@ abstract class Base
     public function rangeCheck(BigInteger $x): void
     {
         static $zero;
-        if (!isset($zero)) {
-            $zero = new BigInteger();
-        }
+        $zero ??= new BigInteger();
 
         if (!isset($this->order)) {
             throw new InvalidStateException('setOrder needs to be called before this method');
