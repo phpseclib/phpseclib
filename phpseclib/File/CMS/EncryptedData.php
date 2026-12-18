@@ -89,7 +89,7 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
 
     public static function load(string|array|Constructed $encoded): self
     {
-        $r = new \ReflectionClass(__CLASS__);
+        $r = new \ReflectionClass(self::class);
         $cms = $r->newInstanceWithoutConstructor();
         $cms->cms = is_string($encoded) ? self::loadString($encoded) : $encoded;
 
