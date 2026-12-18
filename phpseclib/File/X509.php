@@ -223,16 +223,11 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     public static function addCA(string|array|Constructed|X509 $cert, int $mode = ASN1::FORMAT_AUTO_DETECT): void
     {
         $x509 = new self();
-        switch (true) {
-            case is_string($cert):
-                $x509->cert = self::loadString($cert, $mode);
-                break;
-            case $cert instanceof X509:
-                $x509->cert = $cert->cert;
-                break;
-            default:
-                $x509->cert = $cert;
-        }
+        $x509->cert = match (true) {
+            is_string($cert) => self::loadString($cert, $mode),
+            $cert instanceof X509 => $cert->cert,
+            default => $cert,
+        };
         $x509->isCA = true;
         self::$CAs[] = $x509;
     }
@@ -1482,17 +1477,12 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             if (!$this->hasExtension('id-ce-keyUsage')) {
                 return false;
             }
-            switch (true) {
-                case is_array($subject) || $subject instanceof Choice:
-                    $expected = $expectedKeyUsage;
-                    break;
-                case $subject instanceof self:
-                    $expected = ['keyCertSign'];
-                    break;
-                //case $subject instanceof CRL:
-                default:
-                    $expected = ['cRLSign'];
-            }
+            $expected = match (true) {
+                is_array($subject) || $subject instanceof Choice => $expectedKeyUsage,
+                $subject instanceof self => ['keyCertSign'],
+                // $subject instanceof CRL
+                default => ['cRLSign'],
+            };
             $ext = $this->getExtension('id-ce-keyUsage')['extnValue'];
             $found = false;
             foreach ($expected as $search) {
