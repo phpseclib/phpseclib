@@ -1400,7 +1400,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             return strcasecmp($name, $host) == 0;
         }
 
-        if (substr_count($name, '*') > 1 || strlen($name) < 3 || substr($name, 0, 2) != '*.') {
+        if (substr_count($name, '*') > 1 || strlen($name) < 3 || !str_starts_with($name, '*.')) {
             return false;
         }
 

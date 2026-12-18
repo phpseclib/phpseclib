@@ -589,11 +589,11 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
                 $algorithm = ['algorithm' => 'rsaEncryption', 'parameters' => new ASN1\Types\ExplicitNull()];
             } else {
                 $hash = str_replace('-', '/', (string) $publicKey->getHash());
-                if (substr($hash, 0, 3) == 'sha') {
+                if (str_starts_with($hash, 'sha')) {
                     $hash = "id-$hash";
                 }
                 $mgfHash = str_replace('-', '/', (string) $publicKey->getMGFHash());
-                if (substr($mgfHash, 0, 3) == 'sha') {
+                if (str_starts_with($mgfHash, 'sha')) {
                     $mgfHash = "id-$mgfHash";
                 }
                 $algorithm = [

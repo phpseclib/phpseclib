@@ -2014,7 +2014,7 @@ class SSH2 implements \Stringable
         // try logging with 'none' as an authentication method first since that's what
         // PuTTY does
         if (
-            substr($this->server_identifier ?: '', 0, 15) !== 'SSH-2.0-CoreFTP' &&
+            !str_starts_with($this->server_identifier ?: '', 'SSH-2.0-CoreFTP') &&
             $this->auth_methods_to_continue === null
         ) {
             if ($this->sublogin($username)) {

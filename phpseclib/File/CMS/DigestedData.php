@@ -42,7 +42,7 @@ class DigestedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
     {
         ASN1::loadOIDs('Hashes');
         $hash = new Hash($hashAlgorithm);
-        if (substr($hashAlgorithm, 0, 2) != 'md') {
+        if (!str_starts_with($hashAlgorithm, 'md')) {
             $hashAlgorithm = "id-$hashAlgorithm";
         }
         $this->cms = [
