@@ -1712,7 +1712,7 @@ A9bhRA0cVk7bAEU2c44CYg==
     // from CVE-2024-27355
     public function testLongOID2(): void
     {
-        $cert = file_get_contents(dirname(__FILE__) . '/mal-cert-02.der');
+        $cert = file_get_contents(__DIR__ . '/mal-cert-02.der');
 
         ASN1::enableBlobsOnBadDecodes();
 
@@ -2372,7 +2372,7 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
 
     public function testOIDBomb(): void
     {
-        $cert = file_get_contents(dirname(__FILE__) . '/poc_oid_bomb_50x4096.der');
+        $cert = file_get_contents(__DIR__ . '/poc_oid_bomb_50x4096.der');
 
         $x509 = X509::load($cert);
         $this->expectException(ResourceLimitException::class);
