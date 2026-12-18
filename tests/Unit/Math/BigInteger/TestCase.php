@@ -347,7 +347,7 @@ abstract class TestCase extends PhpseclibTestCase
         $a = $this->getInstance(0);
         $a->bitwise_not();
 
-        $this->assertSame($a->toString(), '0');
+        $this->assertSame('0', $a->toString());
     }
 
     public function testIsOdd(): void
@@ -483,15 +483,15 @@ abstract class TestCase extends PhpseclibTestCase
     public function testPrecision(): void
     {
         $a = $this->getInstance(51);
-        $this->assertSame($a->getPrecision(), -1);
+        $this->assertSame(-1, $a->getPrecision());
         $b = $a;
         $c = clone $a;
         $b->setPrecision(1);
-        $this->assertSame($a->getPrecision(), 1);
+        $this->assertSame(1, $a->getPrecision());
         $this->assertSame("$a", '1');
-        $this->assertSame($b->getPrecision(), 1);
+        $this->assertSame(1, $b->getPrecision());
         $this->assertSame("$b", '1');
-        $this->assertSame($c->getPrecision(), -1);
+        $this->assertSame(-1, $c->getPrecision());
         $this->assertSame("$c", '51');
     }
 
@@ -642,16 +642,16 @@ abstract class TestCase extends PhpseclibTestCase
     public function test48ToHex(): void
     {
         $temp = $this->getInstance(48);
-        $this->assertSame($temp->toHex(true), '30');
+        $this->assertSame('30', $temp->toHex(true));
     }
 
     public function testZeroBase10(): void
     {
         $temp = $this->getInstance('00');
-        $this->assertSame($temp->toString(), '0');
+        $this->assertSame('0', $temp->toString());
 
         $temp = $this->getInstance('-0');
-        $this->assertSame($temp->toString(), '0');
+        $this->assertSame('0', $temp->toString());
     }
 
     public function testNegativePrecision(): void

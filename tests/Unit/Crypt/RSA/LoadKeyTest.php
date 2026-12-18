@@ -411,8 +411,8 @@ Ao8eayMp6FcvNucIpUndo1X8dKMv3Y26ZQIDAQAB
 
         $rsa = PublicKeyLoader::load($key, 'password');
         $this->assertInstanceOf(PublicKey::class, $rsa);
-        $this->assertSame($rsa->getFingerprint('md5'), 'bd:2c:2f:31:b9:ef:b8:f8:ad:fc:40:a6:94:4f:28:82');
-        $this->assertSame($rsa->getFingerprint('sha256'), 'N9sV2uSNZEe8TITODku0pRI27l+Zk0IY0TrRTw3ozwM');
+        $this->assertSame('bd:2c:2f:31:b9:ef:b8:f8:ad:fc:40:a6:94:4f:28:82', $rsa->getFingerprint('md5'));
+        $this->assertSame('N9sV2uSNZEe8TITODku0pRI27l+Zk0IY0TrRTw3ozwM', $rsa->getFingerprint('sha256'));
     }
 
     public function testSetPrivate(): void
@@ -553,7 +553,7 @@ Private-MAC: 35134b7434bf828b21404099861d455e660e8740';
 
         $raw = PuTTY::load($key, 'password');
         $this->assertArrayHasKey('comment', $raw);
-        $this->assertEquals($raw['comment'], 'phpseclib-generated-key');
+        $this->assertEquals('phpseclib-generated-key', $raw['comment']);
     }
 
     public function testPrivateMSBlob(): void
@@ -575,7 +575,7 @@ Private-MAC: 35134b7434bf828b21404099861d455e660e8740';
         $privKey = PublicKeyLoader::load($key);
         $this->assertSame($key, $privKey->toString('MSBLOB'));
         $this->assertInstanceOf(PrivateKey::class, $privKey);
-        $this->assertSame($privKey->getLoadedFormat(), 'MSBLOB');
+        $this->assertSame('MSBLOB', $privKey->getLoadedFormat());
         $this->assertGreaterThanOrEqual(1, strlen("$privKey"));
 
         $pubKey = PublicKeyLoader::load($privKey->getPublicKey()->toString('msblob'));
@@ -593,7 +593,7 @@ Private-MAC: 35134b7434bf828b21404099861d455e660e8740';
 
         $rsa = PublicKeyLoader::load($key);
         $this->assertInstanceOf(PublicKey::class, $rsa);
-        $this->assertSame($rsa->getLoadedFormat(), 'OpenSSH');
+        $this->assertSame('OpenSSH', $rsa->getLoadedFormat());
 
         $this->assertGreaterThanOrEqual(1, strlen("$rsa"));
     }
@@ -610,7 +610,7 @@ ILaEujU=
 
         $rsa = PublicKeyLoader::load($key);
         $this->assertInstanceOf(PublicKey::class, $rsa);
-        $this->assertSame($rsa->getLoadedFormat(), 'PuTTY');
+        $this->assertSame('PuTTY', $rsa->getLoadedFormat());
 
         $this->assertGreaterThanOrEqual(1, strlen("$rsa"));
     }
@@ -1631,7 +1631,7 @@ y8m/iELU++SxNcox
 
         $rsa = PublicKeyLoader::load($key);
         $this->assertInstanceOf(PublicKey::class, $rsa);
-        $this->assertSame($rsa->getComment(), 'phpseclib generated key');
+        $this->assertSame('phpseclib generated key', $rsa->getComment());
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2148')]

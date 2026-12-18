@@ -292,9 +292,9 @@ aBtsWpliLSex/HHhtRW9AkBGcq67zKmEpJ9kXcYLEjJii3flFS+Ct/rNm+Hhm1l7
 
     public function testGetOID(): void
     {
-        $this->assertEquals(ASN1::getOIDFromName('1.2.840.113549.1.1.5'), '1.2.840.113549.1.1.5');
-        $this->assertEquals(ASN1::getOIDFromName('sha1WithRSAEncryption'), '1.2.840.113549.1.1.5');
-        $this->assertEquals(ASN1::getOIDFromName('zzz'), 'zzz');
+        $this->assertEquals('1.2.840.113549.1.1.5', ASN1::getOIDFromName('1.2.840.113549.1.1.5'));
+        $this->assertEquals('1.2.840.113549.1.1.5', ASN1::getOIDFromName('sha1WithRSAEncryption'));
+        $this->assertEquals('zzz', ASN1::getOIDFromName('zzz'));
     }
 
     public function testIPAddressSubjectAltNamesDecoding(): void
@@ -1757,8 +1757,8 @@ et98lqwI97kJhiS2zxFYRk+dXbazmoVHnozYKmsZaSUvoYNNH19tpS7BLdsgi9KpbvQLb5ywIMq9
 ut3+b2Xvzq8yzmHMFtLIJ6Afu1jJpqD82BUAFcvi5vhnP8M7b974R18WCOpgNQvXDI+2/8ZINeU=
 -----END CERTIFICATE-----');
         $x509 = X509::load("$x509");
-        $this->assertSame($x509['tbsCertificate']['extensions'][5]['extnValue']['excludedSubtrees'][1]['base']['iPAddress'], ['0.0.0.0', '0.0.0.0']);
-        $this->assertSame($x509->getExtension('id-ce-nameConstraints')['extnValue']['excludedSubtrees'][1]['base']['iPAddress'], ['0.0.0.0', '0.0.0.0']);
+        $this->assertSame(['0.0.0.0', '0.0.0.0'], $x509['tbsCertificate']['extensions'][5]['extnValue']['excludedSubtrees'][1]['base']['iPAddress']);
+        $this->assertSame(['0.0.0.0', '0.0.0.0'], $x509->getExtension('id-ce-nameConstraints')['extnValue']['excludedSubtrees'][1]['base']['iPAddress']);
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github1456')]
@@ -1921,7 +1921,7 @@ OObFmWs68kxLV3V0TDYNjz+nU4wVqFDKlehdoDm4Q/uq2FIRbU/qWS61sxI/s+Pg
 bMgrc775Q3t4hkitEymosEiqHsj7YM6EpgHZwke+CNdybIUw+u9L3xxOl4mEeY6l
 itRo91vT68U=
 -----END CERTIFICATE-----');
-        $this->assertEquals($x509['tbsCertificate']['version'], 'v1');
+        $this->assertEquals('v1', $x509['tbsCertificate']['version']);
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github1657')]
