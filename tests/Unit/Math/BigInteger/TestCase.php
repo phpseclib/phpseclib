@@ -722,7 +722,7 @@ E252896950917476ECE5E8FC27D5F053D6018D91B502C4787558A002B9283DA7', 16);
 
         $x = $this->getInstance('302231454903657293676545'); // 2^78 + 1
         $chunks = $x->bitwise_split(39);
-        $chunks = array_map('strval', $chunks);
+        $chunks = array_map(strval(...), $chunks);
         $this->assertSame(['1', '0', '1'], $chunks);
     }
 

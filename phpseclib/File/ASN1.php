@@ -1243,7 +1243,7 @@ abstract class ASN1
             $new = '';
             foreach ($arr as $part) {
                 $part &= "\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F";
-                $bytes = array_map('ord', str_split($part));
+                $bytes = array_map(ord(...), str_split($part));
                 $new .= chr((($bytes[0] << 1) | ($bytes[1] >> 6)) & 0xFF) .
                     chr((($bytes[1] << 2) | ($bytes[2] >> 5)) & 0xFF) .
                     chr((($bytes[2] << 3) | ($bytes[3] >> 4)) & 0xFF) .

@@ -537,7 +537,7 @@ bINnZJfGe2e4Lw==
         RSA::forceEngine('PHP');
         try {
             foreach ($signatures as $hash => $pair) {
-                [$withNull, $withoutNull] = array_map('base64_decode', $pair);
+                [$withNull, $withoutNull] = array_map(base64_decode(...), $pair);
                 $this->assertSame($withNull, $private->withHash($hash)->sign('abc'), $hash);
                 $this->assertTrue($public->withHash($hash)->verify('abc', $withNull), $hash);
                 $this->assertTrue($public->withHash($hash)->verify('abc', $withoutNull), $hash);
