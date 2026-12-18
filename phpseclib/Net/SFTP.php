@@ -1677,7 +1677,7 @@ class SFTP extends SSH2
         } elseif ($mode & (self::RESUME | self::RESUME_START)) {
             // if OpenFlag::APPEND worked as it should _size() wouldn't need to be called
             $stat = $this->stat($remote_file);
-            $offset = $stat['size'] ? $stat['size'] : 0;
+            $offset = $stat['size'] ?: 0;
         } else {
             $offset = 0;
             if ($this->version >= 5) {
