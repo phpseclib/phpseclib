@@ -280,13 +280,13 @@ class PFXTest extends PhpseclibTestCase
         }
 
         $decoded = ASN1::map(ASN1::decodeBER($str), Maps\PFX::MAP);
-        $this->assertFalse(isset($decoded['macData']));
+        $this->assertArrayNotHasKey('macData', $decoded);
         $pfx = PFX::load($str, 'password');
         $this->assertCount(2, $pfx['authSafe']['content']);
 
         // the MAC is back once the default is restored
         $decoded = ASN1::map(ASN1::decodeBER("$pfx"), Maps\PFX::MAP);
-        $this->assertTrue(isset($decoded['macData']));
+        $this->assertArrayHasKey('macData', $decoded);
     }
 
     public function testCreateEncryptedPasswordChange(): void
