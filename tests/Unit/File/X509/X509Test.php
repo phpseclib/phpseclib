@@ -2289,7 +2289,7 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
 1ntA2AzsC0OGg/ekAnAlxia3mzcJv0PgxRpSG7xjWSL+FVFTTs2I/wk=
 -----END CERTIFICATE-----';
         $x509 = X509::load($cert);
-        $this->assertSame(4, count($x509->listExtensions()));
+        $this->assertCount(4, $x509->listExtensions());
         $ext = $x509->getExtension('id-ce-subjectAltName');
         $this->assertEquals($ext['extnValue'], $x509['tbsCertificate']['extensions'][1]['extnValue']);
         $this->assertNotEquals($ext['extnValue'], $x509['tbsCertificate']['extensions'][2]['extnValue']);
