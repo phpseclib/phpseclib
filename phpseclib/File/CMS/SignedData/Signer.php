@@ -19,7 +19,7 @@ namespace phpseclib4\File\CMS\SignedData;
 
 use phpseclib4\Common\Functions\Arrays;
 use phpseclib4\Crypt\Common\{AsymmetricKey, PrivateKey, PublicKey};
-use phpseclib4\Crypt\Hash;
+use phpseclib4\Crypt\{Hash, MLDSA};
 use phpseclib4\Exception\{UnexpectedValueException, UnsupportedAlgorithmException};
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\ASN1\Types\{BaseType, BitString, OctetString};
@@ -558,8 +558,10 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable
         $this->signer['signatureAlgorithm'] = $algorithm;
         // identifySignatureAlgorithmHelper() gets the hash from the public key as well
         $publicKey = $key->getPublicKey();
+        // ML-DSA keys have no hash of their own. SHA-512 is the one digest every parameter set
+        // has to support (RFC 9882, section 3.3)
         /** @var AsymmetricKey&PublicKey $publicKey */
-        $this->setHash((string) $publicKey->getHash());
+        $this->setHash($publicKey instanceof MLDSA ? 'sha512' : (string) $publicKey->getHash());
     }
 
     public function copySigningX509Attributes(X509 $x509): void
