@@ -145,7 +145,7 @@ class SFTPUnitTest extends PhpseclibTestCase
              */
             private array $listed = [];
 
-            public function __construct(private ?string $interruptListingOf)
+            public function __construct(private readonly ?string $interruptListingOf)
             {
                 parent::__construct('localhost');
 

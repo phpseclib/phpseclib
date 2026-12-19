@@ -453,7 +453,7 @@ class SSH2UnitTest extends PhpseclibTestCase
     {
         self::requireInternals(SSH2::class);
 
-        $ssh = $this->getMockBuilder('phpseclib4\Net\SSH2')
+        $ssh = $this->getMockBuilder(SSH2::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['get_channel_packet', 'send_binary_packet'])
             ->getMock();
@@ -480,7 +480,7 @@ class SSH2UnitTest extends PhpseclibTestCase
     {
         self::requireInternals(SSH2::class);
 
-        $ssh = $this->getMockBuilder('phpseclib4\Net\SSH2')
+        $ssh = $this->getMockBuilder(SSH2::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['get_channel_packet', 'send_binary_packet'])
             ->getMock();
@@ -511,7 +511,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         $this->expectException(TimeoutException::class);
         $this->expectExceptionMessage('Timed out waiting for server');
 
-        $ssh = $this->getMockBuilder('phpseclib4\Net\SSH2')
+        $ssh = $this->getMockBuilder(SSH2::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['get_channel_packet', 'send_binary_packet'])
             ->getMock();
@@ -541,7 +541,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Data window was not adjusted');
 
-        $ssh = $this->getMockBuilder('phpseclib4\Net\SSH2')
+        $ssh = $this->getMockBuilder(SSH2::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['get_channel_packet', 'send_binary_packet'])
             ->getMock();
@@ -562,7 +562,7 @@ class SSH2UnitTest extends PhpseclibTestCase
     {
         self::requireInternals(SSH2::class);
 
-        $ssh = $this->getMockBuilder('phpseclib4\Net\SSH2')
+        $ssh = $this->getMockBuilder(SSH2::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['__destruct', 'isConnected', 'send_binary_packet'])
             ->getMock();

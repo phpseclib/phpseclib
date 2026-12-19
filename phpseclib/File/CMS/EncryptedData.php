@@ -46,7 +46,7 @@ use phpseclib4\File\CMS\EnvelopedData\{
  * @implements \ArrayAccess<string, mixed>
  * @implements \Iterator<string, mixed>
  */
-class EncryptedData implements \ArrayAccess, \Countable, \Iterator
+class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
 {
     use \phpseclib4\File\Common\Traits\KeyDerivation;
 
@@ -89,7 +89,7 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator
 
     public static function load(string|array|Constructed $encoded): self
     {
-        $r = new \ReflectionClass(__CLASS__);
+        $r = new \ReflectionClass(self::class);
         $cms = $r->newInstanceWithoutConstructor();
         $cms->cms = is_string($encoded) ? self::loadString($encoded) : $encoded;
 
@@ -160,8 +160,8 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator
         $decoded = ASN1::decodeBER($content->value);
         if ($cms['contentType'] == 'id-envelopedData') {
             $rules = [];
-            $rules['originatorInfo']['certs'] = [CMS::class, 'mapInCerts'];
-            $rules['originatorInfo']['crls'] = [CMS::class, 'mapInCRLs'];
+            $rules['originatorInfo']['certs'] = CMS::mapInCerts(...);
+            $rules['originatorInfo']['crls'] = CMS::mapInCRLs(...);
             ASN1::disableCacheInvalidation();
             try {
                 $cms['content'] = ASN1::mapConstructed($decoded, Maps\EnvelopedData::MAP, $rules);
@@ -589,11 +589,11 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator
                 $algorithm = ['algorithm' => 'rsaEncryption', 'parameters' => new ASN1\Types\ExplicitNull()];
             } else {
                 $hash = str_replace('-', '/', (string) $publicKey->getHash());
-                if (substr($hash, 0, 3) == 'sha') {
+                if (str_starts_with($hash, 'sha')) {
                     $hash = "id-$hash";
                 }
                 $mgfHash = str_replace('-', '/', (string) $publicKey->getMGFHash());
-                if (substr($mgfHash, 0, 3) == 'sha') {
+                if (str_starts_with($mgfHash, 'sha')) {
                     $mgfHash = "id-$mgfHash";
                 }
                 $algorithm = [

@@ -22,7 +22,7 @@ use phpseclib4\Exception\{BadMethodCallException, CharacterConversionException};
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
-abstract class BaseString implements BaseType
+abstract class BaseString implements BaseType, \Stringable
 {
     use Common;
 

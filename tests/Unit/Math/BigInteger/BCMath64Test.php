@@ -38,6 +38,6 @@ class BCMath64Test extends TestCase
 
     public static function getStaticClass(): string
     {
-        return 'phpseclib4\Math\BigInteger\Engines\BCMath64';
+        return BCMath64::class;
     }
 }

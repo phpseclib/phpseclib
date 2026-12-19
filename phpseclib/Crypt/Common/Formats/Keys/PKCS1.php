@@ -49,15 +49,10 @@ abstract class PKCS1 extends PKCS
      */
     private static function getEncryptionMode(string $mode): string
     {
-        switch ($mode) {
-            case 'CBC':
-            case 'ECB':
-            case 'CFB':
-            case 'OFB':
-            case 'CTR':
-                return $mode;
-        }
-        throw new UnsupportedValueException('Unsupported block cipher mode of operation');
+        return match ($mode) {
+            'CBC', 'ECB', 'CFB', 'OFB', 'CTR' => $mode,
+            default => throw new UnsupportedValueException('Unsupported block cipher mode of operation'),
+        };
     }
 
     /**

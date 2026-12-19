@@ -80,7 +80,7 @@ TzUkQjFI9UY7kZeK
 
                 $this->assertTrue($dsa->verify('abcdefghijklmnopqrstuvwxyz', $signature));
                 $this->assertFalse($dsa->verify('zzzz', $signature));
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
             }
         }
         // reset
@@ -153,7 +153,7 @@ kBniZHdFBAZBTE14YJUBkw==
             try {
                 DSA::forceEngine($engine);
                 $this->assertTrue($dsa->verify($message, $signature));
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
             }
         }
         // reset

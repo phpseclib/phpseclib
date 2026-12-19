@@ -36,7 +36,7 @@ use phpseclib4\Math\BigInteger;
  * @implements \ArrayAccess<string, mixed>
  * @implements \Iterator<string, mixed>
  */
-class CRL implements \ArrayAccess, \Countable, \Iterator, Signable
+class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 {
     use \phpseclib4\File\Common\Traits\Extension;
     use \phpseclib4\File\Common\Traits\DN;
@@ -714,9 +714,7 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable
     public function setExtension(string $name, mixed $value, ?bool $critical = null): void
     {
         $origCritical = $critical;
-        if (!isset($critical)) {
-            $critical = self::getExtensionCriticalValue($name);
-        }
+        $critical ??= self::getExtensionCriticalValue($name);
         if (isset($this->crl['tbsCertList']['crlExtensions'])) {
             foreach ($this->crl['tbsCertList']['crlExtensions'] as $i => $ext) {
                 $ext = &$this->crl['tbsCertList']['crlExtensions'][$i];
@@ -753,9 +751,7 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable
             return;
         }
         $origCritical = $critical;
-        if (!isset($critical)) {
-            $critical = self::getExtensionCriticalValue($name);
-        }
+        $critical ??= self::getExtensionCriticalValue($name);
         $revoked = &$this->crl['tbsCertList']['revokedCertificates'][$idx];
         if (!isset($revoked['crlEntryExtensions'])) {
             $revoked['crlEntryExtensions'][] = [

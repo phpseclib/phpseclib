@@ -143,7 +143,7 @@ final class CurveTest extends PhpseclibTestCase
             try {
                 EC::forceEngine($engine);
                 $this->assertTrue($publickey->verify($plaintext, $sig));
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
             }
         }
 
@@ -163,7 +163,7 @@ final class CurveTest extends PhpseclibTestCase
                 $sig = $privatekey->sign($plaintext);
 
                 $this->assertTrue($publickey->verify($plaintext, $sig));
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
             }
         }
 
@@ -188,7 +188,7 @@ final class CurveTest extends PhpseclibTestCase
                 $privatekey = EC::createKey($name);
                 $publickey = $privatekey->getPublicKey();
                 $sig = $privatekey->sign($plaintext);
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
                 continue;
             }
 
@@ -349,7 +349,7 @@ final class CurveTest extends PhpseclibTestCase
                             '76c6a0484fe76d76b3a97625d79f1ce240e7c576750d295528286f719b413de9ada3e8eb78ed573603ce30d8bb761785dc30dbc320869e1a00';
                 $this->assertSame($expected, bin2hex($sig = $privateKey->sign($message)));
                 $this->assertTrue($publicKey->verify($message, $sig));
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
             }
         }
 
@@ -526,7 +526,7 @@ final class CurveTest extends PhpseclibTestCase
                             'e9b86a7b6005ea868337ff2d20a7f5fbd4cd10b0be49a68da2b2e0dc0ad8960f';
                 $this->assertSame($expected, bin2hex($sig = $privateKey->sign($message)));
                 $this->assertTrue($publicKey->verify($message, $sig));
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
             }
         }
 
@@ -644,7 +644,7 @@ hk6TVQ4mP3lH+96p9keQBMRAY1D5znOyPk9107PceO+3kwoat1zKzw==
                 EC::forceEngine($engine);
                 $secret = DH::computeSecret($private, $public);
                 $this->assertSame($expected, $secret);
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
             }
         }
 
@@ -762,7 +762,7 @@ Private-MAC: b85ca0eb7c612df5d18af85128821bd53faaa3ef');
             try {
                 EC::forceEngine($engine);
                 $key = EC::loadPrivateKeyFormat('MontgomeryPrivate', hex2bin($private));
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
                 continue;
             }
             $this->assertInstanceOf(PrivateKey::class, $key);
