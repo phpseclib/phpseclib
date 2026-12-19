@@ -3063,7 +3063,8 @@ class SSH2
      */
     protected function open_channel($channel, $skip_extended = false)
     {
-        if (isset($this->channel_status[$channel])) {
+        // a channel can be opened again once its SSH_MSG_CHANNEL_CLOSE has been sent, without waiting for the server's
+        if (isset($this->channel_status[$channel]) && $this->channel_status[$channel] != NET_SSH2_MSG_CHANNEL_CLOSE) {
             throw new \RuntimeException('Please close the channel (' . $channel . ') before trying to open it again');
         }
 
@@ -4425,8 +4426,11 @@ class SSH2
                                 throw new \RuntimeException('Unable to fulfill channel request');
                         }
                     case NET_SSH2_MSG_CHANNEL_CLOSE:
-                        if ($client_channel == $channel && $type == NET_SSH2_MSG_CHANNEL_CLOSE) {
-                            return true;
+                        if ($type == NET_SSH2_MSG_CHANNEL_CLOSE) {
+                            unset($this->channel_status[$channel]);
+                            if ($client_channel == $channel) {
+                                return true;
+                            }
                         }
                         return $this->get_channel_packet($client_channel, $skip_extended);
                 }
@@ -4848,10 +4852,9 @@ class SSH2
         $this->channelCount--;
 
         $this->curTimeout = 5;
+        // the status stays set until the server's SSH_MSG_CHANNEL_CLOSE, which can arrive after this stops waiting for it
         while (!is_bool($this->get_channel_packet($client_channel))) {
         }
-
-        unset($this->channel_status[$client_channel]);
 
         $this->close_channel_bitmap($client_channel);
     }
