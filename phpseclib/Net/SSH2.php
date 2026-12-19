@@ -4159,12 +4159,13 @@ class Net_SSH2
                                 if (!$this->_send_binary_packet($packet)) {
                                     return false;
                                 }
+                                break;
                             }
-                            break;
+                            // no break
                         default:
                             $packet = pack(
                                 'CN3a*Na*',
-                                NET_SSH2_MSG_REQUEST_FAILURE,
+                                NET_SSH2_MSG_CHANNEL_OPEN_FAILURE,
                                 $server_channel,
                                 NET_SSH2_OPEN_ADMINISTRATIVELY_PROHIBITED,
                                 0,
