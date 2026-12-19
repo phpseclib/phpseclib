@@ -4146,8 +4146,9 @@ class SSH2
                                 $this->server_channels[$new_channel] = $server_channel;
                                 $this->channel_status[$new_channel] = NET_SSH2_MSG_CHANNEL_OPEN_CONFIRMATION;
                                 $this->send_binary_packet($packet);
+                                break;
                             }
-                            break;
+                            // no break
                         default:
                             $packet = Strings::packSSH2(
                                 'CN2ss',
