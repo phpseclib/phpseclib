@@ -292,9 +292,9 @@ aBtsWpliLSex/HHhtRW9AkBGcq67zKmEpJ9kXcYLEjJii3flFS+Ct/rNm+Hhm1l7
 
     public function testGetOID(): void
     {
-        $this->assertEquals(ASN1::getOIDFromName('1.2.840.113549.1.1.5'), '1.2.840.113549.1.1.5');
-        $this->assertEquals(ASN1::getOIDFromName('sha1WithRSAEncryption'), '1.2.840.113549.1.1.5');
-        $this->assertEquals(ASN1::getOIDFromName('zzz'), 'zzz');
+        $this->assertEquals('1.2.840.113549.1.1.5', ASN1::getOIDFromName('1.2.840.113549.1.1.5'));
+        $this->assertEquals('1.2.840.113549.1.1.5', ASN1::getOIDFromName('sha1WithRSAEncryption'));
+        $this->assertEquals('zzz', ASN1::getOIDFromName('zzz'));
     }
 
     public function testIPAddressSubjectAltNamesDecoding(): void
@@ -330,8 +330,8 @@ NDEuGt30Vl2de7G1glnhaceB6Q9KfH7p2gAwNP9JMTtx3PtEcA==
         $this->assertEquals('204.152.200.250', $cert['tbsCertificate']['extensions'][3]['extnValue'][0]['iPAddress']);
         $this->assertEquals('2001:470:f309:9::3', $cert['tbsCertificate']['extensions'][3]['extnValue'][1]['iPAddress']);
 
-        $this->assertEquals('204.152.200.250', (string) $cert->getExtension('id-ce-subjectAltName')['extnValue'][0]);
-        $this->assertEquals('2001:470:f309:9::3', (string) $cert->getExtension('id-ce-subjectAltName')['extnValue'][1]);
+        $this->assertSame('204.152.200.250', (string) $cert->getExtension('id-ce-subjectAltName')['extnValue'][0]);
+        $this->assertSame('2001:470:f309:9::3', (string) $cert->getExtension('id-ce-subjectAltName')['extnValue'][1]);
     }
 
     public function testPostalAddress(): void
@@ -557,8 +557,8 @@ F7xAUxmPUnNb2teatMf2Rmj0fs+d
 
         $cert = X509::load($test);
 
-        $this->assertEquals('2014-01-07 00:00:00', (string) $cert['tbsCertificate']['validity']['notBefore']['utcTime']);
-        $this->assertEquals('2016-04-01 07:00:00', (string) $cert['tbsCertificate']['validity']['notAfter']['utcTime']);
+        $this->assertSame('2014-01-07 00:00:00', (string) $cert['tbsCertificate']['validity']['notBefore']['utcTime']);
+        $this->assertSame('2016-04-01 07:00:00', (string) $cert['tbsCertificate']['validity']['notAfter']['utcTime']);
     }
 
     public function testValidateURL(): void
@@ -1757,8 +1757,8 @@ et98lqwI97kJhiS2zxFYRk+dXbazmoVHnozYKmsZaSUvoYNNH19tpS7BLdsgi9KpbvQLb5ywIMq9
 ut3+b2Xvzq8yzmHMFtLIJ6Afu1jJpqD82BUAFcvi5vhnP8M7b974R18WCOpgNQvXDI+2/8ZINeU=
 -----END CERTIFICATE-----');
         $x509 = X509::load("$x509");
-        $this->assertSame($x509['tbsCertificate']['extensions'][5]['extnValue']['excludedSubtrees'][1]['base']['iPAddress'], ['0.0.0.0', '0.0.0.0']);
-        $this->assertSame($x509->getExtension('id-ce-nameConstraints')['extnValue']['excludedSubtrees'][1]['base']['iPAddress'], ['0.0.0.0', '0.0.0.0']);
+        $this->assertSame(['0.0.0.0', '0.0.0.0'], $x509['tbsCertificate']['extensions'][5]['extnValue']['excludedSubtrees'][1]['base']['iPAddress']);
+        $this->assertSame(['0.0.0.0', '0.0.0.0'], $x509->getExtension('id-ce-nameConstraints')['extnValue']['excludedSubtrees'][1]['base']['iPAddress']);
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github1456')]
@@ -1921,7 +1921,7 @@ OObFmWs68kxLV3V0TDYNjz+nU4wVqFDKlehdoDm4Q/uq2FIRbU/qWS61sxI/s+Pg
 bMgrc775Q3t4hkitEymosEiqHsj7YM6EpgHZwke+CNdybIUw+u9L3xxOl4mEeY6l
 itRo91vT68U=
 -----END CERTIFICATE-----');
-        $this->assertEquals($x509['tbsCertificate']['version'], 'v1');
+        $this->assertEquals('v1', $x509['tbsCertificate']['version']);
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github1657')]
@@ -2289,7 +2289,7 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
 1ntA2AzsC0OGg/ekAnAlxia3mzcJv0PgxRpSG7xjWSL+FVFTTs2I/wk=
 -----END CERTIFICATE-----';
         $x509 = X509::load($cert);
-        $this->assertSame(4, count($x509->listExtensions()));
+        $this->assertCount(4, $x509->listExtensions());
         $ext = $x509->getExtension('id-ce-subjectAltName');
         $this->assertEquals($ext['extnValue'], $x509['tbsCertificate']['extensions'][1]['extnValue']);
         $this->assertNotEquals($ext['extnValue'], $x509['tbsCertificate']['extensions'][2]['extnValue']);

@@ -89,7 +89,7 @@ class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
 
     #[\PHPUnit\Framework\Attributes\Depends('testGetResource')]
     #[\PHPUnit\Framework\Attributes\Group('github873')]
-    public function testGetBadFilePutGet($scp)
+    public function testGetBadFilePutGet(SCP $scp)
     {
         $scp->exec('rm ' . self::$remoteFile);
         try {

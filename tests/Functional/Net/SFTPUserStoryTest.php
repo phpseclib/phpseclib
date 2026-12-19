@@ -635,28 +635,28 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         $sftp->nlist();
 
         $stat = $sftp->stat('link.txt');
-        $this->assertSame($stat['type'], FileType::REGULAR);
+        $this->assertSame(FileType::REGULAR, $stat['type']);
         $stat = $sftp->lstat('link.txt');
-        $this->assertSame($stat['type'], FileType::SYMLINK);
+        $this->assertSame(FileType::SYMLINK, $stat['type']);
 
         $stat = $sftp->stat('linkdir');
-        $this->assertSame($stat['type'], FileType::DIRECTORY);
+        $this->assertSame(FileType::DIRECTORY, $stat['type']);
         $stat = $sftp->lstat('link.txt');
-        $this->assertSame($stat['type'], FileType::SYMLINK);
+        $this->assertSame(FileType::SYMLINK, $stat['type']);
 
         $sftp->disableStatCache();
 
         $sftp->nlist();
 
         $stat = $sftp->stat('link.txt');
-        $this->assertSame($stat['type'], FileType::REGULAR);
+        $this->assertSame(FileType::REGULAR, $stat['type']);
         $stat = $sftp->lstat('link.txt');
-        $this->assertSame($stat['type'], FileType::SYMLINK);
+        $this->assertSame(FileType::SYMLINK, $stat['type']);
 
         $stat = $sftp->stat('linkdir');
-        $this->assertSame($stat['type'], FileType::DIRECTORY);
+        $this->assertSame(FileType::DIRECTORY, $stat['type']);
         $stat = $sftp->lstat('link.txt');
-        $this->assertSame($stat['type'], FileType::SYMLINK);
+        $this->assertSame(FileType::SYMLINK, $stat['type']);
 
         $sftp->enableStatCache();
 
