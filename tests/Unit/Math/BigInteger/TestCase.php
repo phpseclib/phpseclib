@@ -351,6 +351,15 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame($n->toHex(), $x->bitwise_RightShift(36)->toHex());
     }
 
+    public function testBitwiseShiftOfANegativeNumber()
+    {
+        $x = $this->getInstance('-49');
+
+        $this->assertSame('-784', (string) $x->bitwise_leftShift(4));
+        $this->assertSame('-49', (string) $x->bitwise_leftShift(0));
+        $this->assertTrue($x->bitwise_rightShift(4)->isNegative());
+    }
+
     public function testSerializable()
     {
         $x = $this->getInstance('18446744073709551616');
