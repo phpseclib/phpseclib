@@ -1714,8 +1714,6 @@ class SSH2
             }
         }
 
-        $this->session_id ??= $this->exchange_hash;
-
         $expected_key_format = match ($server_host_key_algorithm) {
             'rsa-sha2-256', 'rsa-sha2-512' => 'ssh-rsa',
             default => $server_host_key_algorithm
@@ -1734,6 +1732,9 @@ class SSH2
         $packet = pack('C', MessageType::NEWKEYS);
         $this->send_binary_packet($packet);
         $this->get_binary_packet_or_close(MessageType::NEWKEYS);
+
+        // this is set after SSH_MSG_NEWKEYS so that filter() doesn't skip packets during the initial key exchange
+        $this->session_id ??= $this->exchange_hash;
 
         $this->keyExchangeInProgress = false;
 
