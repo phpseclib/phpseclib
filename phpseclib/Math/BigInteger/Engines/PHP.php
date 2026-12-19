@@ -866,6 +866,7 @@ abstract class PHP extends Engine
         // could just replace lshift with this, but then all lshift() calls would need to be rewritten
         // and I don't want to do that...
         $temp->value = $this->value;
+        $temp->is_negative = $this->is_negative;
         $temp->rshift($shift);
 
         return $this->normalize($temp);
@@ -885,6 +886,7 @@ abstract class PHP extends Engine
         // could just replace _rshift with this, but then all _lshift() calls would need to be rewritten
         // and I don't want to do that...
         $temp->value = $this->value;
+        $temp->is_negative = $this->is_negative;
         $temp->lshift($shift);
 
         return $this->normalize($temp);
