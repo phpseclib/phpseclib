@@ -211,6 +211,20 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame('21', (string) $x->gcd($y));
     }
 
+    public function testGCDOfNegativeNumbers()
+    {
+        foreach ([[12, -18], [-12, 18], [-12, -18]] as list($x, $y)) {
+            $x = $this->getInstance($x);
+            $y = $this->getInstance($y);
+
+            $this->assertSame('6', (string) $x->gcd($y));
+
+            $arr = $x->extendedGCD($y);
+            $this->assertSame('6', (string) $arr['gcd']);
+            $this->assertSame('6', (string) $x->multiply($arr['x'])->add($y->multiply($arr['y'])));
+        }
+    }
+
     public function testAbs()
     {
         $x = $this->getInstance('-18446744073709551617');
