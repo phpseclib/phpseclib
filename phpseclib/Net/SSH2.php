@@ -996,6 +996,14 @@ class Net_SSH2
     var $agent_forwarding_active = false;
 
     /**
+     * How many extra bytes of padding should the next packet have?
+     *
+     * @var int
+     * @access private
+     */
+    var $extra_padding = 0;
+
+    /**
      * Send the identification string first?
      *
      * @var bool
@@ -2751,6 +2759,8 @@ class Net_SSH2
             );
         }
 
+        // pad the password to a multiple of 64 bytes so that the size of the packet doesn't give its length away
+        $this->extra_padding = -strlen($password) & 63;
         if (!$this->_send_binary_packet($packet, $logged)) {
             return false;
         }
@@ -2940,6 +2950,8 @@ class Net_SSH2
                     $logged.= pack('Na*', strlen('dummy-answer'), 'dummy-answer');
                 }
 
+                // the responses can include a password, so their length is hidden, too
+                $this->extra_padding = -strlen(implode('', $responses)) & 63;
                 if (!$this->_send_binary_packet($packet, $logged)) {
                     return false;
                 }
@@ -4634,7 +4646,8 @@ class Net_SSH2
         }
 
         // 4 (packet length) + 1 (padding length) + 4 (minimal padding amount) == 9
-        $packet_length = strlen($data) + 9;
+        $packet_length = strlen($data) + 9 + $this->extra_padding;
+        $this->extra_padding = 0;
         // round up to the nearest $this->encrypt_block_size
         $packet_length+= (($this->encrypt_block_size - 1) * $packet_length) % $this->encrypt_block_size;
         // subtracting strlen($data) is obvious - subtracting 5 is necessary because of packet_length and padding_length
