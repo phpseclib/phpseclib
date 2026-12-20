@@ -491,7 +491,7 @@ HZ5LFXx7/Cul
         $cms->addCertificate($x509);
 
         $cms = CMS::load("$cms");
-        $this->assertEquals("$x509", (string) $cms->getCertificates()[0]);
+        $this->assertSame("$x509", (string) $cms->getCertificates()[0]);
     }
 
     public function testMultiRecipients(): void
