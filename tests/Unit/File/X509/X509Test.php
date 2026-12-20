@@ -292,9 +292,9 @@ aBtsWpliLSex/HHhtRW9AkBGcq67zKmEpJ9kXcYLEjJii3flFS+Ct/rNm+Hhm1l7
 
     public function testGetOID(): void
     {
-        $this->assertEquals('1.2.840.113549.1.1.5', ASN1::getOIDFromName('1.2.840.113549.1.1.5'));
-        $this->assertEquals('1.2.840.113549.1.1.5', ASN1::getOIDFromName('sha1WithRSAEncryption'));
-        $this->assertEquals('zzz', ASN1::getOIDFromName('zzz'));
+        $this->assertSame('1.2.840.113549.1.1.5', ASN1::getOIDFromName('1.2.840.113549.1.1.5'));
+        $this->assertSame('1.2.840.113549.1.1.5', ASN1::getOIDFromName('sha1WithRSAEncryption'));
+        $this->assertSame('zzz', ASN1::getOIDFromName('zzz'));
     }
 
     public function testIPAddressSubjectAltNamesDecoding(): void

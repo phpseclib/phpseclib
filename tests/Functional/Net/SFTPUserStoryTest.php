@@ -65,7 +65,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     #[\PHPUnit\Framework\Attributes\Depends('testPasswordLogin')]
     public function testPwdHome(SFTP $sftp)
     {
-        $this->assertEquals(
+        $this->assertSame(
             $this->getEnv('SSH_HOME'),
             $sftp->pwd(),
             'Failed asserting that pwd() returns home directory after login.'
@@ -514,7 +514,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     {
         $sftp->chdir('../');
 
-        $this->assertEquals(
+        $this->assertSame(
             $this->getEnv('SSH_HOME'),
             $sftp->pwd(),
             'Failed asserting that pwd() returns home directory.'
