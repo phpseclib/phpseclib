@@ -343,12 +343,12 @@ abstract class TestCase extends PhpseclibTestCase
         $a = $this->getInstance(1);
         $b = $this->getInstance(-2);
         $c = $a->bitwise_xor($b);
-        $this->assertSame("$c", '-1');
+        $this->assertSame('-1', "$c");
 
         $a = $this->getInstance('-6725760161961546982');
         $b = $this->getInstance(51);
         $c = $a->bitwise_xor($b);
-        $this->assertSame("$c", '-6725760161961546967');
+        $this->assertSame('-6725760161961546967', "$c");
     }
 
     public function testBitwiseNOT(): void
@@ -511,11 +511,11 @@ abstract class TestCase extends PhpseclibTestCase
         $c = clone $a;
         $b->setPrecision(1);
         $this->assertSame(1, $a->getPrecision());
-        $this->assertSame("$a", '1');
+        $this->assertSame('1', "$a");
         $this->assertSame(1, $b->getPrecision());
-        $this->assertSame("$b", '1');
+        $this->assertSame('1', "$b");
         $this->assertSame(-1, $c->getPrecision());
-        $this->assertSame("$c", '51');
+        $this->assertSame('51', "$c");
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github954')]

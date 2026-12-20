@@ -270,11 +270,11 @@ class SSH2UnitTest extends PhpseclibTestCase
     public function testGetTimeout(): void
     {
         $ssh = new SSH2('localhost');
-        $this->assertEquals(10, $ssh->getTimeout());
+        $this->assertSame(10, $ssh->getTimeout());
         $ssh->setTimeout(0);
-        $this->assertEquals(0, $ssh->getTimeout());
+        $this->assertSame(0, $ssh->getTimeout());
         $ssh->setTimeout(20);
-        $this->assertEquals(20, $ssh->getTimeout());
+        $this->assertSame(20, $ssh->getTimeout());
     }
 
     public function testTimeoutCountdownEndingOnZero(): void
