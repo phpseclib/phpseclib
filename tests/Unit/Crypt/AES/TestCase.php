@@ -489,7 +489,7 @@ abstract class TestCase extends PhpseclibTestCase
         $this->_checkEngine($aes);
 
         for ($i = 0; $i < 2; ++$i) {
-            $this->assertMissingIVException(fn () => $aes->encrypt('x'));
+            $this->assertMissingIVException(fn (): string => $aes->encrypt('x'));
         }
 
         $aes = new AES('cbc');
@@ -498,7 +498,7 @@ abstract class TestCase extends PhpseclibTestCase
         $this->_checkEngine($aes);
 
         for ($i = 0; $i < 2; ++$i) {
-            $this->assertMissingIVException(fn () => $aes->decrypt(str_repeat('x', 16)));
+            $this->assertMissingIVException(fn (): string => $aes->decrypt(str_repeat('x', 16)));
         }
     }
 

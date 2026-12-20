@@ -163,7 +163,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     public function testPutSizeGetFileCallback(SFTP $sftp)
     {
         self::$buffer = self::$exampleData;
-        $closure = function ($length) {
+        $closure = function ($length): ?string {
             $r = substr(self::$buffer, 0, $length);
             self::$buffer = substr(self::$buffer, $length);
             if (strlen($r)) {
