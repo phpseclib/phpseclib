@@ -20,12 +20,12 @@ class PHP64Test extends TestCase
         if (!PHP64::isValidEngine()) {
             self::markTestSkipped('PHP64 engine is not available.');
         }
-        self::$defaultEngine = BigInteger::getEngine()[0];
+        self::$defaultEngine = BigInteger::getEngine();
         BigInteger::setEngine('PHP64');
     }
 
     public static function tearDownAfterClass()
     {
-        BigInteger::setEngine(self::$defaultEngine);
+        BigInteger::setEngine(self::$defaultEngine[0], [self::$defaultEngine[1]]);
     }
 }
