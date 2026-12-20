@@ -293,7 +293,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
                 $decoded[] = $temp;
             } catch (EOCException $e) {
                 if (!$this->indefinite) {
-                    throw new UnexpectedValueException('End-of-contents in definite-length content');
+                    throw new UnexpectedValueException('End-of-contents in definite-length content', $e->getCode(), $e);
                 }
                 break;
             } catch (\Exception $e) {
@@ -1009,7 +1009,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
                     $value = match ($value::class) {
                         Choice::class => $value->value->encoded(),
                         Constructed::class => $value->encoded(),
-                        default => throw new UnexpectedValueException($value::class . ' found - expecting Choice or Constructed')
+                        default => throw new UnexpectedValueException($value::class . ' found - expecting Choice or Constructed', $e->getCode(), $e)
                     };
                     $result[$key] = new MalformedData($value);
                     continue;
