@@ -59,6 +59,11 @@ abstract class XML
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     curve: BaseCurve,
+     *     QA: list<Integer>,
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -106,7 +111,7 @@ abstract class XML
 
         libxml_use_internal_errors($use_errors);
 
-        return compact('curve', 'QA');
+        return ['curve' => $curve, 'QA' => $QA];
     }
 
     /**

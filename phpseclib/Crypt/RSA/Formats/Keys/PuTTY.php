@@ -41,6 +41,24 @@ abstract class PuTTY extends Progenitor
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     publicExponent: BigInteger,
+     *     modulus: BigInteger,
+     *     privateExponent: BigInteger,
+     *     primes: array{1: BigInteger, 2: BigInteger},
+     *     coefficients: array{2: BigInteger},
+     *     exponents: array{1: ?BigInteger, 2: ?BigInteger},
+     *     comment: string,
+     *     isPublicKey: false,
+     *     ...<array-key, string>
+     * }|array{
+     *     isPublicKey: true,
+     *     modulus: BigInteger,
+     *     publicExponent: BigInteger,
+     *     comment: string,
+     *     ...<array-key, string>
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -72,7 +90,16 @@ abstract class PuTTY extends Progenitor
         $temp = $primes[2]->subtract($one);
         $exponents[] = $publicExponent->modInverse($temp);
 
-        return compact('publicExponent', 'modulus', 'privateExponent', 'primes', 'coefficients', 'exponents', 'comment', 'isPublicKey');
+        return [
+            'publicExponent' => $publicExponent,
+            'modulus' => $modulus,
+            'privateExponent' => $privateExponent,
+            'primes' => $primes,
+            'coefficients' => $coefficients,
+            'exponents' => $exponents,
+            'comment' => $comment,
+            'isPublicKey' => $isPublicKey,
+        ];
     }
 
     /**
