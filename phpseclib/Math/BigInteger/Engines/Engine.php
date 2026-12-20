@@ -1144,6 +1144,13 @@ abstract class Engine implements \JsonSerializable, \Stringable
             $d = $temp->subtract($b->multiply($q));
         }
 
+        // the remainders take the sign of the numbers, but the gcd is positive
+        if ($u->isNegative()) {
+            $u = $u->negate();
+            $a = $a->negate();
+            $b = $b->negate();
+        }
+
         return [
             'gcd' => $u,
             'x' => $a,
