@@ -606,11 +606,14 @@ class SSH2UnitTest extends PhpseclibTestCase
         // servers can send other lines before the identification string. all the lines received so far used to be
         // re-checked after every line, which took quadratic time and, past about 1MB, hit PCRE's backtrack limit
         $fsock = fopen('php://temp', 'w+');
-        fwrite($fsock, str_repeat(str_repeat('x', 253) . "\r\n", 8 * 1024) . "SSH-1.5-test\r\nmore data\r\n");
+        // no more than 1024 lines, of up to 8192 bytes each, are allowed
+        fwrite($fsock, str_repeat(str_repeat('x', 2046) . "\r\n", 1000) . "SSH-1.5-test\r\nmore data\r\n");
         rewind($fsock);
 
         $ssh = new SSH2($fsock);
         $ssh->setTimeout(0);
+        // with the JIT, re-checking this much data is too fast for the time it takes to stand out
+        $jit = ini_set('pcre.jit', '0');
         $start = microtime(true);
         try {
             $ssh->getServerIdentification();
@@ -618,8 +621,57 @@ class SSH2UnitTest extends PhpseclibTestCase
         } catch (UnsupportedValueException $e) {
             // the identification string was found and its version was extracted
             $this->assertSame('Cannot connect to SSH 1.5 servers', $e->getMessage());
+        } finally {
+            if ($jit !== false) {
+                ini_set('pcre.jit', $jit);
+            }
         }
         $this->assertLessThan(3, microtime(true) - $start);
+    }
+
+    public function testTooMuchDataBeforeIdentificationString(): void
+    {
+        // too many lines and too long of a line
+        $tests = [
+            str_repeat("x\r\n", 2 * 1024) . "SSH-1.5-test\r\nmore data\r\n",
+            str_repeat('x', 2 * 8192),
+        ];
+        foreach ($tests as $data) {
+            $fsock = fopen('php://temp', 'w+');
+            fwrite($fsock, $data);
+            rewind($fsock);
+
+            $ssh = new SSH2($fsock);
+            $ssh->setTimeout(0);
+            try {
+                $ssh->getServerIdentification();
+                $this->fail('ResourceLimitException should have been thrown');
+            } catch (ResourceLimitException $e) {
+                $this->assertSame('Too much data received before the SSH identification string', $e->getMessage());
+            }
+        }
+    }
+
+    public function testLineEndingsBeforeIdentificationString(): void
+    {
+        self::requireInternals(SSH2::class);
+
+        foreach (["\r\n", "\n"] as $eol) {
+            $fsock = fopen('php://temp', 'w+');
+            // the SSH2 object writes its own identification string over the first line
+            fwrite($fsock, str_repeat('x', 1024) . "{$eol}Welcome{$eol}SSH-1.5-test{$eol}more data$eol");
+            rewind($fsock);
+
+            $ssh = new SSH2($fsock);
+            $ssh->setTimeout(0);
+            try {
+                $ssh->getServerIdentification();
+                $this->fail('UnsupportedValueException should have been thrown');
+            } catch (UnsupportedValueException) {
+            }
+            // the other lines aren't a part of the identification string
+            $this->assertSame('SSH-1.5-test', self::getVar($ssh, 'server_identifier'));
+        }
     }
 
     public function testPacketsBeforeInitialKEXINIT(): void

@@ -28,7 +28,7 @@ if (!$server) {
 $name = stream_socket_get_name($server, false);
 fwrite(STDOUT, substr($name, strrpos($name, ':') + 1) . "\n");
 
-$conn = stream_socket_accept($server, 30);
+$conn = @stream_socket_accept($server, 30);
 if (!$conn) {
     exit(1);
 }
