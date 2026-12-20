@@ -694,6 +694,31 @@ abstract class TestCase extends PhpseclibTestCase
         }
     }
 
+    public function testPrecisionMaskingANegativeNumberToZero(): void
+    {
+        $x = $this->getInstance('-128');
+        $x->setPrecision(8);
+        $zero = $this->getInstance(0);
+
+        $y = $x->multiply($this->getInstance(2));
+        $this->assertSame('0', $y->toString());
+        $this->assertTrue($y->equals($zero));
+
+        $y = $x->bitwise_leftShift(1);
+        $this->assertSame('0', $y->toString());
+        $this->assertTrue($y->equals($zero));
+    }
+
+    public function testPrecisionMaskingTheTopDigit(): void
+    {
+        $x = $this->getInstance('4294967301'); // 2**32 + 5
+        $x->setPrecision(32);
+        $five = $this->getInstance(5);
+
+        $this->assertTrue($x->equals($five));
+        $this->assertSame(0, $x->compare($five));
+    }
+
     public function testHexWithNewLines(): void
     {
         $x = $this->getInstance('0xE932AC92252F585B3A80A4DD76A897C8B7652952FE788F6EC8DD640587A1EE5647670A8AD
