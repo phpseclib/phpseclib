@@ -292,6 +292,15 @@ abstract class Unit_Math_BigInteger_TestCase extends PhpseclibTestCase
         $this->assertSame($n->toHex(), $x->bitwise_RightShift(36)->toHex());
     }
 
+    public function testBitwiseShiftOfANegativeNumber()
+    {
+        $x = $this->getInstance('-49');
+
+        $this->assertSame('-784', $x->bitwise_leftShift(4)->toString());
+        $this->assertSame('-3', $x->bitwise_rightShift(4)->toString());
+        $this->assertSame('0', $x->bitwise_rightShift(6)->toString());
+    }
+
     public function testSerializable()
     {
         $x = $this->getInstance('18446744073709551616');
@@ -465,6 +474,10 @@ abstract class Unit_Math_BigInteger_TestCase extends PhpseclibTestCase
         $zero = $this->getInstance(0);
 
         $y = $x->multiply($this->getInstance(2));
+        $this->assertSame('0', $y->toString());
+        $this->assertTrue($y->equals($zero));
+
+        $y = $x->bitwise_leftShift(1);
         $this->assertSame('0', $y->toString());
         $this->assertTrue($y->equals($zero));
     }
