@@ -377,7 +377,10 @@ class BCMath extends Engine
     public function bitwise_rightShift($shift)
     {
         $temp = new static();
-        $temp->value = bcdiv($this->value, bcpow('2', $shift, 0), 0);
+        $divisor = bcpow('2', $shift, 0);
+        // bcdiv() rounds toward zero, so this rounds a negative dividend down by subtracting $divisor - 1 first
+        $dividend = $this->isNegative() ? bcsub(bcadd($this->value, '1', 0), $divisor, 0) : $this->value;
+        $temp->value = bcdiv($dividend, $divisor, 0);
 
         return $this->normalize($temp);
     }
