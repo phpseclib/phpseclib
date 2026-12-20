@@ -53,7 +53,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         self::requireInternals(SSH2::class);
 
         $reflection = new \ReflectionClass(SSH2::class);
-        $masks = array_filter($reflection->getConstants(), fn ($k) => str_starts_with($k, 'MASK_'), ARRAY_FILTER_USE_KEY);
+        $masks = array_filter($reflection->getConstants(), fn ($k): bool => str_starts_with($k, 'MASK_'), ARRAY_FILTER_USE_KEY);
         $bitmap = 0;
         foreach ($masks as $mask => $bit) {
             $this->assertEquals(0, $bitmap & $bit, "Got unexpected mask {$mask}");
@@ -571,7 +571,7 @@ class SSH2UnitTest extends PhpseclibTestCase
             ->willReturn(true);
         $ssh->expects($this->once())
             ->method('send_binary_packet')
-            ->willReturnCallback(function () use ($ssh): void {
+            ->willReturnCallback(function () use ($ssh): never {
                 self::callFunc($ssh, 'disconnect_helper', [1]);
                 throw new \Exception('catch me');
             });
