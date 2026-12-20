@@ -1313,7 +1313,7 @@ abstract class ASN1
             $forty = new BigInteger(40);
         }
 
-        if (!preg_match('#(?:\d+\.)+#', $source)) {
+        if (!preg_match('#^\d+(?:\.\d+)+$#', $source)) {
             $oid = isset(self::$reverseOIDs[$source]) ? self::$reverseOIDs[$source] : false;
         } else {
             $oid = $source;

@@ -448,6 +448,13 @@ class ASN1Test extends PhpseclibTestCase
         $this->assertNull($decoded);
     }
 
+    public function testOIDWithANegativeArc()
+    {
+        $this->expectException(\RuntimeException::class);
+
+        ASN1::encodeOID('1.2.-5');
+    }
+
     public function testConstructedMismatch()
     {
         $em = pack('H*', '1031300d0609608648016503040201050004207509e5bda0c762d2bac7f90d758b5b2263fa01ccbc542ab5e3df163be08e6ca9');
