@@ -2114,7 +2114,7 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2051')]
-    public function testRSACertWithECSDASig()
+    public function testRSACertWithECSDASig(): void
     {
         // a secp256r1 key
         $CAPrivKey = PublicKeyLoader::load('-----BEGIN PRIVATE KEY-----

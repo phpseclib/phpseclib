@@ -1551,7 +1551,7 @@ vtpiPBM=
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2085')]
-    public function testNegativeModulo()
+    public function testNegativeModulo(): void
     {
         $key = pack('H*', '3082010902820100A5513062C4CCD2DF578E6C4A84448D4B09E6734113CB133EEFD1F92D427B5981E5824FC619898D414ED5D8D51497985731B5B9720F78802C03D90163D915EABC86437526B4ADCD39E619076B1679114BCEE8194636889620D0CCC1B311FC8D256271D06C2802F25F8F10073DAA046B6F0C7492D93029AB053E5A8E1D87C8D9736082460CAE8B235C2E9DB6CDD932EC4293B694763F8FF8DB8FA4221BDBF0E921E6D8D283728E270761D1D451EBE6A0AE72D2A5DDF3774E91B949EFDA35B6206A00391957520767876800580DF003A6102C993709EDD59AE3E46263BFA125E478950E4890801D51BDF6BA550845018A1C024F24056C064B6A774CF2FD573CDD510203010001');
         $key = PublicKeyLoader::load($key);
@@ -1561,7 +1561,7 @@ vtpiPBM=
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2107')]
-    public function testPSSWithoutSaltLen()
+    public function testPSSWithoutSaltLen(): void
     {
         $key = '-----BEGIN PRIVATE KEY-----
 MIIE6AIBADA4BgkqhkiG9w0BAQowK6ANMAsGCWCGSAFlAwQCAaEaMBgGCSqGSIb3
@@ -1598,7 +1598,7 @@ y8m/iELU++SxNcox
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2116')]
-    public function testOpenSSHPubKeyWithMultipleSpaces()
+    public function testOpenSSHPubKeyWithMultipleSpaces(): void
     {
         $key = 'ssh-rsa      AAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4e' .
                'CZ0FPqri0cb2JZfXJ/DgYSF6vUpwmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMS' .
@@ -1610,7 +1610,7 @@ y8m/iELU++SxNcox
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2116')]
-    public function testOpenSSHPubKeyWithTabs()
+    public function testOpenSSHPubKeyWithTabs(): void
     {
         $key = "ssh-rsa\tAAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4e" .
                'CZ0FPqri0cb2JZfXJ/DgYSF6vUpwmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMS' .
@@ -1622,7 +1622,7 @@ y8m/iELU++SxNcox
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2137')]
-    public function testOpenSSHPubKeyWithSpacesInComment()
+    public function testOpenSSHPubKeyWithSpacesInComment(): void
     {
         $key = 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4e' .
                'CZ0FPqri0cb2JZfXJ/DgYSF6vUpwmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMS' .
@@ -1635,7 +1635,7 @@ y8m/iELU++SxNcox
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2148')]
-    public function testInvalidVersion()
+    public function testInvalidVersion(): void
     {
         $key = '-----BEGIN RSA PRIVATE KEY-----
 MIIEpAIBEQKCAQEAubZR/vxN1MmxwDEu5p8IA5kNWlOXhd0U8faIDZGY7h9xs7q7
@@ -1668,7 +1668,7 @@ ec2eK8O4cJUmZn91oQFuJorjuVAa5GluyMGvCdxWeAQVH96xSG7lEg==
         PublicKeyLoader::load($key);
     }
 
-    public function testOtherLoadingFunctions()
+    public function testOtherLoadingFunctions(): void
     {
         $formats = RSA::getSupportedKeyFormats();
         $this->assertArrayHasKey('pkcs8', $formats);
@@ -1704,7 +1704,7 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
         $this->assertInstanceOf(PublicKey::class, $key);
     }
 
-    public function testLargeRoundsKey()
+    public function testLargeRoundsKey(): void
     {
         $this->expectException(NoKeyLoadedException::class);
         PublicKeyLoader::load('-----BEGIN ENCRYPTED PRIVATE KEY-----
@@ -1738,7 +1738,7 @@ jTzMU4Qamw1/CyFh8p4vdWEAsg==
 -----END ENCRYPTED PRIVATE KEY-----', 'password');
     }
 
-    public function testLargeKey()
+    public function testLargeKey(): void
     {
         $start = microtime(true);
         try {
