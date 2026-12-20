@@ -1440,10 +1440,26 @@ class Net_SSH2
            MUST be able to process such lines." */
         $temp = '';
         $extra = '';
-        while (!feof($this->fsock) && !preg_match('#^SSH-(\d\.\d+)#', $temp, $matches)) {
-            if (substr($temp, -2) == "\r\n") {
+        $lines = 0;
+        // when there's a timeout the stream is made non-blocking so that fgets() returns what's been received thus far,
+        // even if it's not a complete line. otherwise, fgets() could wait a lot longer than the timeout
+        if ($this->curTimeout !== false) {
+            stream_set_blocking($this->fsock, 0);
+        }
+        while (!feof($this->fsock) && !preg_match('#^SSH-(\d\.\d+).*\n#s', $temp, $matches)) {
+            if (substr($temp, -1) == "\n") {
                 $extra.= $temp;
                 $temp = '';
+                $lines++;
+            }
+
+            // without these limits a server could make the client run out of memory. OpenSSH uses the same ones:
+            // https://github.com/openssh/openssh-portable/blob/V_9_9_P1/ssh.h#L103-L104
+            if ($lines >= 1024 || strlen($temp) > 8192) {
+                user_error('Too much data received before the SSH identification string');
+                $this->bitmap = 0;
+                fclose($this->fsock);
+                return false;
             }
 
             if ($this->curTimeout !== false) {
@@ -1467,9 +1483,15 @@ class Net_SSH2
             }
             $subtemp = fgets($this->fsock, 255);
             if ($subtemp === '' || $subtemp === false) {
+                if ($this->curTimeout !== false && !feof($this->fsock)) {
+                    continue;
+                }
                 return false;
             }
             $temp.= $subtemp;
+        }
+        if ($this->curTimeout !== false) {
+            stream_set_blocking($this->fsock, 1);
         }
 
         if (feof($this->fsock)) {
@@ -1693,6 +1715,11 @@ class Net_SSH2
                         case NET_SSH2_MSG_DEBUG:
                         case NET_SSH2_MSG_UNIMPLEMENTED:
                             $extra_packets++;
+                            // there's no reason for a server to send lots of these
+                            if ($extra_packets > 32) {
+                                user_error('Too many packets received before SSH_MSG_KEXINIT');
+                                return $this->_disconnect(NET_SSH2_DISCONNECT_PROTOCOL_ERROR);
+                            }
                             continue 2;
                     }
                     user_error('Expected SSH_MSG_KEXINIT');
@@ -3878,8 +3905,26 @@ class Net_SSH2
             return false;
         }
 
+        // until the initial key exchange is done the rest of the packet has to be received within the timeout. without
+        // this a server could send a packet one byte at a time and keep the client waiting for hours
+        $limit = $this->timeout && !($this->bitmap & NET_SSH2_MASK_CONNECTED) ? $this->timeout : false;
+        $packet_start = strtok(microtime(), ' ') + strtok('');
+
         $buffer = '';
         while ($remaining_length > 0) {
+            if ($limit !== false) {
+                $time_left = $limit - (strtok(microtime(), ' ') + strtok('') - $packet_start);
+                $read = array($this->fsock);
+                $write = $except = null;
+                $sec = (int) floor($time_left);
+                $usec = (int) (1000000 * ($time_left - $sec));
+                if ($time_left <= 0 || (!@stream_select($read, $write, $except, $sec, $usec) && !count($read))) {
+                    $this->bitmap = 0;
+                    $this->is_timeout = true;
+                    fclose($this->fsock);
+                    return false;
+                }
+            }
             $temp = fread($this->fsock, $remaining_length);
             if ($temp === false || feof($this->fsock)) {
                 $this->bitmap = 0;
