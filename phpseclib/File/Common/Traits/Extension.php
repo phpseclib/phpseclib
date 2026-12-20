@@ -183,7 +183,7 @@ trait Extension
                 } else {
                     $ext['extnValue'] = new Element($ext['extnValue']->value);
                 }
-            } catch (\Exception $e) {
+            } catch (\Exception) {
                 $ext['extnValue'] = new Element($ext['extnValue']->value);
             }
         } finally {

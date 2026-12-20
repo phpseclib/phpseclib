@@ -74,17 +74,13 @@ abstract class PKCS1 extends Progenitor
                     $components['coefficients'][] = $primeInfo['coefficient'];
                 }
             }
-            if (!isset($components['isPublicKey'])) {
-                $components['isPublicKey'] = false;
-            }
+            $components['isPublicKey'] ??= false;
             return $components;
         }
 
         $key = ASN1::map($decoded, Maps\RSAPublicKey::MAP)->toArray(); // @phpstan-ignore method.notFound
 
-        if (!isset($components['isPublicKey'])) {
-            $components['isPublicKey'] = true;
-        }
+        $components['isPublicKey'] ??= true;
 
         $components = $components + $key;
         foreach ($components as &$val) {

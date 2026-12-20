@@ -67,7 +67,7 @@ Jq9z4moG4whp3JsuiBQG9wnaHVrQPA4=
         try {
             EC::load($key);
             $this->fail('NoKeyLoadedException should have been thrown');
-        } catch (NoKeyLoadedException $e) {
+        } catch (NoKeyLoadedException) {
         }
         $this->assertLessThan(3, microtime(true) - $start);
     }
@@ -895,7 +895,7 @@ MIIEDwIBADATBgcqhkjOPQIBBggqhkjOPQMBBwSCA/MwggPvAgEBBIID6P//////
 
     public function testMislabledPKCS8PubKey(): void
     {
-        $this->expectException('\phpseclib4\Exception\NoKeyLoadedException');
+        $this->expectException(NoKeyLoadedException::class);
 
         $key = '-----BEGIN PRIVATE KEY-----
 MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAErPJyxEu2/oKCrJaaTVTrq39DKJ2X

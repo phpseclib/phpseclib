@@ -63,12 +63,12 @@ class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
         $scp->get(self::$remoteFile, $localFilename);
         $this->assertContains(
             filesize($localFilename),
-            array(self::$exampleDataLength, self::$exampleDataLength + 1),
+            [self::$exampleDataLength, self::$exampleDataLength + 1],
             'Failed asserting that filesize matches expected data size.'
         );
         $this->assertContains(
             file_get_contents($localFilename),
-            array(self::$exampleData, self::$exampleData . "\0"),
+            [self::$exampleData, self::$exampleData . "\0"],
             'Failed asserting that file content matches expected content.'
         );
         return $scp;
@@ -89,7 +89,7 @@ class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
 
     #[\PHPUnit\Framework\Attributes\Depends('testGetResource')]
     #[\PHPUnit\Framework\Attributes\Group('github873')]
-    public function testGetBadFilePutGet($scp)
+    public function testGetBadFilePutGet(SCP $scp)
     {
         $scp->exec('rm ' . self::$remoteFile);
         try {

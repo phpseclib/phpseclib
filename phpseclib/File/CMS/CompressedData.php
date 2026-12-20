@@ -29,7 +29,7 @@ use phpseclib4\File\{ASN1, CMS};
  * @implements \ArrayAccess<string, mixed>
  * @implements \Iterator<string, mixed>
  */
-class CompressedData implements \ArrayAccess, \Countable, \Iterator
+class CompressedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
 {
     private Constructed|array $cms;
     private ?string $decompressed = null;
@@ -64,7 +64,7 @@ class CompressedData implements \ArrayAccess, \Countable, \Iterator
     // need to call CMS\SignedData::load()
     public static function load(string|array|Constructed $encoded): self
     {
-        $r = new \ReflectionClass(__CLASS__);
+        $r = new \ReflectionClass(self::class);
         $cms = $r->newInstanceWithoutConstructor();
         $cms->cms = is_string($encoded) ? self::loadString($encoded) : $encoded;
         return $cms;

@@ -252,7 +252,7 @@ class SFTP extends SSH2
      * @see self::__construct()
      * @see self::get()
      */
-    private int $max_sftp_packet;
+    private readonly int $max_sftp_packet;
 
     /**
      * Stat Cache Flag
@@ -938,7 +938,7 @@ class SFTP extends SSH2
             uasort($contents, $this->comparator(...));
         }
 
-        return $raw ? $contents : array_map('strval', array_keys($contents));
+        return $raw ? $contents : array_map(strval(...), array_keys($contents));
     }
 
     /**
@@ -1055,9 +1055,7 @@ class SFTP extends SSH2
             if (is_object($temp)) {
                 $temp = [];
             }
-            if (!isset($temp[$dir])) {
-                $temp[$dir] = [];
-            }
+            $temp[$dir] ??= [];
             if ($i === $max) {
                 if (is_object($temp[$dir]) && is_object($value)) {
                     if (!isset($value->stat) && isset($temp[$dir]->stat)) {
@@ -1273,12 +1271,8 @@ class SFTP extends SSH2
 
         $filename = $this->realpath($filename);
 
-        if (!isset($time)) {
-            $time = time();
-        }
-        if (!isset($atime)) {
-            $atime = $time;
-        }
+        $time ??= time();
+        $atime ??= $time;
 
         $attr = $this->version < 4 ?
             pack('N3', Attribute::ACCESSTIME, $atime, $time) :
@@ -1296,7 +1290,7 @@ class SFTP extends SSH2
             // the file didn't exist and was created with the desired times
             $this->close_handle(substr($response, 4));
             return;
-        } catch (FileSystemException $e) {
+        } catch (FileSystemException) {
             // the file already exists so its times will need to be set
         }
 
@@ -1683,7 +1677,7 @@ class SFTP extends SSH2
         } elseif ($mode & (self::RESUME | self::RESUME_START)) {
             // if OpenFlag::APPEND worked as it should _size() wouldn't need to be called
             $stat = $this->stat($remote_file);
-            $offset = $stat['size'] ? $stat['size'] : 0;
+            $offset = $stat['size'] ?: 0;
         } else {
             $offset = 0;
             if ($this->version >= 5) {
@@ -2123,7 +2117,7 @@ class SFTP extends SSH2
         try {
             $this->stat($path);
             return true;
-        } catch (FileSystemException $e) {
+        } catch (FileSystemException) {
             return false;
         }
     }
@@ -2135,7 +2129,7 @@ class SFTP extends SSH2
     {
         try {
             return $this->get_stat_cache_prop($path, 'type') === FileType::DIRECTORY;
-        } catch (FileSystemException $e) {
+        } catch (FileSystemException) {
             return false;
         }
     }
@@ -2147,7 +2141,7 @@ class SFTP extends SSH2
     {
         try {
             return $this->get_stat_cache_prop($path, 'type') === FileType::REGULAR;
-        } catch (FileSystemException $e) {
+        } catch (FileSystemException) {
             return false;
         }
     }
@@ -2159,7 +2153,7 @@ class SFTP extends SSH2
     {
         try {
             return $this->get_lstat_cache_prop($path, 'type') === FileType::SYMLINK;
-        } catch (FileSystemException $e) {
+        } catch (FileSystemException) {
             return false;
         }
     }

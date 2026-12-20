@@ -65,8 +65,8 @@
         "brianium/paratest": "7.31.0",
         "php-parallel-lint/php-parallel-lint": "1.4.0",
         "phpstan/phpstan": "2.4.0",
-        "phpstan/phpstan-phpunit": "2.1.7",
-        "phpunit/phpunit": "13.5.1",
+        "phpstan/phpstan-phpunit": "2.1.11",
+        "phpunit/phpunit": "13.5.2",
         "squizlabs/php_codesniffer": "4.0.4"
     },
     "suggest": {

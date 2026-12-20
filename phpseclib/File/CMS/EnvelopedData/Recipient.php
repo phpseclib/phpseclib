@@ -27,7 +27,7 @@ use phpseclib4\File\CMS\EncryptedData;
  * @implements \Iterator<string, mixed>
  * @phpstan-consistent-constructor
  */
-abstract class Recipient implements \ArrayAccess, \Countable, \Iterator
+abstract class Recipient implements \ArrayAccess, \Countable, \Iterator, \Stringable
 {
     use \phpseclib4\File\Common\Traits\KeyDerivation;
 

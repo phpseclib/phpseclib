@@ -118,9 +118,7 @@ abstract class Raw
             $components['exponents'] = $exponents;
         }
 
-        if (!isset($components['coefficients'])) {
-            $components['coefficients'] = [2 => $components['primes'][2]->modInverse($components['primes'][1])];
-        }
+        $components['coefficients'] ??= [2 => $components['primes'][2]->modInverse($components['primes'][1])];
 
         foreach (['privateexponent', 'd'] as $index) {
             if (isset($key[$index])) {

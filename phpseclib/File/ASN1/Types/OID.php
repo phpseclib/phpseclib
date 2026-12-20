@@ -23,7 +23,7 @@ use phpseclib4\File\ASN1\Element;
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
-class OID implements BaseType
+class OID implements BaseType, \Stringable
 {
     use Common;
 

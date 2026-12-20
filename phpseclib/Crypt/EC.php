@@ -145,7 +145,7 @@ abstract class EC extends AsymmetricKey
             // OPENSSL_KEYTYPE_X448 introduced in PHP 8.4.0
             'Curve448' => ['OpenSSL' => defined('OPENSSL_KEYTYPE_X448')],
             // exclude curve25519 and curve448 from testing
-            default => ['OpenSSL' => function_exists('openssl_get_curve_names') && substr($curveEngineName, 0, 5) != 'curve' && in_array($curveEngineName, openssl_get_curve_names())]
+            default => ['OpenSSL' => function_exists('openssl_get_curve_names') && !str_starts_with($curveEngineName, 'curve') && in_array($curveEngineName, openssl_get_curve_names())]
         };
 
         foreach ($providers as $engine => $isSupported) {
@@ -202,7 +202,7 @@ abstract class EC extends AsymmetricKey
         if (preg_match('#(?:^curve|^ed)\d+$#', $curveName)) {
             return ucfirst($curveName);
         }
-        if (substr($curveName, 0, 10) == 'brainpoolp') {
+        if (str_starts_with($curveName, 'brainpoolp')) {
             return 'brainpoolP' . substr($curveName, 10);
         }
         return $curveName;

@@ -29,6 +29,6 @@ class GMPTest extends TestCase
 
     public static function getStaticClass(): string
     {
-        return 'phpseclib4\Math\BigInteger\Engines\GMP';
+        return GMP::class;
     }
 }
