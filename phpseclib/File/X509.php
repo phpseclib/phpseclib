@@ -337,7 +337,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $rules['tbsCertificate']['extensions']['*'] = self::mapInExtensions(...);
         $rules['tbsCertificate']['subject']['rdnSequence']['*']['*'] = self::mapInDNs(...);
         $rules['tbsCertificate']['issuer']['rdnSequence']['*']['*'] = self::mapInDNs(...);
-        $rules['tbsCertificate']['subjectPublicKeyInfo'] = function (Constructed &$key) {
+        $rules['tbsCertificate']['subjectPublicKeyInfo'] = function (Constructed &$key): void {
             try {
                 $key = PublicKeyLoader::load($key->getEncoded());
                 if ($key instanceof RSA && $key->getLoadedFormat() == 'PKCS8') {
