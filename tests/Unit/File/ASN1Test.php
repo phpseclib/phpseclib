@@ -333,7 +333,7 @@ class ASN1Test extends PhpseclibTestCase
         $this->assertEquals('v3', $arr['version']);
     }
 
-    public function testBigApplicationTag()
+    public function testBigApplicationTag(): void
     {
         $map = [
             'type' => ASN1::TYPE_SEQUENCE,

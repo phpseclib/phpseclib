@@ -22,10 +22,7 @@ use phpseclib4\Tests\PhpseclibTestCase;
 
 abstract class TestCase extends PhpseclibTestCase
 {
-    /**
-     * @return BigInteger|GMP|BCMath|PHP32|PHP64
-     */
-    abstract public function getInstance($x = 0, $base = 10);
+    abstract public function getInstance($x = 0, $base = 10): BigInteger|GMP|BCMath|PHP32|PHP64;
 
     /**
      * @return class-string<BigInteger|GMP|BCMath|PHP32|PHP64>
@@ -343,12 +340,12 @@ abstract class TestCase extends PhpseclibTestCase
         $a = $this->getInstance(1);
         $b = $this->getInstance(-2);
         $c = $a->bitwise_xor($b);
-        $this->assertSame("$c", '-1');
+        $this->assertSame('-1', "$c");
 
         $a = $this->getInstance('-6725760161961546982');
         $b = $this->getInstance(51);
         $c = $a->bitwise_xor($b);
-        $this->assertSame("$c", '-6725760161961546967');
+        $this->assertSame('-6725760161961546967', "$c");
     }
 
     public function testBitwiseNOT(): void
@@ -511,11 +508,11 @@ abstract class TestCase extends PhpseclibTestCase
         $c = clone $a;
         $b->setPrecision(1);
         $this->assertSame(1, $a->getPrecision());
-        $this->assertSame("$a", '1');
+        $this->assertSame('1', "$a");
         $this->assertSame(1, $b->getPrecision());
-        $this->assertSame("$b", '1');
+        $this->assertSame('1', "$b");
         $this->assertSame(-1, $c->getPrecision());
-        $this->assertSame("$c", '51');
+        $this->assertSame('51', "$c");
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github954')]
@@ -750,19 +747,19 @@ E252896950917476ECE5E8FC27D5F053D6018D91B502C4787558A002B9283DA7', 16);
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2113')]
-    public function testPHP85ChrDeprecation()
+    public function testPHP85ChrDeprecation(): void
     {
         $a = $this->getInstance('999999999');
         $this->assertSame('3b9ac9ff', $a->toHex());
     }
 
-    public function testEmptyStringLength()
+    public function testEmptyStringLength(): void
     {
         $a = $this->getInstance('');
         $this->assertSame(0, $a->getLengthInBytes());
     }
 
-    public function testBitwiseSplit()
+    public function testBitwiseSplit(): void
     {
         $a = $this->getInstance();
         $b = $a->bitwise_split(1);
