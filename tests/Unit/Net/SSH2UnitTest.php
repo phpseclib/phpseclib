@@ -225,7 +225,8 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
         // servers can send other lines before the identification string. all the lines received so far used to be
         // re-checked after every line, which took quadratic time and, past about 1MB, hit PCRE's backtrack limit
         $fsock = fopen('php://temp', 'w+');
-        fwrite($fsock, str_repeat(str_repeat('x', 253) . "\r\n", 8 * 1024) . "SSH-1.5-test\r\nmore data\r\n");
+        // no more than 1024 lines, of up to 8192 bytes each, are allowed
+        fwrite($fsock, str_repeat(str_repeat('x', 2046) . "\r\n", 1000) . "SSH-1.5-test\r\nmore data\r\n");
         rewind($fsock);
 
         $ssh = new SSH2($fsock);
@@ -235,15 +236,47 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
             $errors[] = $errstr;
             return true;
         });
+        // with the JIT, re-checking this much data is too fast for the time it takes to stand out
+        $jit = ini_set('pcre.jit', '0');
         $start = microtime(true);
         $result = $ssh->getServerIdentification();
         $elapsed = microtime(true) - $start;
+        if ($jit !== false) {
+            ini_set('pcre.jit', $jit);
+        }
         restore_error_handler();
 
         // the identification string was found and its version was extracted
         $this->assertSame('SSH-1.5-test', $result);
         $this->assertSame(array('Cannot connect to SSH 1.5 servers'), $errors);
         $this->assertLessThan(3, $elapsed);
+    }
+
+    public function testTooMuchDataBeforeIdentificationString()
+    {
+        // too many lines and too long of a line
+        $tests = array(
+            str_repeat("x\r\n", 2 * 1024) . "SSH-1.5-test\r\nmore data\r\n",
+            str_repeat('x', 2 * 8192)
+        );
+        foreach ($tests as $data) {
+            $fsock = fopen('php://temp', 'w+');
+            fwrite($fsock, $data);
+            rewind($fsock);
+
+            $ssh = new SSH2($fsock);
+            $ssh->setTimeout(0);
+            $errors = array();
+            set_error_handler(function ($errno, $errstr) use (&$errors) {
+                $errors[] = $errstr;
+                return true;
+            });
+            $result = $ssh->getServerIdentification();
+            restore_error_handler();
+
+            $this->assertFalse($result);
+            $this->assertSame(array('Too much data received before the SSH identification string'), $errors);
+        }
     }
 
     public function testPacketsBeforeInitialKEXINIT()
