@@ -286,7 +286,7 @@ dlN48qLbSmUgsO7gq/1vodebMSHcduV4JTq8ix5Ey87QAAABQhHEzWiduF4V0DestSnJ3q
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2149')]
-    public function testInvalidVersion()
+    public function testInvalidVersion(): void
     {
         $key = '-----BEGIN DSA PRIVATE KEY-----
 MIIBugIBEQKBgQCHc0onPSpqqR3lE69+wLgJJ4LISkPPLwxbPnO1mSJNnjhvucXC
@@ -335,7 +335,7 @@ Mf7Jz8+drwf9tboRi44=
      * or sign() fail with a DivisionByZeroError
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('outOfRangeKeys')]
-    public function testOutOfRangeKeysAreRejected($key)
+    public function testOutOfRangeKeysAreRejected($key): void
     {
         $this->expectException(NoKeyLoadedException::class);
         PublicKeyLoader::load($key);

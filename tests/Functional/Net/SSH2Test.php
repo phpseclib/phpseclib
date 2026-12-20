@@ -605,7 +605,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2062')]
-    public function testSendEOF()
+    public function testSendEOF(): void
     {
         $ssh = $this->getSSH2Login();
 

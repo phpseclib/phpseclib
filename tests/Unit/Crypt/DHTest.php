@@ -311,7 +311,7 @@ Q3ADAIcv9LEmTBnSAOsCs1K9ExAmSv/T2/4+9dW28UYb+p/uV477d1wf+nCWS6VU
         $this->assertSame($expected, DH::computeSecret($bobPrivate, $alicePublic));
     }
 
-    public function testLowOrderCurve25519()
+    public function testLowOrderCurve25519(): void
     {
         $theirsArr = [
             '0000000000000000000000000000000000000000000000000000000000000000', // u=0 (order 2, v=0)
