@@ -267,6 +267,73 @@ class SSH2UnitTest extends PhpseclibTestCase
         $ssh->exec('id');
     }
 
+    public function testPacketsAfterChannelCloseTimesOut()
+    {
+        list($ssh, $server) = $this->createSSHWithOpenChannels();
+
+        // the server doesn't answer the exec channel's close within close_channel()'s 5 seconds
+        self::callFunc($ssh, 'close_channel', [SSH2::CHANNEL_EXEC]);
+
+        // what it sent up to its own close of the exec channel arrives while the shell channel closes
+        self::writePackets($server, [
+            pack('CNNa*', NET_SSH2_MSG_CHANNEL_DATA, SSH2::CHANNEL_EXEC, 2, 'id'),
+            pack('CN', NET_SSH2_MSG_CHANNEL_EOF, SSH2::CHANNEL_EXEC),
+            pack('CN', NET_SSH2_MSG_CHANNEL_CLOSE, SSH2::CHANNEL_EXEC),
+            pack('CN', NET_SSH2_MSG_CHANNEL_CLOSE, SSH2::CHANNEL_SHELL),
+        ]);
+        self::callFunc($ssh, 'close_channel', [SSH2::CHANNEL_SHELL]);
+
+        $this->assertTrue($ssh->isConnected());
+        $this->assertSame(0, $ssh->getOpenChannelCount());
+    }
+
+    public function testReopenChannelAfterCloseTimesOut()
+    {
+        list($ssh, $server) = $this->createSSHWithOpenChannels();
+
+        self::callFunc($ssh, 'close_channel', [SSH2::CHANNEL_EXEC]);
+
+        self::writePackets($server, [
+            pack('CN4', NET_SSH2_MSG_CHANNEL_OPEN_CONFIRMATION, SSH2::CHANNEL_EXEC, 2, 0x7FFFFFFF, 0x4000),
+        ]);
+        self::setVar($ssh, 'curTimeout', 5);
+        $this->assertTrue(self::callFunc($ssh, 'open_channel', [SSH2::CHANNEL_EXEC]));
+    }
+
+    /**
+     * @return array an SSH2 object with open exec and shell channels, and the server's end of its connection
+     */
+    private function createSSHWithOpenChannels()
+    {
+        self::requireInternals(SSH2::class);
+
+        $ssh = new SSH2('localhost');
+        self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED | SSH2::MASK_LOGIN | SSH2::MASK_SHELL);
+        $channels = [SSH2::CHANNEL_EXEC, SSH2::CHANNEL_SHELL];
+        self::setVar($ssh, 'channel_status', array_fill_keys($channels, NET_SSH2_MSG_CHANNEL_DATA));
+        self::setVar($ssh, 'server_channels', array_flip($channels));
+        self::setVar($ssh, 'window_size_server_to_client', array_fill_keys($channels, 0x7FFFFFFF));
+        self::setVar($ssh, 'channelCount', count($channels));
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        list($client, $server) = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        self::setVar($ssh, 'fsock', $client);
+
+        return [$ssh, $server];
+    }
+
+    /**
+     * @param resource $server
+     * @param string[] $payloads
+     */
+    private static function writePackets($server, array $payloads)
+    {
+        foreach ($payloads as $payload) {
+            $padding = 8 - ((strlen($payload) + 5) % 8);
+            $padding += $padding < 4 ? 8 : 0;
+            fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
+        }
+    }
+
     public function testGetStreamTimeout()
     {
         self::requireInternals(SSH2::class);

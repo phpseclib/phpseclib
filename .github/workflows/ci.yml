@@ -96,11 +96,23 @@ jobs:
             -   name: Install Cygwin
                 # the tests run Unix commands like mkfifo and ping on the server, so Windows uses Cygwin's OpenSSH
                 # server instead of the native one, which runs them with cmd.exe
+                id: cygwin
                 if: matrix.os == 'windows-latest'
+                # an install takes up to about 5 minutes, but an unreachable mirror can take 17 to fail
+                timeout-minutes: 10
+                continue-on-error: true
                 uses: cygwin/cygwin-install-action@v7
                 with:
                     packages: openssh ping
                     add-to-path: false
+            -   name: Install Cygwin from Another Mirror
+                # the default mirror sometimes can't be reached or serves a setup.ini that doesn't match its signature
+                if: matrix.os == 'windows-latest' && steps.cygwin.outcome != 'success'
+                uses: cygwin/cygwin-install-action@v7
+                with:
+                    packages: openssh ping
+                    add-to-path: false
+                    site: https://cygwin.mirror.constant.com/
             -   name: Setup Secure Shell Functional Tests on Windows
                 if: matrix.os == 'windows-latest'
                 shell: pwsh
