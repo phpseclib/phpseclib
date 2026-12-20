@@ -46,6 +46,9 @@ abstract class PuTTY extends Progenitor
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{p: BigInteger, q: BigInteger, g: BigInteger, y: BigInteger, x: BigInteger, comment: string}
+     *     |array{p: BigInteger, q: BigInteger, g: BigInteger, y: BigInteger, comment: string, ...<string, string>}
      */
     public static function load(
         #[\SensitiveParameter] string $key,

@@ -58,6 +58,9 @@ abstract class OpenSSH
      * Break a public or private key down into its constituent components
      *
      * $type can be either ssh-dss or ssh-rsa
+     *
+     * @return array{type: string, publicKey: string, paddedKey: string}
+     *     |array{type: string, publicKey: string, comment: ?string}
      */
     public static function load(
         #[\SensitiveParameter] string $key,

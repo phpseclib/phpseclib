@@ -33,6 +33,11 @@ abstract class JWK extends Progenitor
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{curve: TwistedEdwardsCurve, QA: list<\phpseclib4\Math\Common\FiniteField\Integer>}
+     *     |array{curve: TwistedEdwardsCurve, QA: list<\phpseclib4\Math\Common\FiniteField\Integer>, dA: BigInteger, secret: string}
+     *     |array{curve: \phpseclib4\Crypt\EC\BaseCurves\Prime, QA: list<\phpseclib4\Math\Common\FiniteField\Integer>}
+     *     |array{curve: \phpseclib4\Crypt\EC\BaseCurves\Prime, QA: list<\phpseclib4\Math\Common\FiniteField\Integer>, dA: BigInteger}
      */
     public static function load(
         #[\SensitiveParameter] string $key,

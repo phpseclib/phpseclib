@@ -36,6 +36,17 @@ abstract class OpenSSH extends Progenitor
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     publicExponent: BigInteger,
+     *     modulus: BigInteger,
+     *     privateExponent: BigInteger,
+     *     primes: array{1: BigInteger, 2: BigInteger},
+     *     coefficients: array{2: BigInteger},
+     *     exponents: array{1: BigInteger, 2: BigInteger},
+     *     comment: string,
+     *     isPublicKey: false,
+     * }|array{isPublicKey: true, modulus: BigInteger, publicExponent: BigInteger, comment: ?string}
      */
     public static function load(
         #[\SensitiveParameter] string $key,
