@@ -744,6 +744,9 @@ abstract class PHP extends Engine
             }
 
             $value = static::trim($value);
+            if (!count($value)) {
+                $result->is_negative = false;
+            }
         }
 
         return $result;
