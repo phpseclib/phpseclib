@@ -3101,6 +3101,7 @@ class Math_BigInteger
             default: // could just replace _lshift with this, but then all _lshift() calls would need to be rewritten
                      // and I don't want to do that...
                 $temp->value = $this->value;
+                $temp->is_negative = $this->is_negative;
                 $temp->_rshift($shift);
         }
 
@@ -3139,6 +3140,7 @@ class Math_BigInteger
             default: // could just replace _rshift with this, but then all _lshift() calls would need to be rewritten
                      // and I don't want to do that...
                 $temp->value = $this->value;
+                $temp->is_negative = $this->is_negative;
                 $temp->_lshift($shift);
         }
 
@@ -3747,6 +3749,11 @@ class Math_BigInteger
 
             for ($i = 0; $i < $length; ++$i) {
                 $value[$i] = $value[$i] & $this->bitmask->value[$i];
+            }
+
+            $value = $this->_trim($value);
+            if (!count($value)) {
+                $result->is_negative = false;
             }
         }
 
