@@ -52,6 +52,23 @@ abstract class OpenSSH extends Progenitor
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     curve: Ed25519,
+     *     dA: BigInteger,
+     *     secret: string,
+     *     QA: list<Integer>,
+     *     comment: string,
+     * }|array{
+     *     curve: BaseCurve,
+     *     dA: BigInteger,
+     *     QA: list<Integer>,
+     *     comment: string,
+     * }|array{
+     *     curve: BaseCurve,
+     *     QA: list<Integer>,
+     *     comment: ?string,
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,

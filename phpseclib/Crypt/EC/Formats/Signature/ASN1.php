@@ -33,7 +33,10 @@ abstract class ASN1
     /**
      * Loads a signature
      *
-     * @return array
+     * @return array{
+     *     r?: \phpseclib4\File\ASN1\Types\Integer|\phpseclib4\File\ASN1\MalformedData,
+     *     s?: \phpseclib4\File\ASN1\Types\Integer|\phpseclib4\File\ASN1\MalformedData,
+     * }
      */
     public static function load(string $sig, ?BaseCurve $curve = null): array
     {
@@ -48,6 +51,6 @@ abstract class ASN1
      */
     public static function save(BigInteger $r, BigInteger $s): string
     {
-        return Encoder::encodeDER(compact('r', 's'), EcdsaSigValue::MAP);
+        return Encoder::encodeDER(['r' => $r, 's' => $s], EcdsaSigValue::MAP);
     }
 }

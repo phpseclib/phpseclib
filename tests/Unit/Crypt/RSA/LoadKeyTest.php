@@ -552,7 +552,6 @@ DzduF6XsQrCyo6dnIpGQCQ==
 Private-MAC: 35134b7434bf828b21404099861d455e660e8740';
 
         $raw = PuTTY::load($key, 'password');
-        $this->assertArrayHasKey('comment', $raw);
         $this->assertEquals('phpseclib-generated-key', $raw['comment']);
     }
 

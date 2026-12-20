@@ -89,6 +89,12 @@ abstract class PuTTY
 
     /**
      * Generate a symmetric key for PuTTY v3 keys
+     *
+     * @return array{
+     *     symkey: string,
+     *     symiv: string,
+     *     hashkey: string,
+     * }
      */
     private static function generateV3Key(
         #[\SensitiveParameter] string $password,
@@ -114,7 +120,7 @@ abstract class PuTTY
         $symiv = substr($temp, 32, 16);
         $hashkey = substr($temp, -32);
 
-        return compact('symkey', 'symiv', 'hashkey');
+        return ['symkey' => $symkey, 'symiv' => $symiv, 'hashkey' => $hashkey];
     }
 
     /**

@@ -33,6 +33,23 @@ abstract class JWK extends Progenitor
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     curve: TwistedEdwardsCurve,
+     *     QA: list<\phpseclib4\Math\Common\FiniteField\Integer>,
+     * }|array{
+     *     curve: TwistedEdwardsCurve,
+     *     QA: list<\phpseclib4\Math\Common\FiniteField\Integer>,
+     *     dA: BigInteger,
+     *     secret: string,
+     * }|array{
+     *     curve: \phpseclib4\Crypt\EC\BaseCurves\Prime,
+     *     QA: list<\phpseclib4\Math\Common\FiniteField\Integer>,
+     * }|array{
+     *     curve: \phpseclib4\Crypt\EC\BaseCurves\Prime,
+     *     QA: list<\phpseclib4\Math\Common\FiniteField\Integer>,
+     *     dA: BigInteger,
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -71,10 +88,10 @@ abstract class JWK extends Progenitor
         if ($curve instanceof TwistedEdwardsCurve) {
             $QA = self::extractPoint(Strings::base64url_decode($key->x), $curve);
             if (!isset($key->d)) {
-                return compact('curve', 'QA');
+                return ['curve' => $curve, 'QA' => $QA];
             }
             $arr = $curve->extractSecret(Strings::base64url_decode($key->d)); // @phpstan-ignore method.notFound (Built-in Ed25519 and Ed448 curves provide extractSecret().)
-            return compact('curve', 'QA') + $arr;
+            return ['curve' => $curve, 'QA' => $QA] + $arr;
         }
 
         $QA = [
@@ -87,14 +104,14 @@ abstract class JWK extends Progenitor
         }
 
         if (!isset($key->d)) {
-            return compact('curve', 'QA');
+            return ['curve' => $curve, 'QA' => $QA];
         }
 
         $dA = new BigInteger(Strings::base64url_decode($key->d), 256);
 
         $curve->rangeCheck($dA);
 
-        return compact('curve', 'dA', 'QA');
+        return ['curve' => $curve, 'dA' => $dA, 'QA' => $QA];
     }
 
     /**
