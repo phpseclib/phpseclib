@@ -154,17 +154,10 @@ trait ASN1AlgorithmIdentifier
      */
     private static function getPBES1KDF(string $algo): string
     {
-        switch ($algo) {
-            case 'pbeWithMD2AndDES-CBC':
-            case 'pbeWithMD2AndRC2-CBC':
-            case 'pbeWithMD5AndDES-CBC':
-            case 'pbeWithMD5AndRC2-CBC':
-            case 'pbeWithSHA1AndDES-CBC':
-            case 'pbeWithSHA1AndRC2-CBC':
-                return 'pbkdf1';
-        }
-
-        return 'pkcs12';
+        return match ($algo) {
+            'pbeWithMD2AndDES-CBC', 'pbeWithMD2AndRC2-CBC', 'pbeWithMD5AndDES-CBC', 'pbeWithMD5AndRC2-CBC', 'pbeWithSHA1AndDES-CBC', 'pbeWithSHA1AndRC2-CBC' => 'pbkdf1',
+            default => 'pkcs12',
+        };
     }
 
     /**

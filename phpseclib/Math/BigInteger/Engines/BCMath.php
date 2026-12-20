@@ -67,9 +67,7 @@ class BCMath extends Engine
      */
     public function __construct(int|string|\GMP $x = 0, int $base = 10)
     {
-        if (!isset(static::$isValidEngine[static::class])) {
-            static::$isValidEngine[static::class] = self::isValidEngine();
-        }
+        static::$isValidEngine[static::class] ??= self::isValidEngine();
         if (!static::$isValidEngine[static::class]) {
             throw new BadConfigurationException('BCMath is not setup correctly on this system');
         }

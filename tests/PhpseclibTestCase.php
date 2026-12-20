@@ -36,7 +36,7 @@ abstract class PhpseclibTestCase extends TestCase
     protected function createTempFile(int $number_of_writes = 0, int $bytes_per_write = 0): string
     {
         $filename = tempnam(sys_get_temp_dir(), 'phpseclib-test-');
-        $this->assertTrue(file_exists($filename));
+        $this->assertFileExists($filename);
         $this->tempFilesToUnlinkOnTearDown[] = $filename;
         if ($number_of_writes > 0 && $bytes_per_write > 0) {
             $fp = fopen($filename, 'wb');

@@ -95,9 +95,7 @@ abstract class PHP extends Engine
      */
     public function __construct(int|string|\GMP $x = 0, int $base = 10)
     {
-        if (!isset(static::$isValidEngine[static::class])) {
-            static::$isValidEngine[static::class] = static::isValidEngine();
-        }
+        static::$isValidEngine[static::class] ??= static::isValidEngine();
         if (!static::$isValidEngine[static::class]) {
             throw new BadConfigurationException(static::class . ' is not setup correctly on this system');
         }
@@ -199,7 +197,7 @@ abstract class PHP extends Engine
         }
 
         $result = $this->bitwise_small_split(8);
-        $result = implode('', array_map('chr', $result));
+        $result = implode('', array_map(chr(...), $result));
 
         return $this->precision > 0 ?
             str_pad(

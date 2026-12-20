@@ -618,9 +618,7 @@ class Prime extends Base
     private static function getJSFPoints(PrimeInteger $k1, PrimeInteger $k2): array
     {
         static $three;
-        if (!isset($three)) {
-            $three = new BigInteger(3);
-        }
+        $three ??= new BigInteger(3);
 
         $jsf = [[], []];
         $k1 = $k1->toBigInteger();

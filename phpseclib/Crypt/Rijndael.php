@@ -144,17 +144,10 @@ class Rijndael extends BlockCipher
      */
     public function setKeyLength(int $length): void
     {
-        switch ($length) {
-            case 128:
-            case 160:
-            case 192:
-            case 224:
-            case 256:
-                $this->key_length = $length >> 3;
-                break;
-            default:
-                throw new LengthException('Key size of ' . $length . ' bits is not supported by this algorithm. Only keys of sizes 128, 160, 192, 224 or 256 bits are supported');
-        }
+        $this->key_length = match ($length) {
+            128, 160, 192, 224, 256 => $length >> 3,
+            default => throw new LengthException('Key size of ' . $length . ' bits is not supported by this algorithm. Only keys of sizes 128, 160, 192, 224 or 256 bits are supported'),
+        };
 
         parent::setKeyLength($length);
     }

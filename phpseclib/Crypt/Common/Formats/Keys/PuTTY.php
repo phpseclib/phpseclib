@@ -185,7 +185,7 @@ abstract class PuTTY
             throw new UnexpectedValueException('Public-Lines is not a number');
         }
         $publicLength = (int) $publicLength;
-        $public = Strings::base64_decode(implode('', array_map('trim', array_slice($key, 4, $publicLength))));
+        $public = Strings::base64_decode(implode('', array_map(trim(...), array_slice($key, 4, $publicLength))));
 
         $source = Strings::packSSH2('ssss', $type, $encryption, $components['comment'], $public);
 
@@ -259,7 +259,7 @@ abstract class PuTTY
             throw new UnexpectedValueException('Private-Lines is not a number');
         }
         $privateLength = (int) $privateLength;
-        $private = Strings::base64_decode(implode('', array_map('trim', array_slice($key, $offset, $privateLength))));
+        $private = Strings::base64_decode(implode('', array_map(trim(...), array_slice($key, $offset, $privateLength))));
 
         if (isset($crypto)) {
             $private = $crypto->decrypt($private);

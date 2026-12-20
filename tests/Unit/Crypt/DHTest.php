@@ -156,7 +156,7 @@ Q3ADAIcv9LEmTBnSAOsCs1K9ExAmSv/T2/4+9dW28UYb+p/uV477d1wf+nCWS6VU
                     $ourPriv = EC::createKey($curve);
                     $theirPub = EC::createKey($curve)->getPublicKey();
                     $this->assertIsString(DH::computeSecret($ourPriv, $theirPub));
-                } catch (BadConfigurationException $e) {
+                } catch (BadConfigurationException) {
                 }
             }
         }
@@ -235,7 +235,7 @@ Q3ADAIcv9LEmTBnSAOsCs1K9ExAmSv/T2/4+9dW28UYb+p/uV477d1wf+nCWS6VU
                     for ($i = 1; $i < $numParties; $i++) {
                         $this->assertSame($secrets[0], $secrets[$i]);
                     }
-                } catch (BadConfigurationException $e) {
+                } catch (BadConfigurationException) {
                 }
             }
         }

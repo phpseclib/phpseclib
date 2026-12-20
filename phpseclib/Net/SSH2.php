@@ -96,7 +96,7 @@ use phpseclib4\System\SSH\Agent\Identity;
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
-class SSH2
+class SSH2 implements \Stringable
 {
     /**#@+
      * Compression Types
@@ -2033,7 +2033,7 @@ class SSH2
         // try logging with 'none' as an authentication method first since that's what
         // PuTTY does
         if (
-            substr($this->server_identifier ?: '', 0, 15) !== 'SSH-2.0-CoreFTP' &&
+            !str_starts_with($this->server_identifier ?: '', 'SSH-2.0-CoreFTP') &&
             $this->auth_methods_to_continue === null
         ) {
             if ($this->sublogin($username)) {
@@ -2695,7 +2695,8 @@ class SSH2
      */
     protected function open_channel(int $channel, bool $skip_extended = false): bool
     {
-        if (isset($this->channel_status[$channel])) {
+        // a channel can be opened again once its SSH_MSG_CHANNEL_CLOSE has been sent, without waiting for the server's
+        if (isset($this->channel_status[$channel]) && $this->channel_status[$channel] != MessageType::CHANNEL_CLOSE) {
             throw new InvalidStateException('Please close the channel (' . $channel . ') before trying to open it again');
         }
 
@@ -2810,14 +2811,11 @@ class SSH2
      */
     private function get_interactive_channel(): int
     {
-        switch (true) {
-            case $this->is_channel_status_data(self::CHANNEL_SUBSYSTEM):
-                return self::CHANNEL_SUBSYSTEM;
-            case $this->is_channel_status_data(self::CHANNEL_EXEC):
-                return self::CHANNEL_EXEC;
-            default:
-                return self::CHANNEL_SHELL;
-        }
+        return match (true) {
+            $this->is_channel_status_data(self::CHANNEL_SUBSYSTEM) => self::CHANNEL_SUBSYSTEM,
+            $this->is_channel_status_data(self::CHANNEL_EXEC) => self::CHANNEL_EXEC,
+            default => self::CHANNEL_SHELL,
+        };
     }
 
     /**
@@ -2899,9 +2897,7 @@ class SSH2
         $this->curTimeout = $this->timeout ?: false;
         $this->is_timeout = false;
 
-        if ($channel === null) {
-            $channel = $this->get_interactive_channel();
-        }
+        $channel ??= $this->get_interactive_channel();
 
         if (!$this->is_channel_status_data($channel) && empty($this->channel_buffers[$channel])) {
             if ($channel != self::CHANNEL_SHELL) {
@@ -2958,9 +2954,7 @@ class SSH2
             throw new InvalidStateException('Operation disallowed prior to login()');
         }
 
-        if ($channel === null) {
-            $channel = $this->get_interactive_channel();
-        }
+        $channel ??= $this->get_interactive_channel();
 
         if (!$this->is_channel_status_data($channel)) {
             if ($channel != self::CHANNEL_SHELL) {
@@ -3039,9 +3033,7 @@ class SSH2
      */
     public function reset(?int $channel = null): void
     {
-        if ($channel === null) {
-            $channel = $this->get_interactive_channel();
-        }
+        $channel ??= $this->get_interactive_channel();
         if ($this->isInteractiveChannelOpen($channel)) {
             $this->close_channel($channel);
         }
@@ -3058,9 +3050,7 @@ class SSH2
      */
     public function sendEOF(?int $channel = null): void
     {
-        if ($channel === null) {
-            $channel = $this->get_interactive_channel();
-        }
+        $channel ??= $this->get_interactive_channel();
 
         $excludeStatuses = [MessageType::CHANNEL_EOF, MessageType::CHANNEL_CLOSE];
         if (isset($this->channel_status[$channel]) && !in_array($this->channel_status[$channel], $excludeStatuses)) {
@@ -4030,8 +4020,11 @@ class SSH2
                         }
                     // no break
                     case MessageType::CHANNEL_CLOSE:
-                        if ($client_channel == $channel && $type == MessageType::CHANNEL_CLOSE) {
-                            return true;
+                        if ($type == MessageType::CHANNEL_CLOSE) {
+                            unset($this->channel_status[$channel]);
+                            if ($client_channel == $channel) {
+                                return true;
+                            }
                         }
                         return $this->get_channel_packet($client_channel, $skip_extended);
                 }
@@ -4110,9 +4103,7 @@ class SSH2
             throw new ConnectionClosedException('Connection closed prematurely');
         }
 
-        if (!isset($logged)) {
-            $logged = $data;
-        }
+        $logged ??= $data;
 
         switch ($this->compress) {
             case self::NET_SSH2_COMPRESSION_ZLIB_AT_OPENSSH:
@@ -4445,10 +4436,9 @@ class SSH2
         $this->channelCount--;
 
         $this->curTimeout = 5;
+        // the status stays set until the server's SSH_MSG_CHANNEL_CLOSE, which can arrive after this stops waiting for it
         while (!is_bool($this->get_channel_packet($client_channel))) {
         }
-
-        unset($this->channel_status[$client_channel]);
 
         $this->close_channel_bitmap($client_channel);
     }

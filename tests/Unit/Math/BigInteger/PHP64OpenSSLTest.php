@@ -23,7 +23,7 @@ class PHP64OpenSSLTest extends TestCase
 
         try {
             PHP64::setModExpEngine('OpenSSL');
-        } catch (BadConfigurationException $e) {
+        } catch (BadConfigurationException) {
             self::markTestSkipped('openssl_public_encrypt() function is not available.');
         }
     }
@@ -43,6 +43,6 @@ class PHP64OpenSSLTest extends TestCase
 
     public static function getStaticClass(): string
     {
-        return 'phpseclib4\Math\BigInteger\Engines\PHP64';
+        return PHP64::class;
     }
 }

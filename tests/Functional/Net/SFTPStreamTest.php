@@ -103,9 +103,9 @@ class SFTPStreamTest extends SFTPTestCase
         $session = $this->sftp;
         $pwd = $this->sftp->pwd();
         $fileName = "sftp://$session/$pwd/touched.txt";
-        $this->assertFalse(file_exists($fileName));
+        $this->assertFileDoesNotExist($fileName);
         touch($fileName);
-        $this->assertTrue(file_exists($fileName));
+        $this->assertFileExists($fileName);
         $this->assertEquals(0, filesize($fileName));
     }
 

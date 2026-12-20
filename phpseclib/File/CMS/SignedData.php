@@ -34,7 +34,7 @@ use phpseclib4\File\Common\Signable;
  * @implements \ArrayAccess<string, mixed>
  * @implements \Iterator<string, mixed>
  */
-class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable
+class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 {
     use \phpseclib4\File\Common\Traits\ASN1Signature;
     use \phpseclib4\File\Common\Traits\Extension; // pretty much just for extensionMatch()
@@ -79,7 +79,7 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable
     // need to call CMS\SignedData::load()
     public static function load(string|array|Constructed $encoded): self
     {
-        $r = new \ReflectionClass(__CLASS__);
+        $r = new \ReflectionClass(self::class);
         $cms = $r->newInstanceWithoutConstructor();
         $cms->cms = is_string($encoded) ? self::loadString($encoded) : $encoded;
         foreach ($cms['content']['signerInfos'] as $i => $signerInfo) {

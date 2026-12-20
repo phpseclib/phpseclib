@@ -58,7 +58,7 @@ use phpseclib4\Math\BigInteger;
  * @implements \ArrayAccess<string, mixed>
  * @implements \Iterator<string, mixed>
  */
-class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
+class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 {
     use \phpseclib4\File\Common\Traits\Extension;
     use \phpseclib4\File\Common\Traits\DN;
@@ -153,11 +153,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
             };
         }
 
-        if (!isset(self::$urlFetchCallback)) {
-            self::$urlFetchCallback = function (string $host, string $ip, int $port, string $scheme): bool {
-                return false;
-            };
-        }
+        self::$urlFetchCallback ??= function (string $host, string $ip, int $port, string $scheme): bool {
+            return false;
+        };
 
         ASN1::loadOIDs('X509');
 
@@ -225,16 +223,11 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
     public static function addCA(string|array|Constructed|X509 $cert, int $mode = ASN1::FORMAT_AUTO_DETECT): void
     {
         $x509 = new self();
-        switch (true) {
-            case is_string($cert):
-                $x509->cert = self::loadString($cert, $mode);
-                break;
-            case $cert instanceof X509:
-                $x509->cert = $cert->cert;
-                break;
-            default:
-                $x509->cert = $cert;
-        }
+        $x509->cert = match (true) {
+            is_string($cert) => self::loadString($cert, $mode),
+            $cert instanceof X509 => $cert->cert,
+            default => $cert,
+        };
         $x509->isCA = true;
         self::$CAs[] = $x509;
     }
@@ -865,9 +858,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
     public function setExtension(string $name, mixed $value, ?bool $critical = null): void
     {
         $origCritical = $critical;
-        if (!isset($critical)) {
-            $critical = self::getExtensionCriticalValue($name);
-        }
+        $critical ??= self::getExtensionCriticalValue($name);
         if (isset($this->cert['tbsCertificate']['extensions'])) {
             foreach ($this->cert['tbsCertificate']['extensions'] as $i => $ext) {
                 $ext = &$this->cert['tbsCertificate']['extensions'][$i];
@@ -1405,11 +1396,11 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
      */
     private function matchesWildcard(string $name, string $host): bool
     {
-        if (strpos($name, '*') === false) {
+        if (!str_contains($name, '*')) {
             return strcasecmp($name, $host) == 0;
         }
 
-        if (substr_count($name, '*') > 1 || strlen($name) < 3 || substr($name, 0, 2) != '*.') {
+        if (substr_count($name, '*') > 1 || strlen($name) < 3 || !str_starts_with($name, '*.')) {
             return false;
         }
 
@@ -1486,17 +1477,12 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
             if (!$this->hasExtension('id-ce-keyUsage')) {
                 return false;
             }
-            switch (true) {
-                case is_array($subject) || $subject instanceof Choice:
-                    $expected = $expectedKeyUsage;
-                    break;
-                case $subject instanceof self:
-                    $expected = ['keyCertSign'];
-                    break;
-                //case $subject instanceof CRL:
-                default:
-                    $expected = ['cRLSign'];
-            }
+            $expected = match (true) {
+                is_array($subject) || $subject instanceof Choice => $expectedKeyUsage,
+                $subject instanceof self => ['keyCertSign'],
+                // $subject instanceof CRL
+                default => ['cRLSign'],
+            };
             $ext = $this->getExtension('id-ce-keyUsage')['extnValue'];
             $found = false;
             foreach ($expected as $search) {
@@ -2050,7 +2036,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
             return null;
         }
 
-        $target = strpos($ip, ':') !== false ? "[$ip]" : $ip;
+        $target = str_contains($ip, ':') ? "[$ip]" : $ip;
 
         switch ($parts['scheme']) {
             case 'http':
@@ -2093,7 +2079,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable
                         return null;
                     }
                     // anything but a 200 can be turned down as soon as the status line is in
-                    if (strpos($response, "\r\n") !== false && (!preg_match('#^HTTP/1\.\d (\d{3})#', $response, $matches) || $matches[1] != '200')) {
+                    if (str_contains($response, "\r\n") && (!preg_match('#^HTTP/1\.\d (\d{3})#', $response, $matches) || $matches[1] != '200')) {
                         return null;
                     }
                 }

@@ -85,14 +85,10 @@ abstract class PSS extends Progenitor
         $key = parent::load($key, $password);
 
         if (isset($key['privateKey'])) {
-            if (!isset($components['isPublicKey'])) {
-                $components['isPublicKey'] = false;
-            }
+            $components['isPublicKey'] ??= false;
             $type = 'private';
         } else {
-            if (!isset($components['isPublicKey'])) {
-                $components['isPublicKey'] = true;
-            }
+            $components['isPublicKey'] ??= true;
             $type = 'public';
         }
 
@@ -116,9 +112,7 @@ abstract class PSS extends Progenitor
             ];
         }
 
-        if (!isset($params['hashAlgorithm']['algorithm'])) {
-            $params['hashAlgorithm']['algorithm'] = 'id-sha1';
-        }
+        $params['hashAlgorithm']['algorithm'] ??= 'id-sha1';
 
         $result['hash'] = str_replace('id-', '', (string) $params['hashAlgorithm']['algorithm']);
         $result['MGFHash'] = str_replace('id-', '', (string) $params['maskGenAlgorithm']['parameters']['algorithm']);

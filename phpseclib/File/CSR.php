@@ -35,7 +35,7 @@ use phpseclib4\File\Common\Signable;
  * @implements \ArrayAccess<string, mixed>
  * @implements \Iterator<string, mixed>
  */
-class CSR implements \ArrayAccess, \Countable, \Iterator, Signable
+class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 {
     use \phpseclib4\File\Common\Traits\Extension;
     use \phpseclib4\File\Common\Traits\DN;
@@ -700,9 +700,7 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable
     public function setExtension(string $name, mixed $value, ?bool $critical = null): void
     {
         $origCritical = $critical;
-        if (!isset($critical)) {
-            $critical = self::getExtensionCriticalValue($name);
-        }
+        $critical ??= self::getExtensionCriticalValue($name);
         $extensionRequestTemplate = [
             'type' => 'pkcs-9-at-extensionRequest',
             'value' => [[[

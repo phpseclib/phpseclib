@@ -110,7 +110,7 @@ abstract class PKCS8 extends PKCS
 
         try {
             $decrypted = ASN1::map($decoded, Maps\EncryptedPrivateKeyInfo::MAP)->toArray(); // @phpstan-ignore method.notFound
-        } catch (\Exception $e) {
+        } catch (\Exception) {
             $decrypted = false;
         }
 
@@ -126,7 +126,7 @@ abstract class PKCS8 extends PKCS
 
         try {
             $private = ASN1::map($decoded, Maps\OneAsymmetricKey::MAP)->toArray(); // @phpstan-ignore method.notFound
-        } catch (\Exception $e) {
+        } catch (\Exception) {
             $private = false;
         }
         if (is_array($private)) {
@@ -162,7 +162,7 @@ abstract class PKCS8 extends PKCS
         // bit strings wanting a non-zero amount of bits trimmed are not supported
         try {
             $public = ASN1::map($decoded, Maps\PublicKeyInfo::MAP)->toArray(); // @phpstan-ignore method.notFound
-        } catch (\Exception $e) {
+        } catch (\Exception) {
             $public = false;
         }
 

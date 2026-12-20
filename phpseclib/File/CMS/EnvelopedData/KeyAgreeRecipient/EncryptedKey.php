@@ -29,7 +29,7 @@ use phpseclib4\File\CMS\EnvelopedData\{DerivableKey, KeyAgreeRecipient, Searchab
  * @implements \ArrayAccess<string, mixed>
  * @implements \Iterator<string, mixed>
  */
-class EncryptedKey implements DerivableKey, SearchableKey, \ArrayAccess, \Countable, \Iterator
+class EncryptedKey implements DerivableKey, SearchableKey, \ArrayAccess, \Countable, \Iterator, \Stringable
 {
     use \phpseclib4\File\Common\Traits\KeyDerivation;
 
