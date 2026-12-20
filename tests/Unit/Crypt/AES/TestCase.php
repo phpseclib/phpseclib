@@ -235,7 +235,7 @@ abstract class TestCase extends PhpseclibTestCase
      */
     public static function continuousBufferBatteryCombosWithoutSingleCombos(): array
     {
-        return array_filter(self::continuousBufferBatteryCombos(), fn (array $continuousBufferBatteryCombo) => count($continuousBufferBatteryCombo[2]) > 1);
+        return array_filter(self::continuousBufferBatteryCombos(), fn (array $continuousBufferBatteryCombo): bool => count($continuousBufferBatteryCombo[2]) > 1);
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('continuousBufferBatteryCombos')]
@@ -509,8 +509,8 @@ abstract class TestCase extends PhpseclibTestCase
         $aes->setKey(str_repeat('x', 16));
         $this->_checkEngine($aes);
 
-        $this->assertMissingIVException(fn () => $aes->encrypt('x'));
-        $this->assertMissingIVException(fn () => $aes->encrypt('x'));
+        $this->assertMissingIVException(fn (): string => $aes->encrypt('x'));
+        $this->assertMissingIVException(fn (): string => $aes->encrypt('x'));
 
         $aes->setIV(str_repeat('y', 16));
         $plaintext = 'retry after failed encryption setup';
@@ -535,8 +535,8 @@ abstract class TestCase extends PhpseclibTestCase
         $decryptor->setKey($key);
         $this->_checkEngine($decryptor);
 
-        $this->assertMissingIVException(fn () => $decryptor->decrypt($ciphertext));
-        $this->assertMissingIVException(fn () => $decryptor->decrypt($ciphertext));
+        $this->assertMissingIVException(fn (): string => $decryptor->decrypt($ciphertext));
+        $this->assertMissingIVException(fn (): string => $decryptor->decrypt($ciphertext));
 
         $decryptor->setIV($iv);
         $this->assertSame($plaintext, $decryptor->decrypt($ciphertext));

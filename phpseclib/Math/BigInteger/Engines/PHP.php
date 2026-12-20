@@ -1170,7 +1170,7 @@ abstract class PHP extends Engine
         $width = intdiv($split, static::BASE);
         if (!$width) {
             $arr = $this->bitwise_small_split($split);
-            return array_map(function ($digit) {
+            return array_map(function ($digit): static {
                 $temp = new static();
                 $temp->value = $digit != 0 ? [$digit] : [];
                 return $temp;

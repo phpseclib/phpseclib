@@ -120,7 +120,7 @@ abstract class OpenSSH extends Progenitor
             throw new UnsupportedCurveException($name . ' is not a curve that the OpenSSH plugin supports');
         }
         $oid = Curves::OIDs[$name];
-        $aliases = array_filter(Curves::OIDs, fn ($v) => $v == $oid);
+        $aliases = array_filter(Curves::OIDs, fn ($v): bool => $v == $oid);
         $aliases = array_keys($aliases);
 
         for ($i = 0; $i < count($aliases); $i++) {

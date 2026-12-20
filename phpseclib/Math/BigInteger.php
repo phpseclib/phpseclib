@@ -719,7 +719,7 @@ class BigInteger implements \JsonSerializable, \Stringable
     public function createRecurringModuloFunction(): \Closure
     {
         $func = $this->value->createRecurringModuloFunction();
-        return fn (BigInteger $x) => new static($func($x->value));
+        return fn (BigInteger $x): static => new static($func($x->value));
     }
 
     /**
@@ -731,6 +731,6 @@ class BigInteger implements \JsonSerializable, \Stringable
      */
     public function bitwise_split(int $split): array
     {
-        return array_map(fn ($val) => new static($val), $this->value->bitwise_split($split));
+        return array_map(fn ($val): static => new static($val), $this->value->bitwise_split($split));
     }
 }
