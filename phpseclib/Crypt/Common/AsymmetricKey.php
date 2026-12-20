@@ -159,7 +159,7 @@ abstract class AsymmetricKey implements \Stringable
         try {
             $new = static::onLoad($components);
         } catch (\Throwable $e) {
-            throw new NoKeyLoadedException('Unable to read key');
+            throw new NoKeyLoadedException('Unable to read key', $e->getCode(), $e);
         }
         // @phpstan-ignore variable.undefined ($format is the loop variable of the successful load iteration; the !isset($components) throw above is only passed after that iteration ran.)
         $new->format = $format;
