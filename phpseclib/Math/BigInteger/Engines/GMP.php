@@ -66,9 +66,7 @@ class GMP extends Engine
      */
     public function __construct(int|string|\GMP $x = 0, int $base = 10)
     {
-        if (!isset(static::$isValidEngine[static::class])) {
-            static::$isValidEngine[static::class] = self::isValidEngine();
-        }
+        static::$isValidEngine[static::class] ??= self::isValidEngine();
         if (!static::$isValidEngine[static::class]) {
             throw new BadConfigurationException('GMP is not setup correctly on this system');
         }

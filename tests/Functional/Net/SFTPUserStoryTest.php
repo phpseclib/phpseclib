@@ -949,7 +949,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         $sftp->setTimeout(1);
         try {
             $sftp->get($fifo);
-        } catch (\RuntimeException $e) {
+        } catch (\RuntimeException) {
         }
         $this->assertTrue($sftp->isTimeout());
 

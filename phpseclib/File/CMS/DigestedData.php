@@ -31,7 +31,7 @@ use phpseclib4\File\{ASN1, CMS};
  * @implements \ArrayAccess<string, mixed>
  * @implements \Iterator<string, mixed>
  */
-class DigestedData implements \ArrayAccess, \Countable, \Iterator
+class DigestedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
 {
     private Constructed|array $cms;
 
@@ -42,7 +42,7 @@ class DigestedData implements \ArrayAccess, \Countable, \Iterator
     {
         ASN1::loadOIDs('Hashes');
         $hash = new Hash($hashAlgorithm);
-        if (substr($hashAlgorithm, 0, 2) != 'md') {
+        if (!str_starts_with($hashAlgorithm, 'md')) {
             $hashAlgorithm = "id-$hashAlgorithm";
         }
         $this->cms = [
@@ -66,7 +66,7 @@ class DigestedData implements \ArrayAccess, \Countable, \Iterator
     // need to call CMS\SignedData::load()
     public static function load(string|array|Constructed $encoded): self
     {
-        $r = new \ReflectionClass(__CLASS__);
+        $r = new \ReflectionClass(self::class);
         $cms = $r->newInstanceWithoutConstructor();
         $cms->cms = is_string($encoded) ? self::loadString($encoded) : $encoded;
         return $cms;

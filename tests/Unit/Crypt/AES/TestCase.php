@@ -699,7 +699,7 @@ abstract class TestCase extends PhpseclibTestCase
             try {
                 $decryptor->decrypt($ciphertext);
                 $this->fail('BadDecryptionException should have been thrown');
-            } catch (BadDecryptionException $e) {
+            } catch (BadDecryptionException) {
             }
 
             $decryptor->setTag($tag);

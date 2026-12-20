@@ -656,7 +656,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
                     $this->assertEquals($algorithm, $ssh->getAlgorithmsNegotiated()['server_to_client']['mac']);
                     break;
             }
-        } catch (NoSupportedAlgorithmsException $e) {
+        } catch (NoSupportedAlgorithmsException) {
             self::markTestSkipped("{$type} algorithm {$algorithm} is not supported by server");
         }
 

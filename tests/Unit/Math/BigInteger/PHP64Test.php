@@ -37,7 +37,7 @@ class PHP64Test extends TestCase
 
     public static function getStaticClass(): string
     {
-        return 'phpseclib4\Math\BigInteger\Engines\PHP64';
+        return PHP64::class;
     }
 
     public function testUnnormalizedZero(): void

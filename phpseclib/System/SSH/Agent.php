@@ -97,7 +97,7 @@ class Agent
      */
     public function __construct(?string $address = null)
     {
-        $address = $address ??
+        $address ??=
                    $_SERVER['SSH_AUTH_SOCK'] ??
                    $_ENV['SSH_AUTH_SOCK'] ??
                    throw new BadConfigurationException('SSH_AUTH_SOCK not found');

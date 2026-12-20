@@ -42,7 +42,7 @@ use phpseclib4\File\CMS\SignedData\Signer;
  * @implements \ArrayAccess<int|string, mixed>
  * @implements \Iterator<int|string, mixed>
  */
-class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType
+class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Stringable
 {
     private ?array $mapping = null;
     public ?array $decoded = null;
@@ -67,13 +67,13 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType
      */
     public function __construct(
         string $encoded,
-        private int $class,
+        private readonly int $class,
         private int $tag,
-        private int $start,
-        private int $encoded_pos,
-        private int $headerlength,
+        private readonly int $start,
+        private readonly int $encoded_pos,
+        private readonly int $headerlength,
         private string $rawheader,
-        private bool $indefinite,
+        private readonly bool $indefinite,
         ?int $contentStart = null,
         ?int $contentEnd = null
     ) {
@@ -324,9 +324,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType
                 break;
             case ASN1::TYPE_BIT_STRING:
             case ASN1::TYPE_OCTET_STRING:
-                if (!isset($result)) {
-                    $result = '';
-                }
+                $result ??= '';
                 $excessivelyDeepData = false;
                 $segments = [];
                 foreach ($decoded as $content) {

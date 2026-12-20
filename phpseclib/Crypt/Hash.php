@@ -48,7 +48,7 @@ use phpseclib4\Math\{BigInteger, PrimeField};
  * @author  Jim Wigginton <terrafrost@php.net>
  * @author  Andreas Fischer <bantu@phpbb.com>
  */
-class Hash
+class Hash implements \Stringable
 {
     use Common\Traits\PKCS12Helper;
 
@@ -358,7 +358,7 @@ class Hash
                 'length' => $this->length,
                 'padding' => $this->paddingType,
             ];
-            $hash = ['phpseclib4\Crypt\Hash', PHP_INT_SIZE == 8 ? 'sha3_64' : 'sha3_32'];
+            $hash = [self::class, PHP_INT_SIZE == 8 ? 'sha3_64' : 'sha3_32'];
         }
 
         if (is_array($hash)) {
@@ -1460,7 +1460,7 @@ class Hash
     /**
      *  __toString() magic method
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->getHash();
     }

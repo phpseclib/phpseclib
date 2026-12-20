@@ -94,7 +94,7 @@ class LoadKeyTest extends PhpseclibTestCase
         try {
             PublicKeyLoader::load(str_repeat('-', 512 * 1024) . 'x');
             $this->fail('NoKeyLoadedException should have been thrown');
-        } catch (NoKeyLoadedException $e) {
+        } catch (NoKeyLoadedException) {
         }
         $this->assertLessThan(3, microtime(true) - $start);
     }
@@ -106,7 +106,7 @@ class LoadKeyTest extends PhpseclibTestCase
         try {
             PublicKeyLoader::load(str_repeat('DEK-Info: ', 50 * 1024) . "\n,x");
             $this->fail('NoKeyLoadedException should have been thrown');
-        } catch (NoKeyLoadedException $e) {
+        } catch (NoKeyLoadedException) {
         }
         $this->assertLessThan(3, microtime(true) - $start);
     }

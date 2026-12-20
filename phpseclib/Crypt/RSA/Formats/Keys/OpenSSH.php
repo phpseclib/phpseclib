@@ -42,9 +42,7 @@ abstract class OpenSSH extends Progenitor
         #[\SensitiveParameter] ?string $password = null
     ): array {
         static $one;
-        if (!isset($one)) {
-            $one = new BigInteger(1);
-        }
+        $one ??= new BigInteger(1);
 
         $parsed = parent::load($key, $password);
 

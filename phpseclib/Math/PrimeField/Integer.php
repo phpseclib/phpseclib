@@ -143,9 +143,7 @@ class Integer extends Base
     public static function setRecurringModuloFunction(int $instanceID, callable $function): void
     {
         static::$reduce[$instanceID] = $function;
-        if (!isset(static::$zero[$instanceID])) {
-            static::$zero[$instanceID] = new BigInteger();
-        }
+        static::$zero[$instanceID] ??= new BigInteger();
     }
 
     /**
