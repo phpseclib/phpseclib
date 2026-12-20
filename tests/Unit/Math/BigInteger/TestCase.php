@@ -378,6 +378,13 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame('-1', (string) $this->getInstance('-1')->bitwise_rightShift(100));
     }
 
+    public function testBitwiseSplitOfANegativeNumber()
+    {
+        $parts = $this->getInstance('-49')->bitwise_split(4);
+
+        $this->assertSame(['3', '1'], array_map('strval', $parts));
+    }
+
     public function testSerializable()
     {
         $x = $this->getInstance('18446744073709551616');
