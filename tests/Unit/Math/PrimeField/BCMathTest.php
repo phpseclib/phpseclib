@@ -20,12 +20,12 @@ class BCMathTest extends TestCase
         if (!BCMath::isValidEngine()) {
             self::markTestSkipped('BCMath extension is not available.');
         }
-        self::$defaultEngine = BigInteger::getEngine()[0];
+        self::$defaultEngine = BigInteger::getEngine();
         BigInteger::setEngine('BCMath');
     }
 
     public static function tearDownAfterClass(): void
     {
-        BigInteger::setEngine(self::$defaultEngine);
+        BigInteger::setEngine(self::$defaultEngine[0], [self::$defaultEngine[1]]);
     }
 }
