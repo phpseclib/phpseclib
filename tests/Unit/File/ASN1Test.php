@@ -1222,7 +1222,7 @@ RVJUSU5PTUlTX1VOSVRFX0hPUk9EQVRBR0VfODE2MTBfMDA1MDAwMDQyMA==');
         $m = ASN1::map(
             ASN1::decodeBER(hex2bin('30023000')),
             ['type' => ASN1::TYPE_SEQUENCE, 'min' => 0, 'max' => -1, 'children' => ['type' => ASN1::TYPE_SEQUENCE, 'children' => []]],
-            ['*' => function (): void {
+            ['*' => function (): never {
                 throw new ExcessivelyDeepDataException('Depth exceeds safe limits');
             }]
         );

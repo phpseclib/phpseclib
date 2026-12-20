@@ -571,7 +571,7 @@ class SSH2UnitTest extends PhpseclibTestCase
             ->willReturn(true);
         $ssh->expects($this->once())
             ->method('send_binary_packet')
-            ->willReturnCallback(function () use ($ssh): void {
+            ->willReturnCallback(function () use ($ssh): never {
                 self::callFunc($ssh, 'disconnect_helper', [1]);
                 throw new \Exception('catch me');
             });
