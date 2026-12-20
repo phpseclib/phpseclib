@@ -48,6 +48,6 @@ abstract class ASN1
      */
     public static function save(BigInteger $r, BigInteger $s): string
     {
-        return Encoder::encodeDER(compact('r', 's'), EcdsaSigValue::MAP);
+        return Encoder::encodeDER(['r' => $r, 's' => $s], EcdsaSigValue::MAP);
     }
 }

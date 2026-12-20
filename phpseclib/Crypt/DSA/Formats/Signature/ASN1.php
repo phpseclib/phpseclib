@@ -45,6 +45,6 @@ abstract class ASN1
      */
     public static function save(BigInteger $r, BigInteger $s): string
     {
-        return Encoder::encodeDER(compact('r', 's'), Maps\DssSigValue::MAP);
+        return Encoder::encodeDER(['r' => $r, 's' => $s], Maps\DssSigValue::MAP);
     }
 }

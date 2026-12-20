@@ -106,7 +106,7 @@ abstract class XML
 
         libxml_use_internal_errors($use_errors);
 
-        return compact('curve', 'QA');
+        return ['curve' => $curve, 'QA' => $QA];
     }
 
     /**

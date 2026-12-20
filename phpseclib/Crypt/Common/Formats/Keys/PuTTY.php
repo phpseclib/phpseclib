@@ -114,7 +114,7 @@ abstract class PuTTY
         $symiv = substr($temp, 32, 16);
         $hashkey = substr($temp, -32);
 
-        return compact('symkey', 'symiv', 'hashkey');
+        return ['symkey' => $symkey, 'symiv' => $symiv, 'hashkey' => $hashkey];
     }
 
     /**
