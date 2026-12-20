@@ -48,10 +48,17 @@ abstract class PuTTY extends Progenitor
      *     privateExponent: BigInteger,
      *     primes: array{1: BigInteger, 2: BigInteger},
      *     coefficients: array{2: BigInteger},
-     *     exponents: array{1: BigInteger, 2: BigInteger},
+     *     exponents: array{1: ?BigInteger, 2: ?BigInteger},
      *     comment: string,
      *     isPublicKey: false,
-     * }|array{isPublicKey: true, modulus: BigInteger, publicExponent: BigInteger, comment: string, ...<string, string>}
+     *     ...<array-key, string>
+     * }|array{
+     *     isPublicKey: true,
+     *     modulus: BigInteger,
+     *     publicExponent: BigInteger,
+     *     comment: string,
+     *     ...<array-key, string>
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,

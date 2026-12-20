@@ -59,8 +59,7 @@ abstract class OpenSSH
      *
      * $type can be either ssh-dss or ssh-rsa
      *
-     * @return array{type: string, publicKey: string, paddedKey: string}
-     *     |array{type: string, publicKey: string, comment: ?string}
+     * @return array<string, mixed>
      */
     public static function load(
         #[\SensitiveParameter] string $key,
