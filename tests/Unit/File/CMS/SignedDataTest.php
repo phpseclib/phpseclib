@@ -501,7 +501,7 @@ ybcPA9iklr0wAwYBAAMBAA==
     /**
      * @return resource
      */
-    private static function createStream(string $data)
+    private static function createStream(string $data): mixed
     {
         $fp = fopen('php://memory', 'r+');
         fwrite($fp, $data);

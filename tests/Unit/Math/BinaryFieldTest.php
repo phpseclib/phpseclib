@@ -12,7 +12,7 @@ use phpseclib4\Tests\PhpseclibTestCase;
 
 class BinaryFieldTest extends PhpseclibTestCase
 {
-    public static function badBinaryFieldDegrees()
+    public static function badBinaryFieldDegrees(): array
     {
         return [
             'exponent past the degree' => [[163, 200, 0]],
@@ -28,7 +28,7 @@ class BinaryFieldTest extends PhpseclibTestCase
      * past the degree grew a string to that many bytes (an out-of-memory fatal error)
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('badBinaryFieldDegrees')]
-    public function testBinaryFieldDegreesAreChecked(array $degrees)
+    public function testBinaryFieldDegreesAreChecked(array $degrees): void
     {
         $this->expectException(UnsupportedValueException::class);
         new BinaryField(...$degrees);

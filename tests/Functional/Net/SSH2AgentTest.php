@@ -40,7 +40,7 @@ class SSH2AgentTest extends PhpseclibFunctionalTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Depends('testAgentLogin')]
-    public function testAgentForward(array $args)
+    public function testAgentForward(array $args): array
     {
         $ssh = $args['ssh'];
         $agent = $args['ssh-agent'];

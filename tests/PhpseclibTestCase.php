@@ -77,7 +77,7 @@ abstract class PhpseclibTestCase extends TestCase
         }
     }
 
-    protected static function getVar($obj, $var)
+    protected static function getVar($obj, $var): mixed
     {
         $reflection = new \ReflectionClass($obj::class);
         // private variables are not inherited, climb hierarchy until located
@@ -113,7 +113,7 @@ abstract class PhpseclibTestCase extends TestCase
         $prop->setValue($obj, $value);
     }
 
-    public static function callFunc($obj, $func, $params = [])
+    public static function callFunc($obj, $func, $params = []): mixed
     {
         $reflection = new \ReflectionClass($obj::class);
         $method = $reflection->getMethod($func);

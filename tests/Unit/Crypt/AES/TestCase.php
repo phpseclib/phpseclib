@@ -626,7 +626,7 @@ abstract class TestCase extends PhpseclibTestCase
      *     -kdfopt iter:1000 -kdfopt id:1 PKCS12KDF (id:2 for the IV)
      * printf 'attack at dawn' | openssl enc -aes-128-cbc -K <key> -iv <iv>
      */
-    public static function pkcs12PasswordCombos()
+    public static function pkcs12PasswordCombos(): array
     {
         return [
             ['sha1', 'password', 'saltsalt', '1bebce10b35ab79749170f1f135658d8'],
@@ -639,7 +639,7 @@ abstract class TestCase extends PhpseclibTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('pkcs12PasswordCombos')]
-    public function testPKCS12Password($hash, $password, $salt, $expected)
+    public function testPKCS12Password($hash, $password, $salt, $expected): void
     {
         $aes = new AES('cbc');
         $aes->setPreferredEngine($this->engine);
