@@ -22,10 +22,7 @@ use phpseclib4\Tests\PhpseclibTestCase;
 
 abstract class TestCase extends PhpseclibTestCase
 {
-    /**
-     * @return BigInteger|GMP|BCMath|PHP32|PHP64
-     */
-    abstract public function getInstance($x = 0, $base = 10);
+    abstract public function getInstance($x = 0, $base = 10): BigInteger|GMP|BCMath|PHP32|PHP64;
 
     /**
      * @return class-string<BigInteger|GMP|BCMath|PHP32|PHP64>
@@ -725,19 +722,19 @@ E252896950917476ECE5E8FC27D5F053D6018D91B502C4787558A002B9283DA7', 16);
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2113')]
-    public function testPHP85ChrDeprecation()
+    public function testPHP85ChrDeprecation(): void
     {
         $a = $this->getInstance('999999999');
         $this->assertSame('3b9ac9ff', $a->toHex());
     }
 
-    public function testEmptyStringLength()
+    public function testEmptyStringLength(): void
     {
         $a = $this->getInstance('');
         $this->assertSame(0, $a->getLengthInBytes());
     }
 
-    public function testBitwiseSplit()
+    public function testBitwiseSplit(): void
     {
         $a = $this->getInstance();
         $b = $a->bitwise_split(1);

@@ -583,10 +583,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
         $ssh->disconnect();
     }
 
-    /**
-     * @return array
-     */
-    public static function getCryptoAlgorithms()
+    public static function getCryptoAlgorithms(): array
     {
         $map = [
             'kex' => SSH2::getSupportedKEXAlgorithms(),

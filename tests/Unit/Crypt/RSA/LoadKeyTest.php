@@ -51,7 +51,7 @@ class LoadKeyTest extends PhpseclibTestCase
         parent::tearDown();
     }
 
-    public static function getGarbageStrings()
+    public static function getGarbageStrings(): array
     {
         return [
             [''],
