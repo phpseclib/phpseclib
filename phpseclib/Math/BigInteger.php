@@ -3748,6 +3748,11 @@ class Math_BigInteger
             for ($i = 0; $i < $length; ++$i) {
                 $value[$i] = $value[$i] & $this->bitmask->value[$i];
             }
+
+            $value = $this->_trim($value);
+            if (!count($value)) {
+                $result->is_negative = false;
+            }
         }
 
         return $result;
