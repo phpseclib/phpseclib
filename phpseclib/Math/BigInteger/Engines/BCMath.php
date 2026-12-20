@@ -290,6 +290,13 @@ class BCMath extends Engine
             $d = bcsub($temp, bcmul($b, $q, 0), 0);
         }
 
+        // the remainders take the sign of the numbers, but the gcd is positive
+        if (bccomp($u, '0', 0) < 0) {
+            $u = bcsub('0', $u, 0);
+            $a = bcsub('0', $a, 0);
+            $b = bcsub('0', $b, 0);
+        }
+
         return [
             'gcd' => $this->normalize(new static($u)),
             'x' => $this->normalize(new static($a)),
