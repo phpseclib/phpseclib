@@ -71,7 +71,16 @@ abstract class OpenSSH extends Progenitor
 
             $isPublicKey = false;
 
-            return compact('publicExponent', 'modulus', 'privateExponent', 'primes', 'coefficients', 'exponents', 'comment', 'isPublicKey');
+            return [
+                'publicExponent' => $publicExponent,
+                'modulus' => $modulus,
+                'privateExponent' => $privateExponent,
+                'primes' => $primes,
+                'coefficients' => $coefficients,
+                'exponents' => $exponents,
+                'comment' => $comment,
+                'isPublicKey' => $isPublicKey,
+            ];
         }
 
         [$publicExponent, $modulus] = Strings::unpackSSH2('ii', $parsed['publicKey']);

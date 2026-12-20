@@ -116,7 +116,7 @@ abstract class OpenSSH
             }
             self::checkType($type);
 
-            return compact('type', 'publicKey', 'paddedKey');
+            return ['type' => $type, 'publicKey' => $publicKey, 'paddedKey' => $paddedKey];
         }
 
         $parts = preg_split("#[\t ]+#", $key, 3);
@@ -142,7 +142,7 @@ abstract class OpenSSH
 
         $publicKey = $key;
 
-        return compact('type', 'publicKey', 'comment');
+        return ['type' => $type, 'publicKey' => $publicKey, 'comment' => $comment];
     }
 
     /**

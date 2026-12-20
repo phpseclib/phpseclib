@@ -71,10 +71,10 @@ abstract class JWK extends Progenitor
         if ($curve instanceof TwistedEdwardsCurve) {
             $QA = self::extractPoint(Strings::base64url_decode($key->x), $curve);
             if (!isset($key->d)) {
-                return compact('curve', 'QA');
+                return ['curve' => $curve, 'QA' => $QA];
             }
             $arr = $curve->extractSecret(Strings::base64url_decode($key->d)); // @phpstan-ignore method.notFound (Built-in Ed25519 and Ed448 curves provide extractSecret().)
-            return compact('curve', 'QA') + $arr;
+            return ['curve' => $curve, 'QA' => $QA] + $arr;
         }
 
         $QA = [

@@ -51,14 +51,14 @@ abstract class OpenSSH extends Progenitor
 
             [$p, $q, $g, $y, $x, $comment] = Strings::unpackSSH2('i5s', $parsed['paddedKey']);
 
-            return compact('p', 'q', 'g', 'y', 'x', 'comment');
+            return ['p' => $p, 'q' => $q, 'g' => $g, 'y' => $y, 'x' => $x, 'comment' => $comment];
         }
 
         [$p, $q, $g, $y] = Strings::unpackSSH2('iiii', $parsed['publicKey']);
 
         $comment = $parsed['comment'];
 
-        return compact('p', 'q', 'g', 'y', 'comment');
+        return ['p' => $p, 'q' => $q, 'g' => $g, 'y' => $y, 'comment' => $comment];
     }
 
     /**

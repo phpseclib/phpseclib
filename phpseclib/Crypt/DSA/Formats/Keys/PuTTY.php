@@ -66,7 +66,7 @@ abstract class PuTTY extends Progenitor
         [$p, $q, $g, $y] = Strings::unpackSSH2('iiii', $public);
         [$x] = Strings::unpackSSH2('i', $private);
 
-        return compact('p', 'q', 'g', 'y', 'x', 'comment');
+        return ['p' => $p, 'q' => $q, 'g' => $g, 'y' => $y, 'x' => $x, 'comment' => $comment];
     }
 
     /**

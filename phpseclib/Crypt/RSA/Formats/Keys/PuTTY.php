@@ -72,7 +72,16 @@ abstract class PuTTY extends Progenitor
         $temp = $primes[2]->subtract($one);
         $exponents[] = $publicExponent->modInverse($temp);
 
-        return compact('publicExponent', 'modulus', 'privateExponent', 'primes', 'coefficients', 'exponents', 'comment', 'isPublicKey');
+        return [
+            'publicExponent' => $publicExponent,
+            'modulus' => $modulus,
+            'privateExponent' => $privateExponent,
+            'primes' => $primes,
+            'coefficients' => $coefficients,
+            'exponents' => $exponents,
+            'comment' => $comment,
+            'isPublicKey' => $isPublicKey,
+        ];
     }
 
     /**
