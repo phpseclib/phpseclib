@@ -64,7 +64,11 @@ abstract class OpenSSH extends Progenitor
      *     dA: BigInteger,
      *     QA: list<Integer>,
      *     comment: string,
-     * }|array{curve: BaseCurve, QA: list<Integer>, comment: ?string}
+     * }|array{
+     *     curve: BaseCurve,
+     *     QA: list<Integer>,
+     *     comment: ?string,
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,

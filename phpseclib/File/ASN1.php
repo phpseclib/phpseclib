@@ -231,7 +231,11 @@ abstract class ASN1
      *
      * Returns the class, whether or not the tag is primitive or constructed and the tag number
      *
-     * @return array{constructed: int<0, 1>, tag: int<0, max>, class: int<0, 3>}
+     * @return array{
+     *     constructed: int<0, 1>,
+     *     tag: int<0, max>,
+     *     class: int<0, 3>,
+     * }
      */
     public static function decodeTag(string $encoded, int &$encoded_pos = 0, ?int $end = null): array
     {

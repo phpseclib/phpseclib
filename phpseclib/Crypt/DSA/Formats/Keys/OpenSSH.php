@@ -44,7 +44,13 @@ abstract class OpenSSH extends Progenitor
      *     y: BigInteger,
      *     x: BigInteger,
      *     comment: string,
-     * }|array{p: BigInteger, q: BigInteger, g: BigInteger, y: BigInteger, comment: ?string}
+     * }|array{
+     *     p: BigInteger,
+     *     q: BigInteger,
+     *     g: BigInteger,
+     *     y: BigInteger,
+     *     comment: ?string,
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,

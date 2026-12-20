@@ -60,7 +60,10 @@ abstract class XML
     /**
      * Break a public or private key down into its constituent components
      *
-     * @return array{curve: BaseCurve, QA: list<Integer>}
+     * @return array{
+     *     curve: BaseCurve,
+     *     QA: list<Integer>,
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,

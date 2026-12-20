@@ -33,7 +33,10 @@ abstract class ASN1
     /**
      * Loads a signature
      *
-     * @return array{r?: \phpseclib4\File\ASN1\Types\Integer|\phpseclib4\File\ASN1\MalformedData, s?: \phpseclib4\File\ASN1\Types\Integer|\phpseclib4\File\ASN1\MalformedData}
+     * @return array{
+     *     r?: \phpseclib4\File\ASN1\Types\Integer|\phpseclib4\File\ASN1\MalformedData,
+     *     s?: \phpseclib4\File\ASN1\Types\Integer|\phpseclib4\File\ASN1\MalformedData,
+     * }
      */
     public static function load(string $sig, ?BaseCurve $curve = null): array
     {

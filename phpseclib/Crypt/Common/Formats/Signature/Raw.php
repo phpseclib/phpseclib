@@ -29,7 +29,10 @@ abstract class Raw
     /**
      * Loads a signature
      *
-     * @return array{}|array{r: BigInteger, s: BigInteger}
+     * @return array{}|array{
+     *     r: BigInteger,
+     *     s: BigInteger,
+     * }
      */
     public static function load(array $sig): array
     {
@@ -45,7 +48,10 @@ abstract class Raw
     /**
      * Returns a signature in the appropriate format
      *
-     * @return array{r: BigInteger, s: BigInteger}
+     * @return array{
+     *     r: BigInteger,
+     *     s: BigInteger,
+     * }
      */
     public static function save(BigInteger $r, BigInteger $s): array
     {

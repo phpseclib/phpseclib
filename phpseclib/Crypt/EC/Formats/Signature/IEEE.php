@@ -33,7 +33,10 @@ abstract class IEEE
     /**
      * Loads a signature
      *
-     * @return array{r: BigInteger, s: BigInteger}
+     * @return array{
+     *     r: BigInteger,
+     *     s: BigInteger,
+     * }
      */
     public static function load(string $sig, ?BaseCurve $curve = null): array
     {
