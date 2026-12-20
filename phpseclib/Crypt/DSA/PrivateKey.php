@@ -135,12 +135,12 @@ final class PrivateKey extends DSA implements Common\PrivateKey
 
         while (true) {
             $k = BigInteger::randomRange(self::$one, $this->q->subtract(self::$one));
-            $r = $this->g->powMod($k, $this->p);
+            $r = $this->g->powMod(self::padNonce($k, $this->q), $this->p);
             [, $r] = $r->divide($this->q);
             if ($r->equals(self::$zero)) {
                 continue;
             }
-            $kinv = $k->modInverse($this->q);
+            $kinv = self::invertNonce($k, $this->q);
             $temp = $h->add($this->x->multiply($r));
             $temp = $kinv->multiply($temp);
             [, $s] = $temp->divide($this->q);
