@@ -643,7 +643,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
                     self::requireInternals(SSH2::class);
                     $macCryptAlgorithms = array_filter(
                         SSH2::getSupportedEncryptionAlgorithms(),
-                        function ($algorithm) use ($ssh) {
+                        function ($algorithm) use ($ssh): bool {
                             return !self::callFunc($ssh, 'encryption_algorithm_to_crypt_instance', [$algorithm])
                                 ->usesNonce();
                         }
