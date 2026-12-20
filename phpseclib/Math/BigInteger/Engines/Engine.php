@@ -1173,7 +1173,8 @@ abstract class Engine implements \JsonSerializable, \Stringable
 
         $mask = static::$one[static::class]->bitwise_leftShift($split)->subtract(static::$one[static::class]);
 
-        $num = clone $this;
+        // like the PHP engines, this splits the magnitude, as >> never shifts a negative number down to zero
+        $num = $this->isNegative() ? $this->abs() : clone $this;
 
         $vals = [];
         while (!$num->equals(static::$zero[static::class])) {
