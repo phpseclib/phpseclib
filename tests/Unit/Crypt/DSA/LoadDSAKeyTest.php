@@ -286,7 +286,7 @@ dlN48qLbSmUgsO7gq/1vodebMSHcduV4JTq8ix5Ey87QAAABQhHEzWiduF4V0DestSnJ3q
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2149')]
-    public function testInvalidVersion()
+    public function testInvalidVersion(): void
     {
         $key = '-----BEGIN DSA PRIVATE KEY-----
 MIIBugIBEQKBgQCHc0onPSpqqR3lE69+wLgJJ4LISkPPLwxbPnO1mSJNnjhvucXC
@@ -304,13 +304,13 @@ Mf7Jz8+drwf9tboRi44=
         PublicKeyLoader::load($key);
     }
 
-    private static function derInteger($h)
+    private static function derInteger($h): string
     {
         return '02' . sprintf('%02x', strlen($h) / 2) . $h;
     }
 
     // PKCS#8 DSA private key { 0, { id-dsa, { p, q, g } }, OCTET STRING { INTEGER x } }
-    private static function pkcs8Key($p, $q, $g, $x)
+    private static function pkcs8Key($p, $q, $g, $x): string
     {
         $params = self::derInteger($p) . self::derInteger($q) . self::derInteger($g);
         $alg = '06072a8648ce380401' . '30' . sprintf('%02x', strlen($params) / 2) . $params;
@@ -319,7 +319,7 @@ Mf7Jz8+drwf9tboRi44=
         return hex2bin('30' . sprintf('%02x', strlen($body) / 2) . $body);
     }
 
-    public static function outOfRangeKeys()
+    public static function outOfRangeKeys(): array
     {
         return [
             'p = 0' => [self::pkcs8Key('00', '7994', '7f0f', '01')],
@@ -335,7 +335,7 @@ Mf7Jz8+drwf9tboRi44=
      * or sign() fail with a DivisionByZeroError
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('outOfRangeKeys')]
-    public function testOutOfRangeKeysAreRejected($key)
+    public function testOutOfRangeKeysAreRejected($key): void
     {
         $this->expectException(NoKeyLoadedException::class);
         PublicKeyLoader::load($key);

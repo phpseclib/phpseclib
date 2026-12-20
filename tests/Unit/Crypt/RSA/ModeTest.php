@@ -456,7 +456,7 @@ k12yS6pCS3c+1wZ9cYFVtgfpSL4XpylLe9EnRT2GRVYCqUkR4AUeTuvnAgMBAAE=
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2132')]
-    public function testSHA3()
+    public function testSHA3(): void
     {
         $key = PublicKeyLoader::load('-----BEGIN PUBLIC KEY-----
 MIIDIjANBgkqhkiG9w0BAQEFAAOCAw8AMIIDCgKCAwEAlkcfflcUuP/wZRqsPlJT
@@ -563,7 +563,7 @@ bINnZJfGe2e4Lw==
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2136')]
-    public function testEncryptOneKeyDecryptAnotherKey()
+    public function testEncryptOneKeyDecryptAnotherKey(): void
     {
         $forcedEngine = RSA::getForcedEngine();
         try {
@@ -650,7 +650,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
         }
     }
 
-    public function testBlinding()
+    public function testBlinding(): void
     {
         $publicKey = PublicKeyLoader::load('-----BEGIN PUBLIC KEY-----
 MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCnkFHQbt801+kMnxn0VmMVljp8
@@ -695,7 +695,7 @@ zUlir0ACPypC1Q==
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2164')]
-    public function testLongSaltLengthPSS()
+    public function testLongSaltLengthPSS(): void
     {
         $public = PublicKeyLoader::load('-----BEGIN PUBLIC KEY-----
 MIIBCgKCAQEA4f5wg5l2hKsTeNem/V41fGnJm6gOdrj8ym3rFkEU/wT8RDtnSgFEZOQpHEgQ
