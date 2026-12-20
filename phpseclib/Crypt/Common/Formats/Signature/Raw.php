@@ -45,6 +45,6 @@ abstract class Raw
      */
     public static function save(BigInteger $r, BigInteger $s): array
     {
-        return compact('r', 's');
+        return ['r' => $r, 's' => $s];
     }
 }

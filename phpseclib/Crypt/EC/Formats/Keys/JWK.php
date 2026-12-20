@@ -87,14 +87,14 @@ abstract class JWK extends Progenitor
         }
 
         if (!isset($key->d)) {
-            return compact('curve', 'QA');
+            return ['curve' => $curve, 'QA' => $QA];
         }
 
         $dA = new BigInteger(Strings::base64url_decode($key->d), 256);
 
         $curve->rangeCheck($dA);
 
-        return compact('curve', 'dA', 'QA');
+        return ['curve' => $curve, 'dA' => $dA, 'QA' => $QA];
     }
 
     /**

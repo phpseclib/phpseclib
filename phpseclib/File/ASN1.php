@@ -269,7 +269,7 @@ abstract class ASN1
 
         $class = ($type >> 6) & 3;
 
-        return compact('constructed', 'tag', 'class');
+        return ['constructed' => $constructed, 'tag' => $tag, 'class' => $class];
     }
 
     /**

@@ -50,7 +50,7 @@ abstract class IEEE
         $r = new BigInteger(substr($sig, 0, $len >> 1), 256);
         $s = new BigInteger(substr($sig, $len >> 1), 256);
 
-        return compact('r', 's');
+        return ['r' => $r, 's' => $s];
     }
 
     /**
