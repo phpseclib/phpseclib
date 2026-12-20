@@ -1410,49 +1410,62 @@ class SSH2
            MUST be able to process such lines." */
         $data = '';
         $line = '';
-        // only the line that was just read needs to be checked - the previous ones have already been checked.
-        // re-checking all of $data after every line takes quadratic time when the server sends lots of lines and,
-        // once there's enough data, PCRE's backtrack limit is hit and the identification string is never found
-        while (!feof($this->fsock) && !preg_match('#^SSH-(\d\.\d+)#', $line, $matches)) {
-            $line = '';
-            while (true) {
-                if ($this->curTimeout !== false) {
-                    if ($this->curTimeout <= 0) {
-                        $this->is_timeout = true;
-                        return false;
-                    }
-                    $read = array($this->fsock);
-                    $write = $except = null;
-                    $start = microtime(true);
-                    $sec = (int) floor($this->curTimeout);
-                    $usec = (int) (1000000 * ($this->curTimeout - $sec));
-                    // on windows this returns a "Warning: Invalid CRT parameters detected" error
-                    // the !count() is done as a workaround for <https://bugs.php.net/42682>
-                    if (!@stream_select($read, $write, $except, $sec, $usec) && !count($read)) {
-                        $this->is_timeout = true;
-                        return false;
-                    }
-                    $elapsed = microtime(true) - $start;
-                    $this->curTimeout-= $elapsed;
-                }
-
-                $temp = stream_get_line($this->fsock, 255, "\n");
-
-                if ($temp === false) {
-                    return false;
-                }
-
-                $line .= $temp;
-                if (strlen($temp) == 255) {
-                    continue;
-                }
-
-                $line .= "\n";
-
-                break;
+        $lines = 0;
+        // when there's a timeout the stream is made non-blocking so that fgets() returns what's been received thus far,
+        // even if it's not a complete line. otherwise, fgets() could wait a lot longer than the timeout
+        if ($this->curTimeout !== false) {
+            stream_set_blocking($this->fsock, false);
+        }
+        // only the current line needs to be checked - the previous ones have already been checked. re-checking all of
+        // $data after every line takes quadratic time when the server sends lots of lines and, once there's enough data,
+        // PCRE's backtrack limit is hit and the identification string is never found
+        while (!feof($this->fsock) && !preg_match('#^SSH-(\d\.\d+).*\n#s', $line, $matches)) {
+            if (substr($line, -1) == "\n") {
+                $data.= $line;
+                $line = '';
+                $lines++;
             }
 
-            $data.= $line;
+            // without these limits a server could make the client run out of memory. OpenSSH uses the same ones:
+            // https://github.com/openssh/openssh-portable/blob/V_9_9_P1/ssh.h#L103-L104
+            if ($lines >= 1024 || strlen($line) > 8192) {
+                user_error('Too much data received before the SSH identification string');
+                $this->bitmap = 0;
+                fclose($this->fsock);
+                return false;
+            }
+
+            if ($this->curTimeout !== false) {
+                if ($this->curTimeout <= 0) {
+                    $this->is_timeout = true;
+                    return false;
+                }
+                $read = array($this->fsock);
+                $write = $except = null;
+                $start = microtime(true);
+                $sec = (int) floor($this->curTimeout);
+                $usec = (int) (1000000 * ($this->curTimeout - $sec));
+                // on windows this returns a "Warning: Invalid CRT parameters detected" error
+                // the !count() is done as a workaround for <https://bugs.php.net/42682>
+                if (!@stream_select($read, $write, $except, $sec, $usec) && !count($read)) {
+                    $this->is_timeout = true;
+                    return false;
+                }
+                $elapsed = microtime(true) - $start;
+                $this->curTimeout-= $elapsed;
+            }
+            $temp = fgets($this->fsock, 255);
+            if ($temp === '' || $temp === false) {
+                if ($this->curTimeout !== false && !feof($this->fsock)) {
+                    continue;
+                }
+                return false;
+            }
+            $line.= $temp;
+        }
+        $data.= $line;
+        if ($this->curTimeout !== false) {
+            stream_set_blocking($this->fsock, true);
         }
 
         if (feof($this->fsock)) {
@@ -1684,6 +1697,11 @@ class SSH2
                         case NET_SSH2_MSG_DEBUG:
                         case NET_SSH2_MSG_UNIMPLEMENTED:
                             $extra_packets++;
+                            // there's no reason for a server to send lots of these
+                            if ($extra_packets > 32) {
+                                user_error('Too many packets received before SSH_MSG_KEXINIT');
+                                return $this->_disconnect(NET_SSH2_DISCONNECT_PROTOCOL_ERROR);
+                            }
                             continue 2;
                     }
                     user_error('Expected SSH_MSG_KEXINIT');
@@ -3869,9 +3887,30 @@ class SSH2
             return false;
         }
 
+        // until the initial key exchange is done the rest of the packet has to be received within the timeout. without
+        // this a server could send a packet one byte at a time and keep the client waiting for hours
+        $limit = $this->timeout && !($this->bitmap & self::MASK_CONNECTED) ? $this->timeout : false;
+        $packet_start = microtime(true);
+
         $buffer = '';
         while ($remaining_length > 0) {
-            $temp = stream_get_contents($this->fsock, $remaining_length);
+            if ($limit !== false) {
+                $time_left = $limit - (microtime(true) - $packet_start);
+                $read = array($this->fsock);
+                $write = $except = null;
+                $sec = (int) floor($time_left);
+                $usec = (int) (1000000 * ($time_left - $sec));
+                if ($time_left <= 0 || (!@stream_select($read, $write, $except, $sec, $usec) && !count($read))) {
+                    $this->bitmap = 0;
+                    $this->is_timeout = true;
+                    fclose($this->fsock);
+                    return false;
+                }
+                // unlike stream_get_contents(), fread() returns what's been received thus far
+                $temp = fread($this->fsock, $remaining_length);
+            } else {
+                $temp = stream_get_contents($this->fsock, $remaining_length);
+            }
             if ($temp === false || feof($this->fsock)) {
                 $this->bitmap = 0;
                 user_error('Error reading from socket');
