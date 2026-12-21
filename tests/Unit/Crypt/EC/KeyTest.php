@@ -1234,7 +1234,9 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE=
     {
         // ecdsa-sha2-nistp384 key
         $blob = base64_decode('AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBAZeAlj0emsQdkRUlCFwjMqrJb17IjZl8JhrdwPVHkvMf3Nl5v+4MGfz8f/korDqIFdMkExJ1ODw4mRUwYXPp5AjYH3Snm6hWNjFZUQtBvNczMV8vAhG760isD3ksEctlw==');
-        $this->assertSame('secp384r1', PublicKeyLoader::load('ecdsa-sha2-nistp384 ' . base64_encode($blob))->getCurve());
+        $key = PublicKeyLoader::load('ecdsa-sha2-nistp384 ' . base64_encode($blob));
+        $this->assertInstanceOf(PublicKey::class, $key);
+        $this->assertSame('secp384r1', $key->getCurve());
 
         // change the key type to ecdsa-sha2-nistp256 but leave the curve as nistp384
         $blob = substr_replace($blob, '256', 20, 3);
