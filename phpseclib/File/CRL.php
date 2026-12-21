@@ -554,7 +554,7 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      *
      * @throws \phpseclib4\Exception\UnsupportedAlgorithmException if the algorithm is unsupported
      */
-    public function identifySignatureAlgorithm(PrivateKey $key): void
+    public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
     {
         $algorithm = self::identifySignatureAlgorithmHelper($key);
         $this->crl['tbsCertList']['signature'] = $algorithm;

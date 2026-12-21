@@ -51,7 +51,7 @@ abstract class JWK
     /**
      * Wrap a key appropriately
      */
-    protected static function wrapKey(array $key, array $options): string
+    protected static function wrapKey(#[\SensitiveParameter] array $key, array $options): string
     {
         return json_encode(['keys' => [$key + $options]]);
     }

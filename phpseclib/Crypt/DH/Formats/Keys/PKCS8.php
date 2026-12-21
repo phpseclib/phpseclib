@@ -86,7 +86,7 @@ abstract class PKCS8 extends Progenitor
     public static function savePrivateKey(
         BigInteger $prime,
         BigInteger $base,
-        BigInteger $privateKey,
+        #[\SensitiveParameter] BigInteger $privateKey,
         BigInteger $publicKey,
         #[\SensitiveParameter] ?string $password = null,
         array $options = []

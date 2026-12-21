@@ -418,7 +418,7 @@ class Blowfish extends BlockCipher
     /**
      * bcrypt
      */
-    private static function bcrypt_hash(string $sha2pass, string $sha2salt): string
+    private static function bcrypt_hash(#[\SensitiveParameter] string $sha2pass, string $sha2salt): string
     {
         $p = self::$parray;
         $sbox = self::$sbox;
