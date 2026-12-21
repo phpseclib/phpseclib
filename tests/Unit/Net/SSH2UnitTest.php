@@ -321,19 +321,6 @@ class SSH2UnitTest extends PhpseclibTestCase
         return [$ssh, $server];
     }
 
-    /**
-     * @param resource $server
-     * @param string[] $payloads
-     */
-    private static function writePackets($server, array $payloads)
-    {
-        foreach ($payloads as $payload) {
-            $padding = 8 - ((strlen($payload) + 5) % 8);
-            $padding += $padding < 4 ? 8 : 0;
-            fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
-        }
-    }
-
     public function testGetStreamTimeout()
     {
         self::requireInternals(SSH2::class);
