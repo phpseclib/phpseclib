@@ -158,8 +158,11 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
      *
      * @see https://www.rfc-editor.org/rfc/rfc7292#section-4
      */
-    private static function verifyMAC(Constructed $macData, string $authSafe, #[\SensitiveParameter] string $password): void
-    {
+    private static function verifyMAC(
+        Constructed $macData,
+        #[\SensitiveParameter] string $authSafe,
+        #[\SensitiveParameter] string $password
+    ): void {
         $algorithm = (string) $macData['mac']['digestAlgorithm']['algorithm'];
         // the OIDs are named id-sha256, id-sha3/256, etc, save for md2 and md5
         $hashAlgorithm = preg_replace('#^id-#', '', $algorithm);

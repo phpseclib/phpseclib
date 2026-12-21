@@ -410,7 +410,7 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     /**
      * Identify signature algorithm from private key
      */
-    public function identifySignatureAlgorithm(PrivateKey $key): void
+    public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
     {
         $algorithm = self::identifySignatureAlgorithmHelper($key);
         $this->csr['certificationRequestInfo']['signature'] = $algorithm;
@@ -745,7 +745,7 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      * challenge password you may be asked to provide said challenge password as an extra layer of
      * authentication
      */
-    public function setChallengePassword(string|UTF8String|PrintableString $password): void
+    public function setChallengePassword(#[\SensitiveParameter] string|UTF8String|PrintableString $password): void
     {
         $value = is_string($password) || $password instanceof UTF8String ?
             ['utf8String' => $password] :

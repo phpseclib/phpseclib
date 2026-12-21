@@ -241,7 +241,7 @@ class TripleDES extends DES
      *
      * @see Common\SymmetricKey::encrypt()
      */
-    public function encrypt(string $plaintext): string
+    public function encrypt(#[\SensitiveParameter] string $plaintext): string
     {
         // parent::en/decrypt() is able to do all the work for all modes and keylengths,
         // except for: self::MODE_3CBC (inner chaining CBC) with a key > 64bits

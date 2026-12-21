@@ -125,7 +125,7 @@ abstract class PKCS1 extends Progenitor
      *
      * This used to be done with a regex but certain inputs made the regex take quadratic time
      */
-    private static function extractPEM(string $key, string $label): string
+    private static function extractPEM(#[\SensitiveParameter] string $key, string $label): string
     {
         $start = strpos($key, "BEGIN $label");
         if ($start === false) {

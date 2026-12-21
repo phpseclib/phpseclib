@@ -395,7 +395,7 @@ abstract class RSA extends AsymmetricKey
     /**
      * OnLoad Handler
      */
-    protected static function onLoad(array $components): static
+    protected static function onLoad(#[\SensitiveParameter] array $components): static
     {
         $key = $components['isPublicKey'] ?
             new PublicKey() :

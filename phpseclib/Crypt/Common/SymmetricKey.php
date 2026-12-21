@@ -1594,8 +1594,11 @@ abstract class SymmetricKey
      * @see self::encrypt()
      * @see self::decrypt()
      */
-    private function openssl_ctr_process(string $plaintext, string &$encryptIV, array &$buffer): string
-    {
+    private function openssl_ctr_process(
+        #[\SensitiveParameter] string $plaintext,
+        string &$encryptIV,
+        array &$buffer
+    ): string {
         $ciphertext = '';
 
         $block_size = $this->block_size;
@@ -1667,8 +1670,11 @@ abstract class SymmetricKey
      * @see self::encrypt()
      * @see self::decrypt()
      */
-    private function openssl_ofb_process(string $plaintext, string &$encryptIV, array &$buffer): string
-    {
+    private function openssl_ofb_process(
+        #[\SensitiveParameter] string $plaintext,
+        string &$encryptIV,
+        array &$buffer
+    ): string {
         if (strlen($buffer['xor'])) {
             $ciphertext = $plaintext ^ $buffer['xor'];
             $buffer['xor'] = substr($buffer['xor'], strlen($ciphertext));
@@ -2093,7 +2099,7 @@ abstract class SymmetricKey
      *
      * @see self::unpad()
      */
-    protected function pad(string $text): string
+    protected function pad(#[\SensitiveParameter] string $text): string
     {
         $length = strlen($text);
 
@@ -2118,7 +2124,7 @@ abstract class SymmetricKey
      *
      * @see self::pad()
      */
-    protected function unpad(string $text): string
+    protected function unpad(#[\SensitiveParameter] string $text): string
     {
         if (!$this->padding) {
             return $text;

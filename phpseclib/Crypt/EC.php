@@ -299,7 +299,7 @@ abstract class EC extends AsymmetricKey
     /**
      * OnLoad Handler
      */
-    protected static function onLoad(array $components): static
+    protected static function onLoad(#[\SensitiveParameter] array $components): static
     {
         if (!isset($components['dA']) && !isset($components['QA'])) {
             $new = new Parameters();

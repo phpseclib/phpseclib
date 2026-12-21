@@ -434,7 +434,7 @@ trait Common
      * @param array{curve: BaseCurve, dA: BigInteger} $components
      * @return array{\phpseclib4\Math\PrimeField\Integer}
      */
-    private static function deriveMontgomeryPublicKey(array $components): array
+    private static function deriveMontgomeryPublicKey(#[\SensitiveParameter] array $components): array
     {
         $curve = $components['curve'];
         $dA = $components['dA'];

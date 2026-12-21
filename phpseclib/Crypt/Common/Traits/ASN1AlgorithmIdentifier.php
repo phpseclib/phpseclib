@@ -307,8 +307,10 @@ trait ASN1AlgorithmIdentifier
         }
     }
 
-    private static function getCryptoObjectFromParams(string $password, array $options): SymmetricKey
-    {
+    private static function getCryptoObjectFromParams(
+        #[\SensitiveParameter] string $password,
+        array $options
+    ): SymmetricKey {
         $salt = random_bytes(8);
 
         $iterationCount = $options['iterationCount'] ?? self::$defaultIterationCount;
