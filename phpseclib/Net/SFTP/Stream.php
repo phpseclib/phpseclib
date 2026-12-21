@@ -197,11 +197,10 @@ class Net_SFTP_Stream
 
         if ($host[0] == '$') {
             $host = substr($host, 1);
-            global ${$host};
-            if (!is_object($$host) || get_class($$host) != 'Net_SFTP') {
+            if (!isset($GLOBALS[$host]) || !is_object($GLOBALS[$host]) || get_class($GLOBALS[$host]) != 'Net_SFTP') {
                 return false;
             }
-            $this->sftp = $$host;
+            $this->sftp = $GLOBALS[$host];
         } else {
             if (isset($this->context)) {
                 $context = stream_context_get_options($this->context);

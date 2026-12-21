@@ -49,6 +49,31 @@ class Functional_Net_SFTPStreamTest extends Functional_Net_SFTPTestCase
         $this->assertSame(str_repeat('a', 8192) . '0', file_get_contents($this->buildUrl('zero-tail.txt'), false, $context));
     }
 
+    public function testSessionFromGlobalVariable()
+    {
+        $this->sftp->put('global.txt', 'zzzz');
+
+        $GLOBALS['phpseclib_stream_test_sftp'] = $this->sftp;
+        $url = sprintf('sftp://$phpseclib_stream_test_sftp/%s/global.txt', $this->sftp->pwd());
+        $this->assertSame('zzzz', file_get_contents($url));
+        unset($GLOBALS['phpseclib_stream_test_sftp']);
+    }
+
+    public function testGlobalVariableThatIsNotASession()
+    {
+        $GLOBALS['phpseclib_stream_test_sftp'] = 'not a session';
+        $url = sprintf('sftp://$phpseclib_stream_test_sftp/%s/global.txt', $this->sftp->pwd());
+        $this->assertFalse(@file_get_contents($url));
+        unset($GLOBALS['phpseclib_stream_test_sftp']);
+    }
+
+    public function testMissingGlobalVariable()
+    {
+        $url = sprintf('sftp://$phpseclib_stream_test_missing/%s/global.txt', $this->sftp->pwd());
+        $this->assertFalse(@file_get_contents($url));
+        $this->assertFalse(array_key_exists('phpseclib_stream_test_missing', $GLOBALS));
+    }
+
     protected function buildUrl($suffix)
     {
         return sprintf(
