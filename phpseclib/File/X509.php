@@ -2474,6 +2474,14 @@ class File_X509
             return false;
         }
 
+        // the issuer is kept so that it needn't be downloaded again but it's only added once
+        if (is_array($this->CAs)) {
+            foreach ($this->CAs as $ca) {
+                if ($ca['signature'] === $parent->currentCert['signature']) {
+                    return true;
+                }
+            }
+        }
         $this->CAs[] = $parent->currentCert;
         //$this->loadCA($cert);
 
@@ -2505,12 +2513,18 @@ class File_X509
      *
      * Performs said validation whilst keeping track of how many times validation method is called
      *
+     * Once an intermediate has been fetched via the authority info access extension the cert is validated
+     * again, with $fetched set, against the CA store that now has the intermediate. If the intermediate
+     * didn't issue the cert it isn't fetched again: that would be the same URL, the same intermediate and
+     * a fresh timeout every time, for as long as the server kept sending it.
+     *
      * @param bool $caonly
      * @param int $count
+     * @param bool $fetched
      * @access private
      * @return mixed
      */
-    function _validateSignatureCountable($caonly, $count)
+    function _validateSignatureCountable($caonly, $count, $fetched = false)
     {
         if (!is_array($this->currentCert) || !isset($this->signatureSubject)) {
             return null;
@@ -2565,10 +2579,10 @@ class File_X509
                         }
                     }
                     if (count($this->CAs) == $i && $caonly) {
-                        return $this->_testForIntermediate($caonly, $count) && $this->_validateSignatureCountable($caonly, $count);
+                        return !$fetched && $this->_testForIntermediate($caonly, $count) && $this->_validateSignatureCountable($caonly, $count, true);
                     }
                 } elseif (!isset($signingCert) || $caonly) {
-                    return $this->_testForIntermediate($caonly, $count) && $this->_validateSignatureCountable($caonly, $count);
+                    return !$fetched && $this->_testForIntermediate($caonly, $count) && $this->_validateSignatureCountable($caonly, $count, true);
                 }
                 // CAs were loaded but none of them issued this cert and it isn't self-signed
                 if (!isset($signingCert)) {

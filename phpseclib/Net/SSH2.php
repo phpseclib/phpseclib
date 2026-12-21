@@ -996,6 +996,14 @@ class Net_SSH2
     var $agent_forwarding_active = false;
 
     /**
+     * How many extra bytes of padding should the next packet have?
+     *
+     * @var int
+     * @access private
+     */
+    var $extra_padding = 0;
+
+    /**
      * Send the identification string first?
      *
      * @var bool
@@ -1440,10 +1448,26 @@ class Net_SSH2
            MUST be able to process such lines." */
         $temp = '';
         $extra = '';
-        while (!feof($this->fsock) && !preg_match('#^SSH-(\d\.\d+)#', $temp, $matches)) {
-            if (substr($temp, -2) == "\r\n") {
+        $lines = 0;
+        // when there's a timeout the stream is made non-blocking so that fgets() returns what's been received thus far,
+        // even if it's not a complete line. otherwise, fgets() could wait a lot longer than the timeout
+        if ($this->curTimeout !== false) {
+            stream_set_blocking($this->fsock, 0);
+        }
+        while (!feof($this->fsock) && !preg_match('#^SSH-(\d\.\d+).*\n#s', $temp, $matches)) {
+            if (substr($temp, -1) == "\n") {
                 $extra.= $temp;
                 $temp = '';
+                $lines++;
+            }
+
+            // without these limits a server could make the client run out of memory. OpenSSH uses the same ones:
+            // https://github.com/openssh/openssh-portable/blob/V_9_9_P1/ssh.h#L103-L104
+            if ($lines >= 1024 || strlen($temp) > 8192) {
+                user_error('Too much data received before the SSH identification string');
+                $this->bitmap = 0;
+                fclose($this->fsock);
+                return false;
             }
 
             if ($this->curTimeout !== false) {
@@ -1467,9 +1491,15 @@ class Net_SSH2
             }
             $subtemp = fgets($this->fsock, 255);
             if ($subtemp === '' || $subtemp === false) {
+                if ($this->curTimeout !== false && !feof($this->fsock)) {
+                    continue;
+                }
                 return false;
             }
             $temp.= $subtemp;
+        }
+        if ($this->curTimeout !== false) {
+            stream_set_blocking($this->fsock, 1);
         }
 
         if (feof($this->fsock)) {
@@ -1657,6 +1687,7 @@ class Net_SSH2
             0
         );
 
+        $extra_packets = 0;
         if ($kexinit_payload_server === false && $send_kex) {
             if (!$this->_send_binary_packet($kexinit_payload_client)) {
                 return false;
@@ -1679,6 +1710,30 @@ class Net_SSH2
                     }
                 }
 
+                // packets that are buffered during a key re-exchange were sent with the old keys and are processed
+                // once the key re-exchange is done. packets that are sent before the server's SSH_MSG_KEXINIT during
+                // the initial key exchange aren't encrypted or authenticated, so they can't be processed later as
+                // though they had been. SSH_MSG_IGNORE, SSH_MSG_DEBUG and SSH_MSG_UNIMPLEMENTED can be sent at any
+                // time, per https://www.rfc-editor.org/rfc/rfc4253#section-11, so those are skipped. anything else is
+                // a protocol error
+                if ($this->session_id === false) {
+                    $type = strlen($kexinit_payload_server) ? ord($kexinit_payload_server[0]) : -1;
+                    switch ($type) {
+                        case NET_SSH2_MSG_IGNORE:
+                        case NET_SSH2_MSG_DEBUG:
+                        case NET_SSH2_MSG_UNIMPLEMENTED:
+                            $extra_packets++;
+                            // there's no reason for a server to send lots of these
+                            if ($extra_packets > 32) {
+                                user_error('Too many packets received before SSH_MSG_KEXINIT');
+                                return $this->_disconnect(NET_SSH2_DISCONNECT_PROTOCOL_ERROR);
+                            }
+                            continue 2;
+                    }
+                    user_error('Expected SSH_MSG_KEXINIT');
+                    return $this->_disconnect(NET_SSH2_DISCONNECT_PROTOCOL_ERROR);
+                }
+
                 $this->kex_buffer[] = $kexinit_payload_server;
             }
 
@@ -1699,7 +1754,7 @@ class Net_SSH2
                 // [kex-strict-s-v00@openssh.com is] only valid in the initial SSH2_MSG_KEXINIT and MUST be ignored
                 // if [it is] present in subsequent SSH2_MSG_KEXINIT packets
                 $this->strict_kex_flag = true;
-                if (count($this->kex_buffer)) {
+                if ($extra_packets) {
                     user_error('Possible Terrapin Attack detected');
                     return $this->_disconnect(NET_SSH2_DISCONNECT_KEY_EXCHANGE_FAILED);
                 }
@@ -2019,6 +2074,14 @@ class Net_SSH2
         $temp = unpack('Nlength', $this->_string_shift($response, 4));
         $fBytes = $this->_string_shift($response, $temp['length']);
         $f = new Math_BigInteger($fBytes, -256);
+
+        // per https://www.rfc-editor.org/rfc/rfc4253#section-8 "the client SHOULD verify that 1 < f < p-1". 0, 1 and
+        // p-1 would make the shared secret a value that anyone could work out. OpenSSH does the same check:
+        // https://github.com/openssh/openssh-portable/blob/V_9_9_P1/dh.c#L236
+        if ($f->compare($one) <= 0 || $f->compare($prime->subtract($one)) >= 0) {
+            user_error('Invalid public DH value');
+            return $this->_disconnect(NET_SSH2_DISCONNECT_KEY_EXCHANGE_FAILED);
+        }
 
         if (strlen($response) < 4) {
             return false;
@@ -2696,6 +2759,8 @@ class Net_SSH2
             );
         }
 
+        // pad the password to a multiple of 64 bytes so that the size of the packet doesn't give its length away
+        $this->extra_padding = -strlen($password) & 63;
         if (!$this->_send_binary_packet($packet, $logged)) {
             return false;
         }
@@ -2885,6 +2950,8 @@ class Net_SSH2
                     $logged.= pack('Na*', strlen('dummy-answer'), 'dummy-answer');
                 }
 
+                // the responses can include a password, so their length is hidden, too
+                $this->extra_padding = -strlen(implode('', $responses)) & 63;
                 if (!$this->_send_binary_packet($packet, $logged)) {
                     return false;
                 }
@@ -3850,8 +3917,26 @@ class Net_SSH2
             return false;
         }
 
+        // until the initial key exchange is done the rest of the packet has to be received within the timeout. without
+        // this a server could send a packet one byte at a time and keep the client waiting for hours
+        $limit = $this->timeout && !($this->bitmap & NET_SSH2_MASK_CONNECTED) ? $this->timeout : false;
+        $packet_start = strtok(microtime(), ' ') + strtok('');
+
         $buffer = '';
         while ($remaining_length > 0) {
+            if ($limit !== false) {
+                $time_left = $limit - (strtok(microtime(), ' ') + strtok('') - $packet_start);
+                $read = array($this->fsock);
+                $write = $except = null;
+                $sec = (int) floor($time_left);
+                $usec = (int) (1000000 * ($time_left - $sec));
+                if ($time_left <= 0 || (!@stream_select($read, $write, $except, $sec, $usec) && !count($read))) {
+                    $this->bitmap = 0;
+                    $this->is_timeout = true;
+                    fclose($this->fsock);
+                    return false;
+                }
+            }
             $temp = fread($this->fsock, $remaining_length);
             if ($temp === false || feof($this->fsock)) {
                 $this->bitmap = 0;
@@ -4131,12 +4216,13 @@ class Net_SSH2
                                 if (!$this->_send_binary_packet($packet)) {
                                     return false;
                                 }
+                                break;
                             }
-                            break;
+                            // no break
                         default:
                             $packet = pack(
                                 'CN3a*Na*',
-                                NET_SSH2_MSG_REQUEST_FAILURE,
+                                NET_SSH2_MSG_CHANNEL_OPEN_FAILURE,
                                 $server_channel,
                                 NET_SSH2_OPEN_ADMINISTRATIVELY_PROHIBITED,
                                 0,
@@ -4560,7 +4646,8 @@ class Net_SSH2
         }
 
         // 4 (packet length) + 1 (padding length) + 4 (minimal padding amount) == 9
-        $packet_length = strlen($data) + 9;
+        $packet_length = strlen($data) + 9 + $this->extra_padding;
+        $this->extra_padding = 0;
         // round up to the nearest $this->encrypt_block_size
         $packet_length+= (($this->encrypt_block_size - 1) * $packet_length) % $this->encrypt_block_size;
         // subtracting strlen($data) is obvious - subtracting 5 is necessary because of packet_length and padding_length

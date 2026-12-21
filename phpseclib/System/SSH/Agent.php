@@ -64,8 +64,6 @@ define('SYSTEM_SSH_AGENT_FAILURE', 5);
 define('SYSTEM_SSH_AGENTC_SIGN_REQUEST', 13);
 // the SSH1 response is SSH_AGENT_RSA_RESPONSE (4)
 define('SYSTEM_SSH_AGENT_SIGN_RESPONSE', 14);
-// eg. session-bind@openssh.com
-define('SYSTEM_SSH_AGENTC_EXTENSION', 27);
 /**#@-*/
 
 /**@+
@@ -576,8 +574,10 @@ class System_SSH_Agent
             $this->socket_buffer = (string) substr($this->socket_buffer, $agent_data_bytes + 4);
 
             // the server can list keys and get signatures but key management (adding and removing keys, locking the
-            // agent, etc) can only be done locally
-            if (!in_array(ord($message[4]), array(SYSTEM_SSH_AGENTC_REQUEST_IDENTITIES, SYSTEM_SSH_AGENTC_SIGN_REQUEST, SYSTEM_SSH_AGENTC_EXTENSION))) {
+            // agent, etc) can only be done locally. that includes extensions. session-bind@openssh.com is how the agent
+            // finds out that it's being used through forwarding and that has to come from the client. if the server could send it
+            // then it could get around the restrictions put on a key by ssh-add -h
+            if (!in_array(ord($message[4]), array(SYSTEM_SSH_AGENTC_REQUEST_IDENTITIES, SYSTEM_SSH_AGENTC_SIGN_REQUEST))) {
                 $response.= pack('NC', 1, SYSTEM_SSH_AGENT_FAILURE);
                 continue;
             }
