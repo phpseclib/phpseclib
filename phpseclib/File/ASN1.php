@@ -1058,7 +1058,7 @@ abstract class ASN1
             case self::TYPE_UTC_TIME:
             case self::TYPE_GENERALIZED_TIME:
                 if (!is_string($source) && !$source instanceof \DateTimeInterface) {
-                    $type = is_object($source) ? $source::class : gettype($source);
+                    $type = get_debug_type($source);
                     throw new UnexpectedValueException(implode('/', self::$location) . " should be either a string or an instance of DateTimeInterface - $type given");
                 }
                 if ($tag === self::TYPE_UTC_TIME) {
@@ -1089,7 +1089,7 @@ abstract class ASN1
                     }
                     if (!is_array($source)) {
                         if (!is_string($source)) {
-                            $type = is_object($source) ? $source::class : gettype($source);
+                            $type = get_debug_type($source);
                             throw new UnexpectedValueException(implode('/', self::$location) . " should be either a string, an array or an instance of BitString - $type provided");
                         }
                         $value = $source;
@@ -1126,7 +1126,7 @@ abstract class ASN1
                     break;
                 }
                 if (!is_string($source) && !$source instanceof BitString) {
-                    $type = is_object($source) ? $source::class : gettype($source);
+                    $type = get_debug_type($source);
                     throw new UnexpectedValueException(implode('/', self::$location) . " should be either a string or an instance of BitString - $type provided");
                 }
                 $value = (string) $source;
@@ -1137,7 +1137,7 @@ abstract class ASN1
 
                    -- http://www.itu.int/ITU-T/studygroups/com17/languages/X.690-0207.pdf#page=16 */
                 if (!Strings::is_stringable($source)) {
-                    $type = is_object($source) ? $source::class : gettype($source);
+                    $type = get_debug_type($source);
                     throw new UnexpectedValueException(implode('/', self::$location) . " (a $type) could not be converted to a string");
                 }
                 $value = (string) $source;

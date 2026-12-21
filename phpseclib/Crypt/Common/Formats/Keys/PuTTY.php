@@ -76,7 +76,7 @@ abstract class PuTTY
     /**
      * Generate a symmetric key for PuTTY v2 keys
      */
-    private static function generateV2Key(string $password, int $length): string
+    private static function generateV2Key(#[\SensitiveParameter] string $password, int $length): string
     {
         $symkey = '';
         $sequence = 0;
@@ -288,7 +288,7 @@ abstract class PuTTY
     /**
      * Returns $key[$offset], throwing an exception if the (possibly truncated) key doesn't have it
      */
-    private static function offsetGet(array $key, int $offset): string
+    private static function offsetGet(#[\SensitiveParameter] array $key, int $offset): string
     {
         if (!isset($key[$offset])) {
             throw new UnexpectedValueException('The PuTTY private key is truncated');

@@ -37,8 +37,13 @@ trait PKCS12Helper
      * @return string $a
      * @see self::setPassword()
      */
-    private static function pkcs12helper(int $n, Hash $hashObj, string $i, string $d, int $count): string
-    {
+    private static function pkcs12helper(
+        int $n,
+        Hash $hashObj,
+        #[\SensitiveParameter] string $i,
+        string $d,
+        int $count
+    ): string {
         static $one;
         $one ??= new BigInteger(1);
 

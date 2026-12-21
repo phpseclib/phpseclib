@@ -35,7 +35,7 @@ trait ASN1Signature
      *
      * @throws UnsupportedAlgorithmException if the algorithm is unsupported
      */
-    private static function identifySignatureAlgorithmHelper(PrivateKey $key): array
+    private static function identifySignatureAlgorithmHelper(#[\SensitiveParameter] PrivateKey $key): array
     {
         $key = $key->getPublicKey();
         /** @var AsymmetricKey&PublicKey $key standard keys expose an AsymmetricKey as public key; anything else is rejected below */

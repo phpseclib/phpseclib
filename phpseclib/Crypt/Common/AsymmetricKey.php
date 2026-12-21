@@ -91,7 +91,7 @@ abstract class AsymmetricKey implements \Stringable
     protected static ?string $forcedEngine = null;
 
     abstract public function toString(string $type, array $options = []): string;
-    abstract protected static function onLoad(array $components): mixed;
+    abstract protected static function onLoad(#[\SensitiveParameter] array $components): mixed;
 
     /**
      * The constructor
@@ -159,7 +159,7 @@ abstract class AsymmetricKey implements \Stringable
         try {
             $new = static::onLoad($components);
         } catch (\Throwable $e) {
-            throw new NoKeyLoadedException('Unable to read key');
+            throw new NoKeyLoadedException('Unable to read key', previous: $e);
         }
         // @phpstan-ignore variable.undefined ($format is the loop variable of the successful load iteration; the !isset($components) throw above is only passed after that iteration ran.)
         $new->format = $format;
@@ -470,7 +470,7 @@ abstract class AsymmetricKey implements \Stringable
      *
      * @link https://eprint.iacr.org/2011/232 Remote Timing Attacks are Still Practical
      */
-    protected static function padNonce(BigInteger $k, BigInteger $order): BigInteger
+    protected static function padNonce(#[\SensitiveParameter] BigInteger $k, BigInteger $order): BigInteger
     {
         $once = $k->add($order);
         $twice = $once->add($order);
@@ -484,7 +484,7 @@ abstract class AsymmetricKey implements \Stringable
      *
      * @link https://en.wikipedia.org/wiki/Blinding_(cryptography)
      */
-    protected static function invertNonce(BigInteger $k, BigInteger $order): BigInteger
+    protected static function invertNonce(#[\SensitiveParameter] BigInteger $k, BigInteger $order): BigInteger
     {
         $one = new BigInteger(1);
         $blind = BigInteger::randomRange($one, $order->subtract($one));
