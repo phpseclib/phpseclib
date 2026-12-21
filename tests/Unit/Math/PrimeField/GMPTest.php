@@ -20,12 +20,12 @@ class GMPTest extends TestCase
         if (!GMP::isValidEngine()) {
             self::markTestSkipped('GMP extension is not available.');
         }
-        self::$defaultEngine = BigInteger::getEngine()[0];
+        self::$defaultEngine = BigInteger::getEngine();
         BigInteger::setEngine('GMP');
     }
 
     public static function tearDownAfterClass()
     {
-        BigInteger::setEngine(self::$defaultEngine);
+        BigInteger::setEngine(self::$defaultEngine[0], [self::$defaultEngine[1]]);
     }
 }
