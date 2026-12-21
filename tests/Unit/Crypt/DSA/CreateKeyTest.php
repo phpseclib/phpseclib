@@ -21,7 +21,7 @@ use phpseclib4\Tests\PhpseclibTestCase;
 
 class CreateKeyTest extends PhpseclibTestCase
 {
-    public function testCreateParameters()
+    public function testCreateParameters(): Parameters
     {
         $dsa = DSA::createParameters();
         $this->assertMatchesRegularExpression('#BEGIN DSA PARAMETERS#', "$dsa");
@@ -68,7 +68,7 @@ class CreateKeyTest extends PhpseclibTestCase
                 // @phpstan-ignore method.alreadyNarrowedType (Keep runtime engine-result check.)
                 $this->assertInstanceOf(PublicKey::class, $privatekey->getPublicKey());
                 $this->assertSame(['L' => 512, 'N' => 160], $privatekey->getLength());
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
             }
         }
         // reset
@@ -97,7 +97,7 @@ class CreateKeyTest extends PhpseclibTestCase
             DSA::forceEngine('OpenSSL');
             $params = DSA::createParameters(1024, 160);
             $privatekey = DSA::createKey($params);
-        } catch (BadConfigurationException $e) {
+        } catch (BadConfigurationException) {
             DSA::forceEngine();
             self::markTestSkipped('OpenSSL is unable to create DSA keys');
         }

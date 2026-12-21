@@ -51,7 +51,7 @@ class LoadKeyTest extends PhpseclibTestCase
         parent::tearDown();
     }
 
-    public static function getGarbageStrings()
+    public static function getGarbageStrings(): array
     {
         return [
             [''],
@@ -94,7 +94,7 @@ class LoadKeyTest extends PhpseclibTestCase
         try {
             PublicKeyLoader::load(str_repeat('-', 512 * 1024) . 'x');
             $this->fail('NoKeyLoadedException should have been thrown');
-        } catch (NoKeyLoadedException $e) {
+        } catch (NoKeyLoadedException) {
         }
         $this->assertLessThan(3, microtime(true) - $start);
     }
@@ -106,7 +106,7 @@ class LoadKeyTest extends PhpseclibTestCase
         try {
             PublicKeyLoader::load(str_repeat('DEK-Info: ', 50 * 1024) . "\n,x");
             $this->fail('NoKeyLoadedException should have been thrown');
-        } catch (NoKeyLoadedException $e) {
+        } catch (NoKeyLoadedException) {
         }
         $this->assertLessThan(3, microtime(true) - $start);
     }
@@ -411,8 +411,8 @@ Ao8eayMp6FcvNucIpUndo1X8dKMv3Y26ZQIDAQAB
 
         $rsa = PublicKeyLoader::load($key, 'password');
         $this->assertInstanceOf(PublicKey::class, $rsa);
-        $this->assertSame($rsa->getFingerprint('md5'), 'bd:2c:2f:31:b9:ef:b8:f8:ad:fc:40:a6:94:4f:28:82');
-        $this->assertSame($rsa->getFingerprint('sha256'), 'N9sV2uSNZEe8TITODku0pRI27l+Zk0IY0TrRTw3ozwM');
+        $this->assertSame('bd:2c:2f:31:b9:ef:b8:f8:ad:fc:40:a6:94:4f:28:82', $rsa->getFingerprint('md5'));
+        $this->assertSame('N9sV2uSNZEe8TITODku0pRI27l+Zk0IY0TrRTw3ozwM', $rsa->getFingerprint('sha256'));
     }
 
     public function testSetPrivate(): void
@@ -552,8 +552,7 @@ DzduF6XsQrCyo6dnIpGQCQ==
 Private-MAC: 35134b7434bf828b21404099861d455e660e8740';
 
         $raw = PuTTY::load($key, 'password');
-        $this->assertArrayHasKey('comment', $raw);
-        $this->assertEquals($raw['comment'], 'phpseclib-generated-key');
+        $this->assertEquals('phpseclib-generated-key', $raw['comment']);
     }
 
     public function testPrivateMSBlob(): void
@@ -575,7 +574,7 @@ Private-MAC: 35134b7434bf828b21404099861d455e660e8740';
         $privKey = PublicKeyLoader::load($key);
         $this->assertSame($key, $privKey->toString('MSBLOB'));
         $this->assertInstanceOf(PrivateKey::class, $privKey);
-        $this->assertSame($privKey->getLoadedFormat(), 'MSBLOB');
+        $this->assertSame('MSBLOB', $privKey->getLoadedFormat());
         $this->assertGreaterThanOrEqual(1, strlen("$privKey"));
 
         $pubKey = PublicKeyLoader::load($privKey->getPublicKey()->toString('msblob'));
@@ -593,7 +592,7 @@ Private-MAC: 35134b7434bf828b21404099861d455e660e8740';
 
         $rsa = PublicKeyLoader::load($key);
         $this->assertInstanceOf(PublicKey::class, $rsa);
-        $this->assertSame($rsa->getLoadedFormat(), 'OpenSSH');
+        $this->assertSame('OpenSSH', $rsa->getLoadedFormat());
 
         $this->assertGreaterThanOrEqual(1, strlen("$rsa"));
     }
@@ -610,7 +609,7 @@ ILaEujU=
 
         $rsa = PublicKeyLoader::load($key);
         $this->assertInstanceOf(PublicKey::class, $rsa);
-        $this->assertSame($rsa->getLoadedFormat(), 'PuTTY');
+        $this->assertSame('PuTTY', $rsa->getLoadedFormat());
 
         $this->assertGreaterThanOrEqual(1, strlen("$rsa"));
     }
@@ -1551,7 +1550,7 @@ vtpiPBM=
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2085')]
-    public function testNegativeModulo()
+    public function testNegativeModulo(): void
     {
         $key = pack('H*', '3082010902820100A5513062C4CCD2DF578E6C4A84448D4B09E6734113CB133EEFD1F92D427B5981E5824FC619898D414ED5D8D51497985731B5B9720F78802C03D90163D915EABC86437526B4ADCD39E619076B1679114BCEE8194636889620D0CCC1B311FC8D256271D06C2802F25F8F10073DAA046B6F0C7492D93029AB053E5A8E1D87C8D9736082460CAE8B235C2E9DB6CDD932EC4293B694763F8FF8DB8FA4221BDBF0E921E6D8D283728E270761D1D451EBE6A0AE72D2A5DDF3774E91B949EFDA35B6206A00391957520767876800580DF003A6102C993709EDD59AE3E46263BFA125E478950E4890801D51BDF6BA550845018A1C024F24056C064B6A774CF2FD573CDD510203010001');
         $key = PublicKeyLoader::load($key);
@@ -1561,7 +1560,7 @@ vtpiPBM=
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2107')]
-    public function testPSSWithoutSaltLen()
+    public function testPSSWithoutSaltLen(): void
     {
         $key = '-----BEGIN PRIVATE KEY-----
 MIIE6AIBADA4BgkqhkiG9w0BAQowK6ANMAsGCWCGSAFlAwQCAaEaMBgGCSqGSIb3
@@ -1598,7 +1597,7 @@ y8m/iELU++SxNcox
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2116')]
-    public function testOpenSSHPubKeyWithMultipleSpaces()
+    public function testOpenSSHPubKeyWithMultipleSpaces(): void
     {
         $key = 'ssh-rsa      AAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4e' .
                'CZ0FPqri0cb2JZfXJ/DgYSF6vUpwmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMS' .
@@ -1610,7 +1609,7 @@ y8m/iELU++SxNcox
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2116')]
-    public function testOpenSSHPubKeyWithTabs()
+    public function testOpenSSHPubKeyWithTabs(): void
     {
         $key = "ssh-rsa\tAAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4e" .
                'CZ0FPqri0cb2JZfXJ/DgYSF6vUpwmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMS' .
@@ -1622,7 +1621,7 @@ y8m/iELU++SxNcox
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2137')]
-    public function testOpenSSHPubKeyWithSpacesInComment()
+    public function testOpenSSHPubKeyWithSpacesInComment(): void
     {
         $key = 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4e' .
                'CZ0FPqri0cb2JZfXJ/DgYSF6vUpwmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMS' .
@@ -1631,11 +1630,11 @@ y8m/iELU++SxNcox
 
         $rsa = PublicKeyLoader::load($key);
         $this->assertInstanceOf(PublicKey::class, $rsa);
-        $this->assertSame($rsa->getComment(), 'phpseclib generated key');
+        $this->assertSame('phpseclib generated key', $rsa->getComment());
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2148')]
-    public function testInvalidVersion()
+    public function testInvalidVersion(): void
     {
         $key = '-----BEGIN RSA PRIVATE KEY-----
 MIIEpAIBEQKCAQEAubZR/vxN1MmxwDEu5p8IA5kNWlOXhd0U8faIDZGY7h9xs7q7
@@ -1668,7 +1667,7 @@ ec2eK8O4cJUmZn91oQFuJorjuVAa5GluyMGvCdxWeAQVH96xSG7lEg==
         PublicKeyLoader::load($key);
     }
 
-    public function testOtherLoadingFunctions()
+    public function testOtherLoadingFunctions(): void
     {
         $formats = RSA::getSupportedKeyFormats();
         $this->assertArrayHasKey('pkcs8', $formats);
@@ -1704,7 +1703,7 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
         $this->assertInstanceOf(PublicKey::class, $key);
     }
 
-    public function testLargeRoundsKey()
+    public function testLargeRoundsKey(): void
     {
         $this->expectException(NoKeyLoadedException::class);
         PublicKeyLoader::load('-----BEGIN ENCRYPTED PRIVATE KEY-----
@@ -1738,7 +1737,7 @@ jTzMU4Qamw1/CyFh8p4vdWEAsg==
 -----END ENCRYPTED PRIVATE KEY-----', 'password');
     }
 
-    public function testLargeKey()
+    public function testLargeKey(): void
     {
         $start = microtime(true);
         try {
@@ -1903,5 +1902,104 @@ Ao8eayMp6FcvNucIpUndo1X8dKMv3Y26ZQIDAQAB
             } catch (NoKeyLoadedException) {
             }
         }
+    }
+
+    /**
+     * Data after the end of the key, per RFC 4253 § 6.6, should be rejected
+     */
+    public function testOpenSSHPublicKeyWithTrailingData(): void
+    {
+        $blob = base64_decode(
+            'AAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4e' .
+            'CZ0FPqri0cb2JZfXJ/DgYSF6vUpwmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMS' .
+            'GkVb1/3j+skZ6UtW+5u09lHNsj6tQ51s1SPrCBkedbNf0Tp0GbMJDyR4e9T04ZZw=='
+        );
+
+        $this->assertInstanceOf(PublicKey::class, PublicKeyLoader::load('ssh-rsa ' . base64_encode($blob)));
+
+        $suffixes = ["\0", "\0\0\0\5extra"];
+        foreach ($suffixes as $suffix) {
+            $keys = [
+                'ssh-rsa ' . base64_encode($blob . $suffix),
+                "---- BEGIN SSH2 PUBLIC KEY ----\r\n" . chunk_split(base64_encode($blob . $suffix), 64, "\r\n") . '---- END SSH2 PUBLIC KEY ----'
+            ];
+            foreach ($keys as $key) {
+                try {
+                    PublicKeyLoader::load($key);
+                    $this->fail('Key with ' . strlen($suffix) . ' bytes of trailing data should not have loaded');
+                } catch (NoKeyLoadedException $e) {
+                    $this->addToAssertionCount(1);
+                }
+            }
+        }
+    }
+
+    public function testOpenSSHPublicKeyCommentWithLineEnding(): void
+    {
+        $key = 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4e' .
+               'CZ0FPqri0cb2JZfXJ/DgYSF6vUpwmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMS' .
+               'GkVb1/3j+skZ6UtW+5u09lHNsj6tQ51s1SPrCBkedbNf0Tp0GbMJDyR4e9T04ZZw== ' .
+               'phpseclib generated key';
+
+        // as would be the case if the key were read from an id_rsa.pub or authorized_keys file
+        $rsa = PublicKeyLoader::load("$key\n");
+        $this->assertSame('phpseclib generated key', $rsa->getComment());
+
+        $rsa = PublicKeyLoader::load("$key\r\n");
+        $this->assertSame('phpseclib generated key', $rsa->getComment());
+    }
+
+    /**
+     * ssh-keygen -e outputs LF line endings and ends with a line ending
+     */
+    public function testRFC4716WithTrailingLineEnding(): void
+    {
+        $key = "---- BEGIN SSH2 PUBLIC KEY ----\n" .
+               "Comment: \"1024-bit RSA, converted by root@vm from OpenSSH\"\n" .
+               "AAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4eCZ0FP\n" .
+               "qri0cb2JZfXJ/DgYSF6vUpwmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMSGk\n" .
+               "Vb1/3j+skZ6UtW+5u09lHNsj6tQ51s1SPrCBkedbNf0Tp0GbMJDyR4e9T04ZZw==\n" .
+               "---- END SSH2 PUBLIC KEY ----\n";
+
+        $rsa = PublicKeyLoader::load($key);
+        $this->assertInstanceOf(PublicKey::class, $rsa);
+        // per RFC 4716 § 3.3.2 the quotes should be removed
+        $this->assertSame('1024-bit RSA, converted by root@vm from OpenSSH', $rsa->getComment());
+
+        $rsa = PublicKeyLoader::load(str_replace("\n", "\r\n", $key));
+        $this->assertInstanceOf(PublicKey::class, $rsa);
+    }
+
+    public function testRFC4716Comments(): void
+    {
+        $body = "AAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4eCZ0FP\r\n" .
+                "qri0cb2JZfXJ/DgYSF6vUpwmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMSGk\r\n" .
+                "Vb1/3j+skZ6UtW+5u09lHNsj6tQ51s1SPrCBkedbNf0Tp0GbMJDyR4e9T04ZZw==\r\n" .
+                '---- END SSH2 PUBLIC KEY ----';
+
+        // quotes are optional per RFC 4716 § 3.3.2
+        $rsa = PublicKeyLoader::load("---- BEGIN SSH2 PUBLIC KEY ----\r\nComment: unquoted comment\r\n$body");
+        $this->assertSame('unquoted comment', $rsa->getComment());
+
+        $rsa = PublicKeyLoader::load("---- BEGIN SSH2 PUBLIC KEY ----\r\nComment: \"say \\\"hi\\\"\"\r\n$body");
+        $this->assertSame('say "hi"', $rsa->getComment());
+
+        // the Comment header is optional
+        $rsa = PublicKeyLoader::load("---- BEGIN SSH2 PUBLIC KEY ----\r\n$body");
+        $this->assertInstanceOf(PublicKey::class, $rsa);
+
+        $rsa = PublicKeyLoader::load("---- BEGIN SSH2 PUBLIC KEY ----\r\nSubject: me\r\n$body");
+        $this->assertInstanceOf(PublicKey::class, $rsa);
+
+        // round trip a comment with characters that need escaping
+        $rsa = PublicKeyLoader::load('ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4eCZ0FPqri0cb2JZfXJ/DgYSF6vUpwmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMSGkVb1/3j+skZ6UtW+5u09lHNsj6tQ51s1SPrCBkedbNf0Tp0GbMJDyR4e9T04ZZw==');
+        $comment = 'say "hi" C:\\dir\\';
+        PuTTY::setComment($comment);
+        try {
+            $rsa = PublicKeyLoader::load($rsa->toString('PuTTY'));
+        } finally {
+            PuTTY::setComment('phpseclib-generated-key');
+        }
+        $this->assertSame($comment, $rsa->getComment());
     }
 }

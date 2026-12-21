@@ -22,10 +22,7 @@ use phpseclib4\Tests\PhpseclibTestCase;
 
 abstract class TestCase extends PhpseclibTestCase
 {
-    /**
-     * @return BigInteger|GMP|BCMath|PHP32|PHP64
-     */
-    abstract public function getInstance($x = 0, $base = 10);
+    abstract public function getInstance($x = 0, $base = 10): BigInteger|GMP|BCMath|PHP32|PHP64;
 
     /**
      * @return class-string<BigInteger|GMP|BCMath|PHP32|PHP64>
@@ -240,6 +237,20 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame('21', (string) $x->gcd($y));
     }
 
+    public function testGCDOfNegativeNumbers(): void
+    {
+        foreach ([[12, -18], [-12, 18], [-12, -18]] as list($x, $y)) {
+            $x = $this->getInstance($x);
+            $y = $this->getInstance($y);
+
+            $this->assertSame('6', (string) $x->gcd($y));
+
+            $arr = $x->extendedGCD($y);
+            $this->assertSame('6', (string) $arr['gcd']);
+            $this->assertSame('6', (string) $x->multiply($arr['x'])->add($y->multiply($arr['y'])));
+        }
+    }
+
     public function testAbs(): void
     {
         $x = $this->getInstance('-18446744073709551617');
@@ -329,12 +340,12 @@ abstract class TestCase extends PhpseclibTestCase
         $a = $this->getInstance(1);
         $b = $this->getInstance(-2);
         $c = $a->bitwise_xor($b);
-        $this->assertSame("$c", '-1');
+        $this->assertSame('-1', "$c");
 
         $a = $this->getInstance('-6725760161961546982');
         $b = $this->getInstance(51);
         $c = $a->bitwise_xor($b);
-        $this->assertSame("$c", '-6725760161961546967');
+        $this->assertSame('-6725760161961546967', "$c");
     }
 
     public function testBitwiseNOT(): void
@@ -347,7 +358,7 @@ abstract class TestCase extends PhpseclibTestCase
         $a = $this->getInstance(0);
         $a->bitwise_not();
 
-        $this->assertSame($a->toString(), '0');
+        $this->assertSame('0', $a->toString());
     }
 
     public function testIsOdd(): void
@@ -378,6 +389,15 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame($y->toHex(), $x->bitwise_RightShift(16)->toHex());
         $this->assertSame($z->toHex(), $x->bitwise_RightShift(32)->toHex());
         $this->assertSame($n->toHex(), $x->bitwise_RightShift(36)->toHex());
+    }
+
+    public function testBitwiseShiftOfANegativeNumber(): void
+    {
+        $x = $this->getInstance('-49');
+
+        $this->assertSame('-784', (string) $x->bitwise_leftShift(4));
+        $this->assertSame('-49', (string) $x->bitwise_leftShift(0));
+        $this->assertTrue($x->bitwise_rightShift(4)->isNegative());
     }
 
     public function testSerializable(): void
@@ -413,8 +433,8 @@ abstract class TestCase extends PhpseclibTestCase
         $rand1 = $class::randomRange($min, $max);
         // technically $rand1 can equal $min but with the $min and $max we've
         // chosen it's just not that likely
-        $this->assertTrue($rand1->compare($min) > 0);
-        $this->assertTrue($rand1->compare($max) < 0);
+        $this->assertGreaterThan(0, $rand1->compare($min));
+        $this->assertLessThan(0, $rand1->compare($max));
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github279')]
@@ -483,16 +503,16 @@ abstract class TestCase extends PhpseclibTestCase
     public function testPrecision(): void
     {
         $a = $this->getInstance(51);
-        $this->assertSame($a->getPrecision(), -1);
+        $this->assertSame(-1, $a->getPrecision());
         $b = $a;
         $c = clone $a;
         $b->setPrecision(1);
-        $this->assertSame($a->getPrecision(), 1);
-        $this->assertSame("$a", '1');
-        $this->assertSame($b->getPrecision(), 1);
-        $this->assertSame("$b", '1');
-        $this->assertSame($c->getPrecision(), -1);
-        $this->assertSame("$c", '51');
+        $this->assertSame(1, $a->getPrecision());
+        $this->assertSame('1', "$a");
+        $this->assertSame(1, $b->getPrecision());
+        $this->assertSame('1', "$b");
+        $this->assertSame(-1, $c->getPrecision());
+        $this->assertSame('51', "$c");
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github954')]
@@ -642,16 +662,16 @@ abstract class TestCase extends PhpseclibTestCase
     public function test48ToHex(): void
     {
         $temp = $this->getInstance(48);
-        $this->assertSame($temp->toHex(true), '30');
+        $this->assertSame('30', $temp->toHex(true));
     }
 
     public function testZeroBase10(): void
     {
         $temp = $this->getInstance('00');
-        $this->assertSame($temp->toString(), '0');
+        $this->assertSame('0', $temp->toString());
 
         $temp = $this->getInstance('-0');
-        $this->assertSame($temp->toString(), '0');
+        $this->assertSame('0', $temp->toString());
     }
 
     public function testNegativePrecision(): void
@@ -669,6 +689,31 @@ abstract class TestCase extends PhpseclibTestCase
             $x2 = $this->getInstance($r, -256);
             $this->assertSame(0, $x->compare($x2));
         }
+    }
+
+    public function testPrecisionMaskingANegativeNumberToZero(): void
+    {
+        $x = $this->getInstance('-128');
+        $x->setPrecision(8);
+        $zero = $this->getInstance(0);
+
+        $y = $x->multiply($this->getInstance(2));
+        $this->assertSame('0', $y->toString());
+        $this->assertTrue($y->equals($zero));
+
+        $y = $x->bitwise_leftShift(1);
+        $this->assertSame('0', $y->toString());
+        $this->assertTrue($y->equals($zero));
+    }
+
+    public function testPrecisionMaskingTheTopDigit(): void
+    {
+        $x = $this->getInstance('4294967301'); // 2**32 + 5
+        $x->setPrecision(32);
+        $five = $this->getInstance(5);
+
+        $this->assertTrue($x->equals($five));
+        $this->assertSame(0, $x->compare($five));
     }
 
     public function testHexWithNewLines(): void
@@ -702,27 +747,27 @@ E252896950917476ECE5E8FC27D5F053D6018D91B502C4787558A002B9283DA7', 16);
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2113')]
-    public function testPHP85ChrDeprecation()
+    public function testPHP85ChrDeprecation(): void
     {
         $a = $this->getInstance('999999999');
         $this->assertSame('3b9ac9ff', $a->toHex());
     }
 
-    public function testEmptyStringLength()
+    public function testEmptyStringLength(): void
     {
         $a = $this->getInstance('');
         $this->assertSame(0, $a->getLengthInBytes());
     }
 
-    public function testBitwiseSplit()
+    public function testBitwiseSplit(): void
     {
         $a = $this->getInstance();
         $b = $a->bitwise_split(1);
-        $this->assertSame(0, count($b));
+        $this->assertCount(0, $b);
 
         $x = $this->getInstance('302231454903657293676545'); // 2^78 + 1
         $chunks = $x->bitwise_split(39);
-        $chunks = array_map('strval', $chunks);
+        $chunks = array_map(strval(...), $chunks);
         $this->assertSame(['1', '0', '1'], $chunks);
     }
 
@@ -760,7 +805,7 @@ E252896950917476ECE5E8FC27D5F053D6018D91B502C4787558A002B9283DA7', 16);
         }
         try {
             $class::setModExpEngine('Reductions\EvalBarrett');
-        } catch (BadConfigurationException $e) {
+        } catch (BadConfigurationException) {
             self::markTestSkipped('This engine has no EvalBarrett reduction.');
         }
 

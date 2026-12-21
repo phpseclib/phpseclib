@@ -26,7 +26,7 @@ class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
         self::$exampleDataLength = 10000;
     }
 
-    public function testConstructor()
+    public function testConstructor(): SCP
     {
         $scp = new SCP($this->getEnv('SSH_HOSTNAME'));
         $this->assertTrue(
@@ -39,7 +39,7 @@ class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Depends('testConstructor')]
-    public function testPutGetString($scp)
+    public function testPutGetString($scp): SCP
     {
         $scp->put(self::$remoteFile, self::$exampleData);
         $content = $scp->get(self::$remoteFile);
@@ -57,18 +57,18 @@ class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Depends('testPutGetString')]
-    public function testGetFile($scp)
+    public function testGetFile($scp): SCP
     {
         $localFilename = $this->createTempFile();
         $scp->get(self::$remoteFile, $localFilename);
         $this->assertContains(
             filesize($localFilename),
-            array(self::$exampleDataLength, self::$exampleDataLength + 1),
+            [self::$exampleDataLength, self::$exampleDataLength + 1],
             'Failed asserting that filesize matches expected data size.'
         );
         $this->assertContains(
             file_get_contents($localFilename),
-            array(self::$exampleData, self::$exampleData . "\0"),
+            [self::$exampleData, self::$exampleData . "\0"],
             'Failed asserting that file content matches expected content.'
         );
         return $scp;
@@ -89,7 +89,7 @@ class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
 
     #[\PHPUnit\Framework\Attributes\Depends('testGetResource')]
     #[\PHPUnit\Framework\Attributes\Group('github873')]
-    public function testGetBadFilePutGet($scp)
+    public function testGetBadFilePutGet(SCP $scp): SCP
     {
         $scp->exec('rm ' . self::$remoteFile);
         try {

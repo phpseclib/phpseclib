@@ -292,9 +292,9 @@ aBtsWpliLSex/HHhtRW9AkBGcq67zKmEpJ9kXcYLEjJii3flFS+Ct/rNm+Hhm1l7
 
     public function testGetOID(): void
     {
-        $this->assertEquals(ASN1::getOIDFromName('1.2.840.113549.1.1.5'), '1.2.840.113549.1.1.5');
-        $this->assertEquals(ASN1::getOIDFromName('sha1WithRSAEncryption'), '1.2.840.113549.1.1.5');
-        $this->assertEquals(ASN1::getOIDFromName('zzz'), 'zzz');
+        $this->assertSame('1.2.840.113549.1.1.5', ASN1::getOIDFromName('1.2.840.113549.1.1.5'));
+        $this->assertSame('1.2.840.113549.1.1.5', ASN1::getOIDFromName('sha1WithRSAEncryption'));
+        $this->assertSame('zzz', ASN1::getOIDFromName('zzz'));
     }
 
     public function testIPAddressSubjectAltNamesDecoding(): void
@@ -330,8 +330,8 @@ NDEuGt30Vl2de7G1glnhaceB6Q9KfH7p2gAwNP9JMTtx3PtEcA==
         $this->assertEquals('204.152.200.250', $cert['tbsCertificate']['extensions'][3]['extnValue'][0]['iPAddress']);
         $this->assertEquals('2001:470:f309:9::3', $cert['tbsCertificate']['extensions'][3]['extnValue'][1]['iPAddress']);
 
-        $this->assertEquals('204.152.200.250', (string) $cert->getExtension('id-ce-subjectAltName')['extnValue'][0]);
-        $this->assertEquals('2001:470:f309:9::3', (string) $cert->getExtension('id-ce-subjectAltName')['extnValue'][1]);
+        $this->assertSame('204.152.200.250', (string) $cert->getExtension('id-ce-subjectAltName')['extnValue'][0]);
+        $this->assertSame('2001:470:f309:9::3', (string) $cert->getExtension('id-ce-subjectAltName')['extnValue'][1]);
     }
 
     public function testPostalAddress(): void
@@ -557,8 +557,8 @@ F7xAUxmPUnNb2teatMf2Rmj0fs+d
 
         $cert = X509::load($test);
 
-        $this->assertEquals('2014-01-07 00:00:00', (string) $cert['tbsCertificate']['validity']['notBefore']['utcTime']);
-        $this->assertEquals('2016-04-01 07:00:00', (string) $cert['tbsCertificate']['validity']['notAfter']['utcTime']);
+        $this->assertSame('2014-01-07 00:00:00', (string) $cert['tbsCertificate']['validity']['notBefore']['utcTime']);
+        $this->assertSame('2016-04-01 07:00:00', (string) $cert['tbsCertificate']['validity']['notAfter']['utcTime']);
     }
 
     public function testValidateURL(): void
@@ -829,6 +829,51 @@ lA0hIrEDiB6ihpC3f2lHgwEaRLh9D6whampzKI8LcPkZFXgjecw7iA==
 
         X509::setRecurLimit(5);
         $this->assertTrue($x509->validateSignature());
+    }
+
+    // the cert at a leaf's AIA URL can be a CA the store trusts without being the leaf's issuer. it
+    // mustn't be fetched again and again, each time with a fresh timeout, for as long as it's served
+    public function testAIACertThatIsntTheIssuerIsFetchedOnce(): void
+    {
+        // the root from testAuthorityInfoAccess(), which is trusted and is what the leaf's AIA URL serves
+        $root = '-----BEGIN CERTIFICATE-----
+MIIDFjCCAf6gAwIBAgIBATANBgkqhkiG9w0BAQsFADAbMRkwFwYDVQQDDBBBSUEg
+VGVzdCBSb290IENBMCAXDTI2MTEzMDAwMDAwMFoYDzk5OTkxMjMxMjM1OTU5WjAb
+MRkwFwYDVQQDDBBBSUEgVGVzdCBSb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOC
+AQ8AMIIBCgKCAQEA3pPOzc2Np4yOuoRjP1CgsxvUeweXQQQrZmfro1yZnVi0yHLY
+ohvK53BsHWf889V9C1STO9imqRlWXkdAgTWyXZxigXYlnsAKx4207iroNT0u2AgY
+h4ko+iUSVZDvxKnkSQkd45pTUnWzMg/sIY6xm1+G4A61O7eKQqXlDMfus9rASAOM
+DOeUBwlY+XNmHLulRTh93avf9Aw0maDvNOS5Hg1GewTW3iEgPfOEVs68K7WhFsMx
+pdlxjMZl/tG2UcN7Qgq6S4CaSZ0admjiZV2KTmnmH9fMmPbXYjcDfLgRtw4LNCeB
+B1016blwC/6ZtOQagFQebeLNOrz0JlCXCoJlmQIDAQABo2MwYTAdBgNVHQ4EFgQU
+vVkf43on+Nl1PJAnnvO+ynuPD9AwHwYDVR0jBBgwFoAUvVkf43on+Nl1PJAnnvO+
+ynuPD9AwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwDQYJKoZIhvcN
+AQELBQADggEBAEBGwrwjJKd0Ghn67kXhTiCTWyjBr8c1ZieMVtXMBzOdxxIy4/I/
+nr0altDVrNbckxBnHpLI5PMqWwHMFibLPi6sNqlgHjZoPt/Rty9SfMmXDmMPCGjp
+rFUJGoErdoXS5JocuzGX2FO6ntbSKYWuef+bCKkE1k+HEmCuhMsM7FvFfsY5umy7
+EvdQXm/h24lB4E2pFdVHcniVw1FMcuxM79+3jByI/+2gEasCVMNL2n6DoNE0VORP
+GQF8Cav6UFjJeUTuyWNobjN+EOGCN5R07aY11aEIVKmesgGPy8mk+qkvqHCCo1pO
+NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
+-----END CERTIFICATE-----';
+        X509::addCA($root);
+
+        // the leaf's issuer is "Untrusted CA", which isn't in the store and isn't what its AIA URL serves.
+        // the server answers one request, so a second fetch is refused, but it's still a fetch
+        $x509 = X509::load($this->getUntrustedAIACert());
+        $x509->setExtension('id-pe-authorityInfoAccess', [[
+            'accessMethod' => 'id-ad-caIssuers',
+            'accessLocation' => ['uniformResourceIdentifier' => $this->startURLFetchServer('body', X509::load($root)->toString(['binary' => true]))],
+        ]]);
+        X509::setURLFetchCallback(function (string $host, string $ip, int $port, string $scheme): bool {
+            $this->urlFetches[] = "$host:$port";
+            return true;
+        });
+
+        $this->assertFalse($x509->validateSignature());
+        $this->assertCount(1, $this->urlFetches);
+        // the root was already in the CA store so it isn't added again
+        self::requireInternals(X509::class);
+        $this->assertCount(1, self::getVar(new X509(), 'CAs'));
     }
 
     public function testIssuerNeedsBasicConstraintsForKeyCertSign(): void
@@ -1667,7 +1712,7 @@ A9bhRA0cVk7bAEU2c44CYg==
     // from CVE-2024-27355
     public function testLongOID2(): void
     {
-        $cert = file_get_contents(dirname(__FILE__) . '/mal-cert-02.der');
+        $cert = file_get_contents(__DIR__ . '/mal-cert-02.der');
 
         ASN1::enableBlobsOnBadDecodes();
 
@@ -1712,8 +1757,8 @@ et98lqwI97kJhiS2zxFYRk+dXbazmoVHnozYKmsZaSUvoYNNH19tpS7BLdsgi9KpbvQLb5ywIMq9
 ut3+b2Xvzq8yzmHMFtLIJ6Afu1jJpqD82BUAFcvi5vhnP8M7b974R18WCOpgNQvXDI+2/8ZINeU=
 -----END CERTIFICATE-----');
         $x509 = X509::load("$x509");
-        $this->assertSame($x509['tbsCertificate']['extensions'][5]['extnValue']['excludedSubtrees'][1]['base']['iPAddress'], ['0.0.0.0', '0.0.0.0']);
-        $this->assertSame($x509->getExtension('id-ce-nameConstraints')['extnValue']['excludedSubtrees'][1]['base']['iPAddress'], ['0.0.0.0', '0.0.0.0']);
+        $this->assertSame(['0.0.0.0', '0.0.0.0'], $x509['tbsCertificate']['extensions'][5]['extnValue']['excludedSubtrees'][1]['base']['iPAddress']);
+        $this->assertSame(['0.0.0.0', '0.0.0.0'], $x509->getExtension('id-ce-nameConstraints')['extnValue']['excludedSubtrees'][1]['base']['iPAddress']);
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github1456')]
@@ -1876,7 +1921,7 @@ OObFmWs68kxLV3V0TDYNjz+nU4wVqFDKlehdoDm4Q/uq2FIRbU/qWS61sxI/s+Pg
 bMgrc775Q3t4hkitEymosEiqHsj7YM6EpgHZwke+CNdybIUw+u9L3xxOl4mEeY6l
 itRo91vT68U=
 -----END CERTIFICATE-----');
-        $this->assertEquals($x509['tbsCertificate']['version'], 'v1');
+        $this->assertEquals('v1', $x509['tbsCertificate']['version']);
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github1657')]
@@ -2069,7 +2114,7 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2051')]
-    public function testRSACertWithECSDASig()
+    public function testRSACertWithECSDASig(): void
     {
         // a secp256r1 key
         $CAPrivKey = PublicKeyLoader::load('-----BEGIN PRIVATE KEY-----
@@ -2244,7 +2289,7 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
 1ntA2AzsC0OGg/ekAnAlxia3mzcJv0PgxRpSG7xjWSL+FVFTTs2I/wk=
 -----END CERTIFICATE-----';
         $x509 = X509::load($cert);
-        $this->assertSame(4, count($x509->listExtensions()));
+        $this->assertCount(4, $x509->listExtensions());
         $ext = $x509->getExtension('id-ce-subjectAltName');
         $this->assertEquals($ext['extnValue'], $x509['tbsCertificate']['extensions'][1]['extnValue']);
         $this->assertNotEquals($ext['extnValue'], $x509['tbsCertificate']['extensions'][2]['extnValue']);
@@ -2277,7 +2322,7 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
         $CRLCache = [];
         $cacheMisses = $cacheHits = 0;
         // crl.bin stands in for the CRL at the cert's distribution point, so the test needs no network
-        X509::setCRLLookupCallback(function (string $url, BigInteger $serial) use (&$CRLCache, &$cacheHits, &$cacheMisses) {
+        X509::setCRLLookupCallback(function (string $url, BigInteger $serial) use (&$CRLCache, &$cacheHits, &$cacheMisses): bool {
             $this->assertSame('http://crl.thawte.com/ThawteSGCCA.crl', $url);
             if (isset($CRLCache[$url])) {
                 $cacheHits++;
@@ -2327,7 +2372,7 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
 
     public function testOIDBomb(): void
     {
-        $cert = file_get_contents(dirname(__FILE__) . '/poc_oid_bomb_50x4096.der');
+        $cert = file_get_contents(__DIR__ . '/poc_oid_bomb_50x4096.der');
 
         $x509 = X509::load($cert);
         $this->expectException(ResourceLimitException::class);
@@ -2578,7 +2623,7 @@ NDEuGt30Vl2de7G1glnhaceB6Q9KfH7p2gAwNP9JMTtx3PtEcA==
         try {
             X509::load(str_repeat('-', 512 * 1024) . 'x');
             $this->fail('UnexpectedValueException should have been thrown');
-        } catch (UnexpectedValueException $e) {
+        } catch (UnexpectedValueException) {
         }
         $this->assertLessThan(3, microtime(true) - $start);
     }

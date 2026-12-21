@@ -65,7 +65,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
                 $this->assertInstanceOf(PrivateKey::class, $rsa);
                 $rsa = $rsa->withPadding(RSA::ENCRYPTION_NONE);
                 $this->assertEquals(trim($rsa->decrypt($result), "\0"), $plaintext);
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
             }
         }
         // reset
@@ -84,7 +84,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
         $probeCiphertext = $probePublickey->encrypt($probePlaintext);
         $probeOutput = '';
 
-        set_error_handler(function () {
+        set_error_handler(function (): bool {
             return true;
         });
 
@@ -114,7 +114,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
         $ciphertext = $publickey->encrypt($plaintext);
 
         RSA::forceEngine('OpenSSL');
-        set_error_handler(function ($errno, $errstr) {
+        set_error_handler(function ($errno, $errstr): never {
             throw new \ErrorException($errstr, 0, $errno);
         });
 
@@ -149,7 +149,7 @@ p0GbMJDyR4e9T04ZZwIDAQAB
             try {
                 RSA::forceEngine($engine);
                 $this->assertTrue($rsa->verify('zzzz', $sig));
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
             }
         }
         // reset
@@ -239,7 +239,7 @@ p0GbMJDyR4e9T04ZZwIDAQAB
                     $rsa->encrypt($plaintext);
                      // libsodium and OpenSSL should both return BadConfigurationException's - only the PHP engine should
                      // throw a LengthException
-                } catch (BadConfigurationException $e) {
+                } catch (BadConfigurationException) {
                 }
             }
         } finally {
@@ -282,7 +282,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
                 // Check we can verify the signature correctly.
                 $rsa = $rsa->getPublicKey();
                 $this->assertTrue($rsa->verify($plaintext, $sig));
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
             }
         }
 
@@ -315,7 +315,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
             try {
                 RSA::forceEngine($engine);
                 $this->assertTrue($rsa->verify($payload, $sig));
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
             }
         }
         // reset
@@ -380,7 +380,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
             try {
                 RSA::forceEngine($engine);
                 $this->assertTrue($rsa->verify($message, $signature));
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
             }
         }
         // reset
@@ -434,7 +434,7 @@ zUlir0ACPypC1Q==
                 $decrypted = $privateKey->withLabel('whatever')->decrypt($ciphertext);
 
                 $this->assertSame($data, $decrypted);
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
             }
         }
         // reset
@@ -456,7 +456,7 @@ k12yS6pCS3c+1wZ9cYFVtgfpSL4XpylLe9EnRT2GRVYCqUkR4AUeTuvnAgMBAAE=
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2132')]
-    public function testSHA3()
+    public function testSHA3(): void
     {
         $key = PublicKeyLoader::load('-----BEGIN PUBLIC KEY-----
 MIIDIjANBgkqhkiG9w0BAQEFAAOCAw8AMIIDCgKCAwEAlkcfflcUuP/wZRqsPlJT
@@ -537,7 +537,7 @@ bINnZJfGe2e4Lw==
         RSA::forceEngine('PHP');
         try {
             foreach ($signatures as $hash => $pair) {
-                [$withNull, $withoutNull] = array_map('base64_decode', $pair);
+                [$withNull, $withoutNull] = array_map(base64_decode(...), $pair);
                 $this->assertSame($withNull, $private->withHash($hash)->sign('abc'), $hash);
                 $this->assertTrue($public->withHash($hash)->verify('abc', $withNull), $hash);
                 $this->assertTrue($public->withHash($hash)->verify('abc', $withoutNull), $hash);
@@ -563,7 +563,7 @@ bINnZJfGe2e4Lw==
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2136')]
-    public function testEncryptOneKeyDecryptAnotherKey()
+    public function testEncryptOneKeyDecryptAnotherKey(): void
     {
         $forcedEngine = RSA::getForcedEngine();
         try {
@@ -650,7 +650,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
         }
     }
 
-    public function testBlinding()
+    public function testBlinding(): void
     {
         $publicKey = PublicKeyLoader::load('-----BEGIN PUBLIC KEY-----
 MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCnkFHQbt801+kMnxn0VmMVljp8
@@ -695,7 +695,7 @@ zUlir0ACPypC1Q==
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2164')]
-    public function testLongSaltLengthPSS()
+    public function testLongSaltLengthPSS(): void
     {
         $public = PublicKeyLoader::load('-----BEGIN PUBLIC KEY-----
 MIIBCgKCAQEA4f5wg5l2hKsTeNem/V41fGnJm6gOdrj8ym3rFkEU/wT8RDtnSgFEZOQpHEgQ
@@ -717,7 +717,7 @@ MTATKJx2XrHhR+1DcKJzQBSTAGnpYVaqpsARap+nwRipr3nUTuxyGohBTSmjJ2usSeQXHI3b
                 $this->assertTrue($public->verify($msg, $sig), "Failed asserting that the long salt validates with $engine and salt length discovery enabled");
                 RSA::disableSaltLengthDiscovery();
                 $this->assertFalse($public->verify($msg, $sig), "Failed asserting that the long salt validates with $engine and salt length discovery disabled");
-            } catch (BadConfigurationException $e) {
+            } catch (BadConfigurationException) {
             }
         }
         // reset

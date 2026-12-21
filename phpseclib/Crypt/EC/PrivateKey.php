@@ -224,7 +224,7 @@ final class PrivateKey extends EC implements Common\PrivateKey
             $r = strrev($r);
             $r = new BigInteger($r, 256);
             [, $r] = $r->divide($order);
-            $R = $curve->multiplyPoint($curve->getBasePoint(), $r);
+            $R = $curve->multiplyPoint($curve->getBasePoint(), self::padNonce($r, $order));
             $R = $curve->encodePoint($R); // @phpstan-ignore method.notFound (Built-in Ed25519 and Ed448 curves provide encodePoint().)
             $k = $hash->hash($dom . $R . $A . $message);
             $k = strrev($k);
@@ -290,13 +290,13 @@ final class PrivateKey extends EC implements Common\PrivateKey
         while (true) {
             $k = BigInteger::randomRange(self::$one, $order->subtract(self::$one));
             // multiplyPoint() always returns [$x, $y]; only $x is needed here
-            [$x, ] = $this->curve->multiplyPoint($this->curve->getBasePoint(), $k);
+            [$x, ] = $this->curve->multiplyPoint($this->curve->getBasePoint(), self::padNonce($k, $order));
             $x = $x->toBigInteger();
             [, $r] = $x->divide($order);
             if ($r->equals(self::$zero)) {
                 continue;
             }
-            $kinv = $k->modInverse($order);
+            $kinv = self::invertNonce($k, $order);
             $temp = $z->add($dA->multiply($r));
             $temp = $kinv->multiply($temp);
             [, $s] = $temp->divide($order);

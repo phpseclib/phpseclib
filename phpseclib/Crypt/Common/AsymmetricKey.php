@@ -30,7 +30,7 @@ use phpseclib4\Math\BigInteger;
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
-abstract class AsymmetricKey
+abstract class AsymmetricKey implements \Stringable
 {
     /**
      * Precomputed Zero
@@ -113,9 +113,7 @@ abstract class AsymmetricKey
             self::$one = new BigInteger(1);
         }
 
-        if (!isset(self::$configFile)) {
-            self::$configFile = dirname(__FILE__) . '/../../openssl.cnf';
-        }
+        self::$configFile ??= __DIR__ . '/../../openssl.cnf';
 
         self::loadPlugins('Keys');
         if (static::ALGORITHM != 'RSA' && static::ALGORITHM != 'DH') {
@@ -461,5 +459,37 @@ abstract class AsymmetricKey
     public function getHash(): Hash
     {
         return clone $this->hash;
+    }
+
+    /**
+     * Makes a nonce have a fixed bit length
+     *
+     * Exponentiation and scalar multiplication loop over each bit of the nonce so if it has leading zeros then
+     * they'll finish faster. Over enough signatures that's enough to recover the private key. Adding the order (once or
+     * twice) doesn't change the result but does make it so that the bit length is always the same.
+     *
+     * @link https://eprint.iacr.org/2011/232 Remote Timing Attacks are Still Practical
+     */
+    protected static function padNonce(BigInteger $k, BigInteger $order): BigInteger
+    {
+        $once = $k->add($order);
+        $twice = $once->add($order);
+        return $once->getLength() > $order->getLength() ? $once : $twice;
+    }
+
+    /**
+     * Computes the modular inverse of a nonce
+     *
+     * How long modInverse() takes depends on the number being inverted so a random multiple of the nonce is inverted, instead
+     *
+     * @link https://en.wikipedia.org/wiki/Blinding_(cryptography)
+     */
+    protected static function invertNonce(BigInteger $k, BigInteger $order): BigInteger
+    {
+        $one = new BigInteger(1);
+        $blind = BigInteger::randomRange($one, $order->subtract($one));
+        [, $blinded] = $k->multiply($blind)->divide($order);
+        [, $kinv] = $blinded->modInverse($order)->multiply($blind)->divide($order);
+        return $kinv;
     }
 }

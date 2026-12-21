@@ -354,7 +354,7 @@ trait DN
                 $propName = $match[1];
                 $propValue = $match[2];
                 $propValue = str_replace('\/', '/', $propValue);
-                $callback = fn ($x) => chr(hexdec($x[1]));
+                $callback = fn ($x): string => chr(hexdec($x[1]));
                 $propValue = preg_replace_callback('#\\\x([0-9A-Fa-f]{2})#', $callback, $propValue);
                 $temp = [
                     'type' => self::translateDNProp($propName),
@@ -405,7 +405,7 @@ trait DN
                 $propValue = substr($propValue, 1, -1);
             }
             // restore non-printable ascii
-            $callback = fn ($x) => chr(hexdec($x[1]));
+            $callback = fn ($x): string => chr(hexdec($x[1]));
             $propValue = preg_replace_callback('#\\\([0-9A-Fa-f]{2})#', $callback, $propValue);
             // replace \" with " and \\ with \
             $propValue = str_replace(['\"', '\\\\'], ['"', '\\'], $propValue);
@@ -538,7 +538,7 @@ trait DN
             // replace \ with \\ and " with \"
             $value = str_replace(['\\', '"'], ['\\\\', '\"'], "$value");
             // replace non printable ascii
-            $callback = fn ($x) => '\\' . strtoupper(bin2hex($x[0]));
+            $callback = fn ($x): string => '\\' . strtoupper(bin2hex($x[0]));
             $value = preg_replace_callback('#[^\x20-\x7E]#', $callback, $value);
             switch (true) {
                 // if there are spaces on either end or a comma in the middle then encapsulate with double quotes

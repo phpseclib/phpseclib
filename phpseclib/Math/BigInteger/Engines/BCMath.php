@@ -67,9 +67,7 @@ class BCMath extends Engine
      */
     public function __construct(int|string|\GMP $x = 0, int $base = 10)
     {
-        if (!isset(static::$isValidEngine[static::class])) {
-            static::$isValidEngine[static::class] = self::isValidEngine();
-        }
+        static::$isValidEngine[static::class] ??= self::isValidEngine();
         if (!static::$isValidEngine[static::class]) {
             throw new BadConfigurationException('BCMath is not setup correctly on this system');
         }
@@ -274,6 +272,13 @@ class BCMath extends Engine
             $temp = $b;
             $b = $d;
             $d = bcsub($temp, bcmul($b, $q, 0), 0);
+        }
+
+        // the remainders take the sign of the numbers, but the gcd is positive
+        if ($u[0] === '-') {
+            $u = substr($u, 1);
+            $a = bcsub('0', $a, 0);
+            $b = bcsub('0', $b, 0);
         }
 
         return [

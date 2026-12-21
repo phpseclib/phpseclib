@@ -154,17 +154,10 @@ trait ASN1AlgorithmIdentifier
      */
     private static function getPBES1KDF(string $algo): string
     {
-        switch ($algo) {
-            case 'pbeWithMD2AndDES-CBC':
-            case 'pbeWithMD2AndRC2-CBC':
-            case 'pbeWithMD5AndDES-CBC':
-            case 'pbeWithMD5AndRC2-CBC':
-            case 'pbeWithSHA1AndDES-CBC':
-            case 'pbeWithSHA1AndRC2-CBC':
-                return 'pbkdf1';
-        }
-
-        return 'pkcs12';
+        return match ($algo) {
+            'pbeWithMD2AndDES-CBC', 'pbeWithMD2AndRC2-CBC', 'pbeWithMD5AndDES-CBC', 'pbeWithMD5AndRC2-CBC', 'pbeWithSHA1AndDES-CBC', 'pbeWithSHA1AndRC2-CBC' => 'pbkdf1',
+            default => 'pkcs12',
+        };
     }
 
     /**
@@ -226,32 +219,26 @@ trait ASN1AlgorithmIdentifier
                 $meta['meta']['algorithm'] = $algorithm;
 
                 $temp = ASN1::decodeBER((string) $data['parameters']);
-                // PHPStan cannot track extract()'s schema locals; preserve the pattern and accept the malformed-input risk.
-                extract(ASN1::map($temp, Maps\PBEParameter::MAP)->toArray()); // @phpstan-ignore method.notFound (the fixed ASN.1 map determines a Constructed result at runtime)
-                $iterationCount = (int) $iterationCount->toString(); // @phpstan-ignore variable.undefined
-                $cipher->setPassword($password, $kdf, $hash, "$salt", $iterationCount); // @phpstan-ignore variable.undefined
+                $params = ASN1::map($temp, Maps\PBEParameter::MAP)->toArray(); // @phpstan-ignore method.notFound (the fixed ASN.1 map determines a Constructed result at runtime)
+                $iterationCount = (int) $params['iterationCount']->toString();
+                $cipher->setPassword($password, $kdf, $hash, (string) $params['salt'], $iterationCount);
                 $cipher->setMetaData('meta', $meta);
                 return $cipher;
             case 'id-PBES2':
                 $meta['meta']['algorithm'] = $algorithm;
 
                 $temp = ASN1::decodeBER((string) $data['parameters']);
-                // PHPStan cannot track extract()'s schema locals; preserve the pattern and accept the malformed-input risk.
-                $temp = ASN1::map($temp, Maps\PBES2params::MAP)->toArray(); // @phpstan-ignore method.notFound (the fixed ASN.1 map determines a Constructed result at runtime)
-                extract($temp);
+                $params = ASN1::map($temp, Maps\PBES2params::MAP)->toArray(); // @phpstan-ignore method.notFound (the fixed ASN.1 map determines a Constructed result at runtime)
+                $encryptionScheme = $params['encryptionScheme'];
+                $keyDerivationFunc = $params['keyDerivationFunc'];
 
-                $cipher = self::getPBES2EncryptionObject((string) $encryptionScheme['algorithm']); // @phpstan-ignore variable.undefined
-                $meta['meta']['cipher'] = $encryptionScheme['algorithm']; // @phpstan-ignore variable.undefined
-
-                $temp = ASN1::decodeBER((string) $data['parameters']);
-                // PHPStan cannot track extract()'s schema locals; preserve the pattern and accept the malformed-input risk.
-                $temp = ASN1::map($temp, Maps\PBES2params::MAP)->toArray(); // @phpstan-ignore method.notFound (the fixed ASN.1 map determines a Constructed result at runtime)
-                extract($temp);
+                $cipher = self::getPBES2EncryptionObject((string) $encryptionScheme['algorithm']);
+                $meta['meta']['cipher'] = $encryptionScheme['algorithm'];
 
                 if (!$cipher instanceof RC2) {
-                    $cipher->setIV((string) $encryptionScheme['parameters']); // @phpstan-ignore variable.undefined
+                    $cipher->setIV((string) $encryptionScheme['parameters']);
                 } else {
-                    $temp = ASN1::decodeBER((string) $encryptionScheme['parameters']); // @phpstan-ignore variable.undefined
+                    $temp = ASN1::decodeBER((string) $encryptionScheme['parameters']);
                     $rc2params = ASN1::map($temp, Maps\RC2CBCParameter::MAP)->toArray(); // @phpstan-ignore method.notFound (the fixed ASN.1 map determines a Constructed result at runtime)
 
                     // "If the rc2ParameterVersion field is omitted, the "effective key bits" defaults to 32."
@@ -267,9 +254,9 @@ trait ASN1AlgorithmIdentifier
                     $cipher->setKeyLength($effectiveKeyLength);
                 }
 
-                $meta['meta']['keyDerivationFunc'] = $keyDerivationFunc['algorithm']; // @phpstan-ignore variable.undefined
+                $meta['meta']['keyDerivationFunc'] = $keyDerivationFunc['algorithm'];
                 $cipher->setMetaData('meta', $meta);
-                self::setupPBKDF2($keyDerivationFunc, $password, $cipher); // @phpstan-ignore variable.undefined
+                self::setupPBKDF2($keyDerivationFunc, $password, $cipher);
                 return $cipher;
             //case 'id-PBMAC1':
             //    $temp = ASN1::decodeBER($data['parameters']);
@@ -288,25 +275,23 @@ trait ASN1AlgorithmIdentifier
         switch ($keyDerivationFunc['algorithm']) {
             case 'id-PBKDF2':
                 $meta = $cipher->hasMetaData('meta') ? $cipher->getMetaData('meta') : [];
-                $prf = ['algorithm' => 'id-hmacWithSHA1'];
                 $temp = ASN1::decodeBER((string) $keyDerivationFunc['parameters']);
-                // PHPStan cannot track extract()'s schema locals; preserve the pattern and accept the malformed-input risk.
                 $params = ASN1::map($temp, Maps\PBKDF2params::MAP)->toArray(); // @phpstan-ignore method.notFound (the fixed ASN.1 map determines a Constructed result at runtime)
-                extract($params);
+                $prf = $params['prf'] ?? ['algorithm' => 'id-hmacWithSHA1'];
 
                 $meta['meta']['prf'] = $prf['algorithm'];
                 $hash = str_replace('-', '/', substr((string) $prf['algorithm'], 11));
-                $params = [
+                $args = [
                     $password,
                     'pbkdf2',
                     $hash,
-                    (string) $salt, // @phpstan-ignore variable.undefined
-                    (int) $iterationCount->toString(), // @phpstan-ignore variable.undefined
+                    (string) $params['salt'],
+                    (int) $params['iterationCount']->toString(),
                 ];
-                if (isset($keyLength)) {
-                    $params[] = (int) $keyLength->toString();
+                if (isset($params['keyLength'])) {
+                    $args[] = (int) $params['keyLength']->toString();
                 }
-                $cipher->setPassword(...$params);
+                $cipher->setPassword(...$args);
                 $cipher->setMetaData('meta', $meta);
                 break;
             default:

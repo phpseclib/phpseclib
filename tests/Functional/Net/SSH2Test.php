@@ -69,7 +69,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
             'Failed asserting that SSH2 does not have open shell after construction.'
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             0,
             $ssh->getInteractiveChannelId(),
             'Failed asserting that channel identifier 0 is returned.'
@@ -169,7 +169,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
             'Failed asserting that SSH2 does not have open shell channel after exec.'
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             0,
             $ssh->getInteractiveChannelId(),
             'Failed asserting that channel identifier 0 is returned after exec.'
@@ -224,7 +224,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
             'Failed asserting that pty was not open after enable.'
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             0,
             $ssh->getInteractiveChannelId(),
             'Failed asserting that 0 channel identifier is returned prior to opening.'
@@ -583,10 +583,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
         $ssh->disconnect();
     }
 
-    /**
-     * @return array
-     */
-    public static function getCryptoAlgorithms()
+    public static function getCryptoAlgorithms(): array
     {
         $map = [
             'kex' => SSH2::getSupportedKEXAlgorithms(),
@@ -605,7 +602,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2062')]
-    public function testSendEOF()
+    public function testSendEOF(): void
     {
         $ssh = $this->getSSH2Login();
 
@@ -643,7 +640,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
                     self::requireInternals(SSH2::class);
                     $macCryptAlgorithms = array_filter(
                         SSH2::getSupportedEncryptionAlgorithms(),
-                        function ($algorithm) use ($ssh) {
+                        function ($algorithm) use ($ssh): bool {
                             return !self::callFunc($ssh, 'encryption_algorithm_to_crypt_instance', [$algorithm])
                                 ->usesNonce();
                         }
@@ -656,7 +653,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
                     $this->assertEquals($algorithm, $ssh->getAlgorithmsNegotiated()['server_to_client']['mac']);
                     break;
             }
-        } catch (NoSupportedAlgorithmsException $e) {
+        } catch (NoSupportedAlgorithmsException) {
             self::markTestSkipped("{$type} algorithm {$algorithm} is not supported by server");
         }
 

@@ -32,7 +32,7 @@ use phpseclib4\File\Common\Signable;
  * @implements \ArrayAccess<string, mixed>
  * @implements \Iterator<string, mixed>
  */
-class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable
+class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 {
     use \phpseclib4\File\Common\Traits\ASN1Signature;
 
@@ -132,7 +132,7 @@ class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable
         $decoded = ASN1::decodeBER($spkac);
 
         $rules = [];
-        $rules['publicKeyAndChallenge']['spki'] = function (Constructed &$spkac) {
+        $rules['publicKeyAndChallenge']['spki'] = function (Constructed &$spkac): void {
             try {
                 $spkac = PublicKeyLoader::load($spkac->getEncoded());
                 if ($spkac instanceof RSA && $spkac->getLoadedFormat() == 'PKCS8') {

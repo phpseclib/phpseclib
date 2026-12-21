@@ -16,7 +16,7 @@ use phpseclib4\Tests\PhpseclibTestCase;
 // key and iv padding between the multiple engines
 class DESTest extends PhpseclibTestCase
 {
-    public function testEncryptPadding()
+    public function testEncryptPadding(): void
     {
         $engines = [
             'PHP',
@@ -40,7 +40,7 @@ class DESTest extends PhpseclibTestCase
         }
     }
 
-    public function testDecryptPadding()
+    public function testDecryptPadding(): void
     {
         $engines = [
             'PHP',

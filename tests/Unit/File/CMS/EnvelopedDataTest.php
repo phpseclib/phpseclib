@@ -216,7 +216,7 @@ FndAlFnyh782RoE6ORRHxKgaO1qomK0ewReUTrO6mEt1SdbQDAHJX8XU2ro43Xl9
     {
         // wraps a real key so that X509 can use it
         $custom = new class (EC::createKey('nistp256')->getPublicKey()) extends EC implements PublicKey {
-            public function __construct(private ECPublicKey $delegate)
+            public function __construct(private readonly ECPublicKey $delegate)
             {
                 parent::__construct();
             }
@@ -491,7 +491,7 @@ HZ5LFXx7/Cul
         $cms->addCertificate($x509);
 
         $cms = CMS::load("$cms");
-        $this->assertEquals("$x509", (string) $cms->getCertificates()[0]);
+        $this->assertSame("$x509", (string) $cms->getCertificates()[0]);
     }
 
     public function testMultiRecipients(): void

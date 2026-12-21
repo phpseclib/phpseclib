@@ -188,7 +188,7 @@ class HashTest extends PhpseclibTestCase
     public static function hmac96Data(): array
     {
         // AES-CMAC has no -96 variant
-        return array_filter(self::hmacData(), fn (array $row) => $row[0] != 'aes_cmac');
+        return array_filter(self::hmacData(), fn (array $row): bool => $row[0] != 'aes_cmac');
     }
 
     public static function hmacData(): array
@@ -412,7 +412,7 @@ class HashTest extends PhpseclibTestCase
      */
     public static function hash96Data(): array
     {
-        return array_filter(self::hashData(), fn (array $data) => !preg_match('#^(?:sha3-|shake|keccak)#', $data[0]));
+        return array_filter(self::hashData(), fn (array $data): bool => !preg_match('#^(?:sha3-|shake|keccak)#', $data[0]));
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('hash96Data')]
@@ -424,7 +424,7 @@ class HashTest extends PhpseclibTestCase
     public function testConstructorDefault(): void
     {
         $hash = new Hash();
-        $this->assertSame($hash->getHash(), 'sha256');
+        $this->assertSame('sha256', $hash->getHash());
     }
 
     public function testConstructorArgumentInvalid(): void
@@ -454,9 +454,9 @@ class HashTest extends PhpseclibTestCase
     public function testSetHashValid(): void
     {
         $hash = new Hash('md5');
-        $this->assertSame($hash->getHash(), 'md5');
+        $this->assertSame('md5', $hash->getHash());
         $hash->setHash('sha1');
-        $this->assertSame($hash->getHash(), 'sha1');
+        $this->assertSame('sha1', $hash->getHash());
     }
 
     public function testCustomHashAlgorithmsRejectResourceInput(): void

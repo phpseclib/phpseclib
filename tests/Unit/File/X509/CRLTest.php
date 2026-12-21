@@ -24,7 +24,7 @@ class CRLTest extends PhpseclibTestCase
         $test = file_get_contents(__DIR__ . '/crl.bin');
 
         $crl = CRL::load($test);
-        $this->assertEquals(103, $crl->numRevoked());
+        $this->assertSame(103, $crl->numRevoked());
         $reason = $crl->getRevokedExtension(new BigInteger('9048354325167497831898969642461237543'), 'id-ce-cRLReasons')['extnValue'];
         $this->assertEquals('unspecified', $reason);
     }
@@ -122,5 +122,98 @@ xbyT0osik+w=
         $obj->setIssuerDN($name);
         $this->assertSame('CN = raw-element', $obj->getIssuerDN());
         $this->assertTrue($obj->hasIssuerDNProp('id-at-commonName'));
+    }
+
+    public function testHasExtension(): void
+    {
+        $crl = new CRL();
+        $crl->setExtension('id-ce-cRLNumber', new BigInteger(1));
+        $this->assertTrue($crl->hasExtension('id-ce-cRLNumber'));
+        $this->assertFalse($crl->hasExtension('id-ce-deltaCRLIndicator'));
+
+        $crl = CRL::load(file_get_contents(__DIR__ . '/crl.bin'));
+        $this->assertTrue($crl->hasExtension('id-ce-cRLNumber'));
+        $this->assertFalse($crl->hasExtension('id-ce-deltaCRLIndicator'));
+    }
+
+    public static function newAndLoadedCRLs(): array
+    {
+        $crl = new CRL();
+        $crl->revoke(new BigInteger(1));
+        $crl->revoke(new BigInteger(2));
+        $crl->revoke(new BigInteger(3));
+
+        return [
+            'new' => [$crl],
+            'loaded' => [CRL::load("$crl")],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('newAndLoadedCRLs')]
+    public function testUnrevoke(CRL $crl): void
+    {
+        $this->assertTrue($crl->unrevoke(new BigInteger(2)));
+        $this->assertFalse($crl->unrevoke(new BigInteger(2)));
+        $this->assertSame(2, $crl->numRevoked());
+        $this->assertTrue($crl->isRevoked(new BigInteger(3)));
+        $this->assertTrue($crl->isRevoked(new BigInteger(1)));
+
+        $crl = CRL::load("$crl");
+        $this->assertSame(2, $crl->numRevoked());
+        $this->assertFalse($crl->isRevoked(new BigInteger(2)));
+        $this->assertTrue($crl->isRevoked(new BigInteger(3)));
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('newAndLoadedCRLs')]
+    public function testUnrevokeAll(CRL $crl): void
+    {
+        $crl->unrevoke(new BigInteger(1));
+        $crl->unrevoke(new BigInteger(2));
+        $crl->unrevoke(new BigInteger(3));
+
+        $this->assertSame(0, $crl->numRevoked());
+        $this->assertArrayNotHasKey('revokedCertificates', CRL::load("$crl")->toArray()['tbsCertList']);
+    }
+
+    public function testGetRevokedByIndexOutOfRange(): void
+    {
+        $crl = new CRL();
+        $crl->revoke(new BigInteger(1));
+
+        $this->assertNull($crl->getRevokedByIndex(1));
+        $this->assertSame(1, $crl->numRevoked());
+        $this->assertSame(1, CRL::load("$crl")->numRevoked());
+    }
+
+    public static function emptyCRLs(): array
+    {
+        $crl = new CRL();
+
+        return [
+            'new' => [$crl],
+            'loaded' => [CRL::load("$crl")],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('emptyCRLs')]
+    public function testNoRevokedCertificates(CRL $crl): void
+    {
+        $encoded = $crl->toString(['binary' => true]);
+
+        $this->assertSame(0, $crl->numRevoked());
+        $this->assertFalse($crl->isRevoked(new BigInteger(1)));
+        $this->assertSame([], $crl->getRevokedAsArray());
+        $this->assertFalse($crl->unrevoke(new BigInteger(1)));
+        $this->assertSame($encoded, $crl->toString(['binary' => true]));
+    }
+
+    public function testGetRevokedAsArray(): void
+    {
+        $crl = new CRL();
+        $crl->revoke(new BigInteger(1), 'keyCompromise', '2025-12-01 12:00:00');
+
+        $expected = ['01' => ['revocationDate' => '2025-12-01 12:00:00', 'reason' => 'keyCompromise']];
+        $this->assertSame($expected, $crl->getRevokedAsArray());
+        $this->assertSame($expected, CRL::load("$crl")->getRevokedAsArray());
     }
 }

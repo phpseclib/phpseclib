@@ -39,7 +39,7 @@ use phpseclib4\File\Common\Signable;
  * @implements \ArrayAccess<string, mixed>
  * @implements \Iterator<string, mixed>
  */
-class PFX implements \ArrayAccess, \Countable, \Iterator
+class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
 {
     use \phpseclib4\Crypt\Common\Traits\ASN1AlgorithmIdentifier;
 
@@ -117,7 +117,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator
                                     'CertBag' => self::handleCertBag("$value[bagValue]"),
                                     default => $value['bagValue']
                                 };
-                            } catch (\Exception $e) {
+                            } catch (\Exception) {
                             }
                         }
                         break;
@@ -165,7 +165,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator
         $hashAlgorithm = preg_replace('#^id-#', '', $algorithm);
         try {
             $hash = new Hash($hashAlgorithm);
-        } catch (\Exception $e) {
+        } catch (\Exception) {
             throw new UnsupportedAlgorithmException("$algorithm is not a supported MAC algorithm");
         }
         $iterations = isset($macData['iterations']) ? (int) (string) $macData['iterations'] : 1;

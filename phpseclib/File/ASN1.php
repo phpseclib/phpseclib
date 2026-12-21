@@ -230,6 +230,12 @@ abstract class ASN1
      * Decode the tag
      *
      * Returns the class, whether or not the tag is primitive or constructed and the tag number
+     *
+     * @return array{
+     *     constructed: int<0, 1>,
+     *     tag: int<0, max>,
+     *     class: int<0, 3>,
+     * }
      */
     public static function decodeTag(string $encoded, int &$encoded_pos = 0, ?int $end = null): array
     {
@@ -269,7 +275,7 @@ abstract class ASN1
 
         $class = ($type >> 6) & 3;
 
-        return compact('constructed', 'tag', 'class');
+        return ['constructed' => $constructed, 'tag' => $tag, 'class' => $class];
     }
 
     /**
@@ -1145,23 +1151,16 @@ abstract class ASN1
                     array_pop(self::$location);
                 }
 
-                switch (true) {
-                    case $source instanceof BaseType && $source->hasTypeID():
-                        // @phpstan-ignore method.notFound (Choice, the only BaseType without getTypeID(), is rejected above)
-                        return self::encode_der($source, ['type' => $source->getTypeID()] + $mapping, null);
-                    case !isset($source):
-                        return self::encode_der(null, ['type' => self::TYPE_NULL] + $mapping, null);
-                    case is_int($source):
-                    case $source instanceof BigInteger:
-                        return self::encode_der($source, ['type' => self::TYPE_INTEGER] + $mapping, null);
-                    case is_float($source):
-                        return self::encode_der($source, ['type' => self::TYPE_REAL] + $mapping, null);
-                    case is_bool($source):
-                        return self::encode_der($source, ['type' => self::TYPE_BOOLEAN] + $mapping, null);
-                    case is_string($source):
-                        return self::encode_der($source, ['type' => self::TYPE_UTF8_STRING] + $mapping, null);
-                }
-                throw new UnexpectedValueException('Please choose a primitive type or create an ASN1Element for ' . implode('/', $loc));
+                return match (true) {
+                    // @phpstan-ignore method.notFound (Choice, the only BaseType without getTypeID(), is rejected above)
+                    $source instanceof BaseType && $source->hasTypeID() => self::encode_der($source, ['type' => $source->getTypeID()] + $mapping, null),
+                    !isset($source) => self::encode_der(null, ['type' => self::TYPE_NULL] + $mapping, null),
+                    is_int($source), $source instanceof BigInteger => self::encode_der($source, ['type' => self::TYPE_INTEGER] + $mapping, null),
+                    is_float($source) => self::encode_der($source, ['type' => self::TYPE_REAL] + $mapping, null),
+                    is_bool($source) => self::encode_der($source, ['type' => self::TYPE_BOOLEAN] + $mapping, null),
+                    is_string($source) => self::encode_der($source, ['type' => self::TYPE_UTF8_STRING] + $mapping, null),
+                    default => throw new UnexpectedValueException('Please choose a primitive type or create an ASN1Element for ' . implode('/', $loc)),
+                };
             case self::TYPE_NULL:
                 $value = '';
                 break;
@@ -1250,7 +1249,7 @@ abstract class ASN1
             $new = '';
             foreach ($arr as $part) {
                 $part &= "\x7F\x7F\x7F\x7F\x7F\x7F\x7F\x7F";
-                $bytes = array_map('ord', str_split($part));
+                $bytes = array_map(ord(...), str_split($part));
                 $new .= chr((($bytes[0] << 1) | ($bytes[1] >> 6)) & 0xFF) .
                     chr((($bytes[1] << 2) | ($bytes[2] >> 5)) & 0xFF) .
                     chr((($bytes[2] << 3) | ($bytes[3] >> 4)) & 0xFF) .

@@ -15,10 +15,13 @@ use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\TripleDES;
 use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Exception\InvalidStateException;
+use phpseclib4\Exception\NoSupportedAlgorithmsException;
 use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Exception\TimeoutException;
 use phpseclib4\Exception\UnexpectedSSHMessageException;
+use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Exception\UnsupportedValueException;
+use phpseclib4\Math\BigInteger;
 use phpseclib4\Net\SSH2;
 use phpseclib4\Net\SSH2\MessageType;
 use phpseclib4\Tests\PhpseclibTestCase;
@@ -50,7 +53,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         self::requireInternals(SSH2::class);
 
         $reflection = new \ReflectionClass(SSH2::class);
-        $masks = array_filter($reflection->getConstants(), fn ($k) => str_starts_with($k, 'MASK_'), ARRAY_FILTER_USE_KEY);
+        $masks = array_filter($reflection->getConstants(), fn ($k): bool => str_starts_with($k, 'MASK_'), ARRAY_FILTER_USE_KEY);
         $bitmap = 0;
         foreach ($masks as $mask => $bit) {
             $this->assertEquals(0, $bitmap & $bit, "Got unexpected mask {$mask}");
@@ -267,11 +270,11 @@ class SSH2UnitTest extends PhpseclibTestCase
     public function testGetTimeout(): void
     {
         $ssh = new SSH2('localhost');
-        $this->assertEquals(10, $ssh->getTimeout());
+        $this->assertSame(10, $ssh->getTimeout());
         $ssh->setTimeout(0);
-        $this->assertEquals(0, $ssh->getTimeout());
+        $this->assertSame(0, $ssh->getTimeout());
         $ssh->setTimeout(20);
-        $this->assertEquals(20, $ssh->getTimeout());
+        $this->assertSame(20, $ssh->getTimeout());
     }
 
     public function testTimeoutCountdownEndingOnZero(): void
@@ -328,6 +331,74 @@ class SSH2UnitTest extends PhpseclibTestCase
         $ssh->exec('id');
     }
 
+    public function testPacketsAfterChannelCloseTimesOut(): void
+    {
+        [$ssh, $server] = $this->createSSHWithOpenChannels();
+
+        // the server doesn't answer the exec channel's close within close_channel()'s 5 seconds
+        self::callFunc($ssh, 'close_channel', [SSH2::CHANNEL_EXEC]);
+
+        // what it sent up to its own close of the exec channel arrives while the shell channel closes
+        self::writePackets($server, [
+            pack('CNNa*', MessageType::CHANNEL_DATA, SSH2::CHANNEL_EXEC, 2, 'id'),
+            pack('CN', MessageType::CHANNEL_EOF, SSH2::CHANNEL_EXEC),
+            pack('CN', MessageType::CHANNEL_CLOSE, SSH2::CHANNEL_EXEC),
+            pack('CN', MessageType::CHANNEL_CLOSE, SSH2::CHANNEL_SHELL),
+        ]);
+        self::callFunc($ssh, 'close_channel', [SSH2::CHANNEL_SHELL]);
+
+        $this->assertTrue($ssh->isConnected());
+        $this->assertSame(0, $ssh->getOpenChannelCount());
+    }
+
+    public function testReopenChannelAfterCloseTimesOut(): void
+    {
+        [$ssh, $server] = $this->createSSHWithOpenChannels();
+
+        self::callFunc($ssh, 'close_channel', [SSH2::CHANNEL_EXEC]);
+
+        self::writePackets($server, [
+            pack('CN4', MessageType::CHANNEL_OPEN_CONFIRMATION, SSH2::CHANNEL_EXEC, 2, 0x7FFFFFFF, 0x4000),
+        ]);
+        self::setVar($ssh, 'curTimeout', 5);
+        $this->assertTrue(self::callFunc($ssh, 'open_channel', [SSH2::CHANNEL_EXEC]));
+    }
+
+    /**
+     * @return array{SSH2, resource} an SSH2 object with open exec and shell channels, and the server's end of its connection
+     */
+    private function createSSHWithOpenChannels(): array
+    {
+        self::requireInternals(SSH2::class);
+
+        $ssh = new SSH2('localhost');
+        self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED | SSH2::MASK_LOGIN | SSH2::MASK_SHELL);
+        $channels = [SSH2::CHANNEL_EXEC, SSH2::CHANNEL_SHELL];
+        self::setVar($ssh, 'channel_status', array_fill_keys($channels, MessageType::CHANNEL_DATA));
+        self::setVar($ssh, 'server_channels', array_flip($channels));
+        self::setVar($ssh, 'window_size_server_to_client', array_fill_keys($channels, 0x7FFFFFFF));
+        self::setVar($ssh, 'channelCount', count($channels));
+        self::setVar($ssh, 'errorOnMultipleChannels', false);
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        self::setVar($ssh, 'fsock', $client);
+
+        return [$ssh, $server];
+    }
+
+    /**
+     * @param resource $server
+     * @param string[] $payloads
+     */
+    private static function writePackets($server, array $payloads): void
+    {
+        foreach ($payloads as $payload) {
+            $padding = 8 - ((strlen($payload) + 5) % 8);
+            $padding += $padding < 4 ? 8 : 0;
+            fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
+        }
+    }
+
     public function testGetStreamTimeout(): void
     {
         self::requireInternals(SSH2::class);
@@ -382,7 +453,7 @@ class SSH2UnitTest extends PhpseclibTestCase
     {
         self::requireInternals(SSH2::class);
 
-        $ssh = $this->getMockBuilder('phpseclib4\Net\SSH2')
+        $ssh = $this->getMockBuilder(SSH2::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['get_channel_packet', 'send_binary_packet'])
             ->getMock();
@@ -409,7 +480,7 @@ class SSH2UnitTest extends PhpseclibTestCase
     {
         self::requireInternals(SSH2::class);
 
-        $ssh = $this->getMockBuilder('phpseclib4\Net\SSH2')
+        $ssh = $this->getMockBuilder(SSH2::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['get_channel_packet', 'send_binary_packet'])
             ->getMock();
@@ -440,7 +511,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         $this->expectException(TimeoutException::class);
         $this->expectExceptionMessage('Timed out waiting for server');
 
-        $ssh = $this->getMockBuilder('phpseclib4\Net\SSH2')
+        $ssh = $this->getMockBuilder(SSH2::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['get_channel_packet', 'send_binary_packet'])
             ->getMock();
@@ -470,7 +541,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Data window was not adjusted');
 
-        $ssh = $this->getMockBuilder('phpseclib4\Net\SSH2')
+        $ssh = $this->getMockBuilder(SSH2::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['get_channel_packet', 'send_binary_packet'])
             ->getMock();
@@ -491,7 +562,7 @@ class SSH2UnitTest extends PhpseclibTestCase
     {
         self::requireInternals(SSH2::class);
 
-        $ssh = $this->getMockBuilder('phpseclib4\Net\SSH2')
+        $ssh = $this->getMockBuilder(SSH2::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['__destruct', 'isConnected', 'send_binary_packet'])
             ->getMock();
@@ -500,7 +571,7 @@ class SSH2UnitTest extends PhpseclibTestCase
             ->willReturn(true);
         $ssh->expects($this->once())
             ->method('send_binary_packet')
-            ->willReturnCallback(function () use ($ssh): void {
+            ->willReturnCallback(function () use ($ssh): never {
                 self::callFunc($ssh, 'disconnect_helper', [1]);
                 throw new \Exception('catch me');
             });
@@ -585,7 +656,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         self::setVar($ssh, 'channelCount', 1);
 
         $this->assertTrue(self::callFunc($ssh, 'get_channel_packet', [1]));
-        $this->assertSame([1 => MessageType::CHANNEL_CLOSE], self::getVar($ssh, 'channel_status'));
+        $this->assertSame([], self::getVar($ssh, 'channel_status'));
         $this->assertSame(1, self::getVar($ssh, 'channelCount'));
     }
 
@@ -603,11 +674,14 @@ class SSH2UnitTest extends PhpseclibTestCase
         // servers can send other lines before the identification string. all the lines received so far used to be
         // re-checked after every line, which took quadratic time and, past about 1MB, hit PCRE's backtrack limit
         $fsock = fopen('php://temp', 'w+');
-        fwrite($fsock, str_repeat(str_repeat('x', 253) . "\r\n", 8 * 1024) . "SSH-1.5-test\r\nmore data\r\n");
+        // no more than 1024 lines, of up to 8192 bytes each, are allowed
+        fwrite($fsock, str_repeat(str_repeat('x', 2046) . "\r\n", 1000) . "SSH-1.5-test\r\nmore data\r\n");
         rewind($fsock);
 
         $ssh = new SSH2($fsock);
         $ssh->setTimeout(0);
+        // with the JIT, re-checking this much data is too fast for the time it takes to stand out
+        $jit = ini_set('pcre.jit', '0');
         $start = microtime(true);
         try {
             $ssh->getServerIdentification();
@@ -615,7 +689,173 @@ class SSH2UnitTest extends PhpseclibTestCase
         } catch (UnsupportedValueException $e) {
             // the identification string was found and its version was extracted
             $this->assertSame('Cannot connect to SSH 1.5 servers', $e->getMessage());
+        } finally {
+            if ($jit !== false) {
+                ini_set('pcre.jit', $jit);
+            }
         }
         $this->assertLessThan(3, microtime(true) - $start);
+    }
+
+    public function testTooMuchDataBeforeIdentificationString(): void
+    {
+        // too many lines and too long of a line
+        $tests = [
+            str_repeat("x\r\n", 2 * 1024) . "SSH-1.5-test\r\nmore data\r\n",
+            str_repeat('x', 2 * 8192),
+        ];
+        foreach ($tests as $data) {
+            $fsock = fopen('php://temp', 'w+');
+            fwrite($fsock, $data);
+            rewind($fsock);
+
+            $ssh = new SSH2($fsock);
+            $ssh->setTimeout(0);
+            try {
+                $ssh->getServerIdentification();
+                $this->fail('ResourceLimitException should have been thrown');
+            } catch (ResourceLimitException $e) {
+                $this->assertSame('Too much data received before the SSH identification string', $e->getMessage());
+            }
+        }
+    }
+
+    public function testLineEndingsBeforeIdentificationString(): void
+    {
+        self::requireInternals(SSH2::class);
+
+        foreach (["\r\n", "\n"] as $eol) {
+            $fsock = fopen('php://temp', 'w+');
+            // the SSH2 object writes its own identification string over the first line
+            fwrite($fsock, str_repeat('x', 1024) . "{$eol}Welcome{$eol}SSH-1.5-test{$eol}more data$eol");
+            rewind($fsock);
+
+            $ssh = new SSH2($fsock);
+            $ssh->setTimeout(0);
+            try {
+                $ssh->getServerIdentification();
+                $this->fail('UnsupportedValueException should have been thrown');
+            } catch (UnsupportedValueException) {
+            }
+            // the other lines aren't a part of the identification string
+            $this->assertSame('SSH-1.5-test', self::getVar($ssh, 'server_identifier'));
+        }
+    }
+
+    public function testPacketsBeforeInitialKEXINIT(): void
+    {
+        self::requireInternals(SSH2::class);
+
+        $kexinit = pack('Ca*', MessageType::KEXINIT, str_repeat("\0", 16));
+        $strict_kexinit = $kexinit . pack('Na*', strlen('kex-strict-s-v00@openssh.com'), 'kex-strict-s-v00@openssh.com');
+        $kexinit .= pack('Na*', strlen('unsupported'), 'unsupported');
+        for ($i = 0; $i < 9; $i++) {
+            $kexinit .= pack('N', 0);
+            $strict_kexinit .= pack('N', 0);
+        }
+        $kexinit .= "\0\0\0\0\0";
+        $strict_kexinit .= "\0\0\0\0\0";
+
+        $ignore = pack('CN', MessageType::IGNORE, 0);
+        $accept = pack('CNa*', MessageType::SERVICE_ACCEPT, strlen('ssh-userauth'), 'ssh-userauth');
+
+        $tests = [
+            // anything but SSH_MSG_IGNORE, SSH_MSG_DEBUG or SSH_MSG_UNIMPLEMENTED should end the key exchange
+            [[$accept, $kexinit], UnexpectedSSHMessageException::class, 'Expected SSH_MSG_KEXINIT'],
+            // SSH_MSG_IGNORE should be skipped (the key exchange then fails due to there being no common algorithms)
+            [[$ignore, $kexinit], NoSupportedAlgorithmsException::class, 'No compatible server to client encryption algorithms found'],
+            // when strict key exchange is in effect SSH_MSG_KEXINIT should be the first packet
+            [[$ignore, $strict_kexinit], UnexpectedValueException::class, 'Possible Terrapin Attack detected'],
+        ];
+
+        foreach ($tests as [$packets, $class, $message]) {
+            $ssh = new SSH2('localhost');
+            self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED);
+            $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+            [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+            foreach ($packets as $payload) {
+                $padding = 8 - ((strlen($payload) + 5) % 8);
+                $padding += $padding < 4 ? 8 : 0;
+                fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
+            }
+            self::setVar($ssh, 'fsock', $client);
+            self::setVar($ssh, 'curTimeout', 5);
+
+            try {
+                self::callFunc($ssh, 'key_exchange');
+                $this->fail($class . ' should have been thrown');
+            } catch (\Exception $e) {
+                $this->assertInstanceOf($class, $e);
+                $this->assertSame($message, $e->getMessage());
+            }
+            $this->assertSame([], self::getVar($ssh, 'kex_buffer'));
+        }
+    }
+
+    public function testInvalidPublicDHValue(): void
+    {
+        self::requireInternals(SSH2::class);
+
+        $kexinit = pack('Ca*', MessageType::KEXINIT, str_repeat("\0", 16));
+        $lists = ['diffie-hellman-group14-sha1', 'ssh-rsa', 'aes128-ctr', 'aes128-ctr', 'hmac-sha1', 'hmac-sha1', 'none', 'none', '', ''];
+        foreach ($lists as $list) {
+            $kexinit .= pack('Na*', strlen($list), $list);
+        }
+        $kexinit .= "\0\0\0\0\0";
+
+        // see https://www.rfc-editor.org/rfc/rfc3526#section-3
+        $prime = new BigInteger(
+            'FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74' .
+            '020BBEA63B139B22514A08798E3404DDEF9519B3CD3A431B302B0A6DF25F1437' .
+            '4FE1356D6D51C245E485B576625E7EC6F44C42E9A637ED6B0BFF5CB6F406B7ED' .
+            'EE386BFB5A899FA5AE9F24117C4B1FE649286651ECE45B3DC2007CB8A163BF05' .
+            '98DA48361C55D39A69163FA8FD24CF5F83655D23DCA3AD961C62F356208552BB' .
+            '9ED529077096966D670C354E4ABC9804F1746C08CA18217C32905E462E36CE3B' .
+            'E39E772C180E86039B2783A2EC07A28FB5C55DF06F4C52C9DE2BCBF695581718' .
+            '3995497CEA956AE515D2261898FA051015728E5A8AACAA68FFFFFFFFFFFFFFFF',
+            16
+        );
+        $one = new BigInteger(1);
+
+        $tests = [
+            ['', false],
+            ["\1", false],
+            ["\xFF", false],
+            [$prime->subtract($one)->toBytes(true), false],
+            [$prime->toBytes(true), false],
+            ["\2", true],
+        ];
+
+        foreach ($tests as [$f, $valid]) {
+            $ssh = new SSH2('localhost');
+            self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED);
+            $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+            [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+            $hostkey = pack('Na*', strlen('ssh-rsa'), 'ssh-rsa');
+            $signature = pack('Na*Na*', strlen('ssh-rsa'), 'ssh-rsa', 0, '');
+            $reply = pack('CNa*Na*Na*', MessageType::KEXDH_REPLY, strlen($hostkey), $hostkey, strlen($f), $f, strlen($signature), $signature);
+            foreach ([$kexinit, $reply] as $payload) {
+                $padding = 8 - ((strlen($payload) + 5) % 8);
+                $padding += $padding < 4 ? 8 : 0;
+                fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
+            }
+            stream_socket_shutdown($server, STREAM_SHUT_WR);
+            self::setVar($ssh, 'fsock', $client);
+            self::setVar($ssh, 'curTimeout', 5);
+            self::setVar($ssh, 'identifier', 'SSH-2.0-phpseclib');
+            self::setVar($ssh, 'server_identifier', 'SSH-2.0-test');
+
+            try {
+                self::callFunc($ssh, 'key_exchange');
+                $this->fail('An exception should have been thrown');
+            } catch (\Exception $e) {
+                if ($valid) {
+                    $this->assertNotSame('Invalid public DH value', $e->getMessage());
+                } else {
+                    $this->assertInstanceOf(UnexpectedValueException::class, $e);
+                    $this->assertSame('Invalid public DH value', $e->getMessage());
+                }
+            }
+        }
     }
 }

@@ -89,6 +89,12 @@ abstract class PuTTY
 
     /**
      * Generate a symmetric key for PuTTY v3 keys
+     *
+     * @return array{
+     *     symkey: string,
+     *     symiv: string,
+     *     hashkey: string,
+     * }
      */
     private static function generateV3Key(
         #[\SensitiveParameter] string $password,
@@ -114,7 +120,7 @@ abstract class PuTTY
         $symiv = substr($temp, 32, 16);
         $hashkey = substr($temp, -32);
 
-        return compact('symkey', 'symiv', 'hashkey');
+        return ['symkey' => $symkey, 'symiv' => $symiv, 'hashkey' => $hashkey];
     }
 
     /**
@@ -126,7 +132,9 @@ abstract class PuTTY
     ): array {
 
         if (str_contains($key, 'BEGIN SSH2 PUBLIC KEY')) {
-            $lines = preg_split('#[\r\n]+#', $key);
+            // RFC 4716 § 3.1 says CR, LF and CRLF line endings should all be accepted. trim() so that a line
+            // ending after the end marker (as ssh-keygen -e outputs) doesn't result in an empty last line
+            $lines = preg_split('#[\r\n]+#', trim($key));
             switch (true) {
                 case $lines[0] != '---- BEGIN SSH2 PUBLIC KEY ----':
                     throw new UnexpectedValueException('Key doesn\'t start with ---- BEGIN SSH2 PUBLIC KEY ----');
@@ -134,7 +142,7 @@ abstract class PuTTY
                     throw new UnexpectedValueException('Key doesn\'t end with ---- END SSH2 PUBLIC KEY ----');
             }
             $lines = array_splice($lines, 1, -1);
-            $lines = array_map(fn ($line) => rtrim($line, "\r\n"), $lines);
+            $lines = array_map(fn ($line): string => rtrim($line, "\r\n"), $lines);
             $data = $current = '';
             $values = [];
             $in_value = false;
@@ -154,8 +162,18 @@ abstract class PuTTY
                 }
             }
 
-            $components = ([static::PUBLIC_HANDLER, 'load'])($data) + $values;
-            $components['comment'] = str_replace(['\\\\', '\"'], ['\\', '"'], $values['comment']);
+            $components = ([static::PUBLIC_HANDLER, 'load'])($data);
+            // RFC 4716 § 3.3 says headers with unrecognized header-tags MUST be ignored so the only header that's
+            // used is the comment. other headers should not be merged into $components as that'd let them set
+            // arbitrary components (eg. DSA's x)
+            if (isset($values['comment'])) {
+                $comment = $values['comment'];
+                // per RFC 4716 § 3.3.2, if the comment is quoted the quotes should be removed
+                if (strlen($comment) >= 2 && str_starts_with($comment, '"') && str_ends_with($comment, '"')) {
+                    $comment = substr($comment, 1, -1);
+                }
+                $components['comment'] = str_replace(['\\\\', '\"'], ['\\', '"'], $comment);
+            }
 
             return $components;
         }
@@ -185,7 +203,7 @@ abstract class PuTTY
             throw new UnexpectedValueException('Public-Lines is not a number');
         }
         $publicLength = (int) $publicLength;
-        $public = Strings::base64_decode(implode('', array_map('trim', array_slice($key, 4, $publicLength))));
+        $public = Strings::base64_decode(implode('', array_map(trim(...), array_slice($key, 4, $publicLength))));
 
         $source = Strings::packSSH2('ssss', $type, $encryption, $components['comment'], $public);
 
@@ -259,7 +277,7 @@ abstract class PuTTY
             throw new UnexpectedValueException('Private-Lines is not a number');
         }
         $privateLength = (int) $privateLength;
-        $private = Strings::base64_decode(implode('', array_map('trim', array_slice($key, $offset, $privateLength))));
+        $private = Strings::base64_decode(implode('', array_map(trim(...), array_slice($key, $offset, $privateLength))));
 
         if (isset($crypto)) {
             $private = $crypto->decrypt($private);

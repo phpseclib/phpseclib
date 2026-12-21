@@ -107,7 +107,7 @@ M0OBYZe9ntgapIKsumKkfhOzo65F41fsyi2n6U8gLE0m6QYy+bMI0ElWXfjDA5eT
         $new = CMS::load("$cms");
         $attr = $new->getSigners()[0]->getSignedAttr('pkcs-9-at-smimeCapabilities')[0];
         foreach ($attr as $algo) {
-            $this->assertEquals('aes192-CBC-PAD', (string) $algo['algorithm']);
+            $this->assertSame('aes192-CBC-PAD', (string) $algo['algorithm']);
         }
     }
 
@@ -208,7 +208,7 @@ ybcPA9iklr0wAwYBAAMBAA==
         $cms['content']['certificates'][0]['certificate'] = $temp;
         $cms = (string) $cms;
         $cms = CMS::load($cms);
-        $this->assertSame((string) $cms['content']['certificates'][0]['certificate'], "$temp");
+        $this->assertSame("$temp", (string) $cms['content']['certificates'][0]['certificate']);
     }
 
     public function testPostalAddress(): void
@@ -252,7 +252,7 @@ ybcPA9iklr0wAwYBAAMBAA==
         ];
 
         $actual = (string) $cms['content']['signerInfos'][0]['signedAttrs'][0]['value'][0];
-        $this->assertEquals($expected, $actual);
+        $this->assertSame($expected, $actual);
     }
 
     public function testAddESSSigner(): void
@@ -501,7 +501,7 @@ ybcPA9iklr0wAwYBAAMBAA==
     /**
      * @return resource
      */
-    private static function createStream(string $data)
+    private static function createStream(string $data): mixed
     {
         $fp = fopen('php://memory', 'r+');
         fwrite($fp, $data);

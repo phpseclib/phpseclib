@@ -32,6 +32,11 @@ abstract class IEEE
 {
     /**
      * Loads a signature
+     *
+     * @return array{
+     *     r: BigInteger,
+     *     s: BigInteger,
+     * }
      */
     public static function load(string $sig, ?BaseCurve $curve = null): array
     {
@@ -50,7 +55,7 @@ abstract class IEEE
         $r = new BigInteger(substr($sig, 0, $len >> 1), 256);
         $s = new BigInteger(substr($sig, $len >> 1), 256);
 
-        return compact('r', 's');
+        return ['r' => $r, 's' => $s];
     }
 
     /**

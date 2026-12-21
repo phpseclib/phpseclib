@@ -1892,7 +1892,7 @@ abstract class SymmetricKey
     {
         static $reverseMap;
         if (!isset($reverseMap)) {
-            $reverseMap = array_map('strtolower', self::ENGINE_MAP);
+            $reverseMap = array_map(strtolower(...), self::ENGINE_MAP);
             $reverseMap = array_flip($reverseMap);
         }
         $engine = strtolower($engine);
@@ -1924,7 +1924,7 @@ abstract class SymmetricKey
     {
         static $reverseMap;
         if (!isset($reverseMap)) {
-            $reverseMap = array_map('strtolower', self::ENGINE_MAP);
+            $reverseMap = array_map(strtolower(...), self::ENGINE_MAP);
             $reverseMap = array_flip($reverseMap);
         }
         $engine = strtolower($engine);

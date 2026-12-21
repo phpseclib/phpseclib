@@ -39,7 +39,7 @@ use phpseclib4\Math\BigInteger\Engines\Engine;
  * @author  Jim Wigginton <terrafrost@php.net>
  * @phpstan-consistent-constructor
  */
-class BigInteger implements \JsonSerializable
+class BigInteger implements \JsonSerializable, \Stringable
 {
     /**
      * Main Engine
@@ -136,7 +136,7 @@ class BigInteger implements \JsonSerializable
                 try {
                     self::setEngine($engine[0], $engine[1]);
                     return;
-                } catch (\Exception $e) {
+                } catch (\Exception) {
                 }
             }
 
@@ -719,7 +719,7 @@ class BigInteger implements \JsonSerializable
     public function createRecurringModuloFunction(): \Closure
     {
         $func = $this->value->createRecurringModuloFunction();
-        return fn (BigInteger $x) => new static($func($x->value));
+        return fn (BigInteger $x): static => new static($func($x->value));
     }
 
     /**
@@ -731,6 +731,6 @@ class BigInteger implements \JsonSerializable
      */
     public function bitwise_split(int $split): array
     {
-        return array_map(fn ($val) => new static($val), $this->value->bitwise_split($split));
+        return array_map(fn ($val): static => new static($val), $this->value->bitwise_split($split));
     }
 }
