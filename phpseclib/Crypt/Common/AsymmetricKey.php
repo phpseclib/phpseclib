@@ -593,4 +593,42 @@ abstract class AsymmetricKey
             $this->int2octets($z1) :
             $this->int2octets($z2);
     }
+
+    /**
+     * Makes a nonce have a fixed bit length
+     *
+     * Exponentiation and scalar multiplication loop over each bit of the nonce so if it has leading zeros then
+     * they'll finish faster. Over enough signatures that's enough to recover the private key. Adding the order (once or
+     * twice) doesn't change the result but does make it so that the bit length is always the same.
+     *
+     * @link https://eprint.iacr.org/2011/232 Remote Timing Attacks are Still Practical
+     * @param BigInteger $k
+     * @param BigInteger $order
+     * @return BigInteger
+     */
+    protected static function padNonce(BigInteger $k, BigInteger $order)
+    {
+        $once = $k->add($order);
+        $twice = $once->add($order);
+        return $once->getLength() > $order->getLength() ? $once : $twice;
+    }
+
+    /**
+     * Computes the modular inverse of a nonce
+     *
+     * How long modInverse() takes depends on the number being inverted so a random multiple of the nonce is inverted, instead
+     *
+     * @link https://en.wikipedia.org/wiki/Blinding_(cryptography)
+     * @param BigInteger $k
+     * @param BigInteger $order
+     * @return BigInteger
+     */
+    protected static function invertNonce(BigInteger $k, BigInteger $order)
+    {
+        $one = new BigInteger(1);
+        $blind = BigInteger::randomRange($one, $order->subtract($one));
+        list(, $blinded) = $k->multiply($blind)->divide($order);
+        list(, $kinv) = $blinded->modInverse($order)->multiply($blind)->divide($order);
+        return $kinv;
+    }
 }

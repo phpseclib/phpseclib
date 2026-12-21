@@ -20,12 +20,12 @@ class PHP32Test extends TestCase
         if (!PHP32::isValidEngine()) {
             self::markTestSkipped('PHP32 extension is not available.');
         }
-        self::$defaultEngine = BigInteger::getEngine()[0];
+        self::$defaultEngine = BigInteger::getEngine();
         BigInteger::setEngine('PHP32');
     }
 
     public static function tearDownAfterClass()
     {
-        BigInteger::setEngine(self::$defaultEngine);
+        BigInteger::setEngine(self::$defaultEngine[0], [self::$defaultEngine[1]]);
     }
 }

@@ -211,6 +211,20 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame('21', (string) $x->gcd($y));
     }
 
+    public function testGCDOfNegativeNumbers()
+    {
+        foreach ([[12, -18], [-12, 18], [-12, -18]] as list($x, $y)) {
+            $x = $this->getInstance($x);
+            $y = $this->getInstance($y);
+
+            $this->assertSame('6', (string) $x->gcd($y));
+
+            $arr = $x->extendedGCD($y);
+            $this->assertSame('6', (string) $arr['gcd']);
+            $this->assertSame('6', (string) $x->multiply($arr['x'])->add($y->multiply($arr['y'])));
+        }
+    }
+
     public function testAbs()
     {
         $x = $this->getInstance('-18446744073709551617');
@@ -349,6 +363,15 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame($y->toHex(), $x->bitwise_RightShift(16)->toHex());
         $this->assertSame($z->toHex(), $x->bitwise_RightShift(32)->toHex());
         $this->assertSame($n->toHex(), $x->bitwise_RightShift(36)->toHex());
+    }
+
+    public function testBitwiseShiftOfANegativeNumber()
+    {
+        $x = $this->getInstance('-49');
+
+        $this->assertSame('-784', (string) $x->bitwise_leftShift(4));
+        $this->assertSame('-49', (string) $x->bitwise_leftShift(0));
+        $this->assertTrue($x->bitwise_rightShift(4)->isNegative());
     }
 
     public function testSerializable()
@@ -648,6 +671,31 @@ abstract class TestCase extends PhpseclibTestCase
             $x2 = $this->getInstance($r, -256);
             $this->assertSame(0, $x->compare($x2));
         }
+    }
+
+    public function testPrecisionMaskingANegativeNumberToZero()
+    {
+        $x = $this->getInstance('-128');
+        $x->setPrecision(8);
+        $zero = $this->getInstance(0);
+
+        $y = $x->multiply($this->getInstance(2));
+        $this->assertSame('0', $y->toString());
+        $this->assertTrue($y->equals($zero));
+
+        $y = $x->bitwise_leftShift(1);
+        $this->assertSame('0', $y->toString());
+        $this->assertTrue($y->equals($zero));
+    }
+
+    public function testPrecisionMaskingTheTopDigit()
+    {
+        $x = $this->getInstance('4294967301'); // 2**32 + 5
+        $x->setPrecision(32);
+        $five = $this->getInstance(5);
+
+        $this->assertTrue($x->equals($five));
+        $this->assertSame(0, $x->compare($five));
     }
 
     public function testHexWithNewLines()
