@@ -156,7 +156,7 @@ class Ed25519 extends TwistedEdwards
      *
      * Used by the various key handlers
      */
-    public function extractSecret(string $str): array
+    public function extractSecret(#[\SensitiveParameter] string $str): array
     {
         if (strlen($str) != 32) {
             throw new UnexpectedValueException('Private Key should be 32-bytes long');

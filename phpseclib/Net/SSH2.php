@@ -2297,7 +2297,7 @@ class SSH2 implements \Stringable
     /**
      * Handle the keyboard-interactive requests / responses.
      */
-    private function keyboard_interactive_process(string|array ...$responses): bool
+    private function keyboard_interactive_process(#[\SensitiveParameter] string|array ...$responses): bool
     {
         if (strlen($this->last_interactive_response)) {
             $orig = $response = $this->last_interactive_response;
@@ -2959,7 +2959,7 @@ class SSH2 implements \Stringable
      * @param int|null $channel Channel id returned by self::getInteractiveChannelId()
      * @see SSH2::read()
      */
-    public function write(string $cmd, ?int $channel = null): void
+    public function write(#[\SensitiveParameter] string $cmd, ?int $channel = null): void
     {
         if (!$this->isAuthenticated()) {
             throw new InvalidStateException('Operation disallowed prior to login()');
@@ -3299,9 +3299,9 @@ class SSH2 implements \Stringable
                     . implode(', ', $message_types) . ". Got: $type");
             }
             return $packet;
-        } catch (TimeoutException) {
+        } catch (TimeoutException $e) {
             $this->disconnect_helper(DisconnectReason::BY_APPLICATION);
-            throw new TimeoutException('Connection closed due to timeout');
+            throw new TimeoutException('Connection closed due to timeout', previous: $e);
         }
     }
 

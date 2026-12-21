@@ -720,8 +720,12 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
 
     // from https://www.secg.org/sec1-v2.pdf#page=38
     // $keydatalen should be the bytelength
-    public static function ANSIX963KDF(string $z, int $keydatalen, string $sharedinfo, \phpseclib4\Crypt\Hash $hash): string
-    {
+    public static function ANSIX963KDF(
+        #[\SensitiveParameter] string $z,
+        int $keydatalen,
+        string $sharedinfo,
+        \phpseclib4\Crypt\Hash $hash
+    ): string {
         $counter = "\0\0\0\1";
         $hashlen = $hash->getLengthInBytes();
         $k = '';

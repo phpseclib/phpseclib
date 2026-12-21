@@ -136,7 +136,7 @@ abstract class PKCS8 extends Progenitor
     /**
      * Break a public or private EdDSA key down into its constituent components
      */
-    private static function loadEdDSA(array $key): array
+    private static function loadEdDSA(#[\SensitiveParameter] array $key): array
     {
         $components = [];
 

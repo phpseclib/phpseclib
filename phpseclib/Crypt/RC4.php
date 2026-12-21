@@ -220,7 +220,7 @@ class RC4 extends StreamCipher
      * @see self::decrypt()
      * @see self::encrypt()
      */
-    private function crypt(string $text, int $mode): string
+    private function crypt(#[\SensitiveParameter] string $text, int $mode): string
     {
         if ($this->changed) {
             $this->setup();

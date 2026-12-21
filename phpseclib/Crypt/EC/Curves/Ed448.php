@@ -97,7 +97,7 @@ class Ed448 extends TwistedEdwards
      *
      * Used by the various key handlers
      */
-    public function extractSecret(string $str): array
+    public function extractSecret(#[\SensitiveParameter] string $str): array
     {
         if (strlen($str) != 57) {
             throw new UnexpectedValueException('Private Key should be 57-bytes long');

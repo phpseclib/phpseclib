@@ -365,7 +365,7 @@ abstract class DH extends AsymmetricKey
     /**
      * OnLoad Handler
      */
-    protected static function onLoad(array $components): Parameters|PrivateKey|PublicKey
+    protected static function onLoad(#[\SensitiveParameter] array $components): Parameters|PrivateKey|PublicKey
     {
         self::checkPrimeLength($components['prime']);
 
