@@ -11,6 +11,13 @@ skel=$(mktemp -d)
 find /etc/skel -maxdepth 1 -type f -exec cp {} "$skel" \;
 sudo useradd --create-home --base-dir /home --skel "$skel" "$PHPSECLIB_SSH_USERNAME"
 echo "$PHPSECLIB_SSH_USERNAME:$PHPSECLIB_SSH_PASSWORD" | sudo chpasswd
+# sshd opens the PAM session before it answers a session's first channel open. on the runners, that
+# runs landscape-sysinfo for the message of the day (2.4 s cold, and again every minute) and restarts
+# the user's systemd manager if their last logout was over 10 s ago. together they can outlast the
+# tests' 10 s timeout, so drop pam_motd and keep the manager running
+sudo sed -i '/pam_motd/d' /etc/pam.d/sshd
+sudo loginctl enable-linger "$PHPSECLIB_SSH_USERNAME"
+sudo systemctl start "user@$(id -u "$PHPSECLIB_SSH_USERNAME").service"
 ssh-keygen -t rsa -b 1024 -f "$HOME/.ssh/id_rsa" -q -N ""
 eval `ssh-agent -s`
 ssh-add "$HOME/.ssh/id_rsa"
