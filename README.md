@@ -63,7 +63,7 @@ SSH-2, SFTP, X.509, an arbitrary-precision integer arithmetic library, Ed25519 /
 * PHP4 compatible
 * Composer compatible (PSR-0 autoloading)
 * Install using Composer: `composer require phpseclib/phpseclib:~1.0`
-* [Download 1.0.30 as ZIP](https://sourceforge.net/projects/phpseclib/files/phpseclib1.0.30.zip/download)
+* [Download 1.0.33 as ZIP](https://sourceforge.net/projects/phpseclib/files/phpseclib1.0.33.zip/download)
 
 ## Security contact information
 
