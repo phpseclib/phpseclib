@@ -69,7 +69,11 @@ abstract class OpenSSH extends Progenitor
             return ['p' => $p, 'q' => $q, 'g' => $g, 'y' => $y, 'x' => $x, 'comment' => $comment];
         }
 
+        // RFC 4253 § 6.6: string "ssh-dss", mpint p, mpint q, mpint g, mpint y
         [$p, $q, $g, $y] = Strings::unpackSSH2('iiii', $parsed['publicKey']);
+        if (strlen($parsed['publicKey'])) {
+            throw new UnexpectedValueException('Unexpected trailing data after the public key (' . strlen($parsed['publicKey']) . ' bytes)');
+        }
 
         $comment = $parsed['comment'];
 

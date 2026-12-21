@@ -1204,4 +1204,41 @@ AgEBA0IABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAA
 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE=
 -----END PUBLIC KEY-----');
     }
+
+    /**
+     * Data after the end of the key, per RFC 8709 § 4 and RFC 5656 § 3.1, should be rejected
+     */
+    public function testOpenSSHPublicKeyWithTrailingData(): void
+    {
+        $keys = [
+            'ssh-ed25519' => 'AAAAC3NzaC1lZDI1NTE5AAAAID8L1grjX6aoEFXdLtj4FjwK43+unm/zHmzb97xkJyqe',
+            'ecdsa-sha2-nistp256' => 'AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBDpXnJRj3bMPA1YBOXGicAO/aE/8JccK6x+d+2gHh5WCc8wJWlcJuUB5nSxBwgcvX7VXnzdfd+UUKCO7JIT6kyk='
+        ];
+        foreach ($keys as $type => $key) {
+            $this->assertInstanceOf(PublicKey::class, PublicKeyLoader::load("$type $key"));
+            foreach (["\0", "\0\0\0\5extra"] as $suffix) {
+                try {
+                    PublicKeyLoader::load("$type " . base64_encode(base64_decode($key) . $suffix));
+                    $this->fail("$type key with " . strlen($suffix) . ' bytes of trailing data should not have loaded');
+                } catch (NoKeyLoadedException $e) {
+                    $this->addToAssertionCount(1);
+                }
+            }
+        }
+    }
+
+    /**
+     * Per RFC 5656 § 3.1 the curve identifier needs to match the key type
+     */
+    public function testOpenSSHPublicKeyWithMismatchedCurve(): void
+    {
+        // ecdsa-sha2-nistp384 key
+        $blob = base64_decode('AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBAZeAlj0emsQdkRUlCFwjMqrJb17IjZl8JhrdwPVHkvMf3Nl5v+4MGfz8f/korDqIFdMkExJ1ODw4mRUwYXPp5AjYH3Snm6hWNjFZUQtBvNczMV8vAhG760isD3ksEctlw==');
+        $this->assertSame('secp384r1', PublicKeyLoader::load('ecdsa-sha2-nistp384 ' . base64_encode($blob))->getCurve());
+
+        // change the key type to ecdsa-sha2-nistp256 but leave the curve as nistp384
+        $blob = substr_replace($blob, '256', 20, 3);
+        $this->expectException(NoKeyLoadedException::class);
+        PublicKeyLoader::load('ecdsa-sha2-nistp256 ' . base64_encode($blob));
+    }
 }

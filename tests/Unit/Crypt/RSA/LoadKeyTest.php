@@ -1903,4 +1903,103 @@ Ao8eayMp6FcvNucIpUndo1X8dKMv3Y26ZQIDAQAB
             }
         }
     }
+
+    /**
+     * Data after the end of the key, per RFC 4253 § 6.6, should be rejected
+     */
+    public function testOpenSSHPublicKeyWithTrailingData(): void
+    {
+        $blob = base64_decode(
+            'AAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4e' .
+            'CZ0FPqri0cb2JZfXJ/DgYSF6vUpwmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMS' .
+            'GkVb1/3j+skZ6UtW+5u09lHNsj6tQ51s1SPrCBkedbNf0Tp0GbMJDyR4e9T04ZZw=='
+        );
+
+        $this->assertInstanceOf(PublicKey::class, PublicKeyLoader::load('ssh-rsa ' . base64_encode($blob)));
+
+        $suffixes = ["\0", "\0\0\0\5extra"];
+        foreach ($suffixes as $suffix) {
+            $keys = [
+                'ssh-rsa ' . base64_encode($blob . $suffix),
+                "---- BEGIN SSH2 PUBLIC KEY ----\r\n" . chunk_split(base64_encode($blob . $suffix), 64, "\r\n") . '---- END SSH2 PUBLIC KEY ----'
+            ];
+            foreach ($keys as $key) {
+                try {
+                    PublicKeyLoader::load($key);
+                    $this->fail('Key with ' . strlen($suffix) . ' bytes of trailing data should not have loaded');
+                } catch (NoKeyLoadedException $e) {
+                    $this->addToAssertionCount(1);
+                }
+            }
+        }
+    }
+
+    public function testOpenSSHPublicKeyCommentWithLineEnding(): void
+    {
+        $key = 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4e' .
+               'CZ0FPqri0cb2JZfXJ/DgYSF6vUpwmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMS' .
+               'GkVb1/3j+skZ6UtW+5u09lHNsj6tQ51s1SPrCBkedbNf0Tp0GbMJDyR4e9T04ZZw== ' .
+               'phpseclib generated key';
+
+        // as would be the case if the key were read from an id_rsa.pub or authorized_keys file
+        $rsa = PublicKeyLoader::load("$key\n");
+        $this->assertSame('phpseclib generated key', $rsa->getComment());
+
+        $rsa = PublicKeyLoader::load("$key\r\n");
+        $this->assertSame('phpseclib generated key', $rsa->getComment());
+    }
+
+    /**
+     * ssh-keygen -e outputs LF line endings and ends with a line ending
+     */
+    public function testRFC4716WithTrailingLineEnding(): void
+    {
+        $key = "---- BEGIN SSH2 PUBLIC KEY ----\n" .
+               "Comment: \"1024-bit RSA, converted by root@vm from OpenSSH\"\n" .
+               "AAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4eCZ0FP\n" .
+               "qri0cb2JZfXJ/DgYSF6vUpwmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMSGk\n" .
+               "Vb1/3j+skZ6UtW+5u09lHNsj6tQ51s1SPrCBkedbNf0Tp0GbMJDyR4e9T04ZZw==\n" .
+               "---- END SSH2 PUBLIC KEY ----\n";
+
+        $rsa = PublicKeyLoader::load($key);
+        $this->assertInstanceOf(PublicKey::class, $rsa);
+        // per RFC 4716 § 3.3.2 the quotes should be removed
+        $this->assertSame('1024-bit RSA, converted by root@vm from OpenSSH', $rsa->getComment());
+
+        $rsa = PublicKeyLoader::load(str_replace("\n", "\r\n", $key));
+        $this->assertInstanceOf(PublicKey::class, $rsa);
+    }
+
+    public function testRFC4716Comments(): void
+    {
+        $body = "AAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4eCZ0FP\r\n" .
+                "qri0cb2JZfXJ/DgYSF6vUpwmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMSGk\r\n" .
+                "Vb1/3j+skZ6UtW+5u09lHNsj6tQ51s1SPrCBkedbNf0Tp0GbMJDyR4e9T04ZZw==\r\n" .
+                '---- END SSH2 PUBLIC KEY ----';
+
+        // quotes are optional per RFC 4716 § 3.3.2
+        $rsa = PublicKeyLoader::load("---- BEGIN SSH2 PUBLIC KEY ----\r\nComment: unquoted comment\r\n$body");
+        $this->assertSame('unquoted comment', $rsa->getComment());
+
+        $rsa = PublicKeyLoader::load("---- BEGIN SSH2 PUBLIC KEY ----\r\nComment: \"say \\\"hi\\\"\"\r\n$body");
+        $this->assertSame('say "hi"', $rsa->getComment());
+
+        // the Comment header is optional
+        $rsa = PublicKeyLoader::load("---- BEGIN SSH2 PUBLIC KEY ----\r\n$body");
+        $this->assertInstanceOf(PublicKey::class, $rsa);
+
+        $rsa = PublicKeyLoader::load("---- BEGIN SSH2 PUBLIC KEY ----\r\nSubject: me\r\n$body");
+        $this->assertInstanceOf(PublicKey::class, $rsa);
+
+        // round trip a comment with characters that need escaping
+        $rsa = PublicKeyLoader::load('ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4eCZ0FPqri0cb2JZfXJ/DgYSF6vUpwmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMSGkVb1/3j+skZ6UtW+5u09lHNsj6tQ51s1SPrCBkedbNf0Tp0GbMJDyR4e9T04ZZw==');
+        $comment = 'say "hi" C:\\dir\\';
+        PuTTY::setComment($comment);
+        try {
+            $rsa = PublicKeyLoader::load($rsa->toString('PuTTY'));
+        } finally {
+            PuTTY::setComment('phpseclib-generated-key');
+        }
+        $this->assertSame($comment, $rsa->getComment());
+    }
 }
