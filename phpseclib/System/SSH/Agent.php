@@ -222,7 +222,7 @@ class Agent
     /**
      * Forward data to SSH Agent and return data reply
      */
-    public function forwardData(string $data): ?string
+    public function forwardData(#[\SensitiveParameter] string $data): ?string
     {
         // the server decides how agent messages are split up into SSH_MSG_CHANNEL_DATA packets. a packet can hold part of
         // a message (even less than its length), the end of one message and the start of another or several messages

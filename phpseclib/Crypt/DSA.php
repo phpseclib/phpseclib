@@ -248,7 +248,7 @@ abstract class DSA extends AsymmetricKey
     /**
      * OnLoad Handler
      */
-    protected static function onLoad(array $components): Parameters|PrivateKey|PublicKey
+    protected static function onLoad(#[\SensitiveParameter] array $components): Parameters|PrivateKey|PublicKey
     {
         // FIPS 186-4 4.1 and 4.5: 1 < g < p, 0 < x < q, and 1 < y < p. Values out of range
         // make the arithmetic fail (p = 0 or q = 0 is a DivisionByZeroError).

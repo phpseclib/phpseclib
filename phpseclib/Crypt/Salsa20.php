@@ -301,7 +301,7 @@ class Salsa20 extends StreamCipher
      * @see self::decrypt()
      * @see self::encrypt()
      */
-    private function crypt(string $text, int $mode): string
+    private function crypt(#[\SensitiveParameter] string $text, int $mode): string
     {
         if (!$this->continuousBuffer) {
             if ($this->engine == self::ENGINE_OPENSSL) {

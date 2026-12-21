@@ -1301,7 +1301,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     /**
      * Identify signature algorithm from private key
      */
-    public function identifySignatureAlgorithm(PrivateKey $key): void
+    public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
     {
         $algorithm = self::identifySignatureAlgorithmHelper($key);
         $this->cert['tbsCertificate']['signature'] = $algorithm;

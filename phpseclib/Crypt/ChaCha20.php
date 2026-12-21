@@ -93,7 +93,7 @@ class ChaCha20 extends Salsa20
      * @see \phpseclib4\Crypt\Common\SymmetricKey::decrypt()
      * @see self::crypt()
      */
-    public function encrypt(string $plaintext): string
+    public function encrypt(#[\SensitiveParameter] string $plaintext): string
     {
         $this->setup();
         return match ($this->engine) {
@@ -127,7 +127,7 @@ class ChaCha20 extends Salsa20
      *
      * @see self::encrypt()
      */
-    private function encrypt_with_libsodium(string $plaintext): string
+    private function encrypt_with_libsodium(#[\SensitiveParameter] string $plaintext): string
     {
         $params = [$plaintext, $this->aad, $this->nonce, $this->key];
         $ciphertext = strlen($this->nonce) == 8 ?
@@ -151,7 +151,7 @@ class ChaCha20 extends Salsa20
         return $newciphertext;
     }
 
-    private function encrypt_with_openssl_aead(string $plaintext): string
+    private function encrypt_with_openssl_aead(#[\SensitiveParameter] string $plaintext): string
     {
         return openssl_encrypt($plaintext, 'chacha20-poly1305', $this->key, OPENSSL_RAW_DATA, $this->nonce, $this->newtag, $this->aad);
     }
