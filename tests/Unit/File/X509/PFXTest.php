@@ -151,6 +151,56 @@ class PFXTest extends PhpseclibTestCase
         $this->assertNotSame($old, $new);
     }
 
+    public function testSetPasswordKeepsCertificateAttributes(): void
+    {
+        $private = EC::createKey('secp256k1');
+        $pfx = new PFX();
+        $pfx->removePassword();
+        $pfx->add($private);
+
+        $attributes = [
+            'a' => [
+                ['type' => 'pkcs-9-at-friendlyName', 'value' => ['first']],
+                ['type' => 'pkcs-9-at-localKeyId', 'value' => ['id-a']],
+            ],
+            'b' => [],
+            'c' => [
+                ['type' => 'pkcs-9-at-friendlyName', 'value' => ['third']],
+            ],
+        ];
+        $certs = [];
+        foreach ($attributes as $cn => $bagAttributes) {
+            $x509 = new X509($private->getPublicKey());
+            $x509->setDN("CN=$cn");
+            $x509->makeCA();
+            $private->sign($x509);
+            $certs[$cn] = $x509->toString(['binary' => true]);
+            // this puts the certificates in the same id-data content as the key
+            $pfx['authSafe']['content'][0]['content'][] = [
+                'bagId' => 'CertBag',
+                'bagValue' => [
+                    'certId' => 'x509Certificate',
+                    'certValue' => $x509,
+                ],
+            ] + ($bagAttributes ? ['bagAttributes' => $bagAttributes] : []);
+        }
+
+        $pfx->setPassword('password');
+        $pfx = PFX::load("$pfx", 'password');
+
+        $this->assertCount(3, $pfx->getCertificates());
+        $found = [
+            [$certs['a'], $pfx->pluckByFriendlyName('first')],
+            [$certs['a'], $pfx->pluckByLocalKeyID('id-a')],
+            [$certs['c'], $pfx->pluckByFriendlyName('third')],
+        ];
+        foreach ($found as [$expected, $objects]) {
+            $this->assertCount(1, $objects);
+            $this->assertInstanceOf(X509::class, $objects[0]);
+            $this->assertSame($expected, $objects[0]->toString(['binary' => true]));
+        }
+    }
+
     public function testEncryptedNoMAC(): void
     {
         $temp = file_get_contents(__DIR__ . '/pfx3.der');

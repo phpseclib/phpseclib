@@ -251,7 +251,8 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
                 unset($value);
             }
         } else { // there is no password but there will be; CertBag's need to be moved around
-            $certs = $friendlyNames = $localKeyIDs = [];
+            $certs = [];
+            $attributes = ['friendlyNames' => [], 'localKeyIDs' => []];
             foreach ($this->pfx['authSafe']['content'] as $key => $value) {
                 $value = &$this->pfx['authSafe']['content'][$key];
                 if ($value['contentType'] == 'id-encryptedData') {
@@ -295,7 +296,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
                                         continue 2;
                                 }
                                 foreach ($attr['value'] as $attrValue) {
-                                    $$var[count($certs)][] = $attrValue;
+                                    $attributes[$var][count($certs)][] = $attrValue;
                                 }
                             }
                         }
@@ -313,7 +314,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
                 unset($value);
             }
             foreach ($certs as $i => $cert) {
-                $this->add($cert, friendlyName: $friendlyNames[$i] ?? null, localKeyID: $localKeyIDs[$i] ?? null); // @phpstan-ignore nullCoalesce.offset, nullCoalesce.offset (The attribute-name switch populates these variable-variable arrays by certificate index; PHPStan cannot connect those writes to these optional reads.)
+                $this->add($cert, friendlyName: $attributes['friendlyNames'][$i] ?? null, localKeyID: $attributes['localKeyIDs'][$i] ?? null);
             }
         }
         $this->password = $password;
