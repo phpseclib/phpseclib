@@ -338,4 +338,44 @@ Mf7Jz8+drwf9tboRi44=
         $this->expectException(\RuntimeException::class);
         DSA::loadFormat('Raw', self::rawKey(2048, 264));
     }
+
+    /**
+     * Data after the end of the key, per RFC 4253 § 6.6, should be rejected
+     */
+    public function testOpenSSHPublicKeyWithTrailingData()
+    {
+        $key = 'AAAAB3NzaC1kc3MAAACBAOr3+axZnzhYz7DkPRpAas7n6M8HIg9Re/bqzzRzxiN94BVIDBJ03zr1k88FgPri/6lKA/0uR8Yc6NT9mthnIL9jDMU1Pid8JgC19mR5ifQvZiMxRCNK2cESo0JgiaRzY83zV7yHE0EVB7jyUECcR2inRPnSvtamEyNSxR1sO4CdAAAAFQCJAgIQFJ+144N48EhCb3dsn+HyXwAAAIEA0pTMngI0cNzBeUpp+GbVKnQdM2eExj6ZR20Cc6eAFHtfc4cAHsSx8r0pbKEH1qd7KvULXJpFTtzvWt3BqFx2ovDuoNCDAnfzFJD2Ub+BxreP645WbyRsBkcE5T820M7kmpRXHZsscziU6dyWI8nPI+TEv7n3FT/kRwussA0bqQIAAACASmIlrMf4J6iN2NX8BWpeunKRHxWhbqVvqt8OVFdJjncTB7W5XSrS+9VjU0NKoKBZYUOpYSNwn0uA5f2Gcw8wouscSQ2UqD1UrUiRISrNluLbv07/5ikZRZ4/tJLv+vv7mo8ToqGTVLnADRJjqRSRoCZMmBGdXid/SVMIyrpEh20=';
+
+        $dsa = PublicKeyLoader::load("ssh-dss $key comment\n");
+        $this->assertInstanceOf(PublicKey::class, $dsa);
+        $this->assertSame('comment', $dsa->getComment());
+
+        foreach (["\0", "\0\0\0\5extra"] as $suffix) {
+            try {
+                PublicKeyLoader::load('ssh-dss ' . base64_encode(base64_decode($key) . $suffix));
+                $this->fail('Key with ' . strlen($suffix) . ' bytes of trailing data should not have loaded');
+            } catch (NoKeyLoadedException $e) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    /**
+     * Per RFC 4716 § 3.3 headers with unrecognized tags MUST be ignored
+     *
+     * Previously headers were merged into the key's components, which let an "x" header turn a public key into a
+     * (broken) private key
+     */
+    public function testRFC4716IgnoresUnknownHeaders()
+    {
+        $key = "---- BEGIN SSH2 PUBLIC KEY ----\r\n" .
+               "x: 12345\r\n" .
+               "Comment: \"test\"\r\n" .
+               chunk_split('AAAAB3NzaC1kc3MAAACBAOr3+axZnzhYz7DkPRpAas7n6M8HIg9Re/bqzzRzxiN94BVIDBJ03zr1k88FgPri/6lKA/0uR8Yc6NT9mthnIL9jDMU1Pid8JgC19mR5ifQvZiMxRCNK2cESo0JgiaRzY83zV7yHE0EVB7jyUECcR2inRPnSvtamEyNSxR1sO4CdAAAAFQCJAgIQFJ+144N48EhCb3dsn+HyXwAAAIEA0pTMngI0cNzBeUpp+GbVKnQdM2eExj6ZR20Cc6eAFHtfc4cAHsSx8r0pbKEH1qd7KvULXJpFTtzvWt3BqFx2ovDuoNCDAnfzFJD2Ub+BxreP645WbyRsBkcE5T820M7kmpRXHZsscziU6dyWI8nPI+TEv7n3FT/kRwussA0bqQIAAACASmIlrMf4J6iN2NX8BWpeunKRHxWhbqVvqt8OVFdJjncTB7W5XSrS+9VjU0NKoKBZYUOpYSNwn0uA5f2Gcw8wouscSQ2UqD1UrUiRISrNluLbv07/5ikZRZ4/tJLv+vv7mo8ToqGTVLnADRJjqRSRoCZMmBGdXid/SVMIyrpEh20=', 64, "\r\n") .
+               '---- END SSH2 PUBLIC KEY ----';
+
+        $dsa = PublicKeyLoader::load($key);
+        $this->assertInstanceOf(PublicKey::class, $dsa);
+        $this->assertSame('test', $dsa->getComment());
+    }
 }

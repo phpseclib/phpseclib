@@ -78,14 +78,26 @@ abstract class OpenSSH extends Progenitor
         }
 
         if ($parsed['type'] == 'ssh-ed25519') {
-            if (Strings::shift($parsed['publicKey'], 4) != "\0\0\0\x20") {
+            // RFC 8709 § 4: string "ssh-ed25519", string key (32 bytes)
+            list($publicKey) = Strings::unpackSSH2('s', $parsed['publicKey']);
+            if (strlen($publicKey) != 32) {
                 throw new \RuntimeException('Length of ssh-ed25519 key should be 32');
+            }
+            if (strlen($parsed['publicKey'])) {
+                throw new \UnexpectedValueException('Unexpected trailing data after the public key (' . strlen($parsed['publicKey']) . ' bytes)');
             }
 
             $curve = new Ed25519();
-            $qa = self::extractPoint($parsed['publicKey'], $curve);
+            $qa = self::extractPoint($publicKey, $curve);
         } else {
+            // RFC 5656 § 3.1: string "ecdsa-sha2-[identifier]", string [identifier], string Q
             list($curveName, $publicKey) = Strings::unpackSSH2('ss', $parsed['publicKey']);
+            if ('ecdsa-sha2-' . $curveName != $parsed['type']) {
+                throw new \UnexpectedValueException('Key type ' . $parsed['type'] . ' does not match curve ' . $curveName);
+            }
+            if (strlen($parsed['publicKey'])) {
+                throw new \UnexpectedValueException('Unexpected trailing data after the public key (' . strlen($parsed['publicKey']) . ' bytes)');
+            }
             $curveClass = '\phpseclib3\Crypt\EC\Curves\\' . $curveName;
             if (!class_exists($curveClass)) {
                 throw new UnsupportedCurveException('Named Curve of ' . $curveName . ' is not supported');

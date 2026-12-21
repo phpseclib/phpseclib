@@ -134,7 +134,9 @@ abstract class PuTTY
         }
 
         if (strpos($key, 'BEGIN SSH2 PUBLIC KEY') !== false) {
-            $lines = preg_split('#[\r\n]+#', $key);
+            // RFC 4716 § 3.1 says CR, LF and CRLF line endings should all be accepted. trim() so that a line
+            // ending after the end marker (as ssh-keygen -e outputs) doesn't result in an empty last line
+            $lines = preg_split('#[\r\n]+#', trim($key));
             switch (true) {
                 case $lines[0] != '---- BEGIN SSH2 PUBLIC KEY ----':
                     throw new \UnexpectedValueException('Key doesn\'t start with ---- BEGIN SSH2 PUBLIC KEY ----');
@@ -168,8 +170,17 @@ abstract class PuTTY
             if ($components === false) {
                 throw new \UnexpectedValueException('Unable to decode public key');
             }
-            $components += $values;
-            $components['comment'] = str_replace(['\\\\', '\"'], ['\\', '"'], $values['comment']);
+            // RFC 4716 § 3.3 says headers with unrecognized header-tags MUST be ignored so the only header that's
+            // used is the comment. other headers should not be merged into $components as that'd let them set
+            // arbitrary components (eg. DSA's x)
+            if (isset($values['comment'])) {
+                $comment = $values['comment'];
+                // per RFC 4716 § 3.3.2, if the comment is quoted the quotes should be removed
+                if (strlen($comment) >= 2 && $comment[0] == '"' && $comment[strlen($comment) - 1] == '"') {
+                    $comment = substr($comment, 1, -1);
+                }
+                $components['comment'] = str_replace(['\\\\', '\"'], ['\\', '"'], $comment);
+            }
 
             return $components;
         }

@@ -118,7 +118,9 @@ abstract class OpenSSH
             return compact('type', 'publicKey', 'paddedKey');
         }
 
-        $parts = preg_split("#[\t ]+#", $key, 3);
+        // trim() so that the trailing newline that's typically present when a key is read from a file
+        // (eg. authorized_keys or id_rsa.pub) doesn't wind up in the comment
+        $parts = preg_split("#[\t ]+#", trim($key), 3);
 
         if (!isset($parts[1])) {
             $key = base64_decode($parts[0]);
