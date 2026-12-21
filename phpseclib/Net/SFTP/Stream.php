@@ -141,12 +141,14 @@ class Stream
         $orig = $path;
         $url = parse_url($path) + ['port' => 22];
 
-        $keys = ['scheme', 'host', 'port', 'user', 'pass', 'path', 'query', 'fragment'];
-        foreach ($keys as $key) {
-            if (isset($url[$key])) {
-                $$key = $url[$key];
-            }
-        }
+        $scheme = isset($url['scheme']) ? $url['scheme'] : null;
+        $host = isset($url['host']) ? $url['host'] : null;
+        $port = $url['port'];
+        $user = isset($url['user']) ? $url['user'] : null;
+        $pass = isset($url['pass']) ? $url['pass'] : null;
+        $path = isset($url['path']) ? $url['path'] : $path;
+        $query = isset($url['query']) ? $url['query'] : null;
+        $fragment = isset($url['fragment']) ? $url['fragment'] : null;
 
         if (isset($query)) {
             $path .= '?' . $query;

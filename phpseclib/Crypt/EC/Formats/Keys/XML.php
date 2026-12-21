@@ -266,6 +266,7 @@ abstract class XML
             'unknown' => []
         ];
 
+        $values = [];
         foreach ($fieldTypes as $type => $queries) {
             foreach ($queries as $query) {
                 $result = self::query($xpath, $query);
@@ -276,7 +277,7 @@ abstract class XML
                 if ($result->length > 1) {
                     throw new \RuntimeException('Exactly one ' . strtoupper($param) . ' must be present');
                 }
-                $$param = self::decodeValue($result->item(0)->textContent);
+                $values[$param] = self::decodeValue($result->item(0)->textContent);
             }
             break;
         }
@@ -288,7 +289,7 @@ abstract class XML
 
         switch ($type) {
             case 'prime-field':
-                $p = new BigInteger($p, 256);
+                $p = new BigInteger($values['p'], 256);
                 $order = new BigInteger($order, 256);
                 self::checkCurveSize($p->getLength(), $order);
                 $curve = new PrimeCurve();
@@ -323,6 +324,7 @@ abstract class XML
             'unknown' => []
         ];
 
+        $values = [];
         foreach ($fieldTypes as $type => $queries) {
             foreach ($queries as $query) {
                 $result = self::query($xpath, $query);
@@ -333,7 +335,7 @@ abstract class XML
                 if ($result->length > 1) {
                     throw new \RuntimeException('Exactly one ' . strtoupper($param) . ' must be present');
                 }
-                $$param = $result->item(0)->textContent;
+                $values[$param] = $result->item(0)->textContent;
             }
             break;
         }
@@ -346,7 +348,7 @@ abstract class XML
 
         switch ($type) {
             case 'prime-field':
-                $p = new BigInteger(str_replace(["\r", "\n", ' ', "\t"], '', $p));
+                $p = new BigInteger(str_replace(["\r", "\n", ' ', "\t"], '', $values['p']));
                 $order = new BigInteger(str_replace(["\r", "\n", ' ', "\t"], '', $order));
                 self::checkCurveSize($p->getLength(), $order);
 
