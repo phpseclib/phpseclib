@@ -179,11 +179,10 @@ class Stream
 
         if ($host[0] == '$') {
             $host = substr($host, 1);
-            global ${$host};
-            if (($$host instanceof SFTP) === false) {
+            if (!isset($GLOBALS[$host]) || ($GLOBALS[$host] instanceof SFTP) === false) {
                 return false;
             }
-            $this->sftp = $$host;
+            $this->sftp = $GLOBALS[$host];
         } else {
             if (isset($this->context)) {
                 $context = stream_context_get_options($this->context);
