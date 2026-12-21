@@ -3301,7 +3301,7 @@ class SSH2 implements \Stringable
             return $packet;
         } catch (TimeoutException $e) {
             $this->disconnect_helper(DisconnectReason::BY_APPLICATION);
-            throw new TimeoutException('Connection closed due to timeout', $e->getCode(), $e);
+            throw new TimeoutException('Connection closed due to timeout', previous: $e);
         }
     }
 

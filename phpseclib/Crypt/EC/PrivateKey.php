@@ -91,7 +91,7 @@ final class PrivateKey extends EC implements Common\PrivateKey
                     return sodium_crypto_scalarmult($dA, $coordinates);
                 } catch (\SodiumException $e) {
                     if (self::$forcedEngine == 'libsodium') {
-                        throw new BadConfigurationException('Engine libsodium is forced but was unable to perform multiplication because of ' . $e->getMessage(), $e->getCode(), $e);
+                        throw new BadConfigurationException('Engine libsodium is forced but was unable to perform multiplication because of ' . $e->getMessage(), previous: $e);
                     }
                 }
             }

@@ -169,7 +169,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         try {
             $hash = new Hash($hashAlgorithm);
         } catch (\Exception $e) {
-            throw new UnsupportedAlgorithmException("$algorithm is not a supported MAC algorithm", $e->getCode(), $e);
+            throw new UnsupportedAlgorithmException("$algorithm is not a supported MAC algorithm", previous: $e);
         }
         $iterations = isset($macData['iterations']) ? (int) (string) $macData['iterations'] : 1;
         $hash->setPassword($password, (string) $macData['macSalt'], $iterations);

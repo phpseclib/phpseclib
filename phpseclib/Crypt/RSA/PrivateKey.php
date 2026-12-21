@@ -240,7 +240,7 @@ final class PrivateKey extends RSA implements Common\PrivateKey
         try {
             $em = $this->emsa_pkcs1_v1_5_encode($m, $this->k);
         } catch (LengthException $e) {
-            throw new LengthException('RSA modulus too short', $e->getCode(), $e);
+            throw new LengthException('RSA modulus too short', previous: $e);
         }
 
         // RSA signature
