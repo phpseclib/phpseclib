@@ -1,5 +1,33 @@
 # Changelog
 
+## 3.0.60 - 2026-12-20
+
+- RSA: don't use OpenSSL for PKCS1 decryption
+- EC/RSA/SCP/SSH2/X509: fix slow parsing of crafted input
+- DH/DSA/EC/RSA/SSH2: limit how large keys and parameters can be
+- ASN1: limit nesting depth
+- X509: harden validateSignature()
+- X509: follow RFC 9525 for wildcard matching
+- X509: fix validateURL() for IP addresses
+- SymmetricKey: harden authentication tag handling for GCM / Poly1305
+- fix saving keys with a password of '0'
+- SFTP: don't treat strings passed to get() as callables
+- SFTP: don't follow symlinks for recursive chmod / chown / chgrp
+- SSH2: harden initial key exchange
+- SSH2: limit the size of decompressed packets
+- SSH2: harden getResourceId() for shared host environments
+- SSH/Agent: harden agent forwarding
+- EC: fix erroneous point of infinity returns for Ed25519 / Ed448
+- EC: fix ECDSA verification on binary curves (#2315)
+- EC/PuTTY: fix loading of encrypted Ed25519 private keys (#2494)
+- Curve25519 / Curve448: fixes for keys with leading null bytes (#2326, #2368)
+- throw exceptions instead of uncaught Errors for malformed keys and certs (#2367, #2369, #2370, #2371)
+- BigInteger: throw exceptions on division by zero and zero modulus
+- BigInteger: fix scan1divide() for certain inputs (#2353)
+- BigInteger: isPrime(2) is true, and negating 0 gives 0 on every engine (#2373)
+- Crypt: OpenSSL continuous buffer fixes for CFB / OFB / CTR modes (#2350)
+- fix PHP deprecations (#2491)
+
 ## 3.0.59 - 2026-11-20
 
 - updates for PHP 8.6
@@ -401,6 +429,24 @@
   - GCM / Poly1305
   - Salsa20 / ChaCha20
 - namespace changed from `phpseclib\` to `\phpseclib3` to facilitate phpseclib 2 shim (phpseclib2_compat)
+
+## 2.0.58 - 2026-12-20
+
+- RSA: decrypt() only accepts a single block, like 3.0
+- RSA/SCP/SSH2/X509: fix slow parsing of crafted input
+- RSA/SSH2: limit how large keys and Diffie-Hellman groups can be
+- ASN1: limit nesting depth
+- X509: harden validateSignature()
+- X509: follow RFC 9525 for wildcard matching
+- X509: fix validateURL() for IP addresses
+- SFTP: don't treat strings passed to get() as callables
+- SFTP: don't follow symlinks for recursive chmod / chown / chgrp
+- SSH2: harden initial key exchange
+- SSH2: limit the size of decompressed packets
+- SSH2: don't disconnect when closing a channel times out (#2330)
+- SSH/Agent: harden agent forwarding
+- Crypt: OpenSSL continuous buffer fixes for CFB / OFB / CTR modes (#2349)
+- fix PHP deprecations (#2337, #2490)
 
 ## 2.0.57 - 2026-11-20
 
@@ -834,6 +880,24 @@
 
 - Classes were renamed and namespaced ([#243](https://github.com/phpseclib/phpseclib/issues/243))
 - The use of an autoloader is now required (e.g. Composer)
+
+## 1.0.33 - 2026-12-20
+
+- RSA: decrypt() only accepts a single block, like 3.0
+- RSA/SCP/X509: fix slow parsing of crafted input
+- RSA/SSH2: limit how large keys and Diffie-Hellman groups can be
+- ASN1: limit nesting depth
+- X509: harden validateSignature()
+- X509: follow RFC 9525 for wildcard matching
+- X509: fix validateURL() for IP addresses
+- SFTP: don't treat strings passed to get() as callables
+- SFTP: don't follow symlinks for recursive chmod / chown / chgrp
+- SSH2: harden initial key exchange
+- SSH2: limit the size of decompressed packets
+- SSH2: don't disconnect when closing a channel times out (#2330)
+- SSH/Agent: harden agent forwarding
+- Crypt: OpenSSL continuous buffer fixes for CFB / OFB / CTR modes (#2348)
+- fix PHP deprecations (#2336, #2489)
 
 ## 1.0.32 - 2026-11-20
 
