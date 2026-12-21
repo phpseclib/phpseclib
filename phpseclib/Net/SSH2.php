@@ -3299,9 +3299,9 @@ class SSH2 implements \Stringable
                     . implode(', ', $message_types) . ". Got: $type");
             }
             return $packet;
-        } catch (TimeoutException) {
+        } catch (TimeoutException $e) {
             $this->disconnect_helper(DisconnectReason::BY_APPLICATION);
-            throw new TimeoutException('Connection closed due to timeout');
+            throw new TimeoutException('Connection closed due to timeout', $e->getCode(), $e);
         }
     }
 

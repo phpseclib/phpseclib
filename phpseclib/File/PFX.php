@@ -165,8 +165,8 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         $hashAlgorithm = preg_replace('#^id-#', '', $algorithm);
         try {
             $hash = new Hash($hashAlgorithm);
-        } catch (\Exception) {
-            throw new UnsupportedAlgorithmException("$algorithm is not a supported MAC algorithm");
+        } catch (\Exception $e) {
+            throw new UnsupportedAlgorithmException("$algorithm is not a supported MAC algorithm", $e->getCode(), $e);
         }
         $iterations = isset($macData['iterations']) ? (int) (string) $macData['iterations'] : 1;
         $hash->setPassword($password, (string) $macData['macSalt'], $iterations);
