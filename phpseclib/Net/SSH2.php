@@ -1250,7 +1250,7 @@ class SSH2 implements \Stringable
                 if ($this->curTimeout !== false && !feof($this->fsock)) {
                     continue;
                 }
-                throw new UnexpectedValueException('Error reading SSH identification string; are you sure you\'re connecting to an SSH server?');
+                throw new UnexpectedValueException("Error reading SSH identification string; are you sure you're connecting to an SSH server?");
             }
             $line .= $temp;
         }
@@ -1265,7 +1265,7 @@ class SSH2 implements \Stringable
 
         if (feof($this->fsock)) {
             $this->bitmap = 0;
-            throw new ConnectionClosedException('Connection closed by server; are you sure you\'re connected to an SSH server?');
+            throw new ConnectionClosedException("Connection closed by server; are you sure you're connected to an SSH server?");
         }
 
         // earlier the SSH specs were quoted.
@@ -2465,7 +2465,7 @@ class SSH2 implements \Stringable
                     if (is_array($curveName)) {
                         throw new UnsupportedCurveException('Specified Curves are not supported by SSH2');
                     }
-                    throw new UnsupportedCurveException('Named Curve of ' . $curveName . ' is not supported by phpseclib4\'s SSH2 implementation');
+                    throw new UnsupportedCurveException('Named Curve of ' . $curveName . " is not supported by phpseclib4's SSH2 implementation");
             }
         } elseif ($publickey instanceof DSA) {
             /** @var DSA\PrivateKey|Identity $dsa */

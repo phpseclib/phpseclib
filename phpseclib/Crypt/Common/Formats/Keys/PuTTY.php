@@ -137,9 +137,9 @@ abstract class PuTTY
             $lines = preg_split('#[\r\n]+#', trim($key));
             switch (true) {
                 case $lines[0] !== '---- BEGIN SSH2 PUBLIC KEY ----':
-                    throw new UnexpectedValueException('Key doesn\'t start with ---- BEGIN SSH2 PUBLIC KEY ----');
+                    throw new UnexpectedValueException("Key doesn't start with ---- BEGIN SSH2 PUBLIC KEY ----");
                 case $lines[count($lines) - 1] !== '---- END SSH2 PUBLIC KEY ----':
-                    throw new UnexpectedValueException('Key doesn\'t end with ---- END SSH2 PUBLIC KEY ----');
+                    throw new UnexpectedValueException("Key doesn't end with ---- END SSH2 PUBLIC KEY ----");
             }
             $lines = array_splice($lines, 1, -1);
             $lines = array_map(fn ($line): string => rtrim($line, "\r\n"), $lines);

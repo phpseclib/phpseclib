@@ -98,7 +98,7 @@ abstract class DH extends AsymmetricKey
             $params->base = new BigInteger(2);
             return $params;
         } elseif (count($args) !== 1 || !is_string($args[0])) {
-            throw new InvalidArgumentException('Valid parameters are either: two BigInteger\'s (prime and base), a single integer (the length of the prime; base is assumed to be 2) or a string');
+            throw new InvalidArgumentException("Valid parameters are either: two BigInteger's (prime and base), a single integer (the length of the prime; base is assumed to be 2) or a string");
         }
         $prime = match ($args[0]) {
             // see http://tools.ietf.org/html/rfc2409#section-6.2 and

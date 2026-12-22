@@ -1684,7 +1684,7 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
         PKCS8::requireDER();
         try {
             RSA::loadPrivateKey($str);
-            $this->fail('Key loaded when it shouldn\'t have');
+            $this->fail("Key loaded when it shouldn't have");
         } catch (NoKeyLoadedException) {
         }
         PKCS8::requirePEM();

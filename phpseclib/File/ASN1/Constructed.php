@@ -443,7 +443,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
                             if (ASN1::isBlobsOnBadDecodesEnabled()) {
                                 break 2;
                             }
-                            throw new UnexpectedValueException('Found data that doesn\'t map to any key (' . implode(', ', array_keys($map)) . ')');
+                            throw new UnexpectedValueException("Found data that doesn't map to any key (" . implode(', ', array_keys($map)) . ')');
                         } elseif (isset($child['default'])) {
                             $map[$key] = self::fillInDefault($child);
                         } elseif (!isset($child['optional'])) {
@@ -473,7 +473,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
 
                 // if there were less elements than we were expecting
                 if (!ASN1::isBlobsOnBadDecodesEnabled() && $j < count($decoded)) {
-                    throw new UnexpectedValueException('There were ' . count($decoded) . ' elements found in the decoded data but we\'re only expecting ' . count($keys) . ' (' . implode(', ', array_keys($map)) . ')');
+                    throw new UnexpectedValueException('There were ' . count($decoded) . " elements found in the decoded data but we're only expecting " . count($keys) . ' (' . implode(', ', array_keys($map)) . ')');
                 }
 
                 $this->decoded = $map;
@@ -576,7 +576,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
                 $decoded = ASN1::decodeBER($encoded);
                 $result = ASN1::map($decoded, $child);
                 if ($result instanceof Element) {
-                    throw new InvalidStateException('Maps shouldn\'t have default values that decode to an Element');
+                    throw new InvalidStateException("Maps shouldn't have default values that decode to an Element");
                 }
                 return $result;
         }
