@@ -3057,7 +3057,6 @@ class SSH2 implements \Stringable
      * input, while keeping output and error alive.
      *
      * @param int|null $channel Channel id returned by self::getInteractiveChannelId()
-     * @return void
      */
     public function sendEOF(?int $channel = null): void
     {
@@ -3204,8 +3203,6 @@ class SSH2 implements \Stringable
 
     /**
      * In situ reconnect method
-     *
-     * @return boolean
      */
     private function reconnect(): bool
     {

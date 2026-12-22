@@ -90,7 +90,6 @@ abstract class BaseString implements BaseType, \Stringable
                     $c = ($c << 8) | ord($in[$i++]);
                     // no break
                 case $insize == 1:
-                    break;
                 // only single byte UTF-8 characters have the first bit set to 1
                 case ($c & 0x80) === 0x00:
                     break;

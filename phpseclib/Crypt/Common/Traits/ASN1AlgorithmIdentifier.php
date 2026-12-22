@@ -89,8 +89,6 @@ trait ASN1AlgorithmIdentifier
 
     /**
      * Returns a SymmetricKey object based on a PBES1 $algo
-     *
-     * @return SymmetricKey
      */
     private static function getPBES1EncryptionObject(string $algo): SymmetricKey
     {

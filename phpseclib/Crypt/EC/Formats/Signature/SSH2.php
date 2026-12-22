@@ -55,8 +55,6 @@ abstract class SSH2
 
     /**
      * Returns a signature in the appropriate format
-     *
-     * @return string
      */
     public static function save(BigInteger $r, BigInteger $s, string $curve): string
     {

@@ -241,7 +241,7 @@ class Agent
                 break;
             }
             $message = substr($this->socket_buffer, 0, $agent_data_bytes + 4);
-            $this->socket_buffer = (string) substr($this->socket_buffer, $agent_data_bytes + 4);
+            $this->socket_buffer = substr($this->socket_buffer, $agent_data_bytes + 4);
 
             // the server can list keys and get signatures but key management (adding and removing keys, locking the
             // agent, etc) can only be done locally. that includes extensions. session-bind@openssh.com is how the agent

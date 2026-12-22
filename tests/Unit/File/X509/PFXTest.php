@@ -146,7 +146,7 @@ class PFXTest extends PhpseclibTestCase
 
         $x509 = new X509(EC::createKey('nistp256')->getPublicKey());
         $old = "$x509";
-        $result = $pfx->sign($x509);
+        $pfx->sign($x509);
         $new = "$x509";
         $this->assertNotSame($old, $new);
     }
