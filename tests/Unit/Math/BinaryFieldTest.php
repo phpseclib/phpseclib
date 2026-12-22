@@ -32,4 +32,14 @@ class BinaryFieldTest extends PhpseclibTestCase
         $this->expectException('InvalidArgumentException');
         new BinaryField(...$degrees);
     }
+
+    /**
+     * The bytes "100" and "1e2" are different elements, although PHP's == treats them as the same number
+     */
+    public function testEqualsWithNumericLookingBytes()
+    {
+        $field = new BinaryField(163, 7, 6, 3, 0);
+        $this->assertFalse($field->newInteger('100')->equals($field->newInteger('1e2')));
+        $this->assertTrue($field->newInteger('100')->equals($field->newInteger('100')));
+    }
 }

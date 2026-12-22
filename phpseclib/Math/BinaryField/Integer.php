@@ -133,7 +133,7 @@ class Integer extends Base
     {
         static::checkInstance($this, $x);
 
-        return $this->value == $x->value;
+        return $this->value === $x->value;
     }
 
     /**

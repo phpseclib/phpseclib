@@ -3299,7 +3299,7 @@ abstract class SymmetricKey
     private function setupGCM()
     {
         // don't keep on re-calculating $this->h
-        if (!$this->h || $this->hKey != $this->key) {
+        if (!$this->h || $this->hKey !== $this->key) {
             $cipher = new static('ecb');
             $cipher->setKey($this->key);
             $cipher->disablePadding();
