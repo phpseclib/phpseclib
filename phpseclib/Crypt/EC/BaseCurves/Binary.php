@@ -287,6 +287,7 @@ class Binary extends Base
 
     /**
      * Returns the modulo
+     * @return int[]
      */
     public function getModulo(): array
     {
