@@ -35,8 +35,12 @@ Merged up by:
 - 3.0: #1236
 - 4.0: #1237
 - master: #1238
+
+<!-- label: base -->
 ```
 
-Give each merge-up PR the first PR's title with its own branch, like `[2.0] Fix X`, and start its description with the PR it merges, e.g. `Merges #1234 into 2.0.` If the merge had conflicts or needed a port, add a sentence or two on what it changed on that branch and why. The PR's diff shows the rest.
+A workflow adds the label that the hidden comment names, so open the PR with the comment already in it, on a line of its own. A PR without merge-ups doesn't get one.
+
+Give each merge-up PR the first PR's title with its own branch, like `[2.0] Fix X`, and start its description with the PR it merges, e.g. `Merges #1234 into 2.0.` If the merge had conflicts or needed a port, add a sentence or two on what it changed on that branch and why. The PR's diff shows the rest. End the description with `<!-- label: merge-up -->`, also on a line of its own.
 
 If the change fixes an issue, put `Closes #N` in the description of the PR into master, the only one GitHub closes issues from.
