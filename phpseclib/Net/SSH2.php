@@ -2331,7 +2331,7 @@ class SSH2 implements \Stringable
                         // echo
                     ] = Strings::unpackSSH2('sC', $response);
                     foreach ($this->keyboard_requests_responses as $key => $value) {
-                        if (substr($prompt, 0, strlen($key)) == $key) {
+                        if (str_starts_with($prompt, $key)) {
                             $responses[] = $value;
                             break;
                         }
