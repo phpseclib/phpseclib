@@ -90,7 +90,7 @@ final class PrivateKey extends EC implements Common\PrivateKey
                 try {
                     return sodium_crypto_scalarmult($dA, $coordinates);
                 } catch (\SodiumException $e) {
-                    if (self::$forcedEngine == 'libsodium') {
+                    if (self::$forcedEngine === 'libsodium') {
                         throw new BadConfigurationException('Engine libsodium is forced but was unable to perform multiplication because of ' . $e->getMessage(), previous: $e);
                     }
                 }
@@ -162,7 +162,7 @@ final class PrivateKey extends EC implements Common\PrivateKey
             }
             if (function_exists('sodium_crypto_sign_detached') && !isset($this->context)) {
                 $result = sodium_crypto_sign_detached($message, $this->withPassword()->toString('libsodium'));
-                $signature = $shortFormat == 'SSH2' ? Strings::packSSH2('ss', 'ssh-' . strtolower($this->getCurve()), $result) : $result;
+                $signature = $shortFormat === 'SSH2' ? Strings::packSSH2('ss', 'ssh-' . strtolower($this->getCurve()), $result) : $result;
                 if ($source instanceof Signable) {
                     $source->setSignature($signature);
                 }
@@ -189,7 +189,7 @@ final class PrivateKey extends EC implements Common\PrivateKey
                     // algorithm 0 is used because EdDSA has a built-in hash
                     openssl_sign($message, $result, $this->withPassword()->toString('PKCS8'), 0);
                     if ($result) {
-                        $signature = $shortFormat == 'SSH2'
+                        $signature = $shortFormat === 'SSH2'
                             ? Strings::packSSH2('ss', 'ssh-' . strtolower($this->getCurve()), $result)
                             : $result;
                         if ($source instanceof Signable) {
@@ -233,7 +233,7 @@ final class PrivateKey extends EC implements Common\PrivateKey
             $S = $k->multiply($dA)->add($r);
             [, $S] = $S->divide($order);
             $S = str_pad(strrev($S->toBytes()), $curve::SIZE, "\0");
-            $signature = $shortFormat == 'SSH2' ? Strings::packSSH2('ss', 'ssh-' . strtolower($this->getCurve()), $R . $S) : $R . $S;
+            $signature = $shortFormat === 'SSH2' ? Strings::packSSH2('ss', 'ssh-' . strtolower($this->getCurve()), $R . $S) : $R . $S;
             if ($source instanceof Signable) {
                 $source->setSignature($signature);
             }
@@ -255,7 +255,7 @@ final class PrivateKey extends EC implements Common\PrivateKey
                 $result = openssl_sign($message, $signature, $this->withPassword()->toString('PKCS8', ['namedCurve' => false]), $this->hash->getHash());
 
                 if ($result) {
-                    if ($shortFormat == 'ASN1') {
+                    if ($shortFormat === 'ASN1') {
                         if ($source instanceof Signable) {
                             $source->setSignature($signature);
                         }

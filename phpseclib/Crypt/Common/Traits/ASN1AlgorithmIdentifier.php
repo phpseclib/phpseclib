@@ -143,7 +143,7 @@ trait ASN1AlgorithmIdentifier
     private static function getPBES1Hash(string $algo): string
     {
         if (preg_match('#^pbeWith(MD2|MD5|SHA1|SHA)And.*?-CBC$#', $algo, $matches)) {
-            return $matches[1] == 'SHA' ? 'sha1' : $matches[1];
+            return $matches[1] === 'SHA' ? 'sha1' : $matches[1];
         }
 
         return 'sha1';

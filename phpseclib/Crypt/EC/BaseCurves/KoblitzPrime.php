@@ -296,12 +296,12 @@ class KoblitzPrime extends Prime
                 $postGreatestIndex++;
             }
 
-            if ($postGreatestIndex == 1) {
+            if ($postGreatestIndex === 1) {
                 $a1 = $v;
                 $b1 = $c->negate();
             }
 
-            if ($postGreatestIndex == 2) {
+            if ($postGreatestIndex === 2) {
                 // @phpstan-ignore variable.undefined, variable.undefined, variable.undefined, variable.undefined (The bundled Koblitz curves precompute basis; their supported path bypasses this lazy helper.)
                 $rhs = $a0->multiply($a0)->add($b0->multiply($b0));
                 $lhs = $v->multiply($v)->add($b->multiply($b));

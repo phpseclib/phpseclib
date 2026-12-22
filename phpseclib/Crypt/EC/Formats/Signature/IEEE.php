@@ -48,7 +48,7 @@ abstract class IEEE
         // IEEE P1363 / RFC 4754 section 7: r and s are each padded to the length of the curve order, so the
         // signature has exactly one valid length. without this check a signature with its leading zeros stripped
         // (a second encoding of the same signature) would verify
-        if (isset($curve) && $len != 2 * $curve->getLengthInBytes()) {
+        if (isset($curve) && $len !== 2 * $curve->getLengthInBytes()) {
             throw new UnexpectedValueException('String length should be twice the curve length in bytes');
         }
 

@@ -71,9 +71,9 @@ abstract class PKCS8 extends Progenitor
 
         if (isset($isPublic)) {
             switch (true) {
-                case !$isPublic && $type == 'publicKey':
+                case !$isPublic && $type === 'publicKey':
                     throw new UnexpectedValueException('Human readable string claims non-public key but DER encoded string claims public key');
-                case $isPublic && $type == 'privateKey':
+                case $isPublic && $type === 'privateKey':
                     throw new UnexpectedValueException('Human readable string claims public key but DER encoded string claims private key');
             }
         }
@@ -82,7 +82,7 @@ abstract class PKCS8 extends Progenitor
         $components = ASN1::map($decoded, Maps\DSAParams::MAP)->toArray(); // @phpstan-ignore method.notFound
         $decoded = ASN1::decodeBER((string) $key[$type]);
 
-        $var = $type == 'privateKey' ? 'x' : 'y';
+        $var = $type === 'privateKey' ? 'x' : 'y';
         $components[$var] = ASN1::map($decoded, Maps\DSAPublicKey::MAP);
         if (!$components[$var] instanceof BigInteger) {
             throw new UnexpectedValueException('Unable to perform ASN1 mapping');

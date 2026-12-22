@@ -358,7 +358,7 @@ class Hash implements \Stringable
                 'length' => $this->length,
                 'padding' => $this->paddingType,
             ];
-            $hash = [self::class, PHP_INT_SIZE == 8 ? 'sha3_64' : 'sha3_32'];
+            $hash = [self::class, PHP_INT_SIZE === 8 ? 'sha3_64' : 'sha3_32'];
         }
 
         if (is_array($hash)) {
@@ -408,7 +408,7 @@ class Hash implements \Stringable
         //
         if ($taglen <= 8) {
             $last = strlen($nonce) - 1;
-            $mask = $taglen == 4 ? "\3" : "\1";
+            $mask = $taglen === 4 ? "\3" : "\1";
             $index = $nonce[$last] & $mask;
             $nonce[$last] = $nonce[$last] ^ $index;
         }
@@ -506,7 +506,7 @@ class Hash implements \Stringable
 
         for ($i = 0; $i < count($m) - 1; $i++) {
             $m[$i] = pack('N*', ...unpack('V*', $m[$i])); // ENDIAN-SWAP
-            $y .= PHP_INT_SIZE == 8 ?
+            $y .= PHP_INT_SIZE === 8 ?
                 self::nh64($k, $m[$i], $length) :
                 self::nh32($k, $m[$i], $length);
         }
@@ -521,7 +521,7 @@ class Hash implements \Stringable
         $m[$i] = str_pad($m[$i] ?? '', $pad, "\0"); // zeropad
         $m[$i] = pack('N*', ...unpack('V*', $m[$i])); // ENDIAN-SWAP
 
-        $y .= PHP_INT_SIZE == 8 ?
+        $y .= PHP_INT_SIZE === 8 ?
             self::nh64($k, $m[$i], $length * 8) :
             self::nh32($k, $m[$i], $length * 8);
 
@@ -821,7 +821,7 @@ class Hash implements \Stringable
         // Define constants used for fixing out-of-range words
         //
         $wordbytes = $wordbits >> 3;
-        if ($wordbits == 128) {
+        if ($wordbits === 128) {
             $factory = self::$factory128;
             $offset = self::$offset128;
             $marker = self::$marker128;
@@ -896,7 +896,7 @@ class Hash implements \Stringable
         $algo = $this->algo;
         // https://www.rfc-editor.org/rfc/rfc4493.html
         // https://en.wikipedia.org/wiki/One-key_MAC
-        if ($algo == 'aes_cmac') {
+        if ($algo === 'aes_cmac') {
             if (is_resource($text)) {
                 throw new UnexpectedValueException('aes_cmac only works with strings');
             }
@@ -905,7 +905,7 @@ class Hash implements \Stringable
                 if (!isset($this->key)) {
                     throw new InvalidStateException('No key has been set');
                 }
-                if (strlen($this->key) != 16) {
+                if (strlen($this->key) !== 16) {
                     throw new LengthException('Key must be 16 bytes long');
                 }
                 // Algorithm Generate_Subkey
@@ -914,14 +914,14 @@ class Hash implements \Stringable
                 $this->c->setKey($this->key);
                 $this->c->disablePadding();
                 $l = $this->c->encrypt($constZero);
-                $msb = ($l & "\x80") == "\x80";
+                $msb = ($l & "\x80") === "\x80";
                 $l = new BigInteger($l, 256);
                 $l->setPrecision(128);
                 $l = $l->bitwise_leftShift(1)->toBytes();
                 // make it constant time
                 $k1 = $msb ? $l ^ $constRb : $l | $constZero;
 
-                $msb = ($k1 & "\x80") == "\x80";
+                $msb = ($k1 & "\x80") === "\x80";
                 $k2 = new BigInteger($k1, 256);
                 $k2->setPrecision(128);
                 $k2 = $k2->bitwise_leftShift(1)->toBytes();
@@ -936,11 +936,11 @@ class Hash implements \Stringable
             // Step 2
             $n = (int) ceil($len / $const_Bsize);
             // Step 3
-            if ($n == 0) {
+            if ($n === 0) {
                 $n = 1;
                 $flag = false;
             } else {
-                $flag = $len % $const_Bsize == 0;
+                $flag = $len % $const_Bsize === 0;
             }
             // Step 4
             $M_last = $flag ?
@@ -959,7 +959,7 @@ class Hash implements \Stringable
             $y = $M_last ^ $x;
             return $c->encrypt($y);
         }
-        if ($algo == 'umac') {
+        if ($algo === 'umac') {
             if (is_resource($text)) {
                 throw new UnexpectedValueException('umac only works with strings');
             }
@@ -970,7 +970,7 @@ class Hash implements \Stringable
                 if (!isset($this->key)) {
                     throw new InvalidStateException('No key has been set');
                 }
-                if (strlen($this->key) != 16) {
+                if (strlen($this->key) !== 16) {
                     throw new LengthException('Key must be 16 bytes long');
                 }
 
@@ -1104,7 +1104,7 @@ class Hash implements \Stringable
             //case self::PADDING_SHA3:
             default:
                 // from https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.202.pdf#page=36
-                return $padLength == 1 ? chr(0x86) : chr(0x06) . str_repeat("\0", $padLength - 2) . chr(0x80);
+                return $padLength === 1 ? chr(0x86) : chr(0x06) . str_repeat("\0", $padLength - 2) . chr(0x80);
         }
     }
 
@@ -1152,7 +1152,7 @@ class Hash implements \Stringable
             for ($i = 1; $i <= $num_ints; $i += 2) {
                 $s[$x][$y][0] ^= $pi[$i + 1];
                 $s[$x][$y][1] ^= $pi[$i];
-                if (++$y == 5) {
+                if (++$y === 5) {
                     $y = 0;
                     $x++;
                 }
@@ -1164,10 +1164,10 @@ class Hash implements \Stringable
         $i = $j = 0;
         while (strlen($z) < $d) {
             $z .= pack('V2', $s[$i][$j][1], $s[$i][$j++][0]);
-            if ($j == 5) {
+            if ($j === 5) {
                 $j = 0;
                 $i++;
-                if ($i == 5) {
+                if ($i === 5) {
                     $i = 0;
                     self::processSHA3Block32($s);
                 }
@@ -1328,7 +1328,7 @@ class Hash implements \Stringable
             $x = $y = 0;
             foreach ($pi as $subpi) {
                 $s[$x][$y++] ^= $subpi;
-                if ($y == 5) {
+                if ($y === 5) {
                     $y = 0;
                     $x++;
                 }
@@ -1340,10 +1340,10 @@ class Hash implements \Stringable
         $i = $j = 0;
         while (strlen($z) < $d) {
             $z .= pack('P', $s[$i][$j++]);
-            if ($j == 5) {
+            if ($j === 5) {
                 $j = 0;
                 $i++;
-                if ($i == 5) {
+                if ($i === 5) {
                     $i = 0;
                     self::processSHA3Block64($s);
                 }

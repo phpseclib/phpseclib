@@ -50,7 +50,7 @@ class PHP64 extends PHP
      */
     protected function initialize(int $base): void
     {
-        if ($base != 256 && $base != -256) {
+        if ($base !== 256 && $base !== -256) {
             parent::initialize($base);
             return;
         }
@@ -66,12 +66,12 @@ class PHP64 extends PHP
         while (true) {
             $i -= 4;
             if ($i < 0) {
-                if ($i == -4) {
+                if ($i === -4) {
                     break;
                 }
                 $val = substr($val, 0, 4 + $i);
                 $val = str_pad($val, 4, "\0", STR_PAD_LEFT);
-                if ($val == "\0\0\0\0") {
+                if ($val === "\0\0\0\0") {
                     break;
                 }
                 $i = 0;
@@ -238,7 +238,7 @@ class PHP64 extends PHP
      */
     public function equals(PHP64 $x): bool
     {
-        return $this->value === $x->value && $this->is_negative == $x->is_negative;
+        return $this->value === $x->value && $this->is_negative === $x->is_negative;
     }
 
     /**

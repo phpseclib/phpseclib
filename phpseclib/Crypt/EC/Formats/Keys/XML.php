@@ -176,10 +176,10 @@ abstract class XML
     {
         $x = self::query($xpath, 'publickey/x');
         $y = self::query($xpath, 'publickey/y');
-        if ($x->length != 1 || !$x->item(0)->hasAttribute('Value')) { // @phpstan-ignore method.notFound (XPath selects the X element; DOM list typing is broader)
+        if ($x->length !== 1 || !$x->item(0)->hasAttribute('Value')) { // @phpstan-ignore method.notFound (XPath selects the X element; DOM list typing is broader)
             throw new UnexpectedValueException('Exactly one Public Key / X coordinate must be present');
         }
-        if ($y->length != 1 || !$y->item(0)->hasAttribute('Value')) { // @phpstan-ignore method.notFound (XPath selects the Y element; DOM list typing is broader)
+        if ($y->length !== 1 || !$y->item(0)->hasAttribute('Value')) { // @phpstan-ignore method.notFound (XPath selects the Y element; DOM list typing is broader)
             throw new UnexpectedValueException('Exactly one Public Key / Y coordinate must be present');
         }
         $point = [
@@ -221,7 +221,7 @@ abstract class XML
         if ($namedCurve->length > 1) {
             throw new UnexpectedValueException('Exactly one NamedCurve must be present');
         }
-        if ($namedCurve->length == 1) {
+        if ($namedCurve->length === 1) {
             // XML Signature 1.1 uses the URI attribute whereas RFC4050 uses URN
             $namedCurve = $namedCurve->item(0);
             $attribute = $namedCurve->hasAttribute('URI') ? 'URI' : 'URN'; // @phpstan-ignore method.notFound (XPath selects the NamedCurve element; DOM list typing is broader)

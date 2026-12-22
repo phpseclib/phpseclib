@@ -103,7 +103,7 @@ final class PrivateKey extends DSA implements Common\PrivateKey
                 $result = openssl_sign($message, $signature, $this->withPassword()->toString('PKCS8'), $this->hash->getHash());
 
                 if ($result) {
-                    if ($this->shortFormat == 'ASN1') {
+                    if ($this->shortFormat === 'ASN1') {
                         if ($source instanceof Signable) {
                             $source->setSignature($signature);
                         }

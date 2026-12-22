@@ -136,9 +136,9 @@ abstract class PuTTY
             // ending after the end marker (as ssh-keygen -e outputs) doesn't result in an empty last line
             $lines = preg_split('#[\r\n]+#', trim($key));
             switch (true) {
-                case $lines[0] != '---- BEGIN SSH2 PUBLIC KEY ----':
+                case $lines[0] !== '---- BEGIN SSH2 PUBLIC KEY ----':
                     throw new UnexpectedValueException('Key doesn\'t start with ---- BEGIN SSH2 PUBLIC KEY ----');
-                case $lines[count($lines) - 1] != '---- END SSH2 PUBLIC KEY ----':
+                case $lines[count($lines) - 1] !== '---- END SSH2 PUBLIC KEY ----':
                     throw new UnexpectedValueException('Key doesn\'t end with ---- END SSH2 PUBLIC KEY ----');
             }
             $lines = array_splice($lines, 1, -1);
@@ -149,7 +149,7 @@ abstract class PuTTY
             foreach ($lines as $line) {
                 switch (true) {
                     case preg_match('#^(.*?): (.*)#', $line, $match):
-                        $in_value = $line[-1] == '\\';
+                        $in_value = $line[-1] === '\\';
                         $current = strtolower($match[1]);
                         $values[$current] = $in_value ? substr($match[2], 0, -1) : $match[2];
                         break;
@@ -181,16 +181,16 @@ abstract class PuTTY
         $components = [];
 
         $key = preg_split('#\r\n|\r|\n#', trim($key));
-        if (Strings::shift($key[0], strlen('PuTTY-User-Key-File-')) != 'PuTTY-User-Key-File-') {
+        if (Strings::shift($key[0], strlen('PuTTY-User-Key-File-')) !== 'PuTTY-User-Key-File-') {
             throw new UnexpectedValueException('PuTTY private keys need to begin with "PuTTY-User-Key-File-"');
         }
         $version = (int) Strings::shift($key[0], 3); // should be either "2: " or "3: 0" prior to int casting
-        if ($version != 2 && $version != 3) {
+        if ($version !== 2 && $version !== 3) {
             throw new UnsupportedValueException('Only v2 and v3 PuTTY private keys are supported');
         }
         $components['type'] = $type = rtrim($key[0]);
         if (!in_array($type, static::$types)) {
-            $error = count(static::$types) == 1 ?
+            $error = count(static::$types) === 1 ?
                 'Only ' . static::$types[0] . ' keys are supported. ' :
                 '';
             throw new UnsupportedAlgorithmException($error . 'This is an unsupported ' . $type . ' key');
@@ -220,7 +220,7 @@ abstract class PuTTY
             2 => 'putty-private-key-file-mac-key'
         };
 
-        if ($encryption != 'none' && !isset($password)) {
+        if ($encryption !== 'none' && !isset($password)) {
             throw new PasswordNeededException('Unable to perform decryption without some sort of password');
         }
 

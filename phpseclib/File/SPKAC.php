@@ -112,9 +112,9 @@ class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringabl
 
     private static function loadString(string $spkac, int $mode): Constructed
     {
-        if ($mode != ASN1::FORMAT_DER) {
+        if ($mode !== ASN1::FORMAT_DER) {
             $newspkac = ASN1::extractBER($spkac);
-            if ($mode == ASN1::FORMAT_PEM && $spkac == $newspkac) {
+            if ($mode === ASN1::FORMAT_PEM && $spkac == $newspkac) {
                 throw new UnexpectedValueException('Unable to decode PEM');
             }
             $spkac = $newspkac;
@@ -135,7 +135,7 @@ class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringabl
         $rules['publicKeyAndChallenge']['spki'] = function (Constructed &$spkac): void {
             try {
                 $spkac = PublicKeyLoader::load($spkac->getEncoded());
-                if ($spkac instanceof RSA && $spkac->getLoadedFormat() == 'PKCS8') {
+                if ($spkac instanceof RSA && $spkac->getLoadedFormat() === 'PKCS8') {
                     $spkac = $spkac->withPadding(RSA::SIGNATURE_PKCS1);
                 }
             } catch (NoKeyLoadedException) {

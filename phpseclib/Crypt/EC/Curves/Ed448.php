@@ -83,7 +83,7 @@ class Ed448 extends TwistedEdwards
         if (!$x->multiply($x)->subtract($x2)->equals($this->zero)) {
             throw new UnexpectedValueException('Unable to recover X coordinate');
         }
-        if ($x->isOdd() != $sign) {
+        if ($x->isOdd() !== $sign) {
             $x = $x->negate();
         }
 
@@ -99,7 +99,7 @@ class Ed448 extends TwistedEdwards
      */
     public function extractSecret(#[\SensitiveParameter] string $str): array
     {
-        if (strlen($str) != 57) {
+        if (strlen($str) !== 57) {
             throw new UnexpectedValueException('Private Key should be 57-bytes long');
         }
         // 1.  Hash the 57-byte private key using SHAKE256(x, 114), storing the

@@ -588,7 +588,7 @@ class Prime extends Base
 
         $res = [$point];
         $max = (1 << $wnd) - 1;
-        $dbl = $max == 1 ? null : $this->doublePoint($point);
+        $dbl = $max === 1 ? null : $this->doublePoint($point);
         for ($i = 1; $i < $max; $i++) {
             $res[] = $this->addPoint($res[$i - 1], $dbl);
         }
@@ -636,10 +636,10 @@ class Prime extends Base
             $m24 += $d2;
             $m24 &= 3;
 
-            if ($m14 == 3) {
+            if ($m14 === 3) {
                 $m14 = -1;
             }
-            if ($m24 == 3) {
+            if ($m24 === 3) {
                 $m24 = -1;
             }
 
@@ -648,7 +648,7 @@ class Prime extends Base
                 $m8 = $k1->testBit(0) + 2 * $k1->testBit(1) + 4 * $k1->testBit(2);
                 $m8 += $d1;
                 $m8 &= 7;
-                $u1 = ($m8 == 3 || $m8 == 5) && $m24 == 2 ? -$m14 : $m14;
+                $u1 = ($m8 === 3 || $m8 === 5) && $m24 === 2 ? -$m14 : $m14;
             }
             $jsf[0][] = $u1;
 
@@ -657,15 +657,15 @@ class Prime extends Base
                 $m8 = $k2->testBit(0) + 2 * $k2->testBit(1) + 4 * $k2->testBit(2);
                 $m8 += $d2;
                 $m8 &= 7;
-                $u2 = ($m8 == 3 || $m8 == 5) && $m14 == 2 ? -$m24 : $m24;
+                $u2 = ($m8 === 3 || $m8 === 5) && $m14 === 2 ? -$m24 : $m24;
             }
             $jsf[1][] = $u2;
 
             // second phase
-            if (2 * $d1 == $u1 + 1) {
+            if (2 * $d1 === $u1 + 1) {
                 $d1 = 1 - $d1;
             }
-            if (2 * $d2 == $u2 + 1) {
+            if (2 * $d2 === $u2 + 1) {
                 $d2 = 1 - $d2;
             }
             $k1 = $k1->bitwise_rightShift(1);
