@@ -113,6 +113,31 @@ class SFTPUnitTest extends PhpseclibTestCase
         $this->assertSame('hello', $sftp->get('file.txt', false, 0, 5));
     }
 
+    public function testPathsAfterRefusedRealpath()
+    {
+        self::requireInternals(SFTP::class);
+
+        $sftp = new NoRealpathSFTP();
+
+        $this->assertSame('', $sftp->pwd());
+
+        $this->assertSame('contents', $sftp->get('/dir/file.txt', false, 0, 8));
+        $this->assertSame('/dir/file.txt', $sftp->opened);
+
+        $sftp->opened = null;
+        try {
+            $sftp->get('dir/file.txt', false, 0, 8);
+            $this->fail('Expected a relative path to be refused');
+        } catch (\RuntimeException $e) {
+        }
+        $this->assertNull($sftp->opened);
+
+        $this->assertTrue($sftp->chdir('/dir'));
+        $this->assertSame('contents', $sftp->get('file.txt', false, 0, 8));
+        $this->assertSame('/dir/file.txt', $sftp->opened);
+        $this->assertSame(['.'], $sftp->probes);
+    }
+
     /**
      * @return array
      */
@@ -417,6 +442,92 @@ class FileSFTP extends SFTP
                     break;
                 }
                 $this->respond(NET_SFTP_DATA, $id, Strings::packSSH2('s', $chunk));
+                break;
+            case NET_SFTP_CLOSE:
+                $this->respond(NET_SFTP_STATUS, $id, Strings::packSSH2('Nss', NET_SFTP_STATUS_OK, '', ''));
+                break;
+            default:
+                throw new \UnexpectedValueException("Unexpected SFTP packet type $type");
+        }
+    }
+
+    protected function get_channel_packet($client_channel, $skip_extended = false)
+    {
+        if (!count($this->responses)) {
+            throw new \UnexpectedValueException('No SFTP packet to read');
+        }
+        return array_shift($this->responses);
+    }
+
+    /**
+     * @param int $type
+     * @param int $id
+     * @param string $data
+     */
+    private function respond($type, $id, $data)
+    {
+        $this->responses[] = pack('NCNa*', strlen($data) + 5, $type, $id, $data);
+    }
+}
+
+/**
+ * A server that refuses SSH_FXP_REALPATH and has one file, by answering SFTP requests on the SSH channel
+ */
+class NoRealpathSFTP extends SFTP
+{
+    /**
+     * Path of the last SSH_FXP_OPEN
+     *
+     * @var string
+     */
+    public $opened;
+
+    /**
+     * Paths of the SSH_FXP_REALPATH requests
+     *
+     * @var string[]
+     */
+    public $probes = [];
+
+    /**
+     * SFTP packets waiting to be read
+     *
+     * @var string[]
+     */
+    private $responses = [];
+
+    public function __construct()
+    {
+        parent::__construct('localhost');
+
+        // what logging in and getting the server's SFTP version would have set up
+        $this->bitmap = SSH2::MASK_LOGIN;
+        $init = \Closure::bind(function () {
+            $this->partial_init = true;
+            $this->defaultVersion = 3;
+            $this->use_request_id = true;
+        }, $this, SFTP::class);
+        $init();
+    }
+
+    protected function send_channel_packet($client_channel, $data)
+    {
+        // an SFTP packet is its length, its type, its request id and its payload
+        list(, $type, $id) = Strings::unpackSSH2('NCN', $data);
+        switch ($type) {
+            case NET_SFTP_REALPATH:
+                $this->probes[] = Strings::unpackSSH2('s', $data)[0];
+                $this->respond(NET_SFTP_STATUS, $id, Strings::packSSH2('Nss', NET_SFTP_STATUS_PERMISSION_DENIED, '', ''));
+                break;
+            case NET_SFTP_OPENDIR:
+                $this->respond(NET_SFTP_HANDLE, $id, Strings::packSSH2('s', 'handle'));
+                break;
+            case NET_SFTP_OPEN:
+                list($this->opened) = Strings::unpackSSH2('s', $data);
+                $this->respond(NET_SFTP_HANDLE, $id, Strings::packSSH2('s', 'handle'));
+                break;
+            case NET_SFTP_READ:
+                $this->respond(NET_SFTP_DATA, $id, Strings::packSSH2('s', 'contents'));
                 break;
             case NET_SFTP_CLOSE:
                 $this->respond(NET_SFTP_STATUS, $id, Strings::packSSH2('Nss', NET_SFTP_STATUS_OK, '', ''));

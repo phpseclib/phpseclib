@@ -780,6 +780,10 @@ class SFTP extends SSH2
             $this->reset_sftp();
             return $this->init_sftp_connection();
         }
+        if ($this->pwd === false) {
+            // without a starting directory only absolute paths can be resolved
+            $this->pwd = '';
+        }
 
         $this->update_stat_cache($this->pwd, []);
 
@@ -963,6 +967,9 @@ class SFTP extends SSH2
         }
 
         if (!strlen($path) || $path[0] != '/') {
+            if ($this->pwd === '') {
+                throw new \RuntimeException('Relative paths cannot be resolved because the server did not say what the current directory is');
+            }
             $path = $this->pwd . '/' . $path;
         }
 
