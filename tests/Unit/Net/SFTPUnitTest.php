@@ -113,6 +113,34 @@ class SFTPUnitTest extends PhpseclibTestCase
         $this->assertSame('hello', $sftp->get('file.txt', false, 0, 5));
     }
 
+    public function testPutWithFailedLocalRead()
+    {
+        self::requireInternals(SFTP::class);
+
+        if (!in_array('failingstream', stream_get_wrappers())) {
+            stream_wrapper_register('failingstream', FailingStream::class);
+        }
+        $contents = str_repeat('a', FailingStream::READABLE);
+
+        $sftp = new FakeSFTP();
+        $fp = fopen('php://memory', 'w+');
+        fwrite($fp, $contents);
+        rewind($fp);
+        $this->assertTrue($sftp->put('file.txt', $fp));
+        $this->assertSame($contents, $sftp->uploaded);
+
+        $sftp = new FakeSFTP();
+        $this->assertTrue($sftp->put('file.txt', fopen('php://memory', 'r')));
+        $this->assertSame('', $sftp->uploaded);
+
+        $sftp = new FakeSFTP();
+        $this->assertFalse(
+            $sftp->put('file.txt', fopen('failingstream://', 'r')),
+            'Failed asserting that put() fails if what it was uploading could not be read'
+        );
+        $this->assertSame($contents, $sftp->uploaded);
+    }
+
     public function testPathsAfterRefusedRealpath()
     {
         self::requireInternals(SFTP::class);
@@ -292,6 +320,13 @@ class FakeSFTP extends SFTP
     public $interruptListingOf;
 
     /**
+     * What has been uploaded
+     *
+     * @var string
+     */
+    public $uploaded = '';
+
+    /**
      * SFTP packets waiting to be read
      *
      * @var string[]
@@ -321,11 +356,20 @@ class FakeSFTP extends SFTP
     protected function send_channel_packet($client_channel, $data)
     {
         // without request ids, an SFTP packet is its length, its type and its payload. each request sent here
-        // carries one string: the directory, or its handle, which is the directory too
+        // starts with a string: the path, or its handle, which is the path too
         $type = ord($data[4]);
         $payload = substr($data, 5);
         list($dir) = Strings::unpackSSH2('s', $payload);
         switch ($type) {
+            case NET_SFTP_OPEN:
+                $this->respond(NET_SFTP_HANDLE, Strings::packSSH2('s', $dir));
+                break;
+            case NET_SFTP_WRITE:
+                // the offset is next, then the data
+                list(, $chunk) = Strings::unpackSSH2('Qs', $payload);
+                $this->uploaded .= $chunk;
+                $this->respond(NET_SFTP_STATUS, pack('N', NET_SFTP_STATUS_OK));
+                break;
             case NET_SFTP_OPENDIR:
                 if ($dir === $this->interruptListingOf) {
                     throw new ConnectionClosedException("Connection lost while listing $dir");
@@ -553,5 +597,48 @@ class NoRealpathSFTP extends SFTP
     private function respond($type, $id, $data)
     {
         $this->responses[] = pack('NCNa*', strlen($data) + 5, $type, $id, $data);
+    }
+}
+
+/**
+ * A stream that can't be read past its first self::READABLE bytes
+ */
+class FailingStream
+{
+    const READABLE = 100000;
+
+    /**
+     * @var resource|null
+     */
+    public $context;
+
+    /**
+     * @var int
+     */
+    private $position = 0;
+
+    public function stream_open($path, $mode, $options, &$opened_path)
+    {
+        return true;
+    }
+
+    public function stream_read($count)
+    {
+        $count = min($count, self::READABLE - $this->position);
+        if (!$count) {
+            return false;
+        }
+        $this->position += $count;
+        return str_repeat('a', $count);
+    }
+
+    public function stream_eof()
+    {
+        return false;
+    }
+
+    public function stream_stat()
+    {
+        return ['size' => 2 * self::READABLE];
     }
 }

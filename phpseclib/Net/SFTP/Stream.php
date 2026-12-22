@@ -319,7 +319,7 @@ class Stream
 
         if ($result === false || $result === '') {
             $this->eof = true;
-            return false;
+            return $result;
         }
         $this->pos += strlen($result);
 
