@@ -1937,6 +1937,7 @@ class SFTP extends SSH2
 
         $start = $offset;
         $read = 0;
+        $sizes = [];
         while (true) {
             $i = 0;
 
@@ -1956,6 +1957,7 @@ class SFTP extends SSH2
                     throw $e;
                 }
                 unset($packet);
+                $sizes[$i] = $packet_size;
                 $read += $packet_size;
                 $i++;
             }
@@ -1969,13 +1971,14 @@ class SFTP extends SSH2
             $clear_responses = false;
             while ($i > 0) {
                 $i--;
+                $request_id = $packets_sent - $i;
 
                 if ($clear_responses) {
-                    $this->get_sftp_packet($packets_sent - $i);
+                    $this->get_sftp_packet($request_id);
                     continue;
                 } else {
                     try {
-                        $response = $this->get_sftp_packet($packets_sent - $i);
+                        $response = $this->get_sftp_packet($request_id);
                     } catch (SSHChannelExitSignalException $e) {
                         if (!isset($local_file)) {
                             $e->partialOutput = $content;
@@ -1986,24 +1989,52 @@ class SFTP extends SSH2
 
                 switch ($this->packet_type) {
                     case SFTPPacketType::DATA:
-                        $temp = substr($response, 4);
-                        $offset += strlen($temp);
+                        // SFTPv6 lets the data be followed by an end-of-file flag
+                        [$temp] = Strings::unpackSSH2('s', $response);
+                        $received = strlen($temp);
+                        if (!$received) {
+                            $error = new UnexpectedSFTPPacketException('Expected SSH_FXP_DATA to have data');
+                            $clear_responses = true;
+                            break;
+                        }
+                        $offset += $received;
+                        $sizes[$request_id] -= $received;
                         if (!isset($local_file)) {
                             $content .= $temp;
                         } elseif ($local_file instanceof \Closure) {
                             $local_file($temp);
                         } else {
                             // @phpstan-ignore variable.undefined (this else requires $local_file to be a string or resource per the documented domain, both of which assign $fp in the setup above.)
-                            fwrite($fp, $temp);
+                            if (fwrite($fp, $temp) !== $received) {
+                                $error = new FileSystemException('Unable to write the downloaded data to the local file');
+                                $clear_responses = true;
+                                break;
+                            }
                         }
                         if ($progressCallback !== null) {
                             $progressCallback($offset);
                         }
+                        // a short reply is not the end of the file, and the replies still to come are for later offsets
+                        if ($sizes[$request_id] > 0) {
+                            $packet = Strings::packSSH2('sN3', $handle, $offset / 4294967296, $offset, $sizes[$request_id]);
+                            try {
+                                $this->send_sftp_packet(SFTPPacketType::READ, $packet, $request_id);
+                            } catch (\Exception $e) {
+                                if ($fclose_check) {
+                                    // @phpstan-ignore variable.undefined ($fclose_check is only true for a string $local_file, whose setup branch assigns $fp via Files::open, which throws on failure.)
+                                    fclose($fp);
+                                }
+                                throw $e;
+                            }
+                            $i++;
+                        }
                         unset($temp);
                         break;
                     case SFTPPacketType::STATUS:
-                        // could, in theory, return false if !strlen($content) but we'll hold off for the time being
-                        //$this->logError($response);
+                        [$status] = Strings::unpackSSH2('N', $response);
+                        if ($status != StatusCode::EOF) {
+                            $error = $this->throwStatusError($response, $status);
+                        }
                         $clear_responses = true; // don't break out of the loop yet, so we can read the remaining responses
                         break;
                     default:
@@ -2040,13 +2071,17 @@ class SFTP extends SSH2
             // @phpstan-ignore variable.undefined ($fclose_check is only true for a string $local_file, whose setup branch assigns $fp via Files::open, which throws on failure.)
             fclose($fp);
 
-            if ($this->preserveTime) {
+            if ($this->preserveTime && !isset($error)) {
                 $stat = $this->stat($remote_file);
                 touch($local_file, $stat['mtime'], $stat['atime']);
             }
         }
 
         $this->close_handle($handle);
+
+        if (isset($error)) {
+            throw $error;
+        }
 
         // if $content isn't set that means a file was written to
         return $content ?? null;
