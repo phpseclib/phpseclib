@@ -2780,7 +2780,7 @@ class SFTP extends SSH2
         while (strlen($this->packet_buffer) < 4) {
             $temp = $this->get_channel_packet(self::CHANNEL, true);
             if ($temp === true) {
-                if ($this->channel_status[self::CHANNEL] === SSH2MessageType::CHANNEL_CLOSE) {
+                if (!isset($this->channel_status[self::CHANNEL]) || $this->channel_status[self::CHANNEL] === SSH2MessageType::CHANNEL_CLOSE) {
                     $this->channel_close = true;
                     $this->packet_buffer = '';
                     $this->pending_replies = 0;
@@ -2789,7 +2789,7 @@ class SFTP extends SSH2
                 if ($this->isTimeout()) {
                     throw new TimeoutException('Timed out waiting for SFTP packet response');
                 }
-                throw new UnexpectedValueException('Error reading next SFTP packet');
+                throw new UnexpectedSFTPPacketException('Error reading next SFTP packet');
             }
             $this->packet_buffer .= $temp;
         }
@@ -2816,7 +2816,7 @@ class SFTP extends SSH2
         while ($tempLength > 0) {
             $temp = $this->get_channel_packet(self::CHANNEL, true);
             if ($temp === true) {
-                if ($this->channel_status[self::CHANNEL] === SSH2MessageType::CHANNEL_CLOSE) {
+                if (!isset($this->channel_status[self::CHANNEL]) || $this->channel_status[self::CHANNEL] === SSH2MessageType::CHANNEL_CLOSE) {
                     $this->channel_close = true;
                     $this->packet_buffer = '';
                     $this->pending_replies = 0;
@@ -2825,7 +2825,7 @@ class SFTP extends SSH2
                 if ($this->isTimeout()) {
                     throw new TimeoutException('Timed out waiting for SFTP packet response');
                 }
-                throw new UnexpectedValueException('Error reading next SFTP packet');
+                throw new UnexpectedSFTPPacketException('Error reading next SFTP packet');
             }
             $this->packet_buffer .= $temp;
             $tempLength -= strlen($temp);
