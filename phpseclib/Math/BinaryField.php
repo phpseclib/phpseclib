@@ -74,7 +74,7 @@ class BinaryField extends FiniteField
         $mStart = 2 * $m - 2;
         $t = (int) ceil($m / 8);
         $finalMask = chr((1 << ($m % 8)) - 1);
-        if ($finalMask == "\0") {
+        if ($finalMask === "\0") {
             $finalMask = "\xFF";
         }
         $bitLen = $mStart + 1;
@@ -114,7 +114,7 @@ class BinaryField extends FiniteField
                 }
             }
             $c = substr($c, -$t);
-            if (strlen($c) == $t) {
+            if (strlen($c) === $t) {
                 $c[0] = $c[0] & $finalMask;
             }
             return ltrim($c, "\0");

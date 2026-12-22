@@ -84,7 +84,7 @@ class KeyAgreeRecipient extends Recipient
         }
         $temp = self::load("$this");
         foreach ($temp as $key => $val) {
-            if ($key == 'recipientEncryptedKeys') {
+            if ($key === 'recipientEncryptedKeys') {
                 continue;
             }
             $this->recipient[$key] = $val;

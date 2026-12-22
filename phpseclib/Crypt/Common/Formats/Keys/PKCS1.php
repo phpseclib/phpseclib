@@ -132,12 +132,12 @@ abstract class PKCS1 extends PKCS
             $crypto->setIV($iv);
             $key = $crypto->decrypt($ciphertext);
         } else {
-            if (self::$format != self::MODE_DER) {
+            if (self::$format !== self::MODE_DER) {
                 try {
                     $decoded = ASN1::extractBER($key);
                     $key = $decoded;
                 } catch (\Exception $e) {
-                    if (self::$format == self::MODE_PEM) {
+                    if (self::$format === self::MODE_PEM) {
                         throw $e;
                     }
                 }

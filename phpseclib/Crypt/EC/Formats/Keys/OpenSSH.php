@@ -102,7 +102,7 @@ abstract class OpenSSH extends Progenitor
         if ($parsed['type'] == 'ssh-ed25519') {
             // RFC 8709 § 4: string "ssh-ed25519", string key (32 bytes)
             [$publicKey] = Strings::unpackSSH2('s', $parsed['publicKey']);
-            if (strlen($publicKey) != 32) {
+            if (strlen($publicKey) !== 32) {
                 throw new UnexpectedValueException('Length of ssh-ed25519 key should be 32');
             }
             if (strlen($parsed['publicKey'])) {
@@ -149,7 +149,7 @@ abstract class OpenSSH extends Progenitor
             throw new UnsupportedCurveException($name . ' is not a curve that the OpenSSH plugin supports');
         }
         $oid = Curves::OIDs[$name];
-        $aliases = array_filter(Curves::OIDs, fn ($v): bool => $v == $oid);
+        $aliases = array_filter(Curves::OIDs, fn ($v): bool => $v === $oid);
         $aliases = array_keys($aliases);
 
         for ($i = 0; $i < count($aliases); $i++) {
@@ -217,7 +217,7 @@ abstract class OpenSSH extends Progenitor
             if (!isset($secret)) {
                 throw new UnsupportedValueException('Private Key does not have a secret set');
             }
-            if (strlen($secret) != 32) {
+            if (strlen($secret) !== 32) {
                 throw new LengthException('Private Key secret is not of the correct length');
             }
 

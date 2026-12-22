@@ -74,7 +74,7 @@ abstract class Arrays
                 throw new UnexpectedValueException("$loc isn't an array or an instance of ArrayAccess");
             }
 
-            if ($i == '*') {
+            if ($i === '*') {
                 $path = implode('/', array_slice($parts, $k + 1));
                 foreach ($root as $key => $val) {
                     if (empty($path)) {
@@ -111,7 +111,7 @@ abstract class Arrays
                 return;
             }
 
-            if ($i == '*') {
+            if ($i === '*') {
                 $path = implode('/', array_slice($parts, $k + 1));
                 foreach ($root as $key => $val) {
                     if (empty($path)) {
@@ -127,7 +127,7 @@ abstract class Arrays
                 return;
             }
 
-            if ($k == count($parts) - 1) {
+            if ($k === count($parts) - 1) {
                 $root[$i] = $func($root[$i]);
                 return;
             }

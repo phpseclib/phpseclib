@@ -161,7 +161,7 @@ abstract class MSBLOB
         #[\SensitiveParameter] ?string $password = null,
         array $options = []
     ): string {
-        if (count($primes) != 2) {
+        if (count($primes) !== 2) {
             throw new InvalidArgumentException('MSBLOB does not support multi-prime RSA keys');
         }
 

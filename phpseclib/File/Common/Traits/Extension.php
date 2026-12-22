@@ -122,7 +122,7 @@ trait Extension
             switch ($extnId) {
                 case 'id-ce-certificatePolicies':
                     $rules['*']['policyQualifiers']['*'] = function (Constructed $el): void {
-                        if ("$el[policyQualifierId]" == 'id-qt-unotice' && $el['qualifier'] instanceof ASN1\Element) {
+                        if ("$el[policyQualifierId]" === 'id-qt-unotice' && $el['qualifier'] instanceof ASN1\Element) {
                             $el['qualifier'] = ASN1::map(ASN1::decodeBER($el['qualifier']->getEncoded()), Maps\UserNotice::MAP);
                         }
                         // in theory id-qt-cps maps to Maps\CPSuri::MAP but since id-qt-cps isn't a constructed type it will have
@@ -162,7 +162,7 @@ trait Extension
                     break;
                 case 'id-pe-qcStatements':
                     $rules['*'] = function (Constructed $el): void {
-                        if ("$el[statementId]" == 'id-etsi-qcs-QcLimitValue' && $el['qualifier'] instanceof ASN1\Element) {
+                        if ("$el[statementId]" === 'id-etsi-qcs-QcLimitValue' && $el['qualifier'] instanceof ASN1\Element) {
                             $el['statementInfo'] = ASN1::map(ASN1::decodeBER($el['statementInfo']->getEncoded()), Maps\QcEuLimitValue::MAP);
                         }
                     };
@@ -249,7 +249,7 @@ trait Extension
                     $oldValue = $value instanceof Constructed ? $value->toArray() : $value;
                     $path = '*/policyQualifiers/*';
                     Arrays::subArrayMapWithWildcards($value, $path, function (Constructed|Element|array $val): Constructed|Element|array {
-                        if ($val instanceof Element || "$val[policyQualifierId]" != 'id-qt-unotice') {
+                        if ($val instanceof Element || "$val[policyQualifierId]" !== 'id-qt-unotice') {
                             return $val;
                         }
                         if ($val instanceof BaseType) {
@@ -266,7 +266,7 @@ trait Extension
                     $oldValue = $value instanceof Constructed ? $value->toArray() : $value;
                     $path = '*';
                     Arrays::subArrayMapWithWildcards($value, $path, function (Choice|Element|array $val): Choice|Element|array {
-                        if ($val instanceof Element || "$val[statementId]" != 'id-etsi-qcs-QcLimitValue') {
+                        if ($val instanceof Element || "$val[statementId]" !== 'id-etsi-qcs-QcLimitValue') {
                             return $val;
                         }
                         if ($val instanceof BaseType) {

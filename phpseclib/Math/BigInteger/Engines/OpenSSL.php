@@ -31,7 +31,7 @@ abstract class OpenSSL
      */
     public static function isValidEngine(): bool
     {
-        return extension_loaded('openssl') && static::class != self::class;
+        return extension_loaded('openssl') && static::class !== self::class;
     }
 
     /**

@@ -139,7 +139,7 @@ class Integer extends Base
      */
     private static function checkInstance(self $x, self $y): void
     {
-        if ($x->instanceID != $y->instanceID) {
+        if ($x->instanceID !== $y->instanceID) {
             throw new InvalidArgumentException('The instances of the two BinaryField\Integer objects do not match');
         }
     }
@@ -227,7 +227,7 @@ class Integer extends Base
         $precomputed = [ltrim($x, "\0")];
         $x = strrev(BinaryField::base256ToBase2($x));
         $y = strrev(BinaryField::base256ToBase2($y));
-        if (strlen($x) == strlen($y)) {
+        if (strlen($x) === strlen($y)) {
             $length = strlen($x);
         } else {
             $length = max(strlen($x), strlen($y));
@@ -262,7 +262,7 @@ class Integer extends Base
      */
     private static function polynomialMultiply(string $x, string $y): string
     {
-        if (strlen($x) == strlen($y)) {
+        if (strlen($x) === strlen($y)) {
             $length = strlen($x);
         } else {
             $length = max(strlen($x), strlen($y));
@@ -271,11 +271,11 @@ class Integer extends Base
         }
 
         switch (true) {
-            case PHP_INT_SIZE == 8 && $length <= 4:
+            case PHP_INT_SIZE === 8 && $length <= 4:
                 return $length != 4 ?
                     self::subMultiply(str_pad($x, 4, "\0", STR_PAD_LEFT), str_pad($y, 4, "\0", STR_PAD_LEFT)) :
                     self::subMultiply($x, $y);
-            case PHP_INT_SIZE == 4 || $length > 32:
+            case PHP_INT_SIZE === 4 || $length > 32:
                 return self::regularPolynomialMultiply($x, $y);
         }
 
@@ -404,7 +404,7 @@ class Integer extends Base
         $remainder0 = static::$modulo[$this->instanceID];
         $remainder1 = $this->value;
 
-        if ($remainder1 == '') {
+        if ($remainder1 === '') {
             return new static($this->instanceID);
         }
 

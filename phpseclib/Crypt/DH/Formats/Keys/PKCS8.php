@@ -62,9 +62,9 @@ abstract class PKCS8 extends Progenitor
         $type = isset($key['privateKey']) ? 'privateKey' : 'publicKey';
 
         switch (true) {
-            case !$isPublic && $type == 'publicKey':
+            case !$isPublic && $type === 'publicKey':
                 throw new UnexpectedValueException('Human readable string claims non-public key but DER encoded string claims public key');
-            case $isPublic && $type == 'privateKey':
+            case $isPublic && $type === 'privateKey':
                 throw new UnexpectedValueException('Human readable string claims public key but DER encoded string claims private key');
         }
 

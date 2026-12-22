@@ -1214,7 +1214,7 @@ class SSH2 implements \Stringable
         // $data after every line takes quadratic time when the server sends lots of lines and, once there's enough data,
         // PCRE's backtrack limit is hit and the identification string is never found
         while (!feof($this->fsock) && !preg_match('#^SSH-(\d\.\d+).*\n#s', $line, $matches)) {
-            if (substr($line, -1) == "\n") {
+            if (substr($line, -1) === "\n") {
                 $data .= $line;
                 $line = '';
                 $lines++;
@@ -1384,8 +1384,8 @@ class SSH2 implements \Stringable
 
         // some SSH servers have buggy implementations of some of the above algorithms
         switch (true) {
-            case $this->server_identifier == 'SSH-2.0-SSHD':
-            case substr($this->server_identifier, 0, 13) == 'SSH-2.0-DLINK':
+            case $this->server_identifier === 'SSH-2.0-SSHD':
+            case substr($this->server_identifier, 0, 13) === 'SSH-2.0-DLINK':
                 if (!isset($preferred['server_to_client']['mac'])) {
                     $s2c_mac_algorithms = array_values(array_diff(
                         $s2c_mac_algorithms,
@@ -1399,7 +1399,7 @@ class SSH2 implements \Stringable
                     ));
                 }
                 break;
-            case substr($this->server_identifier, 0, 24) == 'SSH-2.0-TurboFTP_SERVER_':
+            case substr($this->server_identifier, 0, 24) === 'SSH-2.0-TurboFTP_SERVER_':
                 if (!isset($preferred['server_to_client']['crypt'])) {
                     $s2c_encryption_algorithms = array_values(array_diff(
                         $s2c_encryption_algorithms,
@@ -1747,8 +1747,8 @@ class SSH2 implements \Stringable
         if ($public_key_format != $expected_key_format || $this->signature_format != $server_host_key_algorithm) {
             switch (true) {
                 case $this->signature_format == $server_host_key_algorithm:
-                case $server_host_key_algorithm != 'rsa-sha2-256' && $server_host_key_algorithm != 'rsa-sha2-512':
-                case $this->signature_format != 'ssh-rsa':
+                case $server_host_key_algorithm !== 'rsa-sha2-256' && $server_host_key_algorithm !== 'rsa-sha2-512':
+                case $this->signature_format !== 'ssh-rsa':
                     $this->disconnect_helper(DisconnectReason::HOST_KEY_NOT_VERIFIABLE);
                     throw new UnexpectedValueException('Server Host Key Algorithm Mismatch (' . $this->signature_format . ' vs ' . $server_host_key_algorithm . ')');
             }
@@ -1867,10 +1867,10 @@ class SSH2 implements \Stringable
            keystream.
 
            -- http://tools.ietf.org/html/rfc4345#section-4 */
-        if ($encrypt == 'arcfour128' || $encrypt == 'arcfour256') {
+        if ($encrypt === 'arcfour128' || $encrypt === 'arcfour256') {
             $this->encrypt->encrypt(str_repeat("\0", 1536));
         }
-        if ($decrypt == 'arcfour128' || $decrypt == 'arcfour256') {
+        if ($decrypt === 'arcfour128' || $decrypt === 'arcfour256') {
             $this->decrypt->decrypt(str_repeat("\0", 1536));
         }
 
@@ -2501,7 +2501,7 @@ class SSH2 implements \Stringable
         switch ($type) {
             case MessageType::USERAUTH_FAILURE:
                 [$auth_methods] = Strings::unpackSSH2('L', $response);
-                if (in_array('publickey', $auth_methods) && substr($signatureType, 0, 9) == 'rsa-sha2-') {
+                if (in_array('publickey', $auth_methods) && substr($signatureType, 0, 9) === 'rsa-sha2-') {
                     $this->supported_private_key_algorithms = array_diff($this->supported_private_key_algorithms, ['rsa-sha2-256', 'rsa-sha2-512']);
                     return $this->privatekey_login($username, $privatekey);
                 }
@@ -2911,19 +2911,19 @@ class SSH2 implements \Stringable
         $channel ??= $this->get_interactive_channel();
 
         if (!$this->is_channel_status_data($channel) && empty($this->channel_buffers[$channel])) {
-            if ($channel != self::CHANNEL_SHELL) {
+            if ($channel !== self::CHANNEL_SHELL) {
                 throw new InvalidStateException('Data is not available on channel');
             }
             $this->openShell();
         }
 
-        if ($mode == self::READ_NEXT) {
+        if ($mode === self::READ_NEXT) {
             return $this->get_channel_packet($channel);
         }
 
         $match = $expect;
         while (true) {
-            if ($mode == self::READ_REGEX) {
+            if ($mode === self::READ_REGEX) {
                 preg_match($expect, substr($this->interactiveBuffer, -1024), $matches);
                 $match = $matches[0] ?? '';
             }
@@ -2968,7 +2968,7 @@ class SSH2 implements \Stringable
         $channel ??= $this->get_interactive_channel();
 
         if (!$this->is_channel_status_data($channel)) {
-            if ($channel != self::CHANNEL_SHELL) {
+            if ($channel !== self::CHANNEL_SHELL) {
                 throw new UnexpectedValueException('Data is not available on channel');
             }
             $this->openShell();
@@ -3117,11 +3117,11 @@ class SSH2 implements \Stringable
             throw new InvalidArgumentException('$level must be 0, 1 or 2');
         }
 
-        if ($level == 0) {
+        if ($level === 0) {
             return ($this->bitmap & self::MASK_CONNECTED) && is_resource($this->fsock) && !feof($this->fsock);
         }
         try {
-            if ($level == 1) {
+            if ($level === 1) {
                 $this->send_binary_packet(pack('CN', MessageType::IGNORE, 0));
             } else {
                 $this->open_channel(self::CHANNEL_KEEP_ALIVE);
@@ -3436,7 +3436,7 @@ class SSH2 implements \Stringable
             $reconstructed = !$this->hmac_check_etm ?
                 pack('Na*', $packet->packet_length, $packet->plain) :
                 substr($packet->raw, 0, -$this->hmac_size);
-            if (($this->hmac_check->getHash() & "\xFF\xFF\xFF\xFF") == 'umac') {
+            if (($this->hmac_check->getHash() & "\xFF\xFF\xFF\xFF") === 'umac') {
                 $this->hmac_check->setNonce("\0\0\0\0" . pack('N', $this->get_seq_no));
                 if (!hash_equals($hmac, $this->hmac_check->hash($reconstructed))) {
                     $this->disconnect_helper(DisconnectReason::MAC_ERROR);
@@ -3477,7 +3477,7 @@ class SSH2 implements \Stringable
 
                     $cmf = ord($payload[0]);
                     $cm = $cmf & 0x0F;
-                    if ($cm != 8) { // deflate
+                    if ($cm !== 8) { // deflate
                         throw new UnsupportedAlgorithmException("Only CM = 8 ('deflate') is supported ($cm)");
                     }
                     $cinfo = ($cmf & 0xF0) >> 4;
@@ -3586,7 +3586,7 @@ class SSH2 implements \Stringable
         // PuTTY uses 0x9000 as the actual max packet size and so to shall we
         if (
             $packet_length <= 0 || $packet_length > 0x9000
-            || ($packet_length + $added_validation_length) % $this->decrypt_block_size != 0
+            || ($packet_length + $added_validation_length) % $this->decrypt_block_size !== 0
         ) {
             $this->disconnect_helper(DisconnectReason::PROTOCOL_ERROR);
             throw new InvalidPacketLengthException('Invalid packet length');
@@ -3625,7 +3625,7 @@ class SSH2 implements \Stringable
      */
     private function filter(string $payload): string
     {
-        if (ord($payload[0]) == MessageType::DISCONNECT) {
+        if (ord($payload[0]) === MessageType::DISCONNECT) {
             $this->handleDisconnect($payload);
         }
 
@@ -3688,7 +3688,7 @@ class SSH2 implements \Stringable
         }
 
         // see http://tools.ietf.org/html/rfc4252#section-5.4; only called when the encryption has been activated and when we haven't already logged in
-        if (($this->bitmap & self::MASK_CONNECTED) && !$this->isAuthenticated() && ord($payload[0]) == MessageType::USERAUTH_BANNER) {
+        if (($this->bitmap & self::MASK_CONNECTED) && !$this->isAuthenticated() && ord($payload[0]) === MessageType::USERAUTH_BANNER) {
             Strings::shift($payload, 1);
             [$this->banner_message] = Strings::unpackSSH2('s', $payload);
             $payload = $this->get_binary_packet();
@@ -3698,12 +3698,12 @@ class SSH2 implements \Stringable
         if (($this->bitmap & self::MASK_CONNECTED) && $this->isAuthenticated()) {
             switch (ord($payload[0])) {
                 case MessageType::CHANNEL_REQUEST:
-                    if (strlen($payload) == 31) {
+                    if (strlen($payload) === 31) {
                         [
                             'channel' => $channel,
                             'length' => $length
                         ] = unpack('cpacket_type/Nchannel/Nlength', $payload);
-                        if (substr($payload, 9, $length) == 'keepalive@openssh.com' && isset($this->server_channels[$channel])) {
+                        if (substr($payload, 9, $length) === 'keepalive@openssh.com' && isset($this->server_channels[$channel])) {
                             if (ord(substr($payload, 9 + $length))) { // want reply
                                 $this->send_binary_packet(pack('CN', MessageType::CHANNEL_SUCCESS, $this->server_channels[$channel]));
                             }
@@ -4157,7 +4157,7 @@ class SSH2 implements \Stringable
 
         $hmac = '';
         if ($this->hmac_create instanceof Hash && !$this->hmac_create_etm) {
-            if (($this->hmac_create->getHash() & "\xFF\xFF\xFF\xFF") == 'umac') {
+            if (($this->hmac_create->getHash() & "\xFF\xFF\xFF\xFF") === 'umac') {
                 $this->hmac_create->setNonce("\0\0\0\0" . pack('N', $this->send_seq_no));
                 $hmac = $this->hmac_create->hash($packet);
             } else {
@@ -4209,7 +4209,7 @@ class SSH2 implements \Stringable
         }
 
         if ($this->hmac_create instanceof Hash && $this->hmac_create_etm) {
-            if (($this->hmac_create->getHash() & "\xFF\xFF\xFF\xFF") == 'umac') {
+            if (($this->hmac_create->getHash() & "\xFF\xFF\xFF\xFF") === 'umac') {
                 $this->hmac_create->setNonce("\0\0\0\0" . pack('N', $this->send_seq_no));
                 $hmac = $this->hmac_create->hash($packet);
             } else {
@@ -4300,7 +4300,7 @@ class SSH2 implements \Stringable
     protected function append_log_helper(int $constant, string $message_number, string $message, array &$message_number_log, array &$message_log, ?int &$log_size, mixed &$realtime_log_file, ?bool &$realtime_log_wrap, ?int &$realtime_log_size): void
     {
         // remove the byte identifying the message type from all but the first two messages (ie. the identification strings)
-        if (!in_array(substr($message_number, 0, 4), ['<- (', '-> (']) && strlen($message_number) > 2 && substr($message_number, 3, 8) != 'SSH_FXP_') {
+        if (!in_array(substr($message_number, 0, 4), ['<- (', '-> (']) && strlen($message_number) > 2 && substr($message_number, 3, 8) !== 'SSH_FXP_') {
             Strings::shift($message);
         }
 
@@ -4312,7 +4312,7 @@ class SSH2 implements \Stringable
             case self::LOG_SIMPLE_REALTIME:
                 //case self::LOG_REALTIME_SIMPLE:
                 echo $message_number;
-                echo PHP_SAPI == 'cli' ? "\r\n" : '<br>';
+                echo PHP_SAPI === 'cli' ? "\r\n" : '<br>';
                 @flush();
                 @ob_flush();
                 break;
@@ -4512,7 +4512,7 @@ class SSH2 implements \Stringable
                 return $this->message_number_log;
             case self::LOG_COMPLEX:
                 $log = $this->format_log($this->message_log, $this->message_number_log);
-                return PHP_SAPI == 'cli' ? $log : '<pre>' . $log . '</pre>';
+                return PHP_SAPI === 'cli' ? $log : '<pre>' . $log . '</pre>';
             default:
                 return null;
         }
@@ -4783,13 +4783,13 @@ class SSH2 implements \Stringable
                     case 'chacha20-poly1305@openssh.com':
                     case 'arcfour128':
                     case 'arcfour256':
-                        if ($engine != 'PHP') {
+                        if ($engine !== 'PHP') {
                             continue 2;
                         }
                         break;
                     case 'aes128-gcm@openssh.com':
                     case 'aes256-gcm@openssh.com':
-                        if ($engine == 'OpenSSL') {
+                        if ($engine === 'OpenSSL') {
                             continue 2;
                         }
                         $obj->setNonce('dummydummydu');
@@ -4988,9 +4988,9 @@ class SSH2 implements \Stringable
                 $m = $m[$subkey];
             }
 
-            if (count($p) != count($m)) {
+            if (count($p) !== count($m)) {
                 $diff = array_diff($m, $p);
-                $msg = count($diff) == 1 ?
+                $msg = count($diff) === 1 ?
                     ' is not a supported algorithm' :
                     ' are not supported algorithms';
                 throw new UnsupportedAlgorithmException(implode(', ', $diff) . $msg);

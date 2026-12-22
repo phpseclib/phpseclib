@@ -114,7 +114,7 @@ abstract class PKCS1 extends Progenitor
     ): string {
         $num_primes = count($primes);
         $key = [
-            'version' => $num_primes == 2 ? 'two-prime' : 'multi',
+            'version' => $num_primes === 2 ? 'two-prime' : 'multi',
             'modulus' => $n,
             'publicExponent' => $e,
             'privateExponent' => $d,

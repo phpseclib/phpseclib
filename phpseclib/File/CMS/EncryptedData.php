@@ -60,7 +60,7 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
     ) {
         $cipher = self::getPBES2EncryptionObject($encryptionAlgorithm);
         $keyLength = $cipher->getKeyLength() >> 3;
-        if (isset($key) && strlen($key) != $keyLength) {
+        if (isset($key) && strlen($key) !== $keyLength) {
             throw new LengthException('key is ' . strlen($key) . " bytes long; it should be $keyLength bytes long");
         }
         $this->cek = $key ?? random_bytes($keyLength);
@@ -616,7 +616,7 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
                 // is the CHOICE issuerAndSerialNumber, then the version MUST be 0.
                 // If the RecipientIdentifier is subjectKeyIdentifier, then the
                 // version MUST be 2.
-                'version' => $type == CMS::ISSUER_AND_DN ? 'v0' : 'v2',
+                'version' => $type === CMS::ISSUER_AND_DN ? 'v0' : 'v2',
                 'rid' => CMS::createSIDRID($x509, $type),
                 'keyEncryptionAlgorithm' => $algorithm,
                 'encryptedKey' => $publicKey->encrypt($this->cek),

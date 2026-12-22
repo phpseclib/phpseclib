@@ -143,7 +143,7 @@ class GMP extends Engine
             return $this->toBytesHelper();
         }
 
-        if (gmp_cmp($this->value, gmp_init(0)) == 0) {
+        if (gmp_cmp($this->value, gmp_init(0)) === 0) {
             return $this->precision > 0 ? str_repeat(chr(0), ($this->precision + 1) >> 3) : '';
         }
 
@@ -491,7 +491,7 @@ class GMP extends Engine
      */
     protected function testPrimality(int $t): bool
     {
-        return gmp_prob_prime($this->value, $t) != 0;
+        return gmp_prob_prime($this->value, $t) !== 0;
     }
 
     /**
@@ -590,7 +590,7 @@ class GMP extends Engine
      */
     public function isNegative(): bool
     {
-        return gmp_sign($this->value) == -1;
+        return gmp_sign($this->value) === -1;
     }
 
     /**

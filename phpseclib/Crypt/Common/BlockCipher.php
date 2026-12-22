@@ -32,7 +32,7 @@ abstract class BlockCipher extends SymmetricKey
     {
         parent::__construct($mode);
 
-        if ($this->mode == self::MODE_STREAM) {
+        if ($this->mode === self::MODE_STREAM) {
             throw new InvalidArgumentException('Block ciphers cannot be ran in stream mode');
         }
     }

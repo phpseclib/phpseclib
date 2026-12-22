@@ -125,7 +125,7 @@ class EncryptedKey implements DerivableKey, SearchableKey, \ArrayAccess, \Counta
         $kek = EncryptedData::ANSIX963KDF($secret, $length, $sharedInfo, $hash);
 
         $encryptedKey = (string) $this->encryptedKey['encryptedKey'];
-        if ($cekAlgo == 'id-alg-CMS3DESwrap') {
+        if ($cekAlgo === 'id-alg-CMS3DESwrap') {
             $cek = self::unwrap3DES($kek, $encryptedKey);
         } else {
             $iv = "\xa6\xa6\xa6\xa6\xa6\xa6\xa6\xa6";

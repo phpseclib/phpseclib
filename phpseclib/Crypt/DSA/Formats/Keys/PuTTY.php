@@ -98,7 +98,7 @@ abstract class PuTTY extends Progenitor
         #[\SensitiveParameter] ?string $password = null,
         array $options = []
     ): string {
-        if ($q->getLength() != 160) {
+        if ($q->getLength() !== 160) {
             throw new LengthException('SSH only supports keys with an N (length of Group Order q) of 160');
         }
 
@@ -117,7 +117,7 @@ abstract class PuTTY extends Progenitor
         BigInteger $g,
         BigInteger $y
     ): string {
-        if ($q->getLength() != 160) {
+        if ($q->getLength() !== 160) {
             throw new LengthException('SSH only supports keys with an N (length of Group Order q) of 160');
         }
 

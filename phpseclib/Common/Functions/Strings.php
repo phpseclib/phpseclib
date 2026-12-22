@@ -99,7 +99,7 @@ abstract class Strings
                     $result[] = ord(self::shift($data));
                     continue 2;
                 case 'b':
-                    $result[] = ord(self::shift($data)) != 0;
+                    $result[] = ord(self::shift($data)) !== 0;
                     continue 2;
                 case 'N':
                     [, $temp] = unpack('N', self::shift($data, 4));
@@ -144,7 +144,7 @@ abstract class Strings
     public static function packSSH2(string $format, string|int|float|array|bool|BigInteger|FiniteField\Integer ...$elements): string
     {
         $format = self::formatPack($format);
-        if (strlen($format) != count($elements)) {
+        if (strlen($format) !== count($elements)) {
             throw new InvalidArgumentException('There must be as many $element arguments as there are characters in the $format string');
         }
         $result = '';
@@ -250,7 +250,7 @@ abstract class Strings
         }
         $block_size = PHP_INT_SIZE << 3;
         $pad = $block_size - ($length % $block_size);
-        if ($pad != $block_size) {
+        if ($pad !== $block_size) {
             $x = str_repeat('0', $pad) . $x;
         }
 
@@ -260,7 +260,7 @@ abstract class Strings
             $xor = $part[0] == '1' ? PHP_INT_MIN : 0;
             $part[0] = '0';
             $str .= pack(
-                PHP_INT_SIZE == 4 ? 'N' : 'J',
+                PHP_INT_SIZE === 4 ? 'N' : 'J',
                 $xor ^ eval('return 0b' . $part . ';')
             );
         }
@@ -287,7 +287,7 @@ abstract class Strings
         }
 
         $bits = '';
-        if (PHP_INT_SIZE == 4) {
+        if (PHP_INT_SIZE === 4) {
             $digits = unpack('N*', $x);
             foreach ($digits as $digit) {
                 $bits .= sprintf('%032b', $digit);
@@ -360,7 +360,7 @@ abstract class Strings
 
         $remainder = strlen($var) % 4;
 
-        if ($remainder == 0) {
+        if ($remainder === 0) {
             return;
         }
 

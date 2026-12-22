@@ -129,9 +129,9 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     private static function loadString(string $csr, int $mode): Constructed
     {
-        if ($mode != ASN1::FORMAT_DER) {
+        if ($mode !== ASN1::FORMAT_DER) {
             $newcsr = ASN1::extractBER($csr);
-            if ($mode == ASN1::FORMAT_PEM && $csr == $newcsr) {
+            if ($mode === ASN1::FORMAT_PEM && $csr == $newcsr) {
                 throw new UnexpectedValueException('Unable to decode PEM');
             }
             $csr = $newcsr;
@@ -145,7 +145,7 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $rules['certificationRequestInfo']['subjectPKInfo'] = function (Constructed &$csr): void {
             try {
                 $csr = PublicKeyLoader::load($csr->getEncoded());
-                if ($csr instanceof RSA && $csr->getLoadedFormat() == 'PKCS8') {
+                if ($csr instanceof RSA && $csr->getLoadedFormat() === 'PKCS8') {
                     $csr = $csr->withPadding(RSA::SIGNATURE_PKCS1);
                 }
             } catch (NoKeyLoadedException) {
@@ -199,7 +199,7 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             $id = (string) $attributes[$i]['type'];
             $value = &$attributes[$i]['value'];
 
-            if ($id == 'pkcs-9-at-extensionRequest') {
+            if ($id === 'pkcs-9-at-extensionRequest') {
                 foreach ($value as $i => $subvalue) {
                     self::mapOutExtensionsHelper($value[$i]);
                 }
@@ -287,7 +287,7 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                 return;
             }
             $rule = [];
-            if ($id == 'pkcs-9-at-extensionRequest') {
+            if ($id === 'pkcs-9-at-extensionRequest') {
                 $rule['*'] = self::mapInExtensions(...);
             }
             foreach ($attr['value'] as $key => $value) {
@@ -684,7 +684,7 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             return;
         }
         foreach ($this->csr['certificationRequestInfo']['attributes'] as $i => $attr) {
-            if ("$attr[type]" == 'pkcs-9-at-extensionRequest') {
+            if ("$attr[type]" === 'pkcs-9-at-extensionRequest') {
                 foreach ($attr['value'] as $j => $subattr) {
                     foreach ($subattr as $k => $ext) {
                         if (self::extensionMatch($name, $ext['extnId'])) {

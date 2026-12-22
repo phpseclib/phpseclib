@@ -141,7 +141,7 @@ class Stream
         }
         if (isset($fragment)) {
             $path .= '#' . $fragment;
-        } elseif ($orig[-1] == '#') {
+        } elseif ($orig[-1] === '#') {
             $path .= '#';
         }
 
@@ -247,7 +247,7 @@ class Stream
         $this->eof = false;
 
         if (!isset($this->size)) {
-            if ($this->mode[0] == 'r') {
+            if ($this->mode[0] === 'r') {
                 return false;
             } else {
                 try {
@@ -277,7 +277,7 @@ class Stream
             }
         }
 
-        $this->pos = $this->mode[0] != 'a' ? 0 : $this->size;
+        $this->pos = $this->mode[0] !== 'a' ? 0 : $this->size;
 
         return true;
     }
