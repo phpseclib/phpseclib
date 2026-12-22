@@ -111,7 +111,7 @@ class BCMath extends Engine
             case 10:
                 // explicitly casting $x to a string is necessary, here, since doing $x[0] on -1 yields different
                 // results then doing it on '-1' does (modInverse does $x[0])
-                $this->value = $this->value === '-' ? '0' : (string) $this->value;
+                $this->value = $this->value === '-' ? '0' : $this->value;
         }
     }
 
