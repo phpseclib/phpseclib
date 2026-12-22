@@ -1252,4 +1252,11 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE=
         $this->expectException(NoKeyLoadedException::class);
         PublicKeyLoader::load('ecdsa-sha2-nistp256 ' . base64_encode($blob));
     }
+
+    public function testCreatedKeyHasNoComment(): void
+    {
+        $key = EC::createKey('Ed25519');
+        $this->assertNull($key->getComment());
+        $this->assertNull($key->getPublicKey()->getComment());
+    }
 }
