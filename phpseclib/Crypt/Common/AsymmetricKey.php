@@ -157,6 +157,7 @@ abstract class AsymmetricKey implements \Stringable
         $components['secret'] ??= '';
         $comment = $components['comment'] ?? null;
         try {
+            /** @var static $new */
             $new = static::onLoad($components);
         } catch (\Throwable $e) {
             throw new NoKeyLoadedException('Unable to read key', previous: $e);
