@@ -35,9 +35,6 @@ class DigestedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
 {
     private Constructed|array $cms;
 
-    /**
-     * @param string $data
-     */
     public function __construct(string $data, $hashAlgorithm = 'sha256')
     {
         ASN1::loadOIDs('Hashes');
