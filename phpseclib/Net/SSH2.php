@@ -1452,7 +1452,7 @@ class SSH2 implements \Stringable
                 // though they had been. SSH_MSG_IGNORE, SSH_MSG_DEBUG and SSH_MSG_UNIMPLEMENTED can be sent at any
                 // time, per https://www.rfc-editor.org/rfc/rfc4253#section-11, so those are skipped. anything else is
                 // a protocol error
-                if (!isset($this->session_id)) {
+                if ($this->session_id === null) {
                     $type = strlen($kexinit_payload_server) ? ord($kexinit_payload_server[0]) : -1;
                     switch ($type) {
                         case MessageType::IGNORE:
@@ -1494,7 +1494,7 @@ class SSH2 implements \Stringable
             //$first_kex_packet_follows
         ] = Strings::unpackSSH2('L10C', $response);
         if (in_array('kex-strict-s-v00@openssh.com', $this->kex_algorithms)) {
-            if (!isset($this->session_id)) {
+            if ($this->session_id === null) {
                 // [kex-strict-s-v00@openssh.com is] only valid in the initial SSH2_MSG_KEXINIT and MUST be ignored
                 // if [it is] present in subsequent SSH2_MSG_KEXINIT packets
                 $this->strict_kex_flag = true;
@@ -3089,7 +3089,7 @@ class SSH2 implements \Stringable
     public function disconnect(): void
     {
         $this->disconnect_helper(DisconnectReason::BY_APPLICATION);
-        if (isset($this->realtime_log_file) && is_resource($this->realtime_log_file)) {
+        if ($this->realtime_log_file !== null && is_resource($this->realtime_log_file)) {
             fclose($this->realtime_log_file);
         }
         unset(self::$connections[$this->resourceId]);
@@ -3631,7 +3631,7 @@ class SSH2 implements \Stringable
             $this->handleDisconnect($payload);
         }
 
-        if (!isset($this->session_id) && $this->keyExchangeInProgress) {
+        if ($this->session_id === null && $this->keyExchangeInProgress) {
             return $payload;
         }
 
@@ -3649,7 +3649,7 @@ class SSH2 implements \Stringable
                 break;
             case MessageType::KEXINIT:
                 // this is here for server key re-exchanges after the initial key exchange
-                if (!$this->keyExchangeInProgress && isset($this->session_id)) {
+                if (!$this->keyExchangeInProgress && $this->session_id !== null) {
                     if (!$this->key_exchange($payload)) {
                         $this->disconnect_helper(DisconnectReason::KEY_EXCHANGE_FAILED);
                         throw new ConnectionClosedException('Key exchange failed');

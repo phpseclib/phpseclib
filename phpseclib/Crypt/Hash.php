@@ -209,7 +209,7 @@ class Hash implements \Stringable
     public function setNonce(?string $nonce = null): void
     {
         switch (true) {
-            case !isset($this->key):
+            case $this->key === null:
             case !isset($nonce):
             case (string) $nonce !== '' && strlen($nonce) <= 16:
                 $this->recomputeAESKey = true;
@@ -232,7 +232,7 @@ class Hash implements \Stringable
      */
     private function computeKey(): void
     {
-        if (!isset($this->key)) {
+        if ($this->key === null) {
             $this->computedKey = null;
             return;
         }
@@ -901,7 +901,7 @@ class Hash implements \Stringable
             }
             $constZero = "\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0";
             if ($this->recomputeAESKey) {
-                if (!isset($this->key)) {
+                if ($this->key === null) {
                     throw new InvalidStateException('No key has been set');
                 }
                 if (strlen($this->key) !== 16) {
@@ -963,10 +963,10 @@ class Hash implements \Stringable
                 throw new UnexpectedValueException('umac only works with strings');
             }
             if ($this->recomputeAESKey) {
-                if (!isset($this->nonce)) {
+                if ($this->nonce === null) {
                     throw new InvalidStateException('No nonce has been set');
                 }
-                if (!isset($this->key)) {
+                if ($this->key === null) {
                     throw new InvalidStateException('No key has been set');
                 }
                 if (strlen($this->key) !== 16) {
@@ -1017,7 +1017,7 @@ class Hash implements \Stringable
             if (is_resource($text)) {
                 throw new UnsupportedValueException($this->hashParam . ' only works with strings');
             }
-            if (!isset($this->key)) {
+            if ($this->key === null) {
                 return substr($algo($text, ...array_values($this->parameters)), 0, $this->length);
             }
 
@@ -1037,14 +1037,14 @@ class Hash implements \Stringable
         if (is_resource($text)) {
             $pos = ftell($text);
             rewind($text);
-            $ctx = isset($this->key) ?
+            $ctx = $this->key !== null ?
                 hash_init($algo, HASH_HMAC, $this->computedKey) :
                 hash_init($algo);
             hash_update_stream($ctx, $text);
             fseek($text, $pos);
             $output = hash_final($ctx, true);
         } else {
-            $output = isset($this->key) ?
+            $output = $this->key !== null ?
                 hash_hmac($algo, $text, $this->computedKey, true) :
                 hash($algo, $text, true);
         }

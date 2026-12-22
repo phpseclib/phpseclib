@@ -149,7 +149,7 @@ class Stream
             return null;
         }
 
-        if (isset($this->context)) {
+        if ($this->context !== null) {
             $context = stream_context_get_params($this->context);
             // @phpstan-ignore isset.offset (stream_context_get_params() omits this key when no notification is configured.)
             if (isset($context['notification']) && is_callable($context['notification'])) {
@@ -164,7 +164,7 @@ class Stream
             }
             $this->sftp = $host;
         } else {
-            $context = isset($this->context) ?
+            $context = $this->context !== null ?
                 stream_context_get_options($this->context) :
                 stream_context_get_options(stream_context_get_default());
             if (isset($context[$scheme]['session'])) {
