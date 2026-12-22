@@ -711,7 +711,7 @@ class SFTP extends SSH2
                     case '.':
                         break;
                     case '..':
-                        if (!empty($afterPWD)) {
+                        if ($afterPWD !== []) {
                             array_pop($afterPWD);
                         } else {
                             $beforePWD[] = '..';
@@ -1066,7 +1066,7 @@ class SFTP extends SSH2
     public function setListOrder(string|int ...$args): void
     {
         $this->sortOptions = [];
-        if (empty($args)) {
+        if ($args === []) {
             return;
         }
         $len = count($args) & 0x7FFFFFFE;
@@ -1470,7 +1470,7 @@ class SFTP extends SSH2
 
         // normally $entries would have at least . and .. but it might not if the directories
         // permissions didn't allow reading
-        if (empty($entries)) {
+        if ($entries === []) {
             throw new UnexpectedValueException('Directory has zero entries - it should have at least . and ..');
         }
 

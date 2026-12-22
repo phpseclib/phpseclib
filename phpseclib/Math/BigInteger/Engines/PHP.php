@@ -969,7 +969,7 @@ abstract class PHP extends Engine
      */
     protected static function baseSquare(array $value): array
     {
-        if (empty($value)) {
+        if ($value === []) {
             return [];
         }
         $square_value = self::array_repeat(0, 2 * count($value));

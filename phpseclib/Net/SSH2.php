@@ -1342,7 +1342,7 @@ class SSH2 implements \Stringable
             $ext[] = 'bcmath';
         }
 
-        if (!empty($ext)) {
+        if ($ext !== []) {
             $identifier .= ' (' . implode(', ', $ext) . ')';
         }
 
@@ -2060,7 +2060,7 @@ class SSH2 implements \Stringable
      */
     protected function sublogin(string $username, #[\SensitiveParameter] string|PrivateKey|array|Agent ...$args): bool
     {
-        if (empty($args)) {
+        if ($args === []) {
             return $this->login_helper($username);
         }
 
@@ -3192,7 +3192,7 @@ class SSH2 implements \Stringable
     public function ping(): bool
     {
         if (!$this->isAuthenticated()) {
-            if (!empty($this->auth)) {
+            if ($this->auth !== []) {
                 return $this->reconnect();
             }
             return false;
