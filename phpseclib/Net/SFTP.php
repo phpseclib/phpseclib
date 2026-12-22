@@ -1752,7 +1752,7 @@ class SFTP extends SSH2
                 // do nothing
                 break;
             case is_resource($data):
-                $mode = $mode & ~self::SOURCE_LOCAL_FILE;
+                $mode &= ~self::SOURCE_LOCAL_FILE;
                 $info = stream_get_meta_data($data);
                 // @phpstan-ignore isset.offset (Some stream wrappers omit wrapper_type; preserve the runtime guard.)
                 if (isset($info['wrapper_type']) && $info['wrapper_type'] === 'PHP' && $info['stream_type'] === 'Input') {

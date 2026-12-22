@@ -967,7 +967,7 @@ abstract class ASN1
                                 while ($constant > 0) {
                                     $subtagvalue = $constant & 0x7F;
                                     $subtag = (chr(0x80 | $subtagvalue)) . $subtag;
-                                    $constant = $constant >> 7;
+                                    $constant >>= 7;
                                 }
                                 $subtag[-1] = $subtag[-1] & chr(0x7F);
                                 $subtag = chr((self::CLASS_CONTEXT_SPECIFIC << 6) | 0x20 | 0x1F) . $subtag;

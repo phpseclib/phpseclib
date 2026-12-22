@@ -209,7 +209,7 @@ class GMP extends Engine
         [$quotient->value, $remainder->value] = gmp_div_qr($this->value, $y->value);
 
         if (gmp_sign($remainder->value) < 0) {
-            $remainder->value = $remainder->value + gmp_abs($y->value);
+            $remainder->value += gmp_abs($y->value);
         }
 
         return [$this->normalize($quotient), $this->normalize($remainder)];
@@ -420,7 +420,7 @@ class GMP extends Engine
             if ($flip) {
                 $result->value = -$result->value;
             }
-            $result->value = $result->value & $result->bitmask->value;
+            $result->value &= $result->bitmask->value;
             if ($flip) {
                 $result->value = -$result->value;
             }
