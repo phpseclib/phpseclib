@@ -84,7 +84,7 @@ class OpenSSLEmulatedCTRTest extends PhpseclibTestCase
         $result = '';
         $pos = 0;
         foreach ($test as $len) {
-            $result .= $aes->$op(substr($input, $pos, $len));
+            $result .= $aes->{$op}(substr($input, $pos, $len));
             $pos += $len;
         }
 

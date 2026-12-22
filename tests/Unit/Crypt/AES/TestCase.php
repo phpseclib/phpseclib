@@ -258,7 +258,7 @@ abstract class TestCase extends PhpseclibTestCase
             $str .= $temp;
         }
 
-        $c1 = $aes->$op($str);
+        $c1 = $aes->{$op}($str);
 
         $aes = new AES($mode);
         $aes->setPreferredEngine($this->engine);
@@ -270,7 +270,7 @@ abstract class TestCase extends PhpseclibTestCase
 
         foreach ($test as $len) {
             $temp = str_repeat('d', $len);
-            $output = $aes->$op($temp);
+            $output = $aes->{$op}($temp);
             $result .= $output;
         }
 
@@ -302,7 +302,7 @@ abstract class TestCase extends PhpseclibTestCase
             $str .= $temp;
         }
 
-        $c1 = $aes->$op($str);
+        $c1 = $aes->{$op}($str);
 
         $aes = new AES($mode);
         $aes->setPreferredEngine($this->engine);
@@ -313,7 +313,7 @@ abstract class TestCase extends PhpseclibTestCase
 
         foreach ($test as $len) {
             $temp = str_repeat('d', $len);
-            $output = $aes->$op($temp);
+            $output = $aes->{$op}($temp);
             $result .= $output;
         }
 

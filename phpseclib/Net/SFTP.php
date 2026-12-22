@@ -2379,12 +2379,12 @@ class SFTP extends SSH2
 
             $result = $this->query_stat_cache($path);
 
-            if (is_object($result) && isset($result->$type)) {
+            if (is_object($result) && isset($result->{$type})) {
                 return $result->{$type}[$prop];
             }
         }
 
-        $result = $this->$type($path);
+        $result = $this->{$type}($path);
 
         if (!isset($result[$prop])) {
             throw new UnsupportedValueException("Property $prop is not available for $path");
