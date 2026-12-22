@@ -67,6 +67,7 @@
         "phpstan/phpstan": "2.4.0",
         "phpstan/phpstan-phpunit": "2.1.11",
         "phpunit/phpunit": "13.5.2",
+        "rector/rector": "2.9.7",
         "squizlabs/php_codesniffer": "4.0.4"
     },
     "suggest": {
