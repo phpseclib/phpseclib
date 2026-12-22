@@ -1649,7 +1649,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
         // the fetches for a chain of issuers share one timeout
         if ($count == 0) {
-            self::$urlFetchDeadline = microtime(true) + self::$urlFetchTimeout;
+            self::$urlFetchDeadline = hrtime(true) / 1e9 + self::$urlFetchTimeout;
         }
         $cert = self::fetchURL($url, self::$urlFetchDeadline);
         if (!isset($cert)) {
@@ -2003,7 +2003,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     private static function fetchURL(string $url, ?float $deadline = null): ?string
     {
         // looking up the host and asking the callback count against the timeout too
-        $now = microtime(true);
+        $now = hrtime(true) / 1e9;
         $deadline ??= $now + self::$urlFetchTimeout;
         if ($now >= $deadline) {
             return null;
@@ -2042,7 +2042,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             case 'http':
                 // as in SSH2, no single wait is longer than an hour, so that an INF timeout still
                 // converts to a valid socket timeout
-                $timeout = min($deadline - microtime(true), 3600);
+                $timeout = min($deadline - hrtime(true) / 1e9, 3600);
                 if ($timeout <= 0) {
                     return null;
                 }
@@ -2061,7 +2061,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                 // read the whole response, giving up once it takes too long or gets too big
                 $response = '';
                 while (!feof($fsock)) {
-                    $timeout = min($deadline - microtime(true), 3600);
+                    $timeout = min($deadline - hrtime(true) / 1e9, 3600);
                     if ($timeout <= 0) {
                         return null;
                     }

@@ -2622,13 +2622,13 @@ class SFTP extends SSH2
             pack('NCNa*', strlen($data) + 5, $type, $request_id, $data) :
             pack('NCa*', strlen($data) + 1, $type, $data);
 
-        $start = microtime(true);
+        $start = hrtime(true);
         $this->send_channel_packet(self::CHANNEL, $packet);
-        $stop = microtime(true);
+        $stop = hrtime(true);
         $this->pending_replies++;
         if (defined('NET_SFTP_LOGGING')) {
             $packet_type = '-> SSH_FXP_' . SFTPPacketType::getConstantNameByValue($type) .
-                ' (' . round($stop - $start, 4) . 's)';
+                ' (' . round(($stop - $start) / 1e9, 4) . 's)';
             $this->append_log($packet_type, $data);
         }
     }
@@ -2684,7 +2684,7 @@ class SFTP extends SSH2
         $this->curTimeout = $this->timeout ?: false;
         $this->is_timeout = false;
 
-        $start = microtime(true);
+        $start = hrtime(true);
 
         // SFTP packet length
         while (strlen($this->packet_buffer) < 4) {
@@ -2741,7 +2741,7 @@ class SFTP extends SSH2
             $tempLength -= strlen($temp);
         }
 
-        $stop = microtime(true);
+        $stop = hrtime(true);
 
         Strings::shift($this->packet_buffer, 4);
         $this->pending_replies--;
@@ -2759,7 +2759,7 @@ class SFTP extends SSH2
 
         if (defined('NET_SFTP_LOGGING')) {
             $packet_type = '<- SSH_FXP_' . SFTPPacketType::getConstantNameByValue($this->packet_type) .
-                ' (' . round($stop - $start, 4) . 's)';
+                ' (' . round(($stop - $start) / 1e9, 4) . 's)';
             $this->append_log($packet_type, $packet);
         }
 

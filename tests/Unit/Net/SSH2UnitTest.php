@@ -416,7 +416,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         // no curTimeout, keepAlive
         $ssh = new SSH2('localhost');
         $ssh->setKeepAlive(2);
-        self::setVar($ssh, 'last_packet', microtime(true));
+        self::setVar($ssh, 'last_packet', hrtime(true));
         [$sec, ] = self::callFunc($ssh, 'get_stream_timeout');
         $this->assertGreaterThanOrEqual(1, $sec);
         $this->assertLessThanOrEqual(2, $sec);
@@ -425,14 +425,14 @@ class SSH2UnitTest extends PhpseclibTestCase
         $ssh = new SSH2('localhost');
         $ssh->setTimeout(1);
         $ssh->setKeepAlive(2);
-        self::setVar($ssh, 'last_packet', microtime(true));
+        self::setVar($ssh, 'last_packet', hrtime(true));
         $this->assertEquals([1, 0], self::callFunc($ssh, 'get_stream_timeout'));
 
         // curTimeout, smaller keepAlive
         $ssh = new SSH2('localhost');
         $ssh->setTimeout(5);
         $ssh->setKeepAlive(2);
-        self::setVar($ssh, 'last_packet', microtime(true));
+        self::setVar($ssh, 'last_packet', hrtime(true));
         [$sec, ] = self::callFunc($ssh, 'get_stream_timeout');
         $this->assertGreaterThanOrEqual(1, $sec);
         $this->assertLessThanOrEqual(2, $sec);
@@ -445,7 +445,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         // no curTimeout, keepAlive, last_packet exceeds keepAlive
         $ssh = new SSH2('localhost');
         $ssh->setKeepAlive(2);
-        self::setVar($ssh, 'last_packet', microtime(true) - 2);
+        self::setVar($ssh, 'last_packet', hrtime(true) - 2 * 1e9);
         $this->assertEquals([0, 0], self::callFunc($ssh, 'get_stream_timeout'));
     }
 
