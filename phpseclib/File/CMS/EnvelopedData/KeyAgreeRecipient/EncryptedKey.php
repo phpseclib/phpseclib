@@ -36,7 +36,7 @@ class EncryptedKey implements DerivableKey, SearchableKey, \ArrayAccess, \Counta
     public Constructed|array $encryptedKey;
     public EncryptedData $cms;
     public KeyAgreeRecipient $recipient;
-    public ?Constructed $parent;
+    public ?Constructed $parent = null;
     public int $depth = 0;
     public int|string $key;
 

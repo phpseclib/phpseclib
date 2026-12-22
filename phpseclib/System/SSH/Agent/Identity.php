@@ -88,7 +88,7 @@ class Identity implements PrivateKey
     /**
      * Comment
      */
-    private ?string $comment;
+    private ?string $comment = null;
 
     /**
      * Curve Aliases

@@ -69,14 +69,14 @@ abstract class AsymmetricKey implements \Stringable
     /**
      * Key Comment
      */
-    private ?string $comment;
+    private ?string $comment = null;
 
     /**
      * OpenSSL configuration file name.
      *
      * @see self::createKey()
      */
-    protected static ?string $configFile;
+    protected static ?string $configFile = null;
 
     /**
      * Algorithm Name

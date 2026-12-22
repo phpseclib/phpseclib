@@ -77,7 +77,7 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
 
     public Constructed|array|null $signer;
     public ?SignedData $cms = null;
-    public Constructed|null $parent;
+    public Constructed|null $parent = null;
     public int $depth = 0;
     public int|string $key;
 
