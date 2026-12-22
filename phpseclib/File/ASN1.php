@@ -176,7 +176,6 @@ abstract class ASN1
     /**
      * ASN.1 object identifiers
      *
-     * @var array
      * @link http://en.wikipedia.org/wiki/Object_identifier
      */
     private static array $oids = [];
