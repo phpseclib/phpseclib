@@ -310,7 +310,7 @@ Mf7Jz8+drwf9tboRi44=
     }
 
     // PKCS#8 DSA private key { 0, { id-dsa, { p, q, g } }, OCTET STRING { INTEGER x } }
-    private static function pkcs8Key($p, $q, $g, $x): string
+    private static function pkcs8Key(string $p, string $q, string $g, string $x): string
     {
         $params = self::derInteger($p) . self::derInteger($q) . self::derInteger($g);
         $alg = '06072a8648ce380401' . '30' . sprintf('%02x', strlen($params) / 2) . $params;
