@@ -15,7 +15,7 @@ use phpseclib4\Exception\BadDecryptionException;
 use phpseclib4\Exception\LengthException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class Salsa20Test extends PhpseclibTestCase
+final class Salsa20Test extends PhpseclibTestCase
 {
     public static function engineVectors(): array
     {

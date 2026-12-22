@@ -24,7 +24,7 @@ use phpseclib4\File\X509;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class SignedDataTest extends PhpseclibTestCase
+final class SignedDataTest extends PhpseclibTestCase
 {
     public function testSMIMECapabilities(): void
     {

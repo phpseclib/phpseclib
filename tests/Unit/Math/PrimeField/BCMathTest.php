@@ -13,7 +13,7 @@ namespace phpseclib4\Tests\Unit\Math\PrimeField;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\BigInteger\Engines\BCMath;
 
-class BCMathTest extends TestCase
+final class BCMathTest extends TestCase
 {
     private static $defaultEngine;
 

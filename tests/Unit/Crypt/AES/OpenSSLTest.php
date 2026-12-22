@@ -13,7 +13,7 @@ namespace phpseclib4\Tests\Unit\Crypt\AES;
 use phpseclib4\Crypt\AES;
 use phpseclib4\Crypt\Rijndael;
 
-class OpenSSLTest extends TestCase
+final class OpenSSLTest extends TestCase
 {
     protected function setUp(): void
     {

@@ -15,7 +15,7 @@ use phpseclib4\Net\SFTP\Stream;
 use phpseclib4\Net\SSH2;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class SFTPStreamUnitTest extends PhpseclibTestCase
+final class SFTPStreamUnitTest extends PhpseclibTestCase
 {
     public function testRegisterWithoutArgument(): void
     {

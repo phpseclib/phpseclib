@@ -19,7 +19,7 @@ use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class CreateKeyTest extends PhpseclibTestCase
+final class CreateKeyTest extends PhpseclibTestCase
 {
     public function testCreateParameters(): Parameters
     {

@@ -13,7 +13,7 @@ namespace phpseclib4\Tests\Functional\Net;
 use phpseclib4\Net\SFTP\Stream;
 use phpseclib4\Net\SSH2;
 
-class SFTPStreamTest extends SFTPTestCase
+final class SFTPStreamTest extends SFTPTestCase
 {
     public static function setUpBeforeClass(): void
     {

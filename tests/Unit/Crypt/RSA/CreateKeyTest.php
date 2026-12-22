@@ -21,7 +21,7 @@ use phpseclib4\Math\BigInteger;
 use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class CreateKeyTest extends PhpseclibTestCase
+final class CreateKeyTest extends PhpseclibTestCase
 {
     public function testCreateKey(): array
     {

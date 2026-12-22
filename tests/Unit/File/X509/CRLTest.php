@@ -17,7 +17,7 @@ use phpseclib4\File\ASN1\Element;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class CRLTest extends PhpseclibTestCase
+final class CRLTest extends PhpseclibTestCase
 {
     public function testLoadCRL(): void
     {

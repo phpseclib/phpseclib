@@ -14,7 +14,7 @@ use phpseclib4\Crypt\AES;
 use phpseclib4\Crypt\Common\SymmetricKey;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class OpenSSLEmulatedCTRTest extends PhpseclibTestCase
+final class OpenSSLEmulatedCTRTest extends PhpseclibTestCase
 {
     /**
      * @return list<array{string, list<int>}>

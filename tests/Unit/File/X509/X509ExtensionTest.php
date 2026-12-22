@@ -18,7 +18,7 @@ use phpseclib4\File\X509;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class X509ExtensionTest extends PhpseclibTestCase
+final class X509ExtensionTest extends PhpseclibTestCase
 {
     public function testCustomExtension(): void
     {

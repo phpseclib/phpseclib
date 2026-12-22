@@ -30,7 +30,7 @@ use phpseclib4\File\X509;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class X509Test extends PhpseclibTestCase
+final class X509Test extends PhpseclibTestCase
 {
     private $server;
 

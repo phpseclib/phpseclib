@@ -24,7 +24,7 @@ use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\File\ASN1;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class EnvelopedDataTest extends PhpseclibTestCase
+final class EnvelopedDataTest extends PhpseclibTestCase
 {
     public function testPasswordDecrypt(): void
     {

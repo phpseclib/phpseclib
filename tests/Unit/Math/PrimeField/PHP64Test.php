@@ -13,7 +13,7 @@ namespace phpseclib4\Tests\Unit\Math\PrimeField;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\BigInteger\Engines\PHP64;
 
-class PHP64Test extends TestCase
+final class PHP64Test extends TestCase
 {
     private static $defaultEngine;
 

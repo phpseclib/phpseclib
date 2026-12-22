@@ -18,7 +18,7 @@ use phpseclib4\File\CMS\SignedData;
 use phpseclib4\System\SSH\Agent\Identity;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class IdentityTest extends PhpseclibTestCase
+final class IdentityTest extends PhpseclibTestCase
 {
     public static function setUpBeforeClass(): void
     {

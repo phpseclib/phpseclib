@@ -14,7 +14,7 @@ use phpseclib4\Crypt\AES;
 use phpseclib4\Exception\BadDecryptionException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class GCMTest extends PhpseclibTestCase
+final class GCMTest extends PhpseclibTestCase
 {
     /**
      * Produces all combinations of test values.

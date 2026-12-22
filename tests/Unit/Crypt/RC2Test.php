@@ -13,7 +13,7 @@ namespace phpseclib4\Tests\Unit\Crypt;
 use phpseclib4\Crypt\RC2;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class RC2Test extends PhpseclibTestCase
+final class RC2Test extends PhpseclibTestCase
 {
     public static $engines = [
         'PHP',

@@ -15,7 +15,7 @@ use phpseclib4\Crypt\Common\PublicKey;
 use phpseclib4\Tests\PhpseclibTestCase;
 use phpseclib4\File\X509;
 
-class ArraysTest extends PhpseclibTestCase
+final class ArraysTest extends PhpseclibTestCase
 {
     public function testBadKeys(): void
     {

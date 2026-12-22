@@ -20,7 +20,7 @@ use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class LoadDSAKeyTest extends PhpseclibTestCase
+final class LoadDSAKeyTest extends PhpseclibTestCase
 {
     public function testBadKey(): void
     {
