@@ -156,7 +156,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
                 return true;
             }
         };
-        $ssh->exec('pwd', \Closure::fromCallable([$callbackObject, 'callbackMethod']));
+        $ssh->exec('pwd', $callbackObject->callbackMethod(...));
         $this->assertGreaterThanOrEqual(1, $callbackObject->callCount, 'callbackMethod was not called');
 
         $this->assertFalse(
