@@ -664,7 +664,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
                     foreach ($subvalue['bagAttributes'] as $attr) {
                         if ($attr['type'] == $type) {
                             foreach ($attr['value'] as $subattr) {
-                                if (is_string($search) || $search::class == $subattr::class) {
+                                if (is_string($search) || $search::class === $subattr::class) {
                                     if ($subattr instanceof BaseString) {
                                         if ($subattr->isConvertable()) {
                                             $subattr = $subattr->toUTF8String();

@@ -225,7 +225,7 @@ Q3ADAIcv9LEmTBnSAOsCs1K9ExAmSv/T2/4+9dW28UYb+p/uV477d1wf+nCWS6VU
                     for ($i = 0; $i < $numParties; $i++) {
                         $secrets[$i] = $parties[$i]->getPublicKey();
                         for ($j = 0; $j < $numParties; $j++) {
-                            if ($i == $j) {
+                            if ($i === $j) {
                                 continue;
                             }
                             $secrets[$i] = DH::computeSecret($parties[$j], $secrets[$i]);
