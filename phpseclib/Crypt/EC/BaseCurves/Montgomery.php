@@ -186,7 +186,7 @@ class Montgomery extends Base
         $temp = $da->subtract($cb);
         $z5 = $x1->multiply($temp->multiply($temp));
         $x4 = $aa->multiply($bb);
-        $temp = static::class == Curve25519::class ? $bb : $aa;
+        $temp = static::class === Curve25519::class ? $bb : $aa;
         $z4 = $e->multiply($temp->add($this->a24->multiply($e)));
 
         return [

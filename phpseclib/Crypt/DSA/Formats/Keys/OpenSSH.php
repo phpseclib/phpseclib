@@ -90,7 +90,7 @@ abstract class OpenSSH extends Progenitor
         BigInteger $y,
         array $options = []
     ): string {
-        if ($q->getLength() != 160) {
+        if ($q->getLength() !== 160) {
             throw new LengthException('SSH only supports keys with an N (length of Group Order q) of 160');
         }
 

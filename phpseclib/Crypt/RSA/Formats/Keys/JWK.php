@@ -77,12 +77,12 @@ abstract class JWK extends Progenitor
             }
         }
 
-        if ($count == count($vars)) {
+        if ($count === count($vars)) {
             // @phpstan-ignore variable.undefined ($count reaching 8 means every loop iteration above assigned a $components entry.)
             return $components + ['isPublicKey' => false];
         }
 
-        if ($count == 2 && $publicCount == 2) {
+        if ($count === 2 && $publicCount === 2) {
             // @phpstan-ignore variable.undefined ($publicCount reaching 2 means both the 'n' and 'e' arms above assigned $components entries.)
             return $components + ['isPublicKey' => true];
         }
@@ -107,7 +107,7 @@ abstract class JWK extends Progenitor
             throw new InvalidArgumentException('JWK private keys do not support encryption');
         }
 
-        if (count($primes) != 2) {
+        if (count($primes) !== 2) {
             throw new InvalidArgumentException('JWK does not support multi-prime RSA keys');
         }
 

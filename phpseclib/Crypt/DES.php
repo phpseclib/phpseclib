@@ -541,8 +541,8 @@ class DES extends BlockCipher
      */
     protected function isValidEngineHelper(int $engine): bool
     {
-        if ($this->key_length_max == 8) {
-            if ($engine == self::ENGINE_OPENSSL) {
+        if ($this->key_length_max === 8) {
+            if ($engine === self::ENGINE_OPENSSL) {
                 // quoting https://www.openssl.org/news/openssl-3.0-notes.html, OpenSSL 3.0.1
                 // "Moved all variations of the EVP ciphers CAST5, BF, IDEA, SEED, RC2, RC4, RC5, and DES to the legacy provider"
                 // in theory openssl_get_cipher_methods() should catch this but, on GitHub Actions, at least, it does not
@@ -565,7 +565,7 @@ class DES extends BlockCipher
      */
     public function setKeyLength(int $length): void
     {
-        if (!($this instanceof TripleDES) && $length != 64) {
+        if (!($this instanceof TripleDES) && $length !== 64) {
             throw new LengthException('Key size of ' . $length . ' bits is not supported by this algorithm. Only keys of size 64 bits are supported');
         }
 
@@ -583,7 +583,7 @@ class DES extends BlockCipher
      */
     public function setKey(#[\SensitiveParameter] string $key): void
     {
-        if (!($this instanceof TripleDES) && strlen($key) != 8) {
+        if (!($this instanceof TripleDES) && strlen($key) !== 8) {
             throw new LengthException('Key of size ' . strlen($key) . ' not supported by this algorithm. Only keys of size 8 are supported');
         }
 

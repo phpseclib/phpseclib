@@ -72,7 +72,7 @@ abstract class OpenSSH
             $key = preg_replace('#(?:^-.*?-[\r\n]*$)|\s#ms', '', $key);
             $key = Strings::base64_decode($key);
             $magic = Strings::shift($key, 15);
-            if ($magic != "openssh-key-v1\0") {
+            if ($magic !== "openssh-key-v1\0") {
                 throw new UnexpectedValueException('Expected openssh-key-v1');
             }
             [$ciphername, $kdfname, $kdfoptions, $numKeys] = Strings::unpackSSH2('sssN', $key);

@@ -323,9 +323,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     private static function loadString(string $cert, int $mode): Constructed
     {
-        if ($mode != ASN1::FORMAT_DER) {
+        if ($mode !== ASN1::FORMAT_DER) {
             $newcert = ASN1::extractBER($cert);
-            if ($mode == ASN1::FORMAT_PEM && $cert == $newcert) {
+            if ($mode === ASN1::FORMAT_PEM && $cert == $newcert) {
                 throw new UnexpectedValueException('Unable to decode PEM');
             }
             $cert = $newcert;
@@ -340,7 +340,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $rules['tbsCertificate']['subjectPublicKeyInfo'] = function (Constructed &$key): void {
             try {
                 $key = PublicKeyLoader::load($key->getEncoded());
-                if ($key instanceof RSA && $key->getLoadedFormat() == 'PKCS8') {
+                if ($key instanceof RSA && $key->getLoadedFormat() === 'PKCS8') {
                     $key = $key->withPadding(RSA::SIGNATURE_PKCS1);
                 }
             } catch (NoKeyLoadedException) {
@@ -763,7 +763,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     */
     public function createSubjectKeyIdentifier(int $method = 1): string
     {
-        if ($method != 1 && $method != 2) {
+        if ($method !== 1 && $method !== 2) {
             throw new InvalidArgumentException('method must be either 1 or 2');
         }
 
@@ -775,7 +775,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $hash = new Hash('sha1');
         $hash = $hash->hash($key);
 
-        if ($method == 2) {
+        if ($method === 2) {
             $hash = substr($hash, -8);
             $hash[0] = chr((ord($hash[0]) & 0x0F) | 0x40);
         }
@@ -1339,7 +1339,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
         // IPv6 addresses in URLs are enclosed in square brackets
         $host = $components['host'];
-        if (strlen($host) > 2 && $host[0] == '[' && $host[strlen($host) - 1] == ']') {
+        if (strlen($host) > 2 && $host[0] === '[' && $host[strlen($host) - 1] === ']') {
             $host = substr($host, 1, -1);
         }
         $ip = inet_pton($host);
@@ -1397,7 +1397,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     private function matchesWildcard(string $name, string $host): bool
     {
         if (!str_contains($name, '*')) {
-            return strcasecmp($name, $host) == 0;
+            return strcasecmp($name, $host) === 0;
         }
 
         if (substr_count($name, '*') > 1 || strlen($name) < 3 || !str_starts_with($name, '*.')) {
@@ -1410,7 +1410,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             return false;
         }
 
-        return strcasecmp(substr($name, 1), substr($host, $pos)) == 0;
+        return strcasecmp(substr($name, 1), substr($host, $pos)) === 0;
     }
 
     /**
@@ -1574,7 +1574,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      */
     private function validateSignatureCountable(bool $caonly, int $count, bool $fetched = false): bool
     {
-        if ($count == self::$recur_limit) {
+        if ($count === self::$recur_limit) {
             return false;
         }
 
@@ -1648,7 +1648,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         }
 
         // the fetches for a chain of issuers share one timeout
-        if ($count == 0) {
+        if ($count === 0) {
             self::$urlFetchDeadline = hrtime(true) / 1e9 + self::$urlFetchTimeout;
         }
         $cert = self::fetchURL($url, self::$urlFetchDeadline);
@@ -1950,7 +1950,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                 if ($base === '') {
                     return true;
                 }
-                if ($base[0] == '.') {
+                if ($base[0] === '.') {
                     return str_ends_with($name, $base);
                 }
                 return $name === $base || str_ends_with($name, '.' . $base);
@@ -1976,12 +1976,12 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                 if ($base === '') {
                     return true;
                 }
-                return $base[0] == '.' ? str_ends_with($domain, $base) : $domain === $base;
+                return $base[0] === '.' ? str_ends_with($domain, $base) : $domain === $base;
             case 'directoryName':
                 return str_starts_with($name, $base);
             case 'iPAddress':
                 // $base is the address followed by the mask
-                if (strlen($base) != 2 * strlen($name)) {
+                if (strlen($base) !== 2 * strlen($name)) {
                     return false;
                 }
                 $mask = substr($base, strlen($name));

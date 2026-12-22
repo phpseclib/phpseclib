@@ -148,7 +148,7 @@ abstract class PKCS8 extends PKCS
             }
             if (isset($private['publicKey'])) {
                 $private['publicKey'] = (string) $private['publicKey'];
-                if ($private['publicKey'][0] != "\0") {
+                if ($private['publicKey'][0] !== "\0") {
                     throw new UnexpectedValueException('The first byte of the public key should be null - not ' . bin2hex($private['publicKey'][0]));
                 }
                 $private['publicKey'] = substr($private['publicKey'], 1);
@@ -171,7 +171,7 @@ abstract class PKCS8 extends PKCS
                 throw new UnexpectedValueException('Human readable string claims private key but DER encoded string claims public key');
             }
 
-            if (((string) $public['publicKey'])[0] != "\0") {
+            if (((string) $public['publicKey'])[0] !== "\0") {
                 throw new UnexpectedValueException('The first byte of the public key should be null - not ' . bin2hex($public['publicKey'][0]));
             }
             if (is_array(static::OID_NAME)) {
@@ -228,7 +228,7 @@ abstract class PKCS8 extends PKCS
              ],
             'privateKey' => $key,
         ];
-        if ($oid != 'id-Ed25519' && $oid != 'id-Ed448' && $oid != 'id-X25519' && $oid != 'id-X448') {
+        if ($oid !== 'id-Ed25519' && $oid !== 'id-Ed448' && $oid !== 'id-X25519' && $oid !== 'id-X448') {
             $key['privateKeyAlgorithm']['parameters'] = $params;
         }
         //if (!empty($attr)) {
@@ -286,7 +286,7 @@ abstract class PKCS8 extends PKCS
             'publicKey' => "\0" . $key,
         ];
 
-        if ($oid != 'id-Ed25519' && $oid != 'id-Ed448' && $oid != 'id-X25519' && $oid != 'id-X448') {
+        if ($oid !== 'id-Ed25519' && $oid !== 'id-Ed448' && $oid !== 'id-X25519' && $oid !== 'id-X448') {
             $key['publicKeyAlgorithm']['parameters'] = $params;
         }
 
@@ -308,12 +308,12 @@ abstract class PKCS8 extends PKCS
     {
         self::initialize_static_variables();
 
-        if (self::$format != self::MODE_DER) {
+        if (self::$format !== self::MODE_DER) {
             try {
                 $decoded = ASN1::extractBER($key);
                 $key = $decoded;
             } catch (\Exception $e) {
-                if (self::$format == self::MODE_PEM) {
+                if (self::$format === self::MODE_PEM) {
                     throw $e;
                 }
             }

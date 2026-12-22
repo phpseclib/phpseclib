@@ -35,7 +35,7 @@ abstract class SSH2
     {
         $result = Strings::unpackSSH2('ss', $sig);
         [$type, $blob] = $result;
-        if ($type != 'ssh-dss' || strlen($blob) != 40) {
+        if ($type != 'ssh-dss' || strlen($blob) !== 40) {
             throw new UnexpectedValueException('Both R and S must be less than or equal to 20 bytes in length');
         }
 

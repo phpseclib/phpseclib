@@ -177,7 +177,7 @@ class Integer extends Base
      */
     public static function checkInstance(self $x, self $y): void
     {
-        if ($x->instanceID != $y->instanceID) {
+        if ($x->instanceID !== $y->instanceID) {
             throw new UnexpectedValueException('The instances of the two PrimeField\Integer objects do not match');
         }
     }
@@ -317,7 +317,7 @@ class Integer extends Base
             $i = 0;
             $temp = $t;
             do {
-                if (++$i == $m) {
+                if (++$i === $m) {
                     return null;
                 }
                 $temp = $reduce($temp->multiply($temp));

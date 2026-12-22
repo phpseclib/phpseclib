@@ -85,7 +85,7 @@ abstract class DH extends AsymmetricKey
         }
 
         $params = new Parameters();
-        if (count($args) == 2 && $args[0] instanceof BigInteger && $args[1] instanceof BigInteger) {
+        if (count($args) === 2 && $args[0] instanceof BigInteger && $args[1] instanceof BigInteger) {
             //if (!$args[0]->isPrime()) {
             //    throw new InvalidArgumentException('The first parameter should be a prime number');
             //}
@@ -93,11 +93,11 @@ abstract class DH extends AsymmetricKey
             $params->prime = $args[0];
             $params->base = $args[1];
             return $params;
-        } elseif (count($args) == 1 && is_numeric($args[0])) {
+        } elseif (count($args) === 1 && is_numeric($args[0])) {
             $params->prime = BigInteger::randomPrime((int) $args[0]);
             $params->base = new BigInteger(2);
             return $params;
-        } elseif (count($args) != 1 || !is_string($args[0])) {
+        } elseif (count($args) !== 1 || !is_string($args[0])) {
             throw new InvalidArgumentException('Valid parameters are either: two BigInteger\'s (prime and base), a single integer (the length of the prime; base is assumed to be 2) or a string');
         }
         $prime = match ($args[0]) {
@@ -302,7 +302,7 @@ abstract class DH extends AsymmetricKey
                         }
                     }
                     $curveName = $private->getCurve();
-                    $isMontgomeryCurve = $curveName == 'Curve25519' || $curveName == 'Curve448';
+                    $isMontgomeryCurve = $curveName === 'Curve25519' || $curveName === 'Curve448';
                     if (!$isMontgomeryCurve) {
                         $public = EC::convertPointToPublicKey($curveName, $public, false);
                     }
@@ -313,7 +313,7 @@ abstract class DH extends AsymmetricKey
                          whether K is the all-zero value and abort if so"
                         -- https://datatracker.ietf.org/doc/html/rfc7748#section-6.1 (and #section-6.2)
                         */
-                        $size = $curveName == 'Curve25519' ? 32 : 56;
+                        $size = $curveName === 'Curve25519' ? 32 : 56;
                         // throw exception if hash_equals is false, otherwise, return $point
                         if (hash_equals(str_repeat("\0", $size), $point)) {
                             throw new UnexpectedValueException('All-zero shared secret detected (points order is too small)');

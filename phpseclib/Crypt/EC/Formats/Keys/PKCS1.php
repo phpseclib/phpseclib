@@ -136,7 +136,7 @@ abstract class PKCS1 extends Progenitor
             throw new UnexpectedValueException("Unable to find $label");
         }
         $end += strlen("END $label");
-        while ($start > 0 && $key[$start - 1] == '-') {
+        while ($start > 0 && $key[$start - 1] === '-') {
             $start--;
         }
         $end += strspn($key, '-', $end);

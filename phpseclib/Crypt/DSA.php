@@ -108,7 +108,7 @@ abstract class DSA extends AsymmetricKey
         }
 
         switch (true) {
-            case $N == 160:
+            case $N === 160:
             /*
               in FIPS 186-1 and 186-2 N was fixed at 160 whereas K had an upper bound of 1024.
               RFC 4253 (SSH Transport Layer Protocol) references FIPS 186-2 and as such most
@@ -120,9 +120,9 @@ abstract class DSA extends AsymmetricKey
             //case ($L >= 512 || $L <= 1024) && (($L & 0x3F) == 0) && $N == 160:
             // FIPS 186-3 changed this as follows:
             //case $L == 1024 && $N == 160:
-            case $L == 2048 && $N == 224:
-            case $L == 2048 && $N == 256:
-            case $L == 3072 && $N == 256:
+            case $L === 2048 && $N === 224:
+            case $L === 2048 && $N === 256:
+            case $L === 3072 && $N === 256:
                 break;
             default:
                 throw new InvalidArgumentException('Invalid values for N and L');
@@ -137,7 +137,7 @@ abstract class DSA extends AsymmetricKey
             $x = BigInteger::random($L);
             [, $c] = $x->divide($divisor);
             $p = $x->subtract($c->subtract(self::$one));
-        } while ($p->getLength() != $L || !$p->isPrime());
+        } while ($p->getLength() !== $L || !$p->isPrime());
 
         $p_1 = $p->subtract(self::$one);
         [$e] = $p_1->divide($q);
@@ -175,11 +175,11 @@ abstract class DSA extends AsymmetricKey
     {
         self::initialize_static_variables();
 
-        if (self::$forcedEngine == 'libsodium') {
+        if (self::$forcedEngine === 'libsodium') {
             throw new BadConfigurationException('Engine ' . self::$forcedEngine . ' is forced but unsupported for DSA');
         }
 
-        if (self::$forcedEngine == 'OpenSSL' && !defined('OPENSSL_KEYTYPE_DSA')) {
+        if (self::$forcedEngine === 'OpenSSL' && !defined('OPENSSL_KEYTYPE_DSA')) {
             throw new BadConfigurationException("Engine OpenSSL is forced but unsupported for DSA");
         }
 
@@ -188,9 +188,9 @@ abstract class DSA extends AsymmetricKey
             throw new BadMethodCallException('createKey() should not be called from final classes (' . static::class . ')');
         }
 
-        if (count($args) == 2 && is_int($args[0]) && is_int($args[1])) {
+        if (count($args) === 2 && is_int($args[0]) && is_int($args[1])) {
             $params = self::createParameters($args[0], $args[1]);
-        } elseif (count($args) == 1 && $args[0] instanceof Parameters) {
+        } elseif (count($args) === 1 && $args[0] instanceof Parameters) {
             $params = $args[0];
         } elseif (!count($args)) {
             $params = self::createParameters();

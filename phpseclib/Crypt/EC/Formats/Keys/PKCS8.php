@@ -87,13 +87,13 @@ abstract class PKCS8 extends Progenitor
 
         if (isset($isPublic)) {
             switch (true) {
-                case !$isPublic && $type == 'publicKey':
+                case !$isPublic && $type === 'publicKey':
                     throw new UnexpectedValueException('Human readable string claims non-public key but DER encoded string claims public key');
-                case $isPublic && $type == 'privateKey':
+                case $isPublic && $type === 'privateKey':
                     throw new UnexpectedValueException('Human readable string claims public key but DER encoded string claims private key');
             }
         } else {
-            $isPublic = $type == 'publicKey';
+            $isPublic = $type === 'publicKey';
         }
 
         switch ($key[$type . 'Algorithm']['algorithm']) {

@@ -277,7 +277,7 @@ abstract class Barrett extends Base
 
         return [
             self::VALUE => self::trim($product_value),
-            self::SIGN => $x_negative != $y_negative,
+            self::SIGN => $x_negative !== $y_negative,
         ];
     }
 }
