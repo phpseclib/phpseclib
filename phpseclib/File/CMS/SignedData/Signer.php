@@ -114,8 +114,8 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
 
     public function toString(): string
     {
-        $this->mapOutAttrs('signedAttrs', $this->signer);
-        $this->mapOutAttrs('unsignedAttrs', $this->signer);
+        self::mapOutAttrs('signedAttrs', $this->signer);
+        self::mapOutAttrs('unsignedAttrs', $this->signer);
         $this->mapOutDNs('sid/issuerAndSerialNumber/issuer/rdnSequence');
 
         return ASN1::encodeDER($this->signer, Maps\SignerInfo::MAP);
