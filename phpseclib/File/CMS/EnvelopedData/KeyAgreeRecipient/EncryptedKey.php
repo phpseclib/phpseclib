@@ -57,9 +57,8 @@ class EncryptedKey implements DerivableKey, SearchableKey, \ArrayAccess, \Counta
     {
         //ASN1::disableCacheInvalidation();
         $decoded = ASN1::decodeBER($encoded);
-        $temp = ASN1::mapConstructed($decoded, Maps\RecipientEncryptedKey::MAP);
         //ASN1::enableCacheInvalidation();
-        return $temp;
+        return ASN1::mapConstructed($decoded, Maps\RecipientEncryptedKey::MAP);
     }
 
     public function withKey(#[\SensitiveParameter] EC\PrivateKey $key): self

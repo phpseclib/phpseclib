@@ -319,9 +319,7 @@ abstract class PKCS8 extends PKCS
             }
         }
 
-        $decoded = ASN1::decodeBER($key);
-
-        return $decoded;
+        return ASN1::decodeBER($key);
     }
 
     /**

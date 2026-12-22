@@ -29,9 +29,8 @@ class KeyAgreeRecipient extends Recipient
         $rules = [];
         $rules['keyEncryptionAlgorithm'] = self::mapInAlgoParams(...);
         $rules['recipientEncryptedKeys'] = self::mapInEncryptedKeys(...);
-        $recipient = ASN1::mapConstructed($decoded, Maps\KeyAgreeRecipientInfo::MAP, $rules);
         //ASN1::enableCacheInvalidation();
-        return $recipient;
+        return ASN1::mapConstructed($decoded, Maps\KeyAgreeRecipientInfo::MAP, $rules);
     }
 
     public static function mapInAlgoParams(Constructed $algorithm): void
@@ -67,9 +66,7 @@ class KeyAgreeRecipient extends Recipient
 
     public function toString(): string
     {
-        $recipient = ASN1::encodeDER($this->recipient, Maps\KeyAgreeRecipientInfo::MAP);
-
-        return $recipient;
+        return ASN1::encodeDER($this->recipient, Maps\KeyAgreeRecipientInfo::MAP);
     }
 
     public function compile(): void

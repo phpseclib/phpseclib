@@ -31,9 +31,8 @@ class KeyTransRecipient extends Recipient implements DerivableKey, SearchableKey
         $decoded = ASN1::decodeBER($encoded);
         $rules = [];
         $rules['keyEncryptionAlgorithm'] = self::mapInAlgoParams(...);
-        $recipient = ASN1::mapConstructed($decoded, Maps\KeyTransRecipientInfo::MAP, $rules);
         //ASN1::enableCacheInvalidation();
-        return $recipient;
+        return ASN1::mapConstructed($decoded, Maps\KeyTransRecipientInfo::MAP, $rules);
     }
 
     public static function mapInAlgoParams(Constructed $algorithm): void
@@ -99,8 +98,6 @@ class KeyTransRecipient extends Recipient implements DerivableKey, SearchableKey
 
     public function toString(): string
     {
-        $recipient = ASN1::encodeDER($this->recipient, Maps\KeyTransRecipientInfo::MAP);
-
-        return $recipient;
+        return ASN1::encodeDER($this->recipient, Maps\KeyTransRecipientInfo::MAP);
     }
 }

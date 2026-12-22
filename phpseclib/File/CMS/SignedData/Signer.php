@@ -101,9 +101,8 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
         $rules['unsignedAttrs']['*'] = self::mapInAttrs(...);
         $rules['sid']['issuerAndSerialNumber']['issuer']['rdnSequence']['*']['*'] = self::mapInDNs(...);
         $decoded = ASN1::decodeBER($encoded);
-        $signer = ASN1::mapConstructed($decoded, Maps\SignerInfo::MAP, $rules);
         //ASN1::enableCacheInvalidation();
-        return $signer;
+        return ASN1::mapConstructed($decoded, Maps\SignerInfo::MAP, $rules);
     }
 
     private function mapOutDNs(string $path): void
@@ -121,9 +120,7 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
         $this->mapOutAttrs('unsignedAttrs', $this->signer);
         $this->mapOutDNs('sid/issuerAndSerialNumber/issuer/rdnSequence');
 
-        $signer = ASN1::encodeDER($this->signer, Maps\SignerInfo::MAP);
-
-        return $signer;
+        return ASN1::encodeDER($this->signer, Maps\SignerInfo::MAP);
     }
 
     public function __toString(): string

@@ -235,11 +235,10 @@ final class PublicKey extends RSA implements Common\PublicKey
         // RSA encryption
         $m = $this->os2ip($em);
         $c = $this->rsaep($m);
-        $c = $this->i2osp($c, $this->k);
 
         // Output the ciphertext C
 
-        return $c;
+        return $this->i2osp($c, $this->k);
     }
 
     /**
@@ -277,11 +276,10 @@ final class PublicKey extends RSA implements Common\PublicKey
 
         $m = $this->os2ip($em);
         $c = $this->rsaep($m);
-        $c = $this->i2osp($c, $this->k);
 
         // Output the ciphertext C
 
-        return $c;
+        return $this->i2osp($c, $this->k);
     }
 
     /**
