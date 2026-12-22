@@ -1341,7 +1341,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         $this->urlFetches = [];
 
         // the time for the chain is up, so the issuer's issuer isn't fetched
-        self::setVar($x509, 'urlFetchDeadline', microtime(true));
+        self::setVar($x509, 'urlFetchDeadline', hrtime(true) / 1e9);
         $this->assertFalse(self::callFunc($x509, 'testForIntermediate', [true, 1]));
         $this->assertSame([], $this->urlFetches);
 
