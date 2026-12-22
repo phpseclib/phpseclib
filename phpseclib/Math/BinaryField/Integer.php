@@ -151,7 +151,7 @@ class Integer extends Base
     {
         self::checkInstance($this, $x);
 
-        return $this->value == $x->value;
+        return $this->value === $x->value;
     }
 
     /**
