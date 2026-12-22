@@ -111,8 +111,6 @@ class ANSI
 
     /**
      * Default Constructor.
-     *
-     * @return ANSI
      */
     public function __construct()
     {
