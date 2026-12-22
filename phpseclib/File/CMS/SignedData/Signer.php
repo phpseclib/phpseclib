@@ -246,7 +246,7 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
 
     public function hasSignedAttr(string $type): bool
     {
-        return $this->getSignedAttr($type) !== null;
+        return $this->getSignedAttr($type) instanceof Constructed;
     }
 
     public function getSignedAttr(string $type): ?Constructed
@@ -284,7 +284,7 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
 
     public function hasUnsignedAttr(string $type): bool
     {
-        return $this->getUnsignedAttr($type) !== null;
+        return $this->getUnsignedAttr($type) instanceof Constructed;
     }
 
     public function getUnsignedAttr(string $type): ?Constructed

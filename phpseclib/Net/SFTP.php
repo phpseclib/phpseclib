@@ -970,7 +970,7 @@ class SFTP extends SSH2
                 // SFTPv6 has an optional boolean end-of-list field, but we'll ignore that, since the
                 // final SSH_FXP_STATUS packet should tell us that, already.
 
-                if ($onFile) {
+                if ($onFile instanceof \Closure) {
                     $onFile($dir, $shortname, $attributes);
                 }
             }
@@ -1819,7 +1819,7 @@ class SFTP extends SSH2
                 throw $e;
             }
             $sent += strlen($temp);
-            if ($progressCallback) {
+            if ($progressCallback instanceof \Closure) {
                 $progressCallback($sent);
             }
 
@@ -2000,7 +2000,7 @@ class SFTP extends SSH2
                             // @phpstan-ignore variable.undefined (this else requires $local_file to be a string or resource per the documented domain, both of which assign $fp in the setup above.)
                             fwrite($fp, $temp);
                         }
-                        if ($progressCallback) {
+                        if ($progressCallback instanceof \Closure) {
                             $progressCallback($offset);
                         }
                         unset($temp);

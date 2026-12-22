@@ -1770,7 +1770,7 @@ class SSH2 implements \Stringable
         $keyBytes = pack('Na*', strlen($keyBytes), $keyBytes);
 
         $this->encrypt = self::encryption_algorithm_to_crypt_instance($encrypt);
-        if ($this->encrypt) {
+        if ($this->encrypt instanceof SymmetricKey) {
             if (self::$crypto_engine) {
                 $this->encrypt->setPreferredEngine(self::$crypto_engine);
             }
@@ -1814,7 +1814,7 @@ class SSH2 implements \Stringable
         }
 
         $this->decrypt = self::encryption_algorithm_to_crypt_instance($decrypt);
-        if ($this->decrypt) {
+        if ($this->decrypt instanceof SymmetricKey) {
             if (self::$crypto_engine) {
                 $this->decrypt->setPreferredEngine(self::$crypto_engine);
             }
@@ -2679,9 +2679,9 @@ class SSH2 implements \Stringable
                 throw $e;
             }
             if ($temp === true) {
-                return $callback ? null : $output;
+                return $callback instanceof \Closure ? null : $output;
             }
-            if ($callback) {
+            if ($callback instanceof \Closure) {
                 if ($callback($temp) === true) {
                     $this->close_channel(self::CHANNEL_EXEC);
                     return null;
@@ -3386,7 +3386,7 @@ class SSH2 implements \Stringable
             $hmac = Strings::pop($raw, $this->hmac_size);
         }
         $packet_length_header_size = 4;
-        if ($this->decrypt) {
+        if ($this->decrypt instanceof SymmetricKey) {
             switch ($this->decryptName) {
                 case 'aes128-gcm@openssh.com':
                 case 'aes256-gcm@openssh.com':
@@ -3550,7 +3550,7 @@ class SSH2 implements \Stringable
             return;
         }
         $added_validation_length = 0; // indicates when the packet length header is included when validating packet length against block size
-        if ($this->decrypt) {
+        if ($this->decrypt instanceof SymmetricKey) {
             switch ($this->decryptName) {
                 case 'aes128-gcm@openssh.com':
                 case 'aes256-gcm@openssh.com':
@@ -4138,7 +4138,7 @@ class SSH2 implements \Stringable
         // 4 (packet length) + 1 (padding length) + 4 (minimal padding amount) == 9
         $packet_length = strlen($data) + 9 + $this->extra_padding;
         $this->extra_padding = 0;
-        if ($this->encrypt && $this->encrypt->usesNonce()) {
+        if ($this->encrypt instanceof SymmetricKey && $this->encrypt->usesNonce()) {
             $packet_length -= 4;
         }
         // round up to the nearest $this->encrypt_block_size
@@ -4146,7 +4146,7 @@ class SSH2 implements \Stringable
         // subtracting strlen($data) is obvious - subtracting 5 is necessary because of packet_length and padding_length
         $padding_length = $packet_length - strlen($data) - 5;
         switch (true) {
-            case $this->encrypt && $this->encrypt->usesNonce():
+            case $this->encrypt instanceof SymmetricKey && $this->encrypt->usesNonce():
             case $this->hmac_create instanceof Hash && $this->hmac_create_etm:
                 $padding_length += 4;
                 $packet_length += 4;
@@ -4167,7 +4167,7 @@ class SSH2 implements \Stringable
             }
         }
 
-        if ($this->encrypt) {
+        if ($this->encrypt instanceof SymmetricKey) {
             switch ($this->encryptName) {
                 case 'aes128-gcm@openssh.com':
                 case 'aes256-gcm@openssh.com':
@@ -4221,7 +4221,7 @@ class SSH2 implements \Stringable
 
         $this->send_seq_no++;
 
-        $packet .= $this->encrypt && $this->encrypt->usesNonce() ? $this->encrypt->getTag() : $hmac;
+        $packet .= $this->encrypt instanceof SymmetricKey && $this->encrypt->usesNonce() ? $this->encrypt->getTag() : $hmac;
 
         if (!$this->keyExchangeInProgress) {
             $this->bytesTransferredSinceLastKEX += strlen($packet);
