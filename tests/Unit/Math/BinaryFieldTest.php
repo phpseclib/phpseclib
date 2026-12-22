@@ -4,6 +4,8 @@
  * @license   http://www.opensource.org/licenses/mit-license.html  MIT License
  */
 
+declare(strict_types=1);
+
 namespace phpseclib4\Tests\Unit\Math;
 
 use phpseclib4\Math\BinaryField;
