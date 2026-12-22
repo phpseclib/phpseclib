@@ -35,9 +35,6 @@ class CompressedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
     private ?string $decompressed = null;
     private ?string $compressed = null;
 
-    /**
-     * @param string $data
-     */
     public function __construct(string $data)
     {
         if (!function_exists('zlib_encode')) {
