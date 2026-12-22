@@ -30,6 +30,7 @@ abstract class SSH2
 {
     /**
      * Loads a signature
+     * @return array<string, BigInteger>
      */
     public static function load(string $sig): array
     {

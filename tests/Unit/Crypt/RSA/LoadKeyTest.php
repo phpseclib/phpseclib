@@ -1838,6 +1838,9 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
         ];
     }
 
+    /**
+     * @return array<string, BigInteger>
+     */
     private static function rawKey(int $nBits, int $eBits): array
     {
         return [

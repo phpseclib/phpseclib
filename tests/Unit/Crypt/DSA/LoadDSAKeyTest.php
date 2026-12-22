@@ -341,6 +341,9 @@ Mf7Jz8+drwf9tboRi44=
         PublicKeyLoader::load($key);
     }
 
+    /**
+     * @return array<string, BigInteger>
+     */
     private static function rawKey(int $pBits, int $qBits): array
     {
         return [
