@@ -332,9 +332,8 @@ class Stream
      */
     private function _stream_write(string $data): int|bool
     {
-        switch ($this->mode) {
-            case 'r':
-                return false;
+        if ($this->mode == 'r') {
+            return false;
         }
 
         try {

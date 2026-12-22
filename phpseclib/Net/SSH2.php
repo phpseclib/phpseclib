@@ -1804,11 +1804,10 @@ class SSH2 implements \Stringable
             while ($encryptKeyLength > strlen($key)) {
                 $key .= $kexHash->hash($keyBytes . $this->exchange_hash . $key);
             }
-            switch ($encrypt) {
-                case 'chacha20-poly1305@openssh.com':
-                    $encryptKeyLength = 32;
-                    $this->lengthEncrypt = self::encryption_algorithm_to_crypt_instance($encrypt);
-                    $this->lengthEncrypt->setKey(substr($key, 32, 32));
+            if ($encrypt == 'chacha20-poly1305@openssh.com') {
+                $encryptKeyLength = 32;
+                $this->lengthEncrypt = self::encryption_algorithm_to_crypt_instance($encrypt);
+                $this->lengthEncrypt->setKey(substr($key, 32, 32));
             }
             $this->encrypt->setKey(substr($key, 0, $encryptKeyLength));
             $this->encryptName = $encrypt;
@@ -1850,11 +1849,10 @@ class SSH2 implements \Stringable
             while ($decryptKeyLength > strlen($key)) {
                 $key .= $kexHash->hash($keyBytes . $this->exchange_hash . $key);
             }
-            switch ($decrypt) {
-                case 'chacha20-poly1305@openssh.com':
-                    $decryptKeyLength = 32;
-                    $this->lengthDecrypt = self::encryption_algorithm_to_crypt_instance($decrypt);
-                    $this->lengthDecrypt->setKey(substr($key, 32, 32));
+            if ($decrypt == 'chacha20-poly1305@openssh.com') {
+                $decryptKeyLength = 32;
+                $this->lengthDecrypt = self::encryption_algorithm_to_crypt_instance($decrypt);
+                $this->lengthDecrypt->setKey(substr($key, 32, 32));
             }
             $this->decrypt->setKey(substr($key, 0, $decryptKeyLength));
             $this->decryptName = $decrypt;
@@ -4472,14 +4470,12 @@ class SSH2 implements \Stringable
      */
     private function close_channel_bitmap(int $client_channel): void
     {
-        switch ($client_channel) {
-            case self::CHANNEL_SHELL:
-                // Shell status has been maintained in the bitmap for backwards
-                //  compatibility sake, but can be removed going forward
-                if ($this->bitmap & self::MASK_SHELL) {
-                    $this->bitmap &= ~self::MASK_SHELL;
-                }
-                break;
+        if ($client_channel == self::CHANNEL_SHELL) {
+            // Shell status has been maintained in the bitmap for backwards
+            //  compatibility sake, but can be removed going forward
+            if ($this->bitmap & self::MASK_SHELL) {
+                $this->bitmap &= ~self::MASK_SHELL;
+            }
         }
     }
 
