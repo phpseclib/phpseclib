@@ -79,7 +79,7 @@ abstract class Barrett extends Base
             $m_length++;
         }
 
-        if (($key = array_search($m, $cache[self::VARIABLE])) === false) {
+        if (($key = array_search($m, $cache[self::VARIABLE], true)) === false) {
             $cache[self::VARIABLE][] = $m;
 
             $lhs = '1' . str_repeat('0', $m_length + ($m_length >> 1));
@@ -158,7 +158,7 @@ abstract class Barrett extends Base
             return bcmod($x, $n, 0);
         }
 
-        if (($key = array_search($n, $cache[self::VARIABLE])) === false) {
+        if (($key = array_search($n, $cache[self::VARIABLE], true)) === false) {
             $key = count($cache[self::VARIABLE]);
             $cache[self::VARIABLE][] = $n;
             $lhs = '1' . str_repeat('0', 2 * $n_length);
