@@ -72,7 +72,7 @@ final class CurveTest extends PhpseclibTestCase
 
     public static function curvesWithOIDs(): array
     {
-        return array_map(fn ($x): array => [$x], array_keys(Curves::OIDs));
+        return array_map(fn (int|string $x): array => [$x], array_keys(Curves::OIDs));
     }
 
     /**

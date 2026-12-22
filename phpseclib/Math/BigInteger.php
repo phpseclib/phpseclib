@@ -731,6 +731,6 @@ class BigInteger implements \JsonSerializable, \Stringable
      */
     public function bitwise_split(int $split): array
     {
-        return array_map(fn ($val): static => new static($val), $this->value->bitwise_split($split));
+        return array_map(fn (Engine $val): static => new static($val), $this->value->bitwise_split($split));
     }
 }
