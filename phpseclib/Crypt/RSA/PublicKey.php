@@ -117,7 +117,7 @@ final class PublicKey extends RSA implements Common\PublicKey
         // be output.
 
         $emLen = ($emBits + 7) >> 3; // ie. ceil($emBits / 8);
-        $sLen = static::$autoSaltLength ? 0 : ($this->sLen ?? $this->hLen);
+        $sLen = self::$autoSaltLength ? 0 : ($this->sLen ?? $this->hLen);
 
         $mHash = $this->hash->hash($m);
         if ($emLen < $this->hLen + $sLen + 2) {
@@ -143,7 +143,7 @@ final class PublicKey extends RSA implements Common\PublicKey
         if ($psLen === strlen($db) || $db[$psLen] != chr(0x01)) {
             return false;
         }
-        if (!static::$autoSaltLength && $psLen !== $emLen - $this->hLen - $sLen - 2) {
+        if (!self::$autoSaltLength && $psLen !== $emLen - $this->hLen - $sLen - 2) {
             return false;
         }
 
