@@ -211,7 +211,7 @@ class Hash implements \Stringable
         switch (true) {
             case !isset($this->key):
             case !isset($nonce):
-            case strlen($nonce) > 0 && strlen($nonce) <= 16:
+            case (string) $nonce !== '' && strlen($nonce) <= 16:
                 $this->recomputeAESKey = true;
                 $this->nonce = $nonce;
                 return;

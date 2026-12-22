@@ -3421,7 +3421,7 @@ class SSH2 implements \Stringable
                     if (!$this->hmac_check instanceof Hash || !$this->hmac_check_etm) {
                         // first block was already decrypted for contained packet_length header
                         Strings::shift($raw, $this->decrypt_block_size);
-                        if (strlen($raw) > 0) {
+                        if ((string) $raw !== '') {
                             $packet->plain .= $this->decrypt->decrypt($raw);
                         }
                     } else {
