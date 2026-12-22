@@ -257,7 +257,7 @@ FndAlFnyh782RoE6ORRHxKgaO1qomK0ewReUTrO6mEt1SdbQDAHJX8XU2ro43Xl9
         $encryptedKey = new class ([]) extends CMS\EnvelopedData\KeyAgreeRecipient\EncryptedKey {
         };
         $loaded = $encryptedKey::load([]);
-        $this->assertSame(get_class($encryptedKey), get_class($loaded));
+        $this->assertSame($encryptedKey::class, $loaded::class);
 
         $private = EC::createKey('nistp256');
         $x509 = new X509($private->getPublicKey());
