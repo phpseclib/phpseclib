@@ -541,6 +541,9 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return self::getSubjectDN($format);
     }
 
+    /**
+     * @return string[]
+     */
     public function listAttributes(): array
     {
         if (!isset($this->csr['certificationRequestInfo']['attributes'])) {
@@ -553,6 +556,9 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return $attrs;
     }
 
+    /**
+     * @return string[]
+     */
     public function listExtensions(): array
     {
         if (!isset($this->csr['certificationRequestInfo']['attributes'])) {

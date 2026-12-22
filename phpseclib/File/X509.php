@@ -792,6 +792,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return $hash;
     }
 
+    /**
+     * @return string[]
+     */
     public function listExtensions(): array
     {
         if (!isset($this->cert['tbsCertificate']['extensions'])) {

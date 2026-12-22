@@ -586,6 +586,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         ]);
     }
 
+    /**
+     * @return string[]
+     */
     public function listExtensions(): array
     {
         if (!isset($this->crl['tbsCertList']['crlExtensions'])) {
@@ -598,6 +601,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return $exts;
     }
 
+    /**
+     * @return string[]
+     */
     public function listRevokedExtensions(BigInteger|X509 $cert): array
     {
         $r = $this->getRevokedInfo($cert);

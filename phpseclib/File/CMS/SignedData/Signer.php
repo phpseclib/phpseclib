@@ -235,6 +235,9 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
         }
     }
 
+    /**
+     * @return string[]
+     */
     public function listSignedAttrs(): array
     {
         $names = [];
@@ -273,6 +276,9 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
         $this->signer['signedAttrs'][] = ['type' => $type, 'value' => [$value]];
     }
 
+    /**
+     * @return string[]
+     */
     public function listUnsignedAttrs(): array
     {
         $names = [];
