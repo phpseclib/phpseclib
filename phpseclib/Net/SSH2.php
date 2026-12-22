@@ -751,9 +751,9 @@ class SSH2 implements \Stringable
     private bool $quiet_mode = false;
 
     /**
-     * Time of last read/write network activity
+     * Time of last read/write network activity, in nanoseconds from hrtime()
      */
-    private ?float $last_packet = null;
+    private int|float|null $last_packet = null;
 
     /**
      * Exit status returned from ssh if any
@@ -1131,13 +1131,13 @@ class SSH2 implements \Stringable
     private static function stream_select(?array &$read, ?array &$write, ?array &$except, ?int $seconds, ?int $microseconds = null): int|false
     {
         $remaining = $seconds + $microseconds / 1000000;
-        $start = microtime(true);
+        $start = hrtime(true);
         while (true) {
             $result = @stream_select($read, $write, $except, $seconds, $microseconds);
             if ($result !== false) {
                 return $result;
             }
-            $elapsed = microtime(true) - $start;
+            $elapsed = (hrtime(true) - $start) / 1e9;
             $seconds = (int) ($remaining - floor($elapsed));
             $microseconds = (int) (1000000 * ($remaining - $seconds));
             if ($elapsed >= $remaining) {
@@ -1160,7 +1160,7 @@ class SSH2 implements \Stringable
         $this->curTimeout = $this->timeout ?: false;
 
         if (!is_resource($this->fsock)) {
-            $start = microtime(true);
+            $start = hrtime(true);
             // with stream_select a timeout of 0 means that no timeout takes place;
             // with fsockopen a timeout of 0 means that you instantly timeout
             // to resolve this incompatibility a timeout of 3,600 (an hour) will be used for fsockopen if timeout is 0
@@ -1169,7 +1169,7 @@ class SSH2 implements \Stringable
                 $host = $this->host . ':' . $this->port;
                 throw new ServiceUnavailableException(rtrim("Cannot connect to $host. Error $errno. $errstr"));
             }
-            $elapsed = microtime(true) - $start;
+            $elapsed = (hrtime(true) - $start) / 1e9;
 
             if ($this->curTimeout !== false) {
                 $this->curTimeout -= $elapsed;
@@ -1186,9 +1186,9 @@ class SSH2 implements \Stringable
         $this->identifier = $this->generate_identifier();
 
         if ($this->send_id_string_first) {
-            $start = microtime(true);
+            $start = hrtime(true);
             fwrite($this->fsock, $this->identifier . "\r\n");
-            $elapsed = round(microtime(true) - $start, 4);
+            $elapsed = round((hrtime(true) - $start) / 1e9, 4);
             if (defined('NET_SSH2_LOGGING')) {
                 $this->append_log("-> (network: $elapsed)", $this->identifier . "\r\n");
             }
@@ -1234,13 +1234,13 @@ class SSH2 implements \Stringable
                 }
                 $read = [$this->fsock];
                 $write = $except = null;
-                $start = microtime(true);
+                $start = hrtime(true);
                 $sec = (int) floor($this->curTimeout);
                 $usec = (int) (1000000 * ($this->curTimeout - $sec));
                 if (self::stream_select($read, $write, $except, $sec, $usec) === false) {
                     throw new TimeoutException('Connection timed out whilst receiving server identification string');
                 }
-                $elapsed = microtime(true) - $start;
+                $elapsed = (hrtime(true) - $start) / 1e9;
                 $totalElapsed += $elapsed;
                 $this->curTimeout -= $elapsed;
             }
@@ -1296,15 +1296,15 @@ class SSH2 implements \Stringable
         $this->errorOnMultipleChannels = $match;
 
         if (!$this->send_id_string_first) {
-            $start = microtime(true);
+            $start = hrtime(true);
             fwrite($this->fsock, $this->identifier . "\r\n");
-            $elapsed = round(microtime(true) - $start, 4);
+            $elapsed = round((hrtime(true) - $start) / 1e9, 4);
             if (defined('NET_SSH2_LOGGING')) {
                 $this->append_log("-> (network: $elapsed)", $this->identifier . "\r\n");
             }
         }
 
-        $this->last_packet = microtime(true);
+        $this->last_packet = hrtime(true);
 
         if (!$this->send_kex_first) {
             $response = $this->get_binary_packet_or_close(MessageType::KEXINIT);
@@ -3262,7 +3262,7 @@ class SSH2 implements \Stringable
             $usec = (int) (1000000 * ($this->curTimeout - $sec));
         }
         if ($this->keepAlive > 0) {
-            $elapsed = microtime(true) - $this->last_packet;
+            $elapsed = (hrtime(true) - $this->last_packet) / 1e9;
             $timeout = max($this->keepAlive - $elapsed, 0);
             if ($this->curTimeout === false || $timeout < $this->curTimeout) {
                 $sec = (int) floor($timeout);
@@ -3347,7 +3347,7 @@ class SSH2 implements \Stringable
 
             [$sec, $usec] = $this->get_stream_timeout();
             stream_set_timeout($this->fsock, $sec, $usec);
-            $start = microtime(true);
+            $start = hrtime(true);
             $length = $packet->size - strlen($packet->raw);
             // stream_get_contents() waits for the whole packet, so long as the server keeps sending something. until the
             // initial key exchange is done fread(), which returns what's been received thus far, is used so that the
@@ -3356,7 +3356,7 @@ class SSH2 implements \Stringable
             $raw = $this->bitmap & self::MASK_CONNECTED ?
                 stream_get_contents($this->fsock, $length) :
                 (string) fread($this->fsock, $length);
-            $elapsed = microtime(true) - $start;
+            $elapsed = (hrtime(true) - $start) / 1e9;
             $packet->read_time += $elapsed;
             if ($this->curTimeout !== false) {
                 $this->curTimeout -= $elapsed;
@@ -3517,18 +3517,18 @@ class SSH2 implements \Stringable
         $this->get_seq_no++;
 
         if (defined('NET_SSH2_LOGGING')) {
-            $current = microtime(true);
+            $current = hrtime(true);
             $message_number = sprintf(
                 '<- %s (since last: %s, network: %ss)',
                 ($constantName = MessageType::findConstantNameByValue($value = ord($payload[0])))
                     ? "SSH_MSG_$constantName"
                     : "UNKNOWN ($value)",
-                round($current - $this->last_packet, 4),
+                round(($current - $this->last_packet) / 1e9, 4),
                 round($packet->read_time, 4)
             );
             $this->append_log($message_number, $payload);
         }
-        $this->last_packet = microtime(true);
+        $this->last_packet = hrtime(true);
 
         if ($this->bytesTransferredSinceLastKEX > $this->doKeyReexchangeAfterXBytes) {
             $this->key_exchange();
@@ -4225,23 +4225,23 @@ class SSH2 implements \Stringable
             $this->bytesTransferredSinceLastKEX += strlen($packet);
         }
 
-        $start = microtime(true);
+        $start = hrtime(true);
         $sent = @fwrite($this->fsock, $packet);
-        $stop = microtime(true);
+        $stop = hrtime(true);
 
         if (defined('NET_SSH2_LOGGING')) {
-            $current = microtime(true);
+            $current = hrtime(true);
             $message_number = sprintf(
                 '-> %s (since last: %s, network: %ss)',
                 ($constantName = MessageType::findConstantNameByValue($value = ord($logged[0])))
                     ? "SSH_MSG_$constantName"
                     : "UNKNOWN ($value)",
-                round($current - $this->last_packet, 4),
-                round($stop - $start, 4)
+                round(($current - $this->last_packet) / 1e9, 4),
+                round(($stop - $start) / 1e9, 4)
             );
             $this->append_log($message_number, $logged);
         }
-        $this->last_packet = microtime(true);
+        $this->last_packet = hrtime(true);
 
         if (strlen($packet) != $sent) {
             $this->disconnect_helper(DisconnectReason::BY_APPLICATION);
@@ -4262,7 +4262,7 @@ class SSH2 implements \Stringable
     private function send_keep_alive(): void
     {
         if ($this->bitmap & self::MASK_CONNECTED) {
-            $elapsed = microtime(true) - $this->last_packet;
+            $elapsed = (hrtime(true) - $this->last_packet) / 1e9;
             if ($this->keepAlive > 0 && $elapsed >= $this->keepAlive) {
                 $this->send_binary_packet(pack('CN', MessageType::IGNORE, 0));
             }
