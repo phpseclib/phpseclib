@@ -2498,6 +2498,7 @@ class Net_SFTP extends Net_SSH2
         }
 
         $sent = 0;
+        $failed = false;
         $size = $size < 0 ? ($size & 0x7FFFFFFF) + 0x80000000 : $size;
 
         $sftp_packet_size = $this->max_sftp_packet;
@@ -2513,6 +2514,7 @@ class Net_SFTP extends Net_SSH2
             } else {
                 $temp = isset($fp) ? fread($fp, $sftp_packet_size) : substr($data, $sent, $sftp_packet_size);
                 if ($temp === false || $temp === '') {
+                    $failed = isset($fp) && ($temp === false || !feof($fp));
                     break;
                 }
             }
@@ -2557,7 +2559,7 @@ class Net_SFTP extends Net_SSH2
                 fclose($fp);
             }
 
-            if ($this->preserveTime) {
+            if ($this->preserveTime && !$failed) {
                 $stat = stat($data);
                 if ($this->version < 4) {
                     $attr = pack('N3', NET_SFTP_ATTR_ACCESSTIME, $stat['atime'], $stat['mtime']);
@@ -2578,7 +2580,7 @@ class Net_SFTP extends Net_SSH2
             }
         }
 
-        return $result;
+        return $result && !$failed;
     }
 
     /**
