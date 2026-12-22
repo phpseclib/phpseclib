@@ -242,7 +242,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
             'Failed asserting that shell was not open after pty exec.'
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             SSH2::CHANNEL_EXEC,
             $ssh->getInteractiveChannelId(),
             'Failed asserting that exec channel identifier is returned after exec.'
@@ -306,7 +306,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
             'Failed asserting that pty was not open after shell read/write.'
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             SSH2::CHANNEL_SHELL,
             $ssh->getInteractiveChannelId(),
             'Failed asserting that shell channel identifier is returned after shell read/write.'
@@ -326,7 +326,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
             'Failed asserting that pty was not open after exec.'
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             SSH2::CHANNEL_EXEC,
             $ssh->getInteractiveChannelId(),
             'Failed asserting that exec channel identifier is returned after pty exec.'
@@ -377,7 +377,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
             'Failed asserting that SSH2 has open shell after read/write.'
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             SSH2::CHANNEL_SHELL,
             $ssh->getInteractiveChannelId(),
             'Failed asserting that shell channel identifier is returned after read/write.'
@@ -396,7 +396,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
             'Failed asserting that SSH2 has open shell after reset.'
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             SSH2::CHANNEL_SHELL,
             $ssh->getInteractiveChannelId(),
             'Failed asserting that shell channel identifier is returned after reset.'
@@ -423,7 +423,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
 
         $ssh->openShell();
 
-        $this->assertEquals(
+        $this->assertSame(
             SSH2::CHANNEL_SHELL,
             $ssh->getInteractiveChannelId(),
             'Failed asserting that shell channel identifier is returned after open shell.'
@@ -469,7 +469,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
             'Failed asserting that SSH2 has open shell after pty exec.'
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             SSH2::CHANNEL_EXEC,
             $ssh->getInteractiveChannelId(),
             'Failed asserting that exec channel identifier is returned after pty exec.'
@@ -524,7 +524,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
             'Failed asserting that SSH2 has closed shell after reset.'
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             SSH2::CHANNEL_EXEC,
             $ssh->getInteractiveChannelId(),
             'Failed asserting that exec channel identifier is maintained as last opened channel.'
