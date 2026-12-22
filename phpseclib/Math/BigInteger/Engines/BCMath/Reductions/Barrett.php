@@ -127,7 +127,7 @@ abstract class Barrett extends Base
         $result = bcsub($n, $temp, 0);
 
         //if (bccomp($result, '0') < 0) {
-        if ($result[0] == '-') {
+        if ($result[0] === '-') {
             $temp = '1' . str_repeat('0', $m_length + 1);
             $result = bcadd($result, $temp, 0);
         }
@@ -174,7 +174,7 @@ abstract class Barrett extends Base
         $result = bcsub($r1, $r2);
 
         //if (bccomp($result, '0') < 0) {
-        if ($result[0] == '-') {
+        if ($result[0] === '-') {
             $q = '1' . str_repeat('0', $n_length + 1);
             $result = bcadd($result, $q, 0);
         }

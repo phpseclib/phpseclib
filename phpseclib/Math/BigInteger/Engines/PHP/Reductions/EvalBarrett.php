@@ -355,7 +355,7 @@ abstract class EvalBarrett extends Base
         for ($i = 0, $j = 1; $j < count($known); $i += 2, $j += 2) {
             $code .= '$sum = $' . $unknown . '[' . $j . '] * ' . $class::BASE_FULL . ' + $' . $unknown . '[' . $i . '] - ';
             $code .= self::float2string($known[$j] * $class::BASE_FULL + $known[$i]);
-            if ($i != 0) {
+            if ($i !== 0) {
                 $code .= ' - $carry';
             }
 
@@ -382,7 +382,7 @@ abstract class EvalBarrett extends Base
 
         $code .= '$i = ' . $i . ';';
 
-        if ($j == count($known)) {
+        if ($j === count($known)) {
             $code .= '
                 $sum = $' . $unknown . '[' . $i . '] - ' . $known[$i] . ' - $carry;
                 $carry = $sum < 0;

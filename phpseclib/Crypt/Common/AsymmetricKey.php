@@ -310,11 +310,11 @@ abstract class AsymmetricKey implements \Stringable
         if (!isset(self::$plugins[static::ALGORITHM][$format])) {
             self::$plugins[static::ALGORITHM][$format] = [];
             foreach (new \DirectoryIterator(__DIR__ . '/../' . static::ALGORITHM . '/Formats/' . $format . '/') as $file) {
-                if ($file->getExtension() != 'php') {
+                if ($file->getExtension() !== 'php') {
                     continue;
                 }
                 $name = $file->getBasename('.php');
-                if ($name[0] == '.') {
+                if ($name[0] === '.') {
                     continue;
                 }
                 $type = 'phpseclib4\Crypt\\' . static::ALGORITHM . '\\Formats\\' . $format . '\\' . $name;

@@ -269,7 +269,7 @@ abstract class RSA extends AsymmetricKey
             throw new BadMethodCallException('createKey() should not be called from final classes (' . static::class . ')');
         }
 
-        if (self::$forcedEngine == 'libsodium' || (self::$forcedEngine == 'OpenSSL' && !function_exists('openssl_pkey_new'))) {
+        if (self::$forcedEngine === 'libsodium' || (self::$forcedEngine === 'OpenSSL' && !function_exists('openssl_pkey_new'))) {
             throw new BadConfigurationException('Engine ' . self::$forcedEngine . ' is forced but unsupported for RSA');
         }
 
@@ -281,7 +281,7 @@ abstract class RSA extends AsymmetricKey
             $num_primes = 2;
         }
 
-        if ($num_primes == 2 && $bits >= 384 && self::$defaultExponent == 65537) {
+        if ($num_primes == 2 && $bits >= 384 && self::$defaultExponent === 65537) {
             // at this point the only two supported values for self::$forcedEngine are OpenSSL, PHP and null
             // if it's either OpenSSL or null we'll use OpenSSL (if it's available)
             if (self::$forcedEngine !== 'PHP' && function_exists('openssl_pkey_new')) {
@@ -1039,8 +1039,8 @@ abstract class RSA extends AsymmetricKey
             empty($this->primes) ? 'savePublicKey' : 'savePrivateKey'
         );
 
-        if ($type == PSS::class) {
-            if ($this->signaturePadding == self::SIGNATURE_PSS) {
+        if ($type === PSS::class) {
+            if ($this->signaturePadding === self::SIGNATURE_PSS) {
                 $options += [
                     'hash' => $this->hash->getHash(),
                     'MGFHash' => $this->mgfHash->getHash(),

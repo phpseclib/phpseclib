@@ -276,7 +276,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
                     }
                     unset($subvalue);
                 }
-                if ($numCertBags == count($value['content'])) {
+                if ($numCertBags === count($value['content'])) {
                     $value['contentType'] = 'id-encryptedData';
                     continue;
                 }
@@ -762,7 +762,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         if (count($objects) > 2 || !count($objects)) {
             throw new InvalidArgumentException("$message - x1");
         }
-        if (count($objects) == 1) {
+        if (count($objects) === 1) {
             $private = $objects[0];
             if (!$private instanceof PrivateKey) {
                 throw new InvalidArgumentException("$message - x2");

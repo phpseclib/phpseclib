@@ -107,7 +107,7 @@ abstract class libsodium
         if (!isset($secret)) {
             throw new UnsupportedValueException('Private Key does not have a secret set');
         }
-        if (strlen($secret) != 32) {
+        if (strlen($secret) !== 32) {
             throw new LengthException('Private Key secret is not of the correct length');
         }
         if (isset($password)) {

@@ -108,7 +108,7 @@ abstract class XML
         }
 
         if (isset($components['modulus']) && isset($components['publicExponent'])) {
-            if (count($components) == 3) {
+            if (count($components) === 3) {
                 $components['isPublicKey'] = true;
             }
             return $components;
@@ -130,7 +130,7 @@ abstract class XML
         #[\SensitiveParameter] ?string $password = null,
         array $options = []
     ): string {
-        if (count($primes) != 2) {
+        if (count($primes) !== 2) {
             throw new InvalidArgumentException('XML does not support multi-prime RSA keys');
         }
 

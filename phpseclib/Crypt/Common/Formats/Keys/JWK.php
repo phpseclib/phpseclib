@@ -41,7 +41,7 @@ abstract class JWK
             throw new UnexpectedValueException('Invalid JWK: object has no property "keys"');
         }
 
-        if (count($key->keys) != 1) {
+        if (count($key->keys) !== 1) {
             throw new UnsupportedValueException('Although the JWK key format supports multiple keys phpseclib does not');
         }
 
