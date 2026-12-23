@@ -202,7 +202,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
         if (!isset($this->key)) {
             return null;
         }
-        return !isset($this->parent) || !isset($this->parent->key) ? (string) $this->key : $this->parent->reconstituteKeyHelper() . '/' . $this->key;
+        return $this->parent === null || !isset($this->parent->key) ? (string) $this->key : $this->parent->reconstituteKeyHelper() . '/' . $this->key;
     }
 
     private function reconstituteKey(): string
@@ -676,7 +676,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
                 $maymatch = $constant == $temp['constant'] && $childClass == $tempClass;
             } elseif (!isset($constant) && !isset($temp['constant'])) {
                 // Can only match if no constant expected and type matches or is generic.
-                $maymatch = !isset($child['constant']) && array_search($child['type'], [$temp['type'], ASN1::TYPE_ANY, ASN1::TYPE_CHOICE]) !== false;
+                $maymatch = !isset($child['constant']) && in_array($child['type'], [$temp['type'], ASN1::TYPE_ANY, ASN1::TYPE_CHOICE]);
             } else {
                 $maymatch = false;
             }
@@ -807,7 +807,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
 
     public function __debugInfo(): array
     {
-        if (!isset($this->mapping)) {
+        if ($this->mapping === null) {
             // by default __debugInfo is recursive so if we want this to show the full
             // array all we gotta do is do "return $this->decoded;"
             $temp = [
@@ -968,7 +968,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
 
     public function hasMapping(): bool
     {
-        return isset($this->mapping);
+        return $this->mapping !== null;
     }
 
     public function currentlyDecoded(): array|string
@@ -990,7 +990,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
 
     public function toArray(bool $convertPrimitives = false): array
     {
-        if (!isset($this->mapping)) {
+        if ($this->mapping === null) {
             throw new InvalidStateException('Cannot convert Constructed object to an array when no mapping has been provided');
         }
 

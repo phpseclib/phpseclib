@@ -521,7 +521,7 @@ abstract class EC extends AsymmetricKey
      */
     public function getContext(): string
     {
-        if (!isset($this->context)) {
+        if ($this->context === null) {
             throw new BadMethodCallException('No context has been set');
         }
         return $this->context;

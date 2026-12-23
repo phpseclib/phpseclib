@@ -690,7 +690,7 @@ abstract class SymmetricKey
     {
         $this->explicit_key_length = $length >> 3;
 
-        if (isset($this->key) && strlen($this->key) !== $this->explicit_key_length) {
+        if ($this->key !== null && strlen($this->key) !== $this->explicit_key_length) {
             throw new LengthException('Key has already been set and is not ' . $this->explicit_key_length . ' bytes long');
         }
     }
@@ -1232,7 +1232,7 @@ abstract class SymmetricKey
         }
 
         if ($this->mode === self::MODE_GCM || isset($this->poly1305Key)) {
-            if (!isset($this->oldtag)) {
+            if ($this->oldtag === null) {
                 throw new InvalidStateException('Authentication Tag has not been set - call setTag() first');
             }
 
@@ -1545,7 +1545,7 @@ abstract class SymmetricKey
             throw new BadMethodCallException('Authentication tags are only utilized in GCM mode or with Poly1305');
         }
 
-        if (!isset($this->newtag)) {
+        if ($this->newtag === null) {
             throw new BadMethodCallException('A tag can only be returned after a round of encryption has been performed');
         }
 
@@ -1872,12 +1872,11 @@ abstract class SymmetricKey
                 }
                 // not all of openssl's symmetric cipher's support ctr. for those
                 // that don't we'll emulate it
-                switch ($this->mode) {
-                    case self::MODE_CTR:
-                        if (self::isValidOpenSSLCipher($this->cipher_name_openssl_ecb)) {
-                            $this->openssl_emulate_ctr = true;
-                            return true;
-                        }
+                if ($this->mode === self::MODE_CTR) {
+                    if (self::isValidOpenSSLCipher($this->cipher_name_openssl_ecb)) {
+                        $this->openssl_emulate_ctr = true;
+                        return true;
+                    }
                 }
                 return false;
             case self::ENGINE_EVAL:
@@ -2049,7 +2048,7 @@ abstract class SymmetricKey
         //$this->newtag = $this->oldtag = false;
 
         if ($this->usesNonce()) {
-            if (!isset($this->nonce)) {
+            if ($this->nonce === null) {
                 throw new InvalidStateException('No nonce has been defined - call setNonce() first');
             }
             if ($this->mode === self::MODE_GCM && !in_array($this->engine, [self::ENGINE_LIBSODIUM, self::ENGINE_OPENSSL_AEAD], true)) {
@@ -2059,13 +2058,13 @@ abstract class SymmetricKey
             $this->iv = $this->origIV;
         }
 
-        if (!isset($this->iv) && !in_array($this->mode, [self::MODE_STREAM, self::MODE_ECB])) {
+        if ($this->iv === null && !in_array($this->mode, [self::MODE_STREAM, self::MODE_ECB])) {
             if ($this->mode !== self::MODE_GCM || !in_array($this->engine, [self::ENGINE_LIBSODIUM, self::ENGINE_OPENSSL_AEAD])) {
                 throw new InvalidStateException('No IV has been defined - call setIV() first');
             }
         }
 
-        if (!isset($this->key)) {
+        if ($this->key === null) {
             throw new InvalidStateException('No key has been defined - call setKey() first');
         }
 

@@ -735,7 +735,7 @@ abstract class PHP extends Engine
 
         $value = static::trim($value);
 
-        if (isset($result->bitmask)) {
+        if ($result->bitmask !== null) {
             $length = min(count($value), count($result->bitmask->value));
             $value = array_slice($value, 0, $length);
 
@@ -969,7 +969,7 @@ abstract class PHP extends Engine
      */
     protected static function baseSquare(array $value): array
     {
-        if (empty($value)) {
+        if ($value === []) {
             return [];
         }
         $square_value = self::array_repeat(0, 2 * count($value));

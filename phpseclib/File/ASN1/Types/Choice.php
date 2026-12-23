@@ -209,7 +209,7 @@ class Choice implements \ArrayAccess, \Countable, \Iterator, BaseType, \Stringab
         if (!isset($this->key)) {
             return null;
         }
-        return !isset($this->parent) || !isset($this->parent->key) ? (string) $this->key : $this->parent->reconstituteKeyHelper() . '/' . $this->key;
+        return $this->parent === null || !isset($this->parent->key) ? (string) $this->key : $this->parent->reconstituteKeyHelper() . '/' . $this->key;
     }
 
     public function invalidateCache(): void

@@ -63,7 +63,7 @@ abstract class Montgomery extends Progenitor
 
         for ($i = 0; $i < $k; ++$i) {
             $temp = $result[self::VALUE][$i] * $cache[self::DATA][$key];
-            $temp = $temp - $class::BASE_FULL * ($class::BASE === 26 ? intval($temp / 0x4000000) : ($temp >> 31));
+            $temp -= $class::BASE_FULL * ($class::BASE === 26 ? intval($temp / 0x4000000) : ($temp >> 31));
             $temp = $class::regularMultiply([$temp], $n);
             $temp = array_merge(self::array_repeat(0, $i), $temp);
             $result = $class::addHelper($result[self::VALUE], false, $temp, false);

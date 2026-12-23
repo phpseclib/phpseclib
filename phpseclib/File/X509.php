@@ -1714,6 +1714,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      */
     public function getValidationChain(): array
     {
+        // isset() instead of === null, as PHPStan does not see that validateSignature() sets $this->issuer
         if (!isset($this->issuer)) {
             $this->validateSignature();
             if (!isset($this->issuer)) {

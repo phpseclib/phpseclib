@@ -218,7 +218,7 @@ class Ed25519 extends TwistedEdwards
      */
     public function convertToInternal(array $p): array
     {
-        if (empty($p)) {
+        if ($p === []) {
             return [clone $this->zero, clone $this->one, clone $this->one, clone $this->zero];
         }
 

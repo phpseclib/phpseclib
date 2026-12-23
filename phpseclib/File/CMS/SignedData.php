@@ -308,7 +308,7 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
         $hash = new Hash($hash);
         if (isset($this->cms['content']['encapContentInfo']['eContent'])) {
             return $hash->hash((string) $this->cms['content']['encapContentInfo']['eContent']);
-        } elseif (isset($this->fp)) {
+        } elseif ($this->fp !== null) {
             return $hash->hash($this->fp);
         } else {
             throw new BadMethodCallException('There is nothing to hash');
@@ -565,7 +565,7 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
         if (isset($this->cms['content']['encapContentInfo']['eContent'])) {
             return (string) $this->cms['content']['encapContentInfo']['eContent'];
         }
-        if (!isset($this->fp)) {
+        if ($this->fp === null) {
             throw new BadMethodCallException('There is no content');
         }
         $pos = ftell($this->fp);
