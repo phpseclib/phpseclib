@@ -35,6 +35,7 @@ use phpseclib4\File\X509;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function array_keys;
 use function base64_decode;
 use function base64_encode;
 use function bin2hex;
@@ -309,6 +310,30 @@ aBtsWpliLSex/HHhtRW9AkBGcq67zKmEpJ9kXcYLEjJii3flFS+Ct/rNm+Hhm1l7
 
         $this->assertArrayHasKey('parameters', $cert['signatureAlgorithm']->toArray());
         $this->assertArrayHasKey('parameters', $cert['tbsCertificate']['signature']->toArray());
+    }
+
+    public function testValidityDatesFrom2050UseGeneralizedTime(): void
+    {
+        $key = RSA::createKey(1024);
+
+        $dates = [
+            '2049-12-31 23:59:59' => 'utcTime',
+            '2050-01-01 00:00:00' => 'generalTime',
+            '2066-06-01 00:00:00' => 'generalTime',
+        ];
+        foreach ($dates as $date => $expected) {
+            $cert = new X509($key->getPublicKey());
+            $cert->addDNProp('id-at-commonName', 'date.example.com');
+            $cert->setStartDate('2025-01-01 00:00:00');
+            $cert->setEndDate($date);
+            $key->sign($cert);
+
+            $validity = X509::load("$cert")->toArray()['tbsCertificate']['validity'];
+            $notAfter = (array) $validity['notAfter'];
+
+            $this->assertSame([$expected], array_keys($notAfter), "notAfter for $date should be encoded as $expected");
+            $this->assertSame($date, $notAfter[$expected]->format('Y-m-d H:i:s'));
+        }
     }
 
     public function testSetMGFHash(): void
