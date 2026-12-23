@@ -1136,7 +1136,7 @@ aMkYgqbX0GDi9J8M21Baumkt+KC+ipRcVVjLnWWSDVY=
 
     public static function malformedKeys(): array
     {
-        $ssh = function ($type, $curve, $point): string {
+        $ssh = function (string $type, string $curve, string $point): string {
             $str = pack('N', strlen($type)) . $type . pack('N', strlen($curve)) . $curve . pack('N', strlen($point)) . $point;
             return "$type " . base64_encode($str);
         };

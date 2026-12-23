@@ -633,7 +633,7 @@ class BigInteger implements \JsonSerializable, \Stringable
         self::initialize_static_variables();
 
         $class = self::$mainEngine;
-        $nums = array_map(fn ($num) => $num->value, $nums);
+        $nums = array_map(fn (BigInteger $num): Engine => $num->value, $nums);
         return new static($class::min(...$nums));
     }
 
@@ -645,7 +645,7 @@ class BigInteger implements \JsonSerializable, \Stringable
         self::initialize_static_variables();
 
         $class = self::$mainEngine;
-        $nums = array_map(fn ($num) => $num->value, $nums);
+        $nums = array_map(fn (BigInteger $num): Engine => $num->value, $nums);
         return new static($class::max(...$nums));
     }
 
