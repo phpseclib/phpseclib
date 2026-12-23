@@ -4634,7 +4634,7 @@ class SSH2 implements \Stringable
      */
     public static function getSupportedKEXAlgorithms(): array
     {
-        $kex_algorithms = [
+        return [
             // Elliptic Curve Diffie-Hellman Key Agreement (ECDH) using
             // Curve25519. See doc/curve25519-sha256@libssh.org.txt in the
             // libssh repository for more information.
@@ -4659,8 +4659,6 @@ class SSH2 implements \Stringable
 
             'diffie-hellman-group1-sha1', // REQUIRED
         ];
-
-        return $kex_algorithms;
     }
 
     /**

@@ -181,9 +181,7 @@ abstract class OpenSSH extends Progenitor
             if ($options['binary'] ?? self::$binary) {
                 return $key;
             }
-
-            $key = 'ssh-ed25519 ' . base64_encode($key) . ' ' . $comment;
-            return $key;
+            return 'ssh-ed25519 ' . base64_encode($key) . ' ' . $comment;
         }
 
         $alias = self::getAlias($curve);
@@ -195,9 +193,7 @@ abstract class OpenSSH extends Progenitor
             return $key;
         }
 
-        $key = 'ecdsa-sha2-' . $alias . ' ' . base64_encode($key) . ' ' . $comment;
-
-        return $key;
+        return 'ecdsa-sha2-' . $alias . ' ' . base64_encode($key) . ' ' . $comment;
     }
 
     /**

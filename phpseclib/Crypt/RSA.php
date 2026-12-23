@@ -531,9 +531,7 @@ abstract class RSA extends AsymmetricKey
 
         $ps = str_repeat(chr(0xFF), $emLen - $tLen - 3);
 
-        $em = "\0\1$ps\0$t";
-
-        return $em;
+        return "\0\1$ps\0$t";
     }
 
     /**
@@ -584,9 +582,7 @@ abstract class RSA extends AsymmetricKey
 
         $ps = str_repeat(chr(0xFF), $emLen - $tLen - 3);
 
-        $em = "\0\1$ps\0$t";
-
-        return $em;
+        return "\0\1$ps\0$t";
     }
 
     /**
