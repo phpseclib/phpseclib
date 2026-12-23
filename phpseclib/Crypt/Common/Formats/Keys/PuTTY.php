@@ -76,7 +76,7 @@ abstract class PuTTY
     /**
      * Generate a symmetric key for PuTTY v2 keys
      */
-    private static function generateV2Key(string $password, int $length): string
+    private static function generateV2Key(#[\SensitiveParameter] string $password, int $length): string
     {
         $symkey = '';
         $sequence = 0;
@@ -89,6 +89,12 @@ abstract class PuTTY
 
     /**
      * Generate a symmetric key for PuTTY v3 keys
+     *
+     * @return array{
+     *     symkey: string,
+     *     symiv: string,
+     *     hashkey: string,
+     * }
      */
     private static function generateV3Key(
         #[\SensitiveParameter] string $password,
@@ -114,7 +120,7 @@ abstract class PuTTY
         $symiv = substr($temp, 32, 16);
         $hashkey = substr($temp, -32);
 
-        return compact('symkey', 'symiv', 'hashkey');
+        return ['symkey' => $symkey, 'symiv' => $symiv, 'hashkey' => $hashkey];
     }
 
     /**
@@ -126,22 +132,24 @@ abstract class PuTTY
     ): array {
 
         if (str_contains($key, 'BEGIN SSH2 PUBLIC KEY')) {
-            $lines = preg_split('#[\r\n]+#', $key);
+            // RFC 4716 § 3.1 says CR, LF and CRLF line endings should all be accepted. trim() so that a line
+            // ending after the end marker (as ssh-keygen -e outputs) doesn't result in an empty last line
+            $lines = preg_split('#[\r\n]+#', trim($key));
             switch (true) {
-                case $lines[0] != '---- BEGIN SSH2 PUBLIC KEY ----':
+                case $lines[0] !== '---- BEGIN SSH2 PUBLIC KEY ----':
                     throw new UnexpectedValueException('Key doesn\'t start with ---- BEGIN SSH2 PUBLIC KEY ----');
-                case $lines[count($lines) - 1] != '---- END SSH2 PUBLIC KEY ----':
+                case $lines[count($lines) - 1] !== '---- END SSH2 PUBLIC KEY ----':
                     throw new UnexpectedValueException('Key doesn\'t end with ---- END SSH2 PUBLIC KEY ----');
             }
             $lines = array_splice($lines, 1, -1);
-            $lines = array_map(fn ($line) => rtrim($line, "\r\n"), $lines);
+            $lines = array_map(fn ($line): string => rtrim($line, "\r\n"), $lines);
             $data = $current = '';
             $values = [];
             $in_value = false;
             foreach ($lines as $line) {
                 switch (true) {
                     case preg_match('#^(.*?): (.*)#', $line, $match):
-                        $in_value = $line[-1] == '\\';
+                        $in_value = $line[-1] === '\\';
                         $current = strtolower($match[1]);
                         $values[$current] = $in_value ? substr($match[2], 0, -1) : $match[2];
                         break;
@@ -154,8 +162,18 @@ abstract class PuTTY
                 }
             }
 
-            $components = ([static::PUBLIC_HANDLER, 'load'])($data) + $values;
-            $components['comment'] = str_replace(['\\\\', '\"'], ['\\', '"'], $values['comment']);
+            $components = ([static::PUBLIC_HANDLER, 'load'])($data);
+            // RFC 4716 § 3.3 says headers with unrecognized header-tags MUST be ignored so the only header that's
+            // used is the comment. other headers should not be merged into $components as that'd let them set
+            // arbitrary components (eg. DSA's x)
+            if (isset($values['comment'])) {
+                $comment = $values['comment'];
+                // per RFC 4716 § 3.3.2, if the comment is quoted the quotes should be removed
+                if (strlen($comment) >= 2 && str_starts_with($comment, '"') && str_ends_with($comment, '"')) {
+                    $comment = substr($comment, 1, -1);
+                }
+                $components['comment'] = str_replace(['\\\\', '\"'], ['\\', '"'], $comment);
+            }
 
             return $components;
         }
@@ -163,16 +181,16 @@ abstract class PuTTY
         $components = [];
 
         $key = preg_split('#\r\n|\r|\n#', trim($key));
-        if (Strings::shift($key[0], strlen('PuTTY-User-Key-File-')) != 'PuTTY-User-Key-File-') {
+        if (Strings::shift($key[0], strlen('PuTTY-User-Key-File-')) !== 'PuTTY-User-Key-File-') {
             throw new UnexpectedValueException('PuTTY private keys need to begin with "PuTTY-User-Key-File-"');
         }
         $version = (int) Strings::shift($key[0], 3); // should be either "2: " or "3: 0" prior to int casting
-        if ($version != 2 && $version != 3) {
+        if ($version !== 2 && $version !== 3) {
             throw new UnsupportedValueException('Only v2 and v3 PuTTY private keys are supported');
         }
         $components['type'] = $type = rtrim($key[0]);
         if (!in_array($type, static::$types)) {
-            $error = count(static::$types) == 1 ?
+            $error = count(static::$types) === 1 ?
                 'Only ' . static::$types[0] . ' keys are supported. ' :
                 '';
             throw new UnsupportedAlgorithmException($error . 'This is an unsupported ' . $type . ' key');
@@ -202,7 +220,7 @@ abstract class PuTTY
             2 => 'putty-private-key-file-mac-key'
         };
 
-        if ($encryption != 'none' && !isset($password)) {
+        if ($encryption !== 'none' && !isset($password)) {
             throw new PasswordNeededException('Unable to perform decryption without some sort of password');
         }
 
@@ -282,7 +300,7 @@ abstract class PuTTY
     /**
      * Returns $key[$offset], throwing an exception if the (possibly truncated) key doesn't have it
      */
-    private static function offsetGet(array $key, int $offset): string
+    private static function offsetGet(#[\SensitiveParameter] array $key, int $offset): string
     {
         if (!isset($key[$offset])) {
             throw new UnexpectedValueException('The PuTTY private key is truncated');

@@ -21,7 +21,7 @@ use phpseclib4\Tests\PhpseclibTestCase;
 
 class CreateKeyTest extends PhpseclibTestCase
 {
-    public function testCreateParameters()
+    public function testCreateParameters(): Parameters
     {
         $dsa = DSA::createParameters();
         $this->assertMatchesRegularExpression('#BEGIN DSA PARAMETERS#', "$dsa");

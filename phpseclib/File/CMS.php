@@ -35,9 +35,9 @@ abstract class CMS
     {
         ASN1::loadOIDs('CMS');
 
-        if ($mode != ASN1::FORMAT_DER) {
+        if ($mode !== ASN1::FORMAT_DER) {
             $newcms = ASN1::extractBER($cms);
-            if ($mode == ASN1::FORMAT_PEM && $cms == $newcms) {
+            if ($mode === ASN1::FORMAT_PEM && $cms == $newcms) {
                 throw new UnexpectedValueException('Unable to decode PEM');
             }
             $cms = $newcms;

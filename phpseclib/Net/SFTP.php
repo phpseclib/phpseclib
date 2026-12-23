@@ -466,7 +466,7 @@ class SFTP extends SSH2
          channel and reopen it with a new and updated SSH_FXP_INIT packet.
         */
         $this->version = $this->defaultVersion;
-        if (isset($this->extensions['versions']) && (!$this->preferredVersion || $this->preferredVersion != $this->version)) {
+        if (isset($this->extensions['versions']) && (!$this->preferredVersion || $this->preferredVersion !== $this->version)) {
             $versions = explode(',', $this->extensions['versions']);
             $supported = [6, 5, 4];
             if ($this->preferredVersion) {
@@ -601,7 +601,7 @@ class SFTP extends SSH2
 
     private function throwStatusError(string $response, int $status = -1): FileSystemException
     {
-        if ($status == -1) {
+        if ($status === -1) {
             [$status] = Strings::unpackSSH2('N', $response);
         }
 
@@ -656,7 +656,7 @@ class SFTP extends SSH2
             if ($this->pwd === true) {
                 return '.';
             }
-            if (!strlen($path) || $path[0] != '/') {
+            if (!strlen($path) || $path[0] !== '/') {
                 $path = $this->pwd . '/' . $path;
             }
             $parts = explode('/', $path);
@@ -692,7 +692,7 @@ class SFTP extends SSH2
             return $filename;
         }
 
-        if (!strlen($path) || $path[0] != '/') {
+        if (!strlen($path) || $path[0] !== '/') {
             $path = $this->pwd . '/' . $path;
         }
 
@@ -729,7 +729,7 @@ class SFTP extends SSH2
         if ($dir === '') {
             $dir = './';
             // suffix a slash if needed
-        } elseif ($dir[-1] != '/') {
+        } elseif ($dir[-1] !== '/') {
             $dir .= '/';
         }
 
@@ -842,12 +842,12 @@ class SFTP extends SSH2
         }
 
         foreach ($files as $key => $value) {
-            if ($depth != 0 && $key == '..') {
+            if ($depth !== 0 && $key === '..') {
                 unset($files[$key]);
                 continue;
             }
             $is_directory = false;
-            if ($key != '.' && $key != '..') {
+            if ($key !== '.' && $key !== '..') {
                 if ($this->use_stat_cache) {
                     $is_directory = is_array($this->query_stat_cache($this->realpath($dir . '/' . $key)));
                 } else {
@@ -895,7 +895,7 @@ class SFTP extends SSH2
             // SSH_MSG_CHANNEL_DATA messages is not known to me.
             $this->send_sftp_packet(SFTPPacketType::READDIR, Strings::packSSH2('s', $handle));
             $response = $this->get_sftp_packet_or_error([SFTPPacketType::NAME, SFTPPacketType::STATUS], StatusCode::EOF);
-            if ($this->packet_type == SFTPPacketType::STATUS) {
+            if ($this->packet_type === SFTPPacketType::STATUS) {
                 break;
             }
             [$count] = Strings::unpackSSH2('N', $response);
@@ -1155,7 +1155,7 @@ class SFTP extends SSH2
 
         $stat['type'] = $this->get_type_by_opendir($filename);
         // an unknown type isn't cached so that it's asked for again
-        if ($stat['type'] == FileType::DIRECTORY) {
+        if ($stat['type'] === FileType::DIRECTORY) {
             $this->update_stat_cache("$filename/.", (object) ['stat' => $stat]);
         }
 
@@ -1206,8 +1206,8 @@ class SFTP extends SSH2
             $lstat['type'] = $this->get_type_by_opendir($filename);
         }
         // an unknown type isn't cached so that it's asked for again
-        if ($lstat['type'] != FileType::UNKNOWN) {
-            $this->update_stat_cache($lstat['type'] == FileType::DIRECTORY ? "$filename/." : $filename, (object) ['lstat' => $lstat]);
+        if ($lstat['type'] !== FileType::UNKNOWN) {
+            $this->update_stat_cache($lstat['type'] === FileType::DIRECTORY ? "$filename/." : $filename, (object) ['lstat' => $lstat]);
         }
 
         return $lstat;
@@ -1508,7 +1508,7 @@ class SFTP extends SSH2
            implementation implemented SYMLINK with the arguments reversed.
            Hopefully the new argument names make it clear which way is which.
         */
-        if ($this->version == 6) {
+        if ($this->version === 6) {
             $type = SFTPPacketType::LINK;
             $packet = Strings::packSSH2('ssC', $link, $target, 1);
         } else {
@@ -1527,7 +1527,7 @@ class SFTP extends SSH2
                    uint32      id
                    string      targetpath
                    string      linkpath */
-            $packet = substr($this->server_identifier, 0, 15) == 'SSH-2.0-OpenSSH' ?
+            $packet = substr($this->server_identifier, 0, 15) === 'SSH-2.0-OpenSSH' ?
                 Strings::packSSH2('ss', $target, $link) :
                 Strings::packSSH2('ss', $link, $target);
         }
@@ -1711,7 +1711,7 @@ class SFTP extends SSH2
                 $mode = $mode & ~self::SOURCE_LOCAL_FILE;
                 $info = stream_get_meta_data($data);
                 // @phpstan-ignore isset.offset (Some stream wrappers omit wrapper_type; preserve the runtime guard.)
-                if (isset($info['wrapper_type']) && $info['wrapper_type'] == 'PHP' && $info['stream_type'] == 'Input') {
+                if (isset($info['wrapper_type']) && $info['wrapper_type'] === 'PHP' && $info['stream_type'] === 'Input') {
                     $fp = fopen('php://memory', 'w+');
                     stream_copy_to_stream($data, $fp);
                     rewind($fp);
@@ -1781,7 +1781,7 @@ class SFTP extends SSH2
 
             $i++;
             $j++;
-            if ($i == $this->uploadQueueSize) {
+            if ($i === $this->uploadQueueSize) {
                 $this->read_put_responses_count($i);
             }
         }
@@ -1817,7 +1817,7 @@ class SFTP extends SSH2
         $size = $files === null ? 0 : count($files);
         while ($i-- > 0) {
             $response = $this->get_sftp_packet();
-            if ($this->packet_type != SFTPPacketType::STATUS) {
+            if ($this->packet_type !== SFTPPacketType::STATUS) {
                 throw new UnexpectedValueException(
                     'Expected SSH_FXP_STATUS. Got packet type: SSH_FXP_' .
                     SFTPPacketType::getConstantNameByValue($this->packet_type)
@@ -2261,7 +2261,7 @@ class SFTP extends SSH2
     {
         $size = 0;
         foreach ($files as $name => $file) {
-            if ($name == '.' || $name == '..') {
+            if ($name === '.' || $name === '..') {
                 continue;
             }
             $size += is_array($file) ?
@@ -2276,7 +2276,7 @@ class SFTP extends SSH2
      */
     public function filesize(string $path, bool $recursive = false): int|float
     {
-        return !$recursive || $this->filetype($path) != 'dir' ?
+        return !$recursive || $this->filetype($path) !== 'dir' ?
             $this->get_stat_cache_prop($path, 'size') :
             self::recursiveFilesize($this->rawlist($path, true));
     }
@@ -2622,13 +2622,13 @@ class SFTP extends SSH2
             pack('NCNa*', strlen($data) + 5, $type, $request_id, $data) :
             pack('NCa*', strlen($data) + 1, $type, $data);
 
-        $start = microtime(true);
+        $start = hrtime(true);
         $this->send_channel_packet(self::CHANNEL, $packet);
-        $stop = microtime(true);
+        $stop = hrtime(true);
         $this->pending_replies++;
         if (defined('NET_SFTP_LOGGING')) {
             $packet_type = '-> SSH_FXP_' . SFTPPacketType::getConstantNameByValue($type) .
-                ' (' . round($stop - $start, 4) . 's)';
+                ' (' . round(($stop - $start) / 1e9, 4) . 's)';
             $this->append_log($packet_type, $data);
         }
     }
@@ -2684,7 +2684,7 @@ class SFTP extends SSH2
         $this->curTimeout = $this->timeout ?: false;
         $this->is_timeout = false;
 
-        $start = microtime(true);
+        $start = hrtime(true);
 
         // SFTP packet length
         while (strlen($this->packet_buffer) < 4) {
@@ -2741,7 +2741,7 @@ class SFTP extends SSH2
             $tempLength -= strlen($temp);
         }
 
-        $stop = microtime(true);
+        $stop = hrtime(true);
 
         Strings::shift($this->packet_buffer, 4);
         $this->pending_replies--;
@@ -2759,7 +2759,7 @@ class SFTP extends SSH2
 
         if (defined('NET_SFTP_LOGGING')) {
             $packet_type = '<- SSH_FXP_' . SFTPPacketType::getConstantNameByValue($this->packet_type) .
-                ' (' . round($stop - $start, 4) . 's)';
+                ' (' . round(($stop - $start) / 1e9, 4) . 's)';
             $this->append_log($packet_type, $packet);
         }
 
@@ -3122,7 +3122,7 @@ class SFTP extends SSH2
             }
             throw new UnexpectedSFTPPacketException("Expected $expected. Got packet type: $type");
         }
-        if ($this->packet_type == SFTPPacketType::STATUS) {
+        if ($this->packet_type === SFTPPacketType::STATUS) {
             if (is_null($expectedStatus)) {
                 throw $this->throwStatusError($packet);
             }

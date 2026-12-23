@@ -217,12 +217,12 @@ abstract class PHP extends Engine
         $x_size = count($x_value);
         $y_size = count($y_value);
 
-        if ($x_size == 0) {
+        if ($x_size === 0) {
             return [
                 self::VALUE => $y_value,
                 self::SIGN => $y_negative,
             ];
-        } elseif ($y_size == 0) {
+        } elseif ($y_size === 0) {
             return [
                 self::VALUE => $x_value,
                 self::SIGN => $x_negative,
@@ -230,7 +230,7 @@ abstract class PHP extends Engine
         }
 
         // subtract, if appropriate
-        if ($x_negative != $y_negative) {
+        if ($x_negative !== $y_negative) {
             if ($x_value == $y_value) {
                 return [
                     self::VALUE => [],
@@ -268,7 +268,7 @@ abstract class PHP extends Engine
             $value[$j] = $temp;
         }
 
-        if ($j == $size) { // ie. if $y_size is odd
+        if ($j === $size) { // ie. if $y_size is odd
             $sum = $x_value[$i] + $y_value[$i] + $carry;
             $carry = $sum >= static::BASE_FULL;
             $value[$i] = $carry ? $sum - static::BASE_FULL : $sum;
@@ -296,12 +296,12 @@ abstract class PHP extends Engine
         $x_size = count($x_value);
         $y_size = count($y_value);
 
-        if ($x_size == 0) {
+        if ($x_size === 0) {
             return [
                 self::VALUE => $y_value,
                 self::SIGN => !$y_negative,
             ];
-        } elseif ($y_size == 0) {
+        } elseif ($y_size === 0) {
             return [
                 self::VALUE => $x_value,
                 self::SIGN => $x_negative,
@@ -309,7 +309,7 @@ abstract class PHP extends Engine
         }
 
         // add, if appropriate (ie. -$x - +$y or +$x - -$y)
-        if ($x_negative != $y_negative) {
+        if ($x_negative !== $y_negative) {
             $temp = self::addHelper($x_value, false, $y_value, false);
             $temp[self::SIGN] = $x_negative;
 
@@ -352,7 +352,7 @@ abstract class PHP extends Engine
             $x_value[$j] = $temp;
         }
 
-        if ($j == $y_size) { // ie. if $y_size is odd
+        if ($j === $y_size) { // ie. if $y_size is odd
             $sum = $x_value[$i] - $y_value[$i] - $carry;
             $carry = $sum < 0;
             $x_value[$i] = $carry ? $sum + static::BASE_FULL : $sum;
@@ -398,7 +398,7 @@ abstract class PHP extends Engine
             self::VALUE => min($x_length, $y_length) < 2 * self::KARATSUBA_CUTOFF ?
                 self::trim(self::regularMultiply($x_value, $y_value)) :
                 self::trim(self::karatsuba($x_value, $y_value)),
-            self::SIGN => $x_negative != $y_negative,
+            self::SIGN => $x_negative !== $y_negative,
         ];
     }
 
@@ -507,7 +507,7 @@ abstract class PHP extends Engine
             throw new DivisionByZeroException('Division by zero');
         }
 
-        if (count($y->value) == 1) {
+        if (count($y->value) === 1) {
             [$q, $r] = $this->divide_digit($this->value, $y->value[0]);
             $quotient = new static();
             $remainder = new static();
@@ -520,7 +520,7 @@ abstract class PHP extends Engine
                 $r = $y->value[0] - $r;
             }
             $remainder->value = [$r];
-            $quotient->is_negative = $this->is_negative != $y->is_negative;
+            $quotient->is_negative = $this->is_negative !== $y->is_negative;
             return [$this->normalize($quotient), $this->normalize($remainder)];
         }
 
@@ -537,7 +537,7 @@ abstract class PHP extends Engine
         if (!$diff) {
             $temp = new static();
             $temp->value = [1];
-            $temp->is_negative = $x_sign != $y_sign;
+            $temp->is_negative = $x_sign !== $y_sign;
             return [$this->normalize($temp), $this->normalize(static::$zero[static::class])];
         }
 
@@ -571,7 +571,7 @@ abstract class PHP extends Engine
             $lhs = new static();
             $rhs = new static();
         }
-        if (static::class != $temp::class) {
+        if (static::class !== $temp::class) {
             $temp = new static();
             $lhs = new static();
             $rhs = new static();
@@ -648,7 +648,7 @@ abstract class PHP extends Engine
         // unnormalize the remainder
         $x->rshift($shift);
 
-        $quotient->is_negative = $x_sign != $y_sign;
+        $quotient->is_negative = $x_sign !== $y_sign;
 
         // calculate the "common residue", if appropriate. A remainder of 0 is
         // already the residue -- see divideHelper's single-digit branch.
@@ -744,6 +744,9 @@ abstract class PHP extends Engine
             }
 
             $value = static::trim($value);
+            if (!count($value)) {
+                $result->is_negative = false;
+            }
         }
 
         return $result;
@@ -756,13 +759,13 @@ abstract class PHP extends Engine
      */
     protected static function compareHelper(array $x_value, bool $x_negative, array $y_value, bool $y_negative): int
     {
-        if ($x_negative != $y_negative) {
+        if ($x_negative !== $y_negative) {
             return $x_negative ? -1 : 1;
         }
 
         $result = $x_negative ? -1 : 1;
 
-        if (count($x_value) != count($y_value)) {
+        if (count($x_value) !== count($y_value)) {
             return (count($x_value) > count($y_value)) ? $result : -$result;
         }
         $size = max(count($x_value), count($y_value));
@@ -868,7 +871,7 @@ abstract class PHP extends Engine
      */
     protected function lshift(int $shift): void
     {
-        if ($shift == 0) {
+        if ($shift === 0) {
             return;
         }
 
@@ -900,7 +903,7 @@ abstract class PHP extends Engine
      */
     protected function rshift(int $shift): void
     {
-        if ($shift == 0) {
+        if ($shift === 0) {
             return;
         }
 
@@ -1053,7 +1056,7 @@ abstract class PHP extends Engine
         foreach (static::PRIMES as $prime) {
             [, $r] = self::divide_digit($value, $prime);
             if (!$r) {
-                return count($value) == 1 && $value[0] == $prime;
+                return count($value) === 1 && $value[0] == $prime;
             }
         }
 
@@ -1170,7 +1173,7 @@ abstract class PHP extends Engine
         $width = intdiv($split, static::BASE);
         if (!$width) {
             $arr = $this->bitwise_small_split($split);
-            return array_map(function ($digit) {
+            return array_map(function ($digit): static {
                 $temp = new static();
                 $temp->value = $digit != 0 ? [$digit] : [];
                 return $temp;
@@ -1244,7 +1247,7 @@ abstract class PHP extends Engine
         $len = count($val);
         $val[] = 0;
         $remaining = static::BASE;
-        while ($i != $len) {
+        while ($i !== $len) {
             $digit = $val[$i] & $mask;
             $val[$i] >>= $split;
             if (!$overflow) {
@@ -1256,7 +1259,7 @@ abstract class PHP extends Engine
                     $remaining = static::BASE;
                     $overflow = 0;
                 }
-            } elseif (++$i != $len) {
+            } elseif (++$i !== $len) {
                 $tempmask = (1 << $overflow) - 1;
                 $digit |= ($val[$i] & $tempmask) << $remaining;
                 $val[$i] >>= $overflow;
@@ -1282,7 +1285,7 @@ abstract class PHP extends Engine
           xdebug.start_with_request=yes
           xdebug.output_dir=/path/to/whatever
         */
-        while (count($vals) && $vals[count($vals) - 1] == 0) {
+        while (count($vals) && $vals[count($vals) - 1] === 0) {
             unset($vals[count($vals) - 1]);
         }
 
@@ -1307,7 +1310,7 @@ abstract class PHP extends Engine
     public function getLength(): int
     {
         $max = count($this->value) - 1;
-        return $max != -1 ?
+        return $max !== -1 ?
             $max * static::BASE + intval(ceil(log($this->value[$max] + 1, 2))) :
             0;
     }

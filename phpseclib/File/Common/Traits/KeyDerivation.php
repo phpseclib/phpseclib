@@ -60,7 +60,7 @@ trait KeyDerivation
     // from https://www.rfc-editor.org/rfc/rfc3217#section-3.2
     protected static function unwrap3DES(#[\SensitiveParameter] string $kek, #[\SensitiveParameter] string $wrapped): string
     {
-        if (strlen($wrapped) != 40) {
+        if (strlen($wrapped) !== 40) {
             throw new LengthException('Wrapped key should be 40 octets in length');
         }
         $cipher = new TripleDES('cbc');

@@ -101,6 +101,14 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      */
     public const DN_HASH = 5;
 
+    /**
+     * The largest a decompressed logotype image can be, in bytes
+     *
+     * RFC 9399 doesn't set a limit but BIMI, which is what logotype certificates are mostly used for, limits SVG
+     * logos to 32 KB, per https://bimigroup.org/creating-bimi-svg-logo-files/, so 1 MB leaves plenty of room
+     */
+    private const MAX_LOGO_SIZE = 1024 * 1024;
+
     private Constructed|array $cert;
     private static bool $strictDNComparison = true;
     public ?self $issuer = null;
@@ -323,9 +331,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     private static function loadString(string $cert, int $mode): Constructed
     {
-        if ($mode != ASN1::FORMAT_DER) {
+        if ($mode !== ASN1::FORMAT_DER) {
             $newcert = ASN1::extractBER($cert);
-            if ($mode == ASN1::FORMAT_PEM && $cert == $newcert) {
+            if ($mode === ASN1::FORMAT_PEM && $cert == $newcert) {
                 throw new UnexpectedValueException('Unable to decode PEM');
             }
             $cert = $newcert;
@@ -337,10 +345,10 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $rules['tbsCertificate']['extensions']['*'] = self::mapInExtensions(...);
         $rules['tbsCertificate']['subject']['rdnSequence']['*']['*'] = self::mapInDNs(...);
         $rules['tbsCertificate']['issuer']['rdnSequence']['*']['*'] = self::mapInDNs(...);
-        $rules['tbsCertificate']['subjectPublicKeyInfo'] = function (Constructed &$key) {
+        $rules['tbsCertificate']['subjectPublicKeyInfo'] = function (Constructed &$key): void {
             try {
                 $key = PublicKeyLoader::load($key->getEncoded());
-                if ($key instanceof RSA && $key->getLoadedFormat() == 'PKCS8') {
+                if ($key instanceof RSA && $key->getLoadedFormat() === 'PKCS8') {
                     $key = $key->withPadding(RSA::SIGNATURE_PKCS1);
                 }
             } catch (NoKeyLoadedException) {
@@ -763,7 +771,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     */
     public function createSubjectKeyIdentifier(int $method = 1): string
     {
-        if ($method != 1 && $method != 2) {
+        if ($method !== 1 && $method !== 2) {
             throw new InvalidArgumentException('method must be either 1 or 2');
         }
 
@@ -775,7 +783,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $hash = new Hash('sha1');
         $hash = $hash->hash($key);
 
-        if ($method == 2) {
+        if ($method === 2) {
             $hash = substr($hash, -8);
             $hash[0] = chr((ord($hash[0]) & 0x0F) | 0x40);
         }
@@ -1055,11 +1063,8 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $isSVG = self::isSVG($mediaType);
         // the hash is calculated over the uncompressed SVG
         if ($isSVG && str_starts_with($data, "\x1f\x8b")) {
-            if (!function_exists('gzdecode')) {
-                throw new BadConfigurationException('gzdecode() is not available');
-            }
-            $data = @gzdecode($data);
-            if ($data === false) {
+            $data = Strings::decompress($data, self::MAX_LOGO_SIZE);
+            if ($data === null) {
                 throw new InvalidArgumentException('Unable to decompress gzip compressed SVG');
             }
         }
@@ -1196,11 +1201,8 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             base64_decode($matches[2]) :
             rawurldecode($matches[2]);
         if (str_starts_with($data, "\x1f\x8b")) {
-            if (!function_exists('gzdecode')) {
-                throw new BadConfigurationException('gzdecode() is not available');
-            }
-            $decompressed = @gzdecode($data);
-            if ($decompressed !== false) {
+            $decompressed = Strings::decompress($data, self::MAX_LOGO_SIZE);
+            if ($decompressed !== null) {
                 $data = $decompressed;
             }
         }
@@ -1301,7 +1303,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     /**
      * Identify signature algorithm from private key
      */
-    public function identifySignatureAlgorithm(PrivateKey $key): void
+    public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
     {
         $algorithm = self::identifySignatureAlgorithmHelper($key);
         $this->cert['tbsCertificate']['signature'] = $algorithm;
@@ -1339,7 +1341,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
         // IPv6 addresses in URLs are enclosed in square brackets
         $host = $components['host'];
-        if (strlen($host) > 2 && $host[0] == '[' && $host[strlen($host) - 1] == ']') {
+        if (strlen($host) > 2 && $host[0] === '[' && $host[strlen($host) - 1] === ']') {
             $host = substr($host, 1, -1);
         }
         $ip = inet_pton($host);
@@ -1397,7 +1399,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     private function matchesWildcard(string $name, string $host): bool
     {
         if (!str_contains($name, '*')) {
-            return strcasecmp($name, $host) == 0;
+            return strcasecmp($name, $host) === 0;
         }
 
         if (substr_count($name, '*') > 1 || strlen($name) < 3 || !str_starts_with($name, '*.')) {
@@ -1410,7 +1412,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             return false;
         }
 
-        return strcasecmp(substr($name, 1), substr($host, $pos)) == 0;
+        return strcasecmp(substr($name, 1), substr($host, $pos)) === 0;
     }
 
     /**
@@ -1574,7 +1576,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      */
     private function validateSignatureCountable(bool $caonly, int $count, bool $fetched = false): bool
     {
-        if ($count == self::$recur_limit) {
+        if ($count === self::$recur_limit) {
             return false;
         }
 
@@ -1648,8 +1650,8 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         }
 
         // the fetches for a chain of issuers share one timeout
-        if ($count == 0) {
-            self::$urlFetchDeadline = microtime(true) + self::$urlFetchTimeout;
+        if ($count === 0) {
+            self::$urlFetchDeadline = hrtime(true) / 1e9 + self::$urlFetchTimeout;
         }
         $cert = self::fetchURL($url, self::$urlFetchDeadline);
         if (!isset($cert)) {
@@ -1950,7 +1952,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                 if ($base === '') {
                     return true;
                 }
-                if ($base[0] == '.') {
+                if ($base[0] === '.') {
                     return str_ends_with($name, $base);
                 }
                 return $name === $base || str_ends_with($name, '.' . $base);
@@ -1976,12 +1978,12 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                 if ($base === '') {
                     return true;
                 }
-                return $base[0] == '.' ? str_ends_with($domain, $base) : $domain === $base;
+                return $base[0] === '.' ? str_ends_with($domain, $base) : $domain === $base;
             case 'directoryName':
                 return str_starts_with($name, $base);
             case 'iPAddress':
                 // $base is the address followed by the mask
-                if (strlen($base) != 2 * strlen($name)) {
+                if (strlen($base) !== 2 * strlen($name)) {
                     return false;
                 }
                 $mask = substr($base, strlen($name));
@@ -2003,7 +2005,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     private static function fetchURL(string $url, ?float $deadline = null): ?string
     {
         // looking up the host and asking the callback count against the timeout too
-        $now = microtime(true);
+        $now = hrtime(true) / 1e9;
         $deadline ??= $now + self::$urlFetchTimeout;
         if ($now >= $deadline) {
             return null;
@@ -2042,7 +2044,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             case 'http':
                 // as in SSH2, no single wait is longer than an hour, so that an INF timeout still
                 // converts to a valid socket timeout
-                $timeout = min($deadline - microtime(true), 3600);
+                $timeout = min($deadline - hrtime(true) / 1e9, 3600);
                 if ($timeout <= 0) {
                     return null;
                 }
@@ -2061,7 +2063,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                 // read the whole response, giving up once it takes too long or gets too big
                 $response = '';
                 while (!feof($fsock)) {
-                    $timeout = min($deadline - microtime(true), 3600);
+                    $timeout = min($deadline - hrtime(true) / 1e9, 3600);
                     if ($timeout <= 0) {
                         return null;
                     }

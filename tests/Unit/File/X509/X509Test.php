@@ -292,9 +292,9 @@ aBtsWpliLSex/HHhtRW9AkBGcq67zKmEpJ9kXcYLEjJii3flFS+Ct/rNm+Hhm1l7
 
     public function testGetOID(): void
     {
-        $this->assertEquals('1.2.840.113549.1.1.5', ASN1::getOIDFromName('1.2.840.113549.1.1.5'));
-        $this->assertEquals('1.2.840.113549.1.1.5', ASN1::getOIDFromName('sha1WithRSAEncryption'));
-        $this->assertEquals('zzz', ASN1::getOIDFromName('zzz'));
+        $this->assertSame('1.2.840.113549.1.1.5', ASN1::getOIDFromName('1.2.840.113549.1.1.5'));
+        $this->assertSame('1.2.840.113549.1.1.5', ASN1::getOIDFromName('sha1WithRSAEncryption'));
+        $this->assertSame('zzz', ASN1::getOIDFromName('zzz'));
     }
 
     public function testIPAddressSubjectAltNamesDecoding(): void
@@ -377,10 +377,10 @@ Mj93
             'pomorskie',
         ];
         $actual = $x509->getSubjectDNProps('id-at-postalAddress')[0];
-        $this->assertEquals($expected[0], "$actual[0]");
-        $this->assertEquals($expected[1], "$actual[1]");
-        $this->assertEquals($expected[2], "$actual[2]");
-        $this->assertEquals($expected[3], "$actual[3]");
+        $this->assertSame($expected[0], "$actual[0]");
+        $this->assertSame($expected[1], "$actual[1]");
+        $this->assertSame($expected[2], "$actual[2]");
+        $this->assertSame($expected[3], "$actual[3]");
 
         $expected = 'C = PL, O = Urz\C4\85d Miasta Gdyni, serialNumber = PESEL: 61060603118, CN = Jerzy Przeworski, postalAddress = #30460C22416C2E204D6172737A61C5826B61205069C582737564736B6965676F2035322F35340C0D38312D333832204764796E69610C06506F6C736B610C09706F6D6F72736B6965, GN = Jerzy, SN = Przeworski';
         $this->assertEquals($expected, $x509->getSubjectDN(X509::DN_STRING));
@@ -1341,7 +1341,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         $this->urlFetches = [];
 
         // the time for the chain is up, so the issuer's issuer isn't fetched
-        self::setVar($x509, 'urlFetchDeadline', microtime(true));
+        self::setVar($x509, 'urlFetchDeadline', hrtime(true) / 1e9);
         $this->assertFalse(self::callFunc($x509, 'testForIntermediate', [true, 1]));
         $this->assertSame([], $this->urlFetches);
 
@@ -2114,7 +2114,7 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2051')]
-    public function testRSACertWithECSDASig()
+    public function testRSACertWithECSDASig(): void
     {
         // a secp256r1 key
         $CAPrivKey = PublicKeyLoader::load('-----BEGIN PRIVATE KEY-----
@@ -2322,7 +2322,7 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
         $CRLCache = [];
         $cacheMisses = $cacheHits = 0;
         // crl.bin stands in for the CRL at the cert's distribution point, so the test needs no network
-        X509::setCRLLookupCallback(function (string $url, BigInteger $serial) use (&$CRLCache, &$cacheHits, &$cacheMisses) {
+        X509::setCRLLookupCallback(function (string $url, BigInteger $serial) use (&$CRLCache, &$cacheHits, &$cacheMisses): bool {
             $this->assertSame('http://crl.thawte.com/ThawteSGCCA.crl', $url);
             if (isset($CRLCache[$url])) {
                 $cacheHits++;

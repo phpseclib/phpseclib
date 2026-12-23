@@ -4,6 +4,8 @@
  * @license   http://www.opensource.org/licenses/mit-license.html  MIT License
  */
 
+declare(strict_types=1);
+
 namespace phpseclib4\Tests\Unit\Math;
 
 use phpseclib4\Math\BinaryField;
@@ -12,7 +14,7 @@ use phpseclib4\Tests\PhpseclibTestCase;
 
 class BinaryFieldTest extends PhpseclibTestCase
 {
-    public static function badBinaryFieldDegrees()
+    public static function badBinaryFieldDegrees(): array
     {
         return [
             'exponent past the degree' => [[163, 200, 0]],
@@ -28,9 +30,19 @@ class BinaryFieldTest extends PhpseclibTestCase
      * past the degree grew a string to that many bytes (an out-of-memory fatal error)
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('badBinaryFieldDegrees')]
-    public function testBinaryFieldDegreesAreChecked(array $degrees)
+    public function testBinaryFieldDegreesAreChecked(array $degrees): void
     {
         $this->expectException(UnsupportedValueException::class);
         new BinaryField(...$degrees);
+    }
+
+    /**
+     * The bytes "100" and "1e2" are different elements, although PHP's == treats them as the same number
+     */
+    public function testEqualsWithNumericLookingBytes(): void
+    {
+        $field = new BinaryField(163, 7, 6, 3, 0);
+        $this->assertFalse($field->newInteger('100')->equals($field->newInteger('1e2')));
+        $this->assertTrue($field->newInteger('100')->equals($field->newInteger('100')));
     }
 }

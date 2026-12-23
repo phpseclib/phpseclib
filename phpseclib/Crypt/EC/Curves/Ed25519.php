@@ -142,7 +142,7 @@ class Ed25519 extends TwistedEdwards
                 throw new UnexpectedValueException('Unable to recover X coordinate');
             }
         }
-        if ($x->isOdd() != $sign) {
+        if ($x->isOdd() !== $sign) {
             $x = $x->negate();
         }
 
@@ -156,9 +156,9 @@ class Ed25519 extends TwistedEdwards
      *
      * Used by the various key handlers
      */
-    public function extractSecret(string $str): array
+    public function extractSecret(#[\SensitiveParameter] string $str): array
     {
-        if (strlen($str) != 32) {
+        if (strlen($str) !== 32) {
             throw new UnexpectedValueException('Private Key should be 32-bytes long');
         }
         // 1.  Hash the 32-byte private key using SHA-512, storing the digest in

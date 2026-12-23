@@ -112,9 +112,9 @@ class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringabl
 
     private static function loadString(string $spkac, int $mode): Constructed
     {
-        if ($mode != ASN1::FORMAT_DER) {
+        if ($mode !== ASN1::FORMAT_DER) {
             $newspkac = ASN1::extractBER($spkac);
-            if ($mode == ASN1::FORMAT_PEM && $spkac == $newspkac) {
+            if ($mode === ASN1::FORMAT_PEM && $spkac == $newspkac) {
                 throw new UnexpectedValueException('Unable to decode PEM');
             }
             $spkac = $newspkac;
@@ -132,10 +132,10 @@ class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringabl
         $decoded = ASN1::decodeBER($spkac);
 
         $rules = [];
-        $rules['publicKeyAndChallenge']['spki'] = function (Constructed &$spkac) {
+        $rules['publicKeyAndChallenge']['spki'] = function (Constructed &$spkac): void {
             try {
                 $spkac = PublicKeyLoader::load($spkac->getEncoded());
-                if ($spkac instanceof RSA && $spkac->getLoadedFormat() == 'PKCS8') {
+                if ($spkac instanceof RSA && $spkac->getLoadedFormat() === 'PKCS8') {
                     $spkac = $spkac->withPadding(RSA::SIGNATURE_PKCS1);
                 }
             } catch (NoKeyLoadedException) {
@@ -200,7 +200,7 @@ class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringabl
      *
      * @throws \phpseclib4\Exception\UnsupportedAlgorithmException if the algorithm is unsupported
      */
-    public function identifySignatureAlgorithm(PrivateKey $key): void
+    public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
     {
         $algorithm = self::identifySignatureAlgorithmHelper($key);
         $this->spkac['publicKeyAndChallenge']['signature'] = $algorithm;

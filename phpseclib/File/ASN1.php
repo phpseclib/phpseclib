@@ -176,7 +176,6 @@ abstract class ASN1
     /**
      * ASN.1 object identifiers
      *
-     * @var array
      * @link http://en.wikipedia.org/wiki/Object_identifier
      */
     private static array $oids = [];
@@ -230,6 +229,12 @@ abstract class ASN1
      * Decode the tag
      *
      * Returns the class, whether or not the tag is primitive or constructed and the tag number
+     *
+     * @return array{
+     *     constructed: int<0, 1>,
+     *     tag: int<0, max>,
+     *     class: int<0, 3>,
+     * }
      */
     public static function decodeTag(string $encoded, int &$encoded_pos = 0, ?int $end = null): array
     {
@@ -245,7 +250,7 @@ abstract class ASN1
         $constructed = ($type >> 5) & 1;
 
         $tag = $type & 0x1F;
-        if ($tag == 0x1F) {
+        if ($tag === 0x1F) {
             $tag = 0;
             // process septets (since the eighth bit is ignored, it's not an octet)
             do {
@@ -260,7 +265,7 @@ abstract class ASN1
                 }
                 $tag <<= 7;
                 $temp &= 0x7F;
-                if ($offset == 2 && $temp == 0) {
+                if ($offset === 2 && $temp === 0) {
                     throw new UnexpectedValueException('Bits 7 to 1 of the first subsequent octet shall not be all zero');
                 }
                 $tag |= $temp;
@@ -269,7 +274,7 @@ abstract class ASN1
 
         $class = ($type >> 6) & 3;
 
-        return compact('constructed', 'tag', 'class');
+        return ['constructed' => $constructed, 'tag' => $tag, 'class' => $class];
     }
 
     /**
@@ -285,7 +290,7 @@ abstract class ASN1
             throw new UnexpectedValueException('Not enough bytes to decode length');
         }
         $length = ord($encoded[$encoded_pos++]);
-        if ($length == 0x80) { // indefinite length
+        if ($length === 0x80) { // indefinite length
             // "[A sender shall] use the indefinite form (see 8.1.3.6) if the encoding is constructed and is not all
             //  immediately available." -- paragraph 8.1.3.2.c
             return null;
@@ -442,7 +447,7 @@ abstract class ASN1
         // decode UNIVERSAL tags
         switch ($tag) {
             case self::TYPE_BOOLEAN:
-                if (strlen($content) != 1) {
+                if (strlen($content) !== 1) {
                     // paragraph 8.2.1
                     if (!self::$blobsOnBadDecodes) {
                         // paragraph 8.8.2
@@ -1052,7 +1057,7 @@ abstract class ASN1
             case self::TYPE_UTC_TIME:
             case self::TYPE_GENERALIZED_TIME:
                 if (!is_string($source) && !$source instanceof \DateTimeInterface) {
-                    $type = is_object($source) ? $source::class : gettype($source);
+                    $type = get_debug_type($source);
                     throw new UnexpectedValueException(implode('/', self::$location) . " should be either a string or an instance of DateTimeInterface - $type given");
                 }
                 if ($tag === self::TYPE_UTC_TIME) {
@@ -1083,7 +1088,7 @@ abstract class ASN1
                     }
                     if (!is_array($source)) {
                         if (!is_string($source)) {
-                            $type = is_object($source) ? $source::class : gettype($source);
+                            $type = get_debug_type($source);
                             throw new UnexpectedValueException(implode('/', self::$location) . " should be either a string, an array or an instance of BitString - $type provided");
                         }
                         $value = $source;
@@ -1120,7 +1125,7 @@ abstract class ASN1
                     break;
                 }
                 if (!is_string($source) && !$source instanceof BitString) {
-                    $type = is_object($source) ? $source::class : gettype($source);
+                    $type = get_debug_type($source);
                     throw new UnexpectedValueException(implode('/', self::$location) . " should be either a string or an instance of BitString - $type provided");
                 }
                 $value = (string) $source;
@@ -1131,7 +1136,7 @@ abstract class ASN1
 
                    -- http://www.itu.int/ITU-T/studygroups/com17/languages/X.690-0207.pdf#page=16 */
                 if (!Strings::is_stringable($source)) {
-                    $type = is_object($source) ? $source::class : gettype($source);
+                    $type = get_debug_type($source);
                     throw new UnexpectedValueException(implode('/', self::$location) . " (a $type) could not be converted to a string");
                 }
                 $value = (string) $source;
@@ -1380,14 +1385,14 @@ abstract class ASN1
         // DateTime::createFromFormat skips non-digits in front of numbers and rolls
         // out-of-range fields over (month 13, Feb 30, 24:00, :60), so check the form here
         // and its warnings below
-        $pattern = $tag == self::TYPE_UTC_TIME ?
+        $pattern = $tag === self::TYPE_UTC_TIME ?
             '#^\d{10}(?:\d{2})?(?:Z|[+-](\d\d)(\d\d))?$#D' :
             '#^\d{14}(?:\.\d{1,6})?(?:Z|[+-](\d\d)(\d\d))?$#D';
         if (!preg_match($pattern, $content, $m) || (isset($m[1]) && ($m[1] > 23 || $m[2] > 59))) {
             throw new UnexpectedValueException('Malformed time');
         }
 
-        if ($tag == self::TYPE_UTC_TIME) {
+        if ($tag === self::TYPE_UTC_TIME) {
             // https://www.itu.int/ITU-T/studygroups/com17/languages/X.690-0207.pdf#page=28 says "the seconds
             // element shall always be present" but none-the-less I've seen X509 certs where it isn't and if the
             // browsers parse it phpseclib ought to too
@@ -1400,7 +1405,7 @@ abstract class ASN1
             $format .= '.u';
         }
 
-        if ($content[-1] == 'Z') {
+        if ($content[-1] === 'Z') {
             $content = substr($content, 0, -1) . '+0000';
         }
 
@@ -1408,7 +1413,7 @@ abstract class ASN1
             $format .= 'O';
         }
 
-        $result = $tag == self::TYPE_UTC_TIME ?
+        $result = $tag === self::TYPE_UTC_TIME ?
             UTCTime::createFromFormat($format, $content) :
             GeneralizedTime::createFromFormat($format, $content);
 
@@ -1450,11 +1455,11 @@ abstract class ASN1
             return;
         }
         foreach (new \DirectoryIterator(__DIR__ . '/ASN1/OIDs/') as $file) {
-            if ($file->getExtension() != 'php') {
+            if ($file->getExtension() !== 'php') {
                 continue;
             }
             $name = $file->getBasename('.php');
-            if ($name[0] == '.') {
+            if ($name[0] === '.') {
                 continue;
             }
             self::loadOIDs($name);

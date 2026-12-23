@@ -6,6 +6,8 @@
  * @license   http://www.opensource.org/licenses/mit-license.html  MIT License
  */
 
+declare(strict_types=1);
+
 namespace phpseclib4\Tests\Unit\Crypt;
 
 use phpseclib4\Crypt\DES;
@@ -16,7 +18,7 @@ use phpseclib4\Tests\PhpseclibTestCase;
 // key and iv padding between the multiple engines
 class DESTest extends PhpseclibTestCase
 {
-    public function testEncryptPadding()
+    public function testEncryptPadding(): void
     {
         $engines = [
             'PHP',
@@ -36,11 +38,11 @@ class DESTest extends PhpseclibTestCase
             $result = pack('H*', '3e7613642049af1e');
 
             $test = $des->encrypt('d');
-            $this->assertEquals($result, $test, "Failed asserting that the $engine engine produced the correct result");
+            $this->assertSame($result, $test, "Failed asserting that the $engine engine produced the correct result");
         }
     }
 
-    public function testDecryptPadding()
+    public function testDecryptPadding(): void
     {
         $engines = [
             'PHP',
@@ -61,7 +63,7 @@ class DESTest extends PhpseclibTestCase
             $result = pack('H*', '79b305d1ce555221');
 
             $test = $des->decrypt("d\0\0\0\0\0\0\0");
-            $this->assertEquals($result, $test, "Failed asserting that the $engine engine produced the correct result");
+            $this->assertSame($result, $test, "Failed asserting that the $engine engine produced the correct result");
         }
     }
 

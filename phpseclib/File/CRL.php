@@ -116,9 +116,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     private static function loadString(string $crl, int $mode): Constructed
     {
-        if ($mode != ASN1::FORMAT_DER) {
+        if ($mode !== ASN1::FORMAT_DER) {
             $newcrl = ASN1::extractBER($crl);
-            if ($mode == ASN1::FORMAT_PEM && $crl == $newcrl) {
+            if ($mode === ASN1::FORMAT_PEM && $crl == $newcrl) {
                 throw new UnexpectedValueException('Unable to decode PEM');
             }
             $crl = $newcrl;
@@ -554,7 +554,7 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      *
      * @throws \phpseclib4\Exception\UnsupportedAlgorithmException if the algorithm is unsupported
      */
-    public function identifySignatureAlgorithm(PrivateKey $key): void
+    public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
     {
         $algorithm = self::identifySignatureAlgorithmHelper($key);
         $this->crl['tbsCertList']['signature'] = $algorithm;

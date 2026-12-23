@@ -106,7 +106,7 @@ class Agent
                 throw new ServiceUnavailableException("Unable to connect to ssh-agent (Error $errno: $errstr)");
             }
         } else {
-            if (substr($address, 0, 9) != '\\\\.\\pipe\\' || str_contains(substr($address, 9), '\\')) {
+            if (substr($address, 0, 9) !== '\\\\.\\pipe\\' || str_contains(substr($address, 9), '\\')) {
                 throw new UnexpectedValueException('Address is not formatted as a named pipe should be');
             }
 
@@ -222,7 +222,7 @@ class Agent
     /**
      * Forward data to SSH Agent and return data reply
      */
-    public function forwardData(string $data): ?string
+    public function forwardData(#[\SensitiveParameter] string $data): ?string
     {
         // the server decides how agent messages are split up into SSH_MSG_CHANNEL_DATA packets. a packet can hold part of
         // a message (even less than its length), the end of one message and the start of another or several messages
@@ -241,7 +241,7 @@ class Agent
                 break;
             }
             $message = substr($this->socket_buffer, 0, $agent_data_bytes + 4);
-            $this->socket_buffer = (string) substr($this->socket_buffer, $agent_data_bytes + 4);
+            $this->socket_buffer = substr($this->socket_buffer, $agent_data_bytes + 4);
 
             // the server can list keys and get signatures but key management (adding and removing keys, locking the
             // agent, etc) can only be done locally. that includes extensions. session-bind@openssh.com is how the agent

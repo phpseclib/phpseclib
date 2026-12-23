@@ -59,6 +59,11 @@ abstract class XML
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     curve: BaseCurve,
+     *     QA: list<Integer>,
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -106,7 +111,7 @@ abstract class XML
 
         libxml_use_internal_errors($use_errors);
 
-        return compact('curve', 'QA');
+        return ['curve' => $curve, 'QA' => $QA];
     }
 
     /**
@@ -171,10 +176,10 @@ abstract class XML
     {
         $x = self::query($xpath, 'publickey/x');
         $y = self::query($xpath, 'publickey/y');
-        if ($x->length != 1 || !$x->item(0)->hasAttribute('Value')) { // @phpstan-ignore method.notFound (XPath selects the X element; DOM list typing is broader)
+        if ($x->length !== 1 || !$x->item(0)->hasAttribute('Value')) { // @phpstan-ignore method.notFound (XPath selects the X element; DOM list typing is broader)
             throw new UnexpectedValueException('Exactly one Public Key / X coordinate must be present');
         }
-        if ($y->length != 1 || !$y->item(0)->hasAttribute('Value')) { // @phpstan-ignore method.notFound (XPath selects the Y element; DOM list typing is broader)
+        if ($y->length !== 1 || !$y->item(0)->hasAttribute('Value')) { // @phpstan-ignore method.notFound (XPath selects the Y element; DOM list typing is broader)
             throw new UnexpectedValueException('Exactly one Public Key / Y coordinate must be present');
         }
         $point = [
@@ -216,13 +221,13 @@ abstract class XML
         if ($namedCurve->length > 1) {
             throw new UnexpectedValueException('Exactly one NamedCurve must be present');
         }
-        if ($namedCurve->length == 1) {
+        if ($namedCurve->length === 1) {
             // XML Signature 1.1 uses the URI attribute whereas RFC4050 uses URN
             $namedCurve = $namedCurve->item(0);
             $attribute = $namedCurve->hasAttribute('URI') ? 'URI' : 'URN'; // @phpstan-ignore method.notFound (XPath selects the NamedCurve element; DOM list typing is broader)
             $oid = $namedCurve->getAttribute($attribute); // @phpstan-ignore method.notFound (XPath selects the NamedCurve element; DOM list typing is broader)
             $oid = preg_replace('#[^\d.]#', '', $oid);
-            $name = array_search($oid, Curves::OIDs);
+            $name = array_search($oid, Curves::OIDs, true);
             if ($name === false) {
                 throw new UnsupportedCurveException('Curve with OID of ' . $oid . ' is not supported');
             }
@@ -249,6 +254,7 @@ abstract class XML
             'unknown' => [],
         ];
 
+        $values = [];
         foreach ($fieldTypes as $type => $queries) {
             foreach ($queries as $query) {
                 $result = self::query($xpath, $query);
@@ -259,7 +265,7 @@ abstract class XML
                 if ($result->length > 1) {
                     throw new UnexpectedValueException('Exactly one ' . strtoupper($param) . ' must be present');
                 }
-                $$param = self::decodeValue($result->item(0)->textContent);
+                $values[$param] = self::decodeValue($result->item(0)->textContent);
             }
             break;
         }
@@ -271,8 +277,7 @@ abstract class XML
 
         switch ($type) {
             case 'prime-field':
-                // @phpstan-ignore variable.undefined ($p is assigned by the variable-variable loop above only when the prime-field query matched, which is exactly the case selected here.)
-                $p = new BigInteger($p, 256);
+                $p = new BigInteger($values['p'], 256);
                 $order = new BigInteger($order, 256);
                 self::checkCurveSize($p->getLength(), $order);
                 $curve = new PrimeCurve();
@@ -304,6 +309,7 @@ abstract class XML
             'unknown' => [],
         ];
 
+        $values = [];
         foreach ($fieldTypes as $type => $queries) {
             foreach ($queries as $query) {
                 $result = self::query($xpath, $query);
@@ -314,7 +320,7 @@ abstract class XML
                 if ($result->length > 1) {
                     throw new UnexpectedValueException('Exactly one ' . strtoupper($param) . ' must be present');
                 }
-                $$param = $result->item(0)->textContent;
+                $values[$param] = $result->item(0)->textContent;
             }
             break;
         }
@@ -327,8 +333,7 @@ abstract class XML
 
         switch ($type) {
             case 'prime-field':
-                // @phpstan-ignore variable.undefined ($p is assigned by the variable-variable loop above only when the prime-field query matched, which is exactly the case selected here.)
-                $p = new BigInteger(str_replace(["\r", "\n", ' ', "\t"], '', $p));
+                $p = new BigInteger(str_replace(["\r", "\n", ' ', "\t"], '', $values['p']));
                 $order = new BigInteger(str_replace(["\r", "\n", ' ', "\t"], '', $order));
                 self::checkCurveSize($p->getLength(), $order);
 

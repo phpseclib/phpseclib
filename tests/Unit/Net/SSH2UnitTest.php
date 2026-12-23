@@ -53,10 +53,10 @@ class SSH2UnitTest extends PhpseclibTestCase
         self::requireInternals(SSH2::class);
 
         $reflection = new \ReflectionClass(SSH2::class);
-        $masks = array_filter($reflection->getConstants(), fn ($k) => str_starts_with($k, 'MASK_'), ARRAY_FILTER_USE_KEY);
+        $masks = array_filter($reflection->getConstants(), fn ($k): bool => str_starts_with($k, 'MASK_'), ARRAY_FILTER_USE_KEY);
         $bitmap = 0;
         foreach ($masks as $mask => $bit) {
-            $this->assertEquals(0, $bitmap & $bit, "Got unexpected mask {$mask}");
+            $this->assertSame(0, $bitmap & $bit, "Got unexpected mask {$mask}");
             $bitmap |= $bit;
             $this->assertEquals($bit, $bitmap & $bit, "Absent expected mask {$mask}");
         }
@@ -270,11 +270,11 @@ class SSH2UnitTest extends PhpseclibTestCase
     public function testGetTimeout(): void
     {
         $ssh = new SSH2('localhost');
-        $this->assertEquals(10, $ssh->getTimeout());
+        $this->assertSame(10, $ssh->getTimeout());
         $ssh->setTimeout(0);
-        $this->assertEquals(0, $ssh->getTimeout());
+        $this->assertSame(0, $ssh->getTimeout());
         $ssh->setTimeout(20);
-        $this->assertEquals(20, $ssh->getTimeout());
+        $this->assertSame(20, $ssh->getTimeout());
     }
 
     public function testTimeoutCountdownEndingOnZero(): void
@@ -301,7 +301,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         $payload = pack('CNNa*', MessageType::CHANNEL_DATA, SSH2::CHANNEL_AGENT_FORWARD, 1, "\x13");
         $padding = 8 - ((strlen($payload) + 5) % 8);
         $padding += $padding < 4 ? 8 : 0;
-        $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
         [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
         fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
         self::setVar($ssh, 'fsock', $client);
@@ -322,7 +322,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         $ssh = new SSH2('localhost');
         self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED | SSH2::MASK_LOGIN);
         // the server never responds to the channel open
-        $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
         [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
         self::setVar($ssh, 'fsock', $client);
         $ssh->setTimeout(1);
@@ -379,7 +379,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         self::setVar($ssh, 'window_size_server_to_client', array_fill_keys($channels, 0x7FFFFFFF));
         self::setVar($ssh, 'channelCount', count($channels));
         self::setVar($ssh, 'errorOnMultipleChannels', false);
-        $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
         [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
         self::setVar($ssh, 'fsock', $client);
 
@@ -416,7 +416,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         // no curTimeout, keepAlive
         $ssh = new SSH2('localhost');
         $ssh->setKeepAlive(2);
-        self::setVar($ssh, 'last_packet', microtime(true));
+        self::setVar($ssh, 'last_packet', hrtime(true));
         [$sec, ] = self::callFunc($ssh, 'get_stream_timeout');
         $this->assertGreaterThanOrEqual(1, $sec);
         $this->assertLessThanOrEqual(2, $sec);
@@ -425,14 +425,14 @@ class SSH2UnitTest extends PhpseclibTestCase
         $ssh = new SSH2('localhost');
         $ssh->setTimeout(1);
         $ssh->setKeepAlive(2);
-        self::setVar($ssh, 'last_packet', microtime(true));
+        self::setVar($ssh, 'last_packet', hrtime(true));
         $this->assertEquals([1, 0], self::callFunc($ssh, 'get_stream_timeout'));
 
         // curTimeout, smaller keepAlive
         $ssh = new SSH2('localhost');
         $ssh->setTimeout(5);
         $ssh->setKeepAlive(2);
-        self::setVar($ssh, 'last_packet', microtime(true));
+        self::setVar($ssh, 'last_packet', hrtime(true));
         [$sec, ] = self::callFunc($ssh, 'get_stream_timeout');
         $this->assertGreaterThanOrEqual(1, $sec);
         $this->assertLessThanOrEqual(2, $sec);
@@ -445,7 +445,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         // no curTimeout, keepAlive, last_packet exceeds keepAlive
         $ssh = new SSH2('localhost');
         $ssh->setKeepAlive(2);
-        self::setVar($ssh, 'last_packet', microtime(true) - 2);
+        self::setVar($ssh, 'last_packet', hrtime(true) - 2 * 1e9);
         $this->assertEquals([0, 0], self::callFunc($ssh, 'get_stream_timeout'));
     }
 
@@ -571,7 +571,7 @@ class SSH2UnitTest extends PhpseclibTestCase
             ->willReturn(true);
         $ssh->expects($this->once())
             ->method('send_binary_packet')
-            ->willReturnCallback(function () use ($ssh): void {
+            ->willReturnCallback(function () use ($ssh): never {
                 self::callFunc($ssh, 'disconnect_helper', [1]);
                 throw new \Exception('catch me');
             });
@@ -600,7 +600,7 @@ class SSH2UnitTest extends PhpseclibTestCase
             $payload = "\x78\x9C" . deflate_add($context, chr(200) . str_repeat('A', $length - 1), ZLIB_PARTIAL_FLUSH);
             $padding = 8 - ((strlen($payload) + 5) % 8);
             $padding += $padding < 4 ? 8 : 0;
-            $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+            $domain = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
             [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
             fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
             self::setVar($ssh, 'fsock', $client);
@@ -618,6 +618,37 @@ class SSH2UnitTest extends PhpseclibTestCase
                 $this->assertFalse($ssh->isConnected());
             }
         }
+    }
+
+    public function testCorruptCompressedPacket(): void
+    {
+        if (!function_exists('inflate_init')) {
+            self::markTestSkipped('zlib is not available');
+        }
+        self::requireInternals(SSH2::class);
+
+        $ssh = new SSH2('localhost');
+        self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED);
+        self::setVar($ssh, 'decompress', SSH2::NET_SSH2_COMPRESSION_ZLIB);
+        self::setVar($ssh, 'regenerate_decompression_context', true);
+
+        // a valid zlib header followed by a DEFLATE block with an invalid block type
+        $payload = "\x78\x9C\xFF\xFF\xFF\xFF";
+        // at least 4 bytes of padding are needed and, with this payload, that's 5 bytes
+        $padding = 8 - ((strlen($payload) + 5) % 8);
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
+        self::setVar($ssh, 'fsock', $client);
+        self::setVar($ssh, 'curTimeout', 5);
+
+        try {
+            self::callFunc($ssh, 'get_binary_packet');
+            $this->fail('UnexpectedValueException should have been thrown');
+        } catch (UnexpectedValueException $e) {
+            $this->assertSame('Unable to decompress packet', $e->getMessage());
+        }
+        $this->assertFalse($ssh->isConnected());
     }
 
     public function testChannelCloseForActiveChannel(): void
@@ -771,7 +802,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         foreach ($tests as [$packets, $class, $message]) {
             $ssh = new SSH2('localhost');
             self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED);
-            $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+            $domain = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
             [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
             foreach ($packets as $payload) {
                 $padding = 8 - ((strlen($payload) + 5) % 8);
@@ -829,7 +860,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         foreach ($tests as [$f, $valid]) {
             $ssh = new SSH2('localhost');
             self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED);
-            $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+            $domain = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
             [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
             $hostkey = pack('Na*', strlen('ssh-rsa'), 'ssh-rsa');
             $signature = pack('Na*Na*', strlen('ssh-rsa'), 'ssh-rsa', 0, '');

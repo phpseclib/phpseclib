@@ -11,7 +11,7 @@ declare(strict_types=1);
 namespace phpseclib4\Tests\Unit\File\X509;
 
 use phpseclib4\Crypt\EC;
-use phpseclib4\Exception\{InvalidStateException, UnsupportedAlgorithmException};
+use phpseclib4\Exception\{InvalidStateException, ResourceLimitException, UnsupportedAlgorithmException};
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Constructed;
 use phpseclib4\File\ASN1\Maps\LogotypeExtn;
@@ -527,5 +527,35 @@ class LogotypeTest extends PhpseclibTestCase
 
             $this->assertSame([], $cert->getIssuerLogos(), $file);
         }
+    }
+
+    /**
+     * gzip compressed logos are decompressed but only up to 1 MB
+     */
+    public function testGetSubjectLogosRejectsLargeCompressedLogos(): void
+    {
+        foreach ([1024 * 1024 => false, 1024 * 1024 + 1 => true] as $size => $tooLarge) {
+            $cert = new X509();
+            $cert->setExtension('id-pe-logotype', [
+                'subjectLogo' => ['direct' => ['image' => [['imageDetails' => [
+                    'mediaType' => 'image/png',
+                    'logotypeHash' => [['hashAlg' => ['algorithm' => 'id-sha256'], 'hashValue' => "\0"]],
+                    'logotypeURI' => ['data:image/png;base64,' . base64_encode(gzencode(str_repeat("\0", $size)))],
+                ]]]]],
+            ]);
+            $cert = X509::load($cert->toString());
+
+            if ($tooLarge) {
+                $this->expectException(ResourceLimitException::class);
+            }
+            $this->assertSame($size, strlen($cert->getSubjectLogos()[0]['data']));
+        }
+    }
+
+    public function testAddSubjectLogoRejectsLargeCompressedSVG(): void
+    {
+        $cert = new X509();
+        $this->expectException(ResourceLimitException::class);
+        $cert->addSubjectLogo('image/svg+xml', gzencode(str_repeat(' ', 1024 * 1024 + 1)));
     }
 }

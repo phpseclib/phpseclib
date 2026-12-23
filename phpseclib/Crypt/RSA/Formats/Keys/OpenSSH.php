@@ -36,6 +36,22 @@ abstract class OpenSSH extends Progenitor
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     publicExponent: BigInteger,
+     *     modulus: BigInteger,
+     *     privateExponent: BigInteger,
+     *     primes: array{1: BigInteger, 2: BigInteger},
+     *     coefficients: array{2: BigInteger},
+     *     exponents: array{1: ?BigInteger, 2: ?BigInteger},
+     *     comment: string,
+     *     isPublicKey: false,
+     * }|array{
+     *     isPublicKey: true,
+     *     modulus: BigInteger,
+     *     publicExponent: BigInteger,
+     *     comment: ?string,
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -71,10 +87,23 @@ abstract class OpenSSH extends Progenitor
 
             $isPublicKey = false;
 
-            return compact('publicExponent', 'modulus', 'privateExponent', 'primes', 'coefficients', 'exponents', 'comment', 'isPublicKey');
+            return [
+                'publicExponent' => $publicExponent,
+                'modulus' => $modulus,
+                'privateExponent' => $privateExponent,
+                'primes' => $primes,
+                'coefficients' => $coefficients,
+                'exponents' => $exponents,
+                'comment' => $comment,
+                'isPublicKey' => $isPublicKey,
+            ];
         }
 
+        // RFC 4253 § 6.6: string "ssh-rsa", mpint e, mpint n
         [$publicExponent, $modulus] = Strings::unpackSSH2('ii', $parsed['publicKey']);
+        if (strlen($parsed['publicKey'])) {
+            throw new UnexpectedValueException('Unexpected trailing data after the public key (' . strlen($parsed['publicKey']) . ' bytes)');
+        }
 
         return [
             'isPublicKey' => true,

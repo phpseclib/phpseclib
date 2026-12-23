@@ -91,12 +91,12 @@ class RC2Test extends PhpseclibTestCase
         $internal = $rc2->encrypt('d');
 
         $result = pack('H*', 'e3b36057f4821346');
-        $this->assertEquals($result, $internal, 'Failed asserting that the internal engine produced the correct result');
+        $this->assertSame($result, $internal, 'Failed asserting that the internal engine produced the correct result');
 
         $rc2->setPreferredEngine('OpenSSL');
-        if ($rc2->getEngine() == 'OpenSSL') {
+        if ($rc2->getEngine() === 'OpenSSL') {
             $openssl = $rc2->encrypt('d');
-            $this->assertEquals($result, $openssl, 'Failed asserting that the OpenSSL engine produced the correct result');
+            $this->assertSame($result, $openssl, 'Failed asserting that the OpenSSL engine produced the correct result');
         } else {
             self::markTestSkipped('Unable to initialize OpenSSL engine');
         }

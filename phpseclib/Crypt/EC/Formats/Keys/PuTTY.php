@@ -67,7 +67,7 @@ abstract class PuTTY extends Progenitor
 
         if ($components['curve'] instanceof TwistedEdwardsCurve) {
             [$private] = Strings::unpackSSH2('s', $private);
-            if (strlen($private) != 32) {
+            if (strlen($private) !== 32) {
                 throw new UnexpectedValueException('Length of ssh-ed25519 key should be 32');
             }
             $arr = $components['curve']->extractSecret($private); // @phpstan-ignore method.notFound (Built-in Ed25519 and Ed448 curves provide extractSecret().)

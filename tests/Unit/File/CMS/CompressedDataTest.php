@@ -10,12 +10,36 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File\CMS;
 
-use phpseclib4\Exception\UnsupportedValueException;
+use phpseclib4\Exception\{ResourceLimitException, UnsupportedValueException};
 use phpseclib4\File\CMS;
 use phpseclib4\Tests\PhpseclibTestCase;
 
 class CompressedDataTest extends PhpseclibTestCase
 {
+    public function tearDown(): void
+    {
+        CMS\CompressedData::setMaxContentSize(16 * 1024 * 1024);
+        parent::tearDown();
+    }
+
+    public function testMaxContentSize(): void
+    {
+        if (!function_exists('zlib_encode')) {
+            self::markTestSkipped('zlib_encode() not available');
+        }
+
+        // loading it again gets rid of the uncompressed content new CompressedData() keeps
+        $cms = CMS::load((string) new CMS\CompressedData(str_repeat('a', 1001)));
+
+        CMS\CompressedData::setMaxContentSize(1001);
+        $this->assertSame(str_repeat('a', 1001), $cms->getContent());
+
+        $cms = CMS::load((string) $cms);
+        CMS\CompressedData::setMaxContentSize(1000);
+        $this->expectException(ResourceLimitException::class);
+        $cms->getContent();
+    }
+
     public function testDecompress(): void
     {
         if (!function_exists('zlib_decode')) {
@@ -52,7 +76,7 @@ cT0=');
 
         $plaintext = 'ASDFASDF';
         $cms = new CMS\CompressedData($plaintext);
-        $this->assertEquals($plaintext, $cms->getContent());
+        $this->assertSame($plaintext, $cms->getContent());
         $this->assertNotEmpty("$cms");
     }
 
@@ -75,36 +99,22 @@ cT0=');
 
     public function testGetContentRetriesInvalidPayloadAndRecovers(): void
     {
-        if (!function_exists('zlib_encode') || !function_exists('zlib_decode')) {
-            self::markTestSkipped('zlib_encode() or zlib_decode() not available');
+        if (!function_exists('zlib_encode')) {
+            self::markTestSkipped('zlib_encode() not available');
         }
 
         $cms = new CMS\CompressedData('cached plaintext');
         $this->assertSame('cached plaintext', $cms->getContent());
 
         $cms['content']['encapContentInfo']['eContent'] = 'invalid compressed data';
-        $warnings = 0;
-        set_error_handler(static function (int $severity, string $message) use (&$warnings): bool {
-            if ($severity === E_WARNING && str_contains($message, 'zlib_decode()')) {
-                $warnings++;
-                return true;
+        for ($i = 0; $i < 2; $i++) {
+            try {
+                $cms->getContent();
+                self::fail('Invalid compressed content should not return cached plaintext');
+            } catch (UnsupportedValueException $e) {
+                $this->assertSame('Unable to decompress the content', $e->getMessage());
             }
-
-            return false;
-        });
-        try {
-            for ($i = 0; $i < 2; $i++) {
-                try {
-                    $cms->getContent();
-                    self::fail('Invalid compressed content should not return cached plaintext');
-                } catch (UnsupportedValueException $e) {
-                    $this->assertSame('zlib_decode() returned false', $e->getMessage());
-                }
-            }
-        } finally {
-            restore_error_handler();
         }
-        $this->assertSame(2, $warnings);
 
         $cms['content']['encapContentInfo']['eContent'] = zlib_encode('recovered plaintext', ZLIB_ENCODING_DEFLATE);
         $this->assertSame('recovered plaintext', $cms->getContent());

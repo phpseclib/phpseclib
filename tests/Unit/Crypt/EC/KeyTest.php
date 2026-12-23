@@ -778,7 +778,7 @@ MIIEDwIBADATBgcqhkjOPQIBBggqhkjOPQMBBwSCA/MwggPvAgEBBIID6P//////
 
     public function testOpenSSHEncryptedCreation(): void
     {
-        if (PHP_INT_SIZE == 4) {
+        if (PHP_INT_SIZE === 4) {
             self::markTestSkipped('32-bit integers slow OpenSSH encrypted keys down too much');
         }
 
@@ -1093,7 +1093,7 @@ aMkYgqbX0GDi9J8M21Baumkt+KC+ipRcVVjLnWWSDVY=
         $key = EC::createKey('Ed25519')->withPassword('0');
 
         $formats = ['PKCS8'];
-        if (PHP_INT_SIZE == 8) {
+        if (PHP_INT_SIZE === 8) {
             // 32-bit integers slow OpenSSH encrypted keys down too much
             $formats[] = 'OpenSSH';
         }
@@ -1136,7 +1136,7 @@ aMkYgqbX0GDi9J8M21Baumkt+KC+ipRcVVjLnWWSDVY=
 
     public static function malformedKeys(): array
     {
-        $ssh = function ($type, $curve, $point) {
+        $ssh = function ($type, $curve, $point): string {
             $str = pack('N', strlen($type)) . $type . pack('N', strlen($curve)) . $curve . pack('N', strlen($point)) . $point;
             return "$type " . base64_encode($str);
         };
@@ -1203,5 +1203,44 @@ AAAAAAAAAAAAAAAAAQIhAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB
 AgEBA0IABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAA
 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE=
 -----END PUBLIC KEY-----');
+    }
+
+    /**
+     * Data after the end of the key, per RFC 8709 § 4 and RFC 5656 § 3.1, should be rejected
+     */
+    public function testOpenSSHPublicKeyWithTrailingData(): void
+    {
+        $keys = [
+            'ssh-ed25519' => 'AAAAC3NzaC1lZDI1NTE5AAAAID8L1grjX6aoEFXdLtj4FjwK43+unm/zHmzb97xkJyqe',
+            'ecdsa-sha2-nistp256' => 'AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBDpXnJRj3bMPA1YBOXGicAO/aE/8JccK6x+d+2gHh5WCc8wJWlcJuUB5nSxBwgcvX7VXnzdfd+UUKCO7JIT6kyk='
+        ];
+        foreach ($keys as $type => $key) {
+            $this->assertInstanceOf(PublicKey::class, PublicKeyLoader::load("$type $key"));
+            foreach (["\0", "\0\0\0\5extra"] as $suffix) {
+                try {
+                    PublicKeyLoader::load("$type " . base64_encode(base64_decode($key) . $suffix));
+                    $this->fail("$type key with " . strlen($suffix) . ' bytes of trailing data should not have loaded');
+                } catch (NoKeyLoadedException $e) {
+                    $this->addToAssertionCount(1);
+                }
+            }
+        }
+    }
+
+    /**
+     * Per RFC 5656 § 3.1 the curve identifier needs to match the key type
+     */
+    public function testOpenSSHPublicKeyWithMismatchedCurve(): void
+    {
+        // ecdsa-sha2-nistp384 key
+        $blob = base64_decode('AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBAZeAlj0emsQdkRUlCFwjMqrJb17IjZl8JhrdwPVHkvMf3Nl5v+4MGfz8f/korDqIFdMkExJ1ODw4mRUwYXPp5AjYH3Snm6hWNjFZUQtBvNczMV8vAhG760isD3ksEctlw==');
+        $key = PublicKeyLoader::load('ecdsa-sha2-nistp384 ' . base64_encode($blob));
+        $this->assertInstanceOf(PublicKey::class, $key);
+        $this->assertSame('secp384r1', $key->getCurve());
+
+        // change the key type to ecdsa-sha2-nistp256 but leave the curve as nistp384
+        $blob = substr_replace($blob, '256', 20, 3);
+        $this->expectException(NoKeyLoadedException::class);
+        PublicKeyLoader::load('ecdsa-sha2-nistp256 ' . base64_encode($blob));
     }
 }

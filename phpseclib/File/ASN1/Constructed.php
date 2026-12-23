@@ -256,7 +256,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
          *
          * then it should parse that using the existing logic
          */
-        if ($this->tag == ASN1::TYPE_OCTET_STRING && $this->contentEnd > $this->contentStart && $this->buffer[$this->contentStart] === chr(ASN1::TYPE_OCTET_STRING)) {
+        if ($this->tag === ASN1::TYPE_OCTET_STRING && $this->contentEnd > $this->contentStart && $this->buffer[$this->contentStart] === chr(ASN1::TYPE_OCTET_STRING)) {
             $sample = ASN1::decodeBER($this->buffer, $this->start + $offset, $this->contentStart + $offset, $this->contentEnd);
             $len = $sample['length'];
             // the header bytes go into the pattern, so they have to be quoted, and PCRE caps {n} at 65535
@@ -293,11 +293,11 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
                 $decoded[] = $temp;
             } catch (EOCException $e) {
                 if (!$this->indefinite) {
-                    throw new UnexpectedValueException('End-of-contents in definite-length content');
+                    throw new UnexpectedValueException('End-of-contents in definite-length content', previous: $e);
                 }
                 break;
             } catch (\Exception $e) {
-                $canHoldBlob = $this->tag == ASN1::TYPE_SEQUENCE || $this->tag == ASN1::TYPE_SET;
+                $canHoldBlob = $this->tag === ASN1::TYPE_SEQUENCE || $this->tag === ASN1::TYPE_SET;
                 if (!$canHoldBlob || !ASN1::isBlobsOnBadDecodesEnabled() || $e instanceof ExcessivelyDeepDataException) {
                     throw $e;
                 }
@@ -361,7 +361,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
                     }
                     $segments[] = (string) $content['content'];
                 }
-                if ($this->tag == ASN1::TYPE_BIT_STRING) {
+                if ($this->tag === ASN1::TYPE_BIT_STRING) {
                     // X.690 8.6.4: every segment starts with its own unused-bits octet,
                     // and only the last segment may have unused bits
                     $unused = "\0";
@@ -382,7 +382,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
                 }
                 if ($excessivelyDeepData) {
                     $value = new ExcessivelyDeepData($this->rawheader . $result);
-                } elseif ($this->tag == ASN1::TYPE_BIT_STRING) {
+                } elseif ($this->tag === ASN1::TYPE_BIT_STRING) {
                     $value = new BitString($result);
                 } else {
                     $value = new OctetString($result);
@@ -686,7 +686,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
             // (eg. issuerLogo [1] / subjectLogo [2] in RFC 9399's LogotypeExtn).
             $maymatch = isset($temp['constant']) &&
                 $child['constant'] == $temp['constant'] &&
-                $tempClass == ASN1::CLASS_CONTEXT_SPECIFIC;
+                $tempClass === ASN1::CLASS_CONTEXT_SPECIFIC;
         }
 
         if ($maymatch) {
@@ -1009,7 +1009,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
                     $value = match ($value::class) {
                         Choice::class => $value->value->encoded(),
                         Constructed::class => $value->encoded(),
-                        default => throw new UnexpectedValueException($value::class . ' found - expecting Choice or Constructed')
+                        default => throw new UnexpectedValueException($value::class . ' found - expecting Choice or Constructed', previous: $e)
                     };
                     $result[$key] = new MalformedData($value);
                     continue;
@@ -1032,7 +1032,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
     private static function incrementDepth(int &$depth): void
     {
         $depth++;
-        if ($depth == ASN1::getRecursionDepth()) {
+        if ($depth === ASN1::getRecursionDepth()) {
             throw new ExcessivelyDeepDataException("Depth exceeds safe limits ($depth)");
         }
     }

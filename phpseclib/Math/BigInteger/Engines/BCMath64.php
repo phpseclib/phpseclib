@@ -78,7 +78,7 @@ class BCMath64 extends BCMath
         $value = '';
         $current = $this->value;
 
-        if ($current[0] == '-') {
+        if ($current[0] === '-') {
             $current = substr($current, 1);
         }
 

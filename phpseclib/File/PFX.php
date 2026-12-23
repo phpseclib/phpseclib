@@ -158,15 +158,18 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
      *
      * @see https://www.rfc-editor.org/rfc/rfc7292#section-4
      */
-    private static function verifyMAC(Constructed $macData, string $authSafe, #[\SensitiveParameter] string $password): void
-    {
+    private static function verifyMAC(
+        Constructed $macData,
+        #[\SensitiveParameter] string $authSafe,
+        #[\SensitiveParameter] string $password
+    ): void {
         $algorithm = (string) $macData['mac']['digestAlgorithm']['algorithm'];
         // the OIDs are named id-sha256, id-sha3/256, etc, save for md2 and md5
         $hashAlgorithm = preg_replace('#^id-#', '', $algorithm);
         try {
             $hash = new Hash($hashAlgorithm);
-        } catch (\Exception) {
-            throw new UnsupportedAlgorithmException("$algorithm is not a supported MAC algorithm");
+        } catch (\Exception $e) {
+            throw new UnsupportedAlgorithmException("$algorithm is not a supported MAC algorithm", previous: $e);
         }
         $iterations = isset($macData['iterations']) ? (int) (string) $macData['iterations'] : 1;
         $hash->setPassword($password, (string) $macData['macSalt'], $iterations);
@@ -248,7 +251,8 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
                 unset($value);
             }
         } else { // there is no password but there will be; CertBag's need to be moved around
-            $certs = $friendlyNames = $localKeyIDs = [];
+            $certs = [];
+            $attributes = ['friendlyNames' => [], 'localKeyIDs' => []];
             foreach ($this->pfx['authSafe']['content'] as $key => $value) {
                 $value = &$this->pfx['authSafe']['content'][$key];
                 if ($value['contentType'] == 'id-encryptedData') {
@@ -272,7 +276,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
                     }
                     unset($subvalue);
                 }
-                if ($numCertBags == count($value['content'])) {
+                if ($numCertBags === count($value['content'])) {
                     $value['contentType'] = 'id-encryptedData';
                     continue;
                 }
@@ -292,7 +296,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
                                         continue 2;
                                 }
                                 foreach ($attr['value'] as $attrValue) {
-                                    $$var[count($certs)][] = $attrValue;
+                                    $attributes[$var][count($certs)][] = $attrValue;
                                 }
                             }
                         }
@@ -310,7 +314,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
                 unset($value);
             }
             foreach ($certs as $i => $cert) {
-                $this->add($cert, friendlyName: $friendlyNames[$i] ?? null, localKeyID: $localKeyIDs[$i] ?? null); // @phpstan-ignore nullCoalesce.offset, nullCoalesce.offset (The attribute-name switch populates these variable-variable arrays by certificate index; PHPStan cannot connect those writes to these optional reads.)
+                $this->add($cert, friendlyName: $attributes['friendlyNames'][$i] ?? null, localKeyID: $attributes['localKeyIDs'][$i] ?? null);
             }
         }
         $this->password = $password;
@@ -660,7 +664,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
                     foreach ($subvalue['bagAttributes'] as $attr) {
                         if ($attr['type'] == $type) {
                             foreach ($attr['value'] as $subattr) {
-                                if (is_string($search) || $search::class == $subattr::class) {
+                                if (is_string($search) || $search::class === $subattr::class) {
                                     if ($subattr instanceof BaseString) {
                                         if ($subattr->isConvertable()) {
                                             $subattr = $subattr->toUTF8String();
@@ -758,7 +762,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         if (count($objects) > 2 || !count($objects)) {
             throw new InvalidArgumentException("$message - x1");
         }
-        if (count($objects) == 1) {
+        if (count($objects) === 1) {
             $private = $objects[0];
             if (!$private instanceof PrivateKey) {
                 throw new InvalidArgumentException("$message - x2");

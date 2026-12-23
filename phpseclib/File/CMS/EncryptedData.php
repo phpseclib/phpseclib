@@ -60,7 +60,7 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
     ) {
         $cipher = self::getPBES2EncryptionObject($encryptionAlgorithm);
         $keyLength = $cipher->getKeyLength() >> 3;
-        if (isset($key) && strlen($key) != $keyLength) {
+        if (isset($key) && strlen($key) !== $keyLength) {
             throw new LengthException('key is ' . strlen($key) . " bytes long; it should be $keyLength bytes long");
         }
         $this->cek = $key ?? random_bytes($keyLength);
@@ -616,7 +616,7 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
                 // is the CHOICE issuerAndSerialNumber, then the version MUST be 0.
                 // If the RecipientIdentifier is subjectKeyIdentifier, then the
                 // version MUST be 2.
-                'version' => $type == CMS::ISSUER_AND_DN ? 'v0' : 'v2',
+                'version' => $type === CMS::ISSUER_AND_DN ? 'v0' : 'v2',
                 'rid' => CMS::createSIDRID($x509, $type),
                 'keyEncryptionAlgorithm' => $algorithm,
                 'encryptedKey' => $publicKey->encrypt($this->cek),
@@ -720,8 +720,12 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
 
     // from https://www.secg.org/sec1-v2.pdf#page=38
     // $keydatalen should be the bytelength
-    public static function ANSIX963KDF(string $z, int $keydatalen, string $sharedinfo, \phpseclib4\Crypt\Hash $hash): string
-    {
+    public static function ANSIX963KDF(
+        #[\SensitiveParameter] string $z,
+        int $keydatalen,
+        string $sharedinfo,
+        \phpseclib4\Crypt\Hash $hash
+    ): string {
         $counter = "\0\0\0\1";
         $hashlen = $hash->getLengthInBytes();
         $k = '';

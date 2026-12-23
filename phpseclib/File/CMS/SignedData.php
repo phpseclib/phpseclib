@@ -245,7 +245,7 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
      *
      * @throws UnsupportedAlgorithmException if the algorithm is unsupported
      */
-    public function identifySignatureAlgorithm(PrivateKey $key): void
+    public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
     {
         if (!isset($this->tempSigner)) {
             $x509 = new X509($key->getPublicKey());
@@ -324,7 +324,7 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
         // the CHOICE issuerAndSerialNumber, then the version MUST be 1.  If
         // the SignerIdentifier is subjectKeyIdentifier, then the version
         // MUST be 3.
-        $version = $type == CMS::ISSUER_AND_DN ? 'v1' : 'v3';
+        $version = $type === CMS::ISSUER_AND_DN ? 'v1' : 'v3';
 
         $signingTime = new \DateTimeImmutable('now', new \DateTimeZone(@date_default_timezone_get()));
         $hash = $this->calculateFileHash('sha256');
@@ -639,7 +639,7 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
             }
         }
 
-        return $expected == $matches;
+        return $expected === $matches;
     }
 
     public function getEncoded(): string

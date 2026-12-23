@@ -511,7 +511,7 @@ abstract class SymmetricKey
                 $this->paddable = false;
                 break;
             case self::MODE_GCM:
-                if ($this->block_size != 16) {
+                if ($this->block_size !== 16) {
                     throw new InvalidModeException('GCM is only valid for block ciphers with a block size of 128 bits');
                 }
                 if (!isset(self::$gcmField)) {
@@ -533,7 +533,7 @@ abstract class SymmetricKey
      */
     protected static function initialize_static_variables(): void
     {
-        self::$use_reg_intval = PHP_VERSION_ID < 80500 || PHP_INT_SIZE == 8;
+        self::$use_reg_intval = PHP_VERSION_ID < 80500 || PHP_INT_SIZE === 8;
     }
 
     /**
@@ -545,11 +545,11 @@ abstract class SymmetricKey
      */
     public function setIV(string $iv): void
     {
-        if ($this->mode == self::MODE_ECB) {
+        if ($this->mode === self::MODE_ECB) {
             throw new BadMethodCallException('This mode does not require an IV.');
         }
 
-        if ($this->mode == self::MODE_GCM) {
+        if ($this->mode === self::MODE_GCM) {
             throw new BadMethodCallException('Use setNonce instead');
         }
 
@@ -557,7 +557,7 @@ abstract class SymmetricKey
             throw new BadMethodCallException('This algorithm does not use an IV.');
         }
 
-        if (strlen($iv) != $this->block_size) {
+        if (strlen($iv) !== $this->block_size) {
             throw new LengthException('Received initialization vector of size ' . strlen($iv) . ', but size ' . $this->block_size . ' is required');
         }
 
@@ -572,7 +572,7 @@ abstract class SymmetricKey
      */
     public function enablePoly1305(): void
     {
-        if ($this->mode == self::MODE_GCM) {
+        if ($this->mode === self::MODE_GCM) {
             throw new BadMethodCallException('Poly1305 cannot be used in GCM mode');
         }
 
@@ -587,11 +587,11 @@ abstract class SymmetricKey
      */
     public function setPoly1305Key(#[\SensitiveParameter] ?string $key = null): void
     {
-        if ($this->mode == self::MODE_GCM) {
+        if ($this->mode === self::MODE_GCM) {
             throw new BadMethodCallException('Poly1305 cannot be used in GCM mode');
         }
 
-        if (!is_string($key) || strlen($key) != 32) {
+        if (!is_string($key) || strlen($key) !== 32) {
             throw new LengthException('The Poly1305 key must be 32 bytes long (256 bits)');
         }
 
@@ -611,7 +611,7 @@ abstract class SymmetricKey
      */
     public function setNonce(string $nonce): void
     {
-        if ($this->mode != self::MODE_GCM) {
+        if ($this->mode !== self::MODE_GCM) {
             throw new BadMethodCallException('Nonces are only used in GCM mode.');
         }
 
@@ -626,7 +626,7 @@ abstract class SymmetricKey
      */
     public function setAAD(string $aad): void
     {
-        if ($this->mode != self::MODE_GCM && !$this->usePoly1305) {
+        if ($this->mode !== self::MODE_GCM && !$this->usePoly1305) {
             throw new BadMethodCallException('Additional authenticated data is only utilized in GCM mode or with Poly1305');
         }
 
@@ -638,7 +638,7 @@ abstract class SymmetricKey
      */
     public function usesIV(): bool
     {
-        return $this->mode != self::MODE_GCM && $this->mode != self::MODE_ECB;
+        return $this->mode !== self::MODE_GCM && $this->mode !== self::MODE_ECB;
     }
 
     /**
@@ -646,7 +646,7 @@ abstract class SymmetricKey
      */
     public function usesNonce(): bool
     {
-        return $this->mode == self::MODE_GCM;
+        return $this->mode === self::MODE_GCM;
     }
 
     /**
@@ -690,7 +690,7 @@ abstract class SymmetricKey
     {
         $this->explicit_key_length = $length >> 3;
 
-        if (isset($this->key) && strlen($this->key) != $this->explicit_key_length) {
+        if (isset($this->key) && strlen($this->key) !== $this->explicit_key_length) {
             throw new LengthException('Key has already been set and is not ' . $this->explicit_key_length . ' bytes long');
         }
     }
@@ -709,7 +709,7 @@ abstract class SymmetricKey
      */
     public function setKey(#[\SensitiveParameter] string $key): void
     {
-        if (isset($this->explicit_key_length) && strlen($key) != $this->explicit_key_length) {
+        if (isset($this->explicit_key_length) && strlen($key) !== $this->explicit_key_length) {
             throw new LengthException('Key length has already been set to ' . $this->explicit_key_length . ' bytes and this key is ' . strlen($key) . ' bytes');
         }
 
@@ -788,14 +788,14 @@ abstract class SymmetricKey
                         throw new LengthException('Derived key length cannot be longer 0 or less');
                     }
                     $dkLen = $func_args[3];
-                    $this->setKeyLength($method == 'pbkdf1' ? 4 * $dkLen : 8 * $dkLen);
+                    $this->setKeyLength($method === 'pbkdf1' ? 4 * $dkLen : 8 * $dkLen);
                 } else {
                     $key_length = $this->explicit_key_length ?? $this->key_length;
-                    $dkLen = $method == 'pbkdf1' ? 2 * $key_length : $key_length;
+                    $dkLen = $method === 'pbkdf1' ? 2 * $key_length : $key_length;
                 }
 
                 switch (true) {
-                    case $method == 'pkcs12':
+                    case $method === 'pkcs12':
                         /*
                          In this specification, however, all passwords are created from
                          BMPStrings with a NULL terminator.  This means that each character in
@@ -852,7 +852,7 @@ abstract class SymmetricKey
                         }
 
                         return;
-                    case $method == 'pbkdf1':
+                    case $method === 'pbkdf1':
                         if ($dkLen > $hashObj->getLengthInBytes()) {
                             throw new LengthException('Derived key length cannot be longer than the hash length');
                         }
@@ -924,7 +924,7 @@ abstract class SymmetricKey
             throw new InvalidStateException('Poly1305 key has not been set - call setPoly1305Key() first');
         }
 
-        if ($this->mode == self::MODE_GCM) {
+        if ($this->mode === self::MODE_GCM) {
             $oldIV = $this->iv;
             Strings::increment_str($this->iv);
             $cipher = new static('ctr');
@@ -1231,7 +1231,7 @@ abstract class SymmetricKey
             throw new InvalidStateException('Poly1305 key has not been set - call setPoly1305Key() first');
         }
 
-        if ($this->mode == self::MODE_GCM || isset($this->poly1305Key)) {
+        if ($this->mode === self::MODE_GCM || isset($this->poly1305Key)) {
             if (!isset($this->oldtag)) {
                 throw new InvalidStateException('Authentication Tag has not been set - call setTag() first');
             }
@@ -1541,7 +1541,7 @@ abstract class SymmetricKey
      */
     public function getTag(int $length = 16): string
     {
-        if ($this->mode != self::MODE_GCM && !$this->usePoly1305) {
+        if ($this->mode !== self::MODE_GCM && !$this->usePoly1305) {
             throw new BadMethodCallException('Authentication tags are only utilized in GCM mode or with Poly1305');
         }
 
@@ -1558,7 +1558,7 @@ abstract class SymmetricKey
             throw new LengthException('The authentication tag must be between 4 and 16 bytes long');
         }
 
-        return $length == 16 ?
+        return $length === 16 ?
             $this->newtag :
             substr($this->newtag, 0, $length);
     }
@@ -1572,7 +1572,7 @@ abstract class SymmetricKey
      */
     public function setTag(string $tag): void
     {
-        if ($this->mode != self::MODE_GCM && !$this->usePoly1305) {
+        if ($this->mode !== self::MODE_GCM && !$this->usePoly1305) {
             throw new BadMethodCallException('Authentication tags are only utilized in GCM mode or with Poly1305');
         }
 
@@ -1594,8 +1594,11 @@ abstract class SymmetricKey
      * @see self::encrypt()
      * @see self::decrypt()
      */
-    private function openssl_ctr_process(string $plaintext, string &$encryptIV, array &$buffer): string
-    {
+    private function openssl_ctr_process(
+        #[\SensitiveParameter] string $plaintext,
+        string &$encryptIV,
+        array &$buffer
+    ): string {
         $ciphertext = '';
 
         $block_size = $this->block_size;
@@ -1667,8 +1670,11 @@ abstract class SymmetricKey
      * @see self::encrypt()
      * @see self::decrypt()
      */
-    private function openssl_ofb_process(string $plaintext, string &$encryptIV, array &$buffer): string
-    {
+    private function openssl_ofb_process(
+        #[\SensitiveParameter] string $plaintext,
+        string &$encryptIV,
+        array &$buffer
+    ): string {
         if (strlen($buffer['xor'])) {
             $ciphertext = $plaintext ^ $buffer['xor'];
             $buffer['xor'] = substr($buffer['xor'], strlen($ciphertext));
@@ -1792,11 +1798,11 @@ abstract class SymmetricKey
      */
     public function enableContinuousBuffer(): void
     {
-        if ($this->mode == self::MODE_ECB) {
+        if ($this->mode === self::MODE_ECB) {
             return;
         }
 
-        if ($this->mode == self::MODE_GCM) {
+        if ($this->mode === self::MODE_GCM) {
             throw new BadMethodCallException('This mode does not run in continuous mode');
         }
 
@@ -1816,7 +1822,7 @@ abstract class SymmetricKey
      */
     public function disableContinuousBuffer(): void
     {
-        if ($this->mode == self::MODE_ECB) {
+        if ($this->mode === self::MODE_ECB) {
             return;
         }
         if (!$this->continuousBuffer) {
@@ -1862,7 +1868,7 @@ abstract class SymmetricKey
                 if (self::isValidOpenSSLCipher($this->cipher_name_openssl)) {
                     // openssl_ctr_process() uses ECB to recover the counter when continuous buffering is enabled, which it can
                     // be after the engine has been picked
-                    return $this->mode != self::MODE_CTR || self::isValidOpenSSLCipher($this->cipher_name_openssl_ecb);
+                    return $this->mode !== self::MODE_CTR || self::isValidOpenSSLCipher($this->cipher_name_openssl_ecb);
                 }
                 // not all of openssl's symmetric cipher's support ctr. for those
                 // that don't we'll emulate it
@@ -2046,7 +2052,7 @@ abstract class SymmetricKey
             if (!isset($this->nonce)) {
                 throw new InvalidStateException('No nonce has been defined - call setNonce() first');
             }
-            if ($this->mode == self::MODE_GCM && !in_array($this->engine, [self::ENGINE_LIBSODIUM, self::ENGINE_OPENSSL_AEAD])) {
+            if ($this->mode === self::MODE_GCM && !in_array($this->engine, [self::ENGINE_LIBSODIUM, self::ENGINE_OPENSSL_AEAD])) {
                 $this->setupGCM();
             }
         } else {
@@ -2054,7 +2060,7 @@ abstract class SymmetricKey
         }
 
         if (!isset($this->iv) && !in_array($this->mode, [self::MODE_STREAM, self::MODE_ECB])) {
-            if ($this->mode != self::MODE_GCM || !in_array($this->engine, [self::ENGINE_LIBSODIUM, self::ENGINE_OPENSSL_AEAD])) {
+            if ($this->mode !== self::MODE_GCM || !in_array($this->engine, [self::ENGINE_LIBSODIUM, self::ENGINE_OPENSSL_AEAD])) {
                 throw new InvalidStateException('No IV has been defined - call setIV() first');
             }
         }
@@ -2093,12 +2099,12 @@ abstract class SymmetricKey
      *
      * @see self::unpad()
      */
-    protected function pad(string $text): string
+    protected function pad(#[\SensitiveParameter] string $text): string
     {
         $length = strlen($text);
 
         if (!$this->padding) {
-            if ($length % $this->block_size == 0) {
+            if ($length % $this->block_size === 0) {
                 return $text;
             } else {
                 throw new LengthException("The plaintext's length ($length) is not a multiple of the block size ({$this->block_size}). Try enabling padding.");
@@ -2118,7 +2124,7 @@ abstract class SymmetricKey
      *
      * @see self::pad()
      */
-    protected function unpad(string $text): string
+    protected function unpad(#[\SensitiveParameter] string $text): string
     {
         if (!$this->padding) {
             return $text;
@@ -2779,7 +2785,7 @@ abstract class SymmetricKey
     protected static function safe_intval_inline(): string
     {
         if (self::$use_reg_intval) {
-            return PHP_INT_SIZE == 4 ? 'intval(%s)' : '%s';
+            return PHP_INT_SIZE === 4 ? 'intval(%s)' : '%s';
         }
 
         $safeint = '(is_int($temp = %s) ? $temp : (fmod($temp, 0x80000000) & 0x7FFFFFFF) | ';
@@ -2795,7 +2801,7 @@ abstract class SymmetricKey
     private function setupGCM(): void
     {
         // don't keep on re-calculating $this->h
-        if (!isset($this->h) || $this->hKey != $this->key) {
+        if (!isset($this->h) || $this->hKey !== $this->key) {
             $cipher = new static('ecb');
             $cipher->setKey($this->key);
             $cipher->disablePadding();
@@ -2806,7 +2812,7 @@ abstract class SymmetricKey
             $this->hKey = $this->key;
         }
 
-        if (strlen($this->nonce) == 12) {
+        if (strlen($this->nonce) === 12) {
             $this->iv = $this->nonce . "\0\0\0\1";
         } else {
             $this->iv = $this->ghash(

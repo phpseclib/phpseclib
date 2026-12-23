@@ -16,7 +16,13 @@ declare(strict_types=1);
 namespace phpseclib4\Common\Functions;
 
 use ParagonIE\ConstantTime\{Base64, Base64UrlSafe, Hex};
-use phpseclib4\Exception\{InvalidArgumentException, UnexpectedValueException, UnsupportedValueException};
+use phpseclib4\Exception\{
+    BadConfigurationException,
+    InvalidArgumentException,
+    ResourceLimitException,
+    UnexpectedValueException,
+    UnsupportedValueException
+};
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField;
 
@@ -99,7 +105,7 @@ abstract class Strings
                     $result[] = ord(self::shift($data));
                     continue 2;
                 case 'b':
-                    $result[] = ord(self::shift($data)) != 0;
+                    $result[] = ord(self::shift($data)) !== 0;
                     continue 2;
                 case 'N':
                     [, $temp] = unpack('N', self::shift($data, 4));
@@ -144,7 +150,7 @@ abstract class Strings
     public static function packSSH2(string $format, string|int|float|array|bool|BigInteger|FiniteField\Integer ...$elements): string
     {
         $format = self::formatPack($format);
-        if (strlen($format) != count($elements)) {
+        if (strlen($format) !== count($elements)) {
             throw new InvalidArgumentException('There must be as many $element arguments as there are characters in the $format string');
         }
         $result = '';
@@ -250,7 +256,7 @@ abstract class Strings
         }
         $block_size = PHP_INT_SIZE << 3;
         $pad = $block_size - ($length % $block_size);
-        if ($pad != $block_size) {
+        if ($pad !== $block_size) {
             $x = str_repeat('0', $pad) . $x;
         }
 
@@ -260,7 +266,7 @@ abstract class Strings
             $xor = $part[0] == '1' ? PHP_INT_MIN : 0;
             $part[0] = '0';
             $str .= pack(
-                PHP_INT_SIZE == 4 ? 'N' : 'J',
+                PHP_INT_SIZE === 4 ? 'N' : 'J',
                 $xor ^ eval('return 0b' . $part . ';')
             );
         }
@@ -287,7 +293,7 @@ abstract class Strings
         }
 
         $bits = '';
-        if (PHP_INT_SIZE == 4) {
+        if (PHP_INT_SIZE === 4) {
             $digits = unpack('N*', $x);
             foreach ($digits as $digit) {
                 $bits .= sprintf('%032b', $digit);
@@ -360,7 +366,7 @@ abstract class Strings
 
         $remainder = strlen($var) % 4;
 
-        if ($remainder == 0) {
+        if ($remainder === 0) {
             return;
         }
 
@@ -444,5 +450,55 @@ abstract class Strings
         return function_exists('sodium_bin2hex') ?
             sodium_bin2hex($data) :
             Hex::encode($data);
+    }
+
+    /**
+     * Decompresses gzip or zlib compressed data without letting the output get larger than $maxLength bytes
+     *
+     * Like zlib_decode(), both gzip and zlib compressed data are accepted. gzdecode() and zlib_decode() aren't used
+     * because, even with $max_length, they return false both when the limit is exceeded and when the data is corrupt.
+     *
+     * Returns null if the data can't be decompressed
+     */
+    public static function decompress(string $data, int $maxLength): ?string
+    {
+        if (!function_exists('inflate_init')) {
+            throw new BadConfigurationException('inflate_init() is not available');
+        }
+        $context = @inflate_init(str_starts_with($data, "\x1f\x8b") ? ZLIB_ENCODING_GZIP : ZLIB_ENCODING_DEFLATE);
+        if ($context === false) {
+            return null;
+        }
+        $decompressed = self::inflate($context, $data, $maxLength);
+        // inflate_get_status() returns ZLIB_OK if the data ended before the compressed stream did
+        return $decompressed !== null && inflate_get_status($context) === ZLIB_STREAM_END ? $decompressed : null;
+    }
+
+    /**
+     * Decompresses data with an inflate_init() context without letting the output get larger than $maxLength bytes
+     *
+     * inflate_add() doesn't limit how much it outputs and DEFLATE can compress data by a factor of over 1000 so the
+     * data is decompressed a little at a time. The compressed stream needn't end with $data: SSH2 uses one context for
+     * all of the packets it receives and decompresses each packet as it's received.
+     *
+     * Returns null if the data can't be decompressed
+     */
+    public static function inflate(\InflateContext $context, string $data, int $maxLength): ?string
+    {
+        $decompressed = '';
+        for ($i = 0; $i < strlen($data); $i += 64) {
+            $temp = @inflate_add($context, substr($data, $i, 64), ZLIB_SYNC_FLUSH);
+            if ($temp === false) {
+                return null;
+            }
+            $decompressed .= $temp;
+            if (strlen($decompressed) > $maxLength) {
+                throw new ResourceLimitException('Decompressed data is too large');
+            }
+            if (inflate_get_status($context) === ZLIB_STREAM_END) {
+                break;
+            }
+        }
+        return $decompressed;
     }
 }

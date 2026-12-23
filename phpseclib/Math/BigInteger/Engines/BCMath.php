@@ -108,10 +108,6 @@ class BCMath extends Engine
                 $this->value = $this->is_negative ? '-' . $temp->value : $temp->value;
                 $this->is_negative = false;
                 break;
-            case 10:
-                // explicitly casting $x to a string is necessary, here, since doing $x[0] on -1 yields different
-                // results then doing it on '-1' does (modInverse does $x[0])
-                $this->value = $this->value === '-' ? '0' : (string) $this->value;
         }
     }
 
@@ -139,7 +135,7 @@ class BCMath extends Engine
         $value = '';
         $current = $this->value;
 
-        if ($current[0] == '-') {
+        if ($current[0] === '-') {
             $current = substr($current, 1);
         }
 
@@ -216,8 +212,8 @@ class BCMath extends Engine
         $quotient->value = bcdiv($this->value, $y->value, 0);
         $remainder->value = bcmod($this->value, $y->value, 0);
 
-        if ($remainder->value[0] == '-') {
-            $remainder->value = bcadd($remainder->value, $y->value[0] == '-' ? substr($y->value, 1) : $y->value, 0);
+        if ($remainder->value[0] === '-') {
+            $remainder->value = bcadd($remainder->value, $y->value[0] === '-' ? substr($y->value, 1) : $y->value, 0);
         }
 
         return [$this->normalize($quotient), $this->normalize($remainder)];
@@ -258,7 +254,7 @@ class BCMath extends Engine
         $c = '0';
         $d = '1';
 
-        while (bccomp($v, '0', 0) != 0) {
+        while (bccomp($v, '0', 0) !== 0) {
             $q = bcdiv($u, $v, 0);
 
             $temp = $u;
@@ -305,7 +301,7 @@ class BCMath extends Engine
     public function abs(): static
     {
         $temp = new static();
-        $temp->value = strlen($this->value) && $this->value[0] == '-' ?
+        $temp->value = strlen($this->value) && $this->value[0] === '-' ?
             substr($this->value, 1) :
             $this->value;
 
@@ -633,7 +629,7 @@ class BCMath extends Engine
      */
     public function isNegative(): bool
     {
-        return strlen($this->value) && $this->value[0] == '-';
+        return strlen($this->value) && $this->value[0] === '-';
     }
 
     /**
@@ -649,7 +645,7 @@ class BCMath extends Engine
             return $temp;
         }
 
-        $temp->value = $temp->value[0] == '-' ?
+        $temp->value = $temp->value[0] === '-' ?
             substr($this->value, 1) :
             '-' . $this->value;
 

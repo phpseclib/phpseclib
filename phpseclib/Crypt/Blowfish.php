@@ -336,7 +336,7 @@ class Blowfish extends BlockCipher
      */
     protected function isValidEngineHelper(int $engine): bool
     {
-        if ($engine == self::ENGINE_OPENSSL) {
+        if ($engine === self::ENGINE_OPENSSL) {
             if ($this->key_length < 16) {
                 return false;
             }
@@ -418,7 +418,7 @@ class Blowfish extends BlockCipher
     /**
      * bcrypt
      */
-    private static function bcrypt_hash(string $sha2pass, string $sha2salt): string
+    private static function bcrypt_hash(#[\SensitiveParameter] string $sha2pass, string $sha2salt): string
     {
         $p = self::$parray;
         $sbox = self::$sbox;
@@ -453,7 +453,7 @@ class Blowfish extends BlockCipher
     ): string {
         self::initialize_static_variables();
 
-        if (PHP_INT_SIZE == 4) {
+        if (PHP_INT_SIZE === 4) {
             throw new BadConfigurationException('bcrypt is far too slow to be practical on 32-bit versions of PHP');
         }
 
@@ -592,7 +592,7 @@ class Blowfish extends BlockCipher
         $l = $in[1];
         $r = $in[2];
 
-        [$r, $l] = PHP_INT_SIZE == 4 ?
+        [$r, $l] = PHP_INT_SIZE === 4 ?
             self::encryptBlockHelperSlow($l, $r, $sb, $p) :
             self::encryptBlockHelperFast($l, $r, $sb, $p);
 

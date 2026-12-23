@@ -6,6 +6,8 @@
  * @license   http://www.opensource.org/licenses/mit-license.html  MIT License
  */
 
+declare(strict_types=1);
+
 namespace phpseclib4\Tests\Functional\Net;
 
 use phpseclib4\Exception\FileSystemException;
@@ -26,7 +28,7 @@ class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
         self::$exampleDataLength = 10000;
     }
 
-    public function testConstructor()
+    public function testConstructor(): SCP
     {
         $scp = new SCP($this->getEnv('SSH_HOSTNAME'));
         $this->assertTrue(
@@ -39,7 +41,7 @@ class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Depends('testConstructor')]
-    public function testPutGetString($scp)
+    public function testPutGetString($scp): SCP
     {
         $scp->put(self::$remoteFile, self::$exampleData);
         $content = $scp->get(self::$remoteFile);
@@ -57,7 +59,7 @@ class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Depends('testPutGetString')]
-    public function testGetFile($scp)
+    public function testGetFile($scp): SCP
     {
         $localFilename = $this->createTempFile();
         $scp->get(self::$remoteFile, $localFilename);
@@ -89,7 +91,7 @@ class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
 
     #[\PHPUnit\Framework\Attributes\Depends('testGetResource')]
     #[\PHPUnit\Framework\Attributes\Group('github873')]
-    public function testGetBadFilePutGet(SCP $scp)
+    public function testGetBadFilePutGet(SCP $scp): SCP
     {
         $scp->exec('rm ' . self::$remoteFile);
         try {

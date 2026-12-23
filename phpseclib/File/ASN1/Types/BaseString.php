@@ -90,11 +90,10 @@ abstract class BaseString implements BaseType, \Stringable
                     $c = ($c << 8) | ord($in[$i++]);
                     // no break
                 case $insize == 1:
-                    break;
                 // only single byte UTF-8 characters have the first bit set to 1
-                case ($c & 0x80) == 0x00:
+                case ($c & 0x80) === 0x00:
                     break;
-                case ($c & 0x40) == 0x00:
+                case ($c & 0x40) === 0x00:
                     // "In a sequence of n octets, n>1, the initial octet has the n higher-order bits set to 1,
                     //  followed by a bit set to 0."
                     // -- https://datatracker.ietf.org/doc/html/rfc2279#section-2
@@ -108,7 +107,7 @@ abstract class BaseString implements BaseType, \Stringable
                         // the input string
                         // (ord($in[$i]) & 0xC0) != 0x80 makes sure that the first two bits are 10 (as above)
                         // RFC2279#section-2 elaborates
-                        if ($bit > 25 || $i >= $inlength || (ord($in[$i]) & 0xC0) != 0x80) {
+                        if ($bit > 25 || $i >= $inlength || (ord($in[$i]) & 0xC0) !== 0x80) {
                             throw new CharacterConversionException('Malformed UTF-8 string detected');
                         }
                         $c = ($c << 6) | (ord($in[$i++]) & 0x3F);
@@ -141,7 +140,7 @@ abstract class BaseString implements BaseType, \Stringable
                     }
                     break;
                 // 1 << 31 == 0x8000000. we do the former vs the latter because the latter doesn't work well on 32-bit PHP installs
-                case ($c & (1 << 31)) != 0:
+                case ($c & (1 << 31)) !== 0:
                     throw new CharacterConversionException('Character requiring 32 bits found but only 31 bits are available per character in new format');
                 case $c >= 0x04000000:
                     $v .= chr(0x80 | ($c & 0x3F));

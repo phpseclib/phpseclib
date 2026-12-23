@@ -157,7 +157,7 @@ abstract class Engine implements \JsonSerializable, \Stringable
         switch ($base) {
             case -256:
             case 256:
-                if ($base == -256 && (ord($x[0]) & 0x80)) {
+                if ($base === -256 && (ord($x[0]) & 0x80)) {
                     $this->value = ~$x;
                     $this->is_negative = true;
                 } else {
@@ -174,7 +174,7 @@ abstract class Engine implements \JsonSerializable, \Stringable
                 break;
             case -16:
             case 16:
-                if ($base > 0 && $x[0] == '-') {
+                if ($base > 0 && $x[0] === '-') {
                     $this->is_negative = true;
                     $x = substr($x, 1);
                 }
@@ -201,14 +201,14 @@ abstract class Engine implements \JsonSerializable, \Stringable
                 // (?<=^|-)0*: find any 0's that are preceded by the start of the string or by a - (ie. octals)
                 // [^-0-9].*: find any non-numeric characters and then any characters that follow that
                 $this->value = preg_replace('#(?<!^)-.*|(?<=^|-)0*|[^-0-9].*#s', '', (string) $x);
-                if (!strlen($this->value) || $this->value == '-') {
+                if (!strlen($this->value) || $this->value === '-') {
                     $this->value = '0';
                 }
                 $this->initialize($base);
                 break;
             case -2:
             case 2:
-                if ($base > 0 && $x[0] == '-') {
+                if ($base > 0 && $x[0] === '-') {
                     $this->is_negative = true;
                     $x = substr($x, 1);
                 }
@@ -456,13 +456,13 @@ abstract class Engine implements \JsonSerializable, \Stringable
         // calculate "not" without regard to $this->precision
         // (will always result in a smaller number.  ie. ~1 isn't 1111 1110 - it's 0)
         $temp = $this->toBytes();
-        if ($temp == '') {
+        if ($temp === '') {
             return $this->normalize(static::$zero[static::class]);
         }
         $pre_msb = decbin(ord($temp[0]));
         $temp = ~$temp;
         $msb = decbin(ord($temp[0]));
-        if (strlen($msb) == 8) {
+        if (strlen($msb) === 8) {
             $msb = substr($msb, strpos($msb, '0'));
         }
         $temp[0] = chr(bindec($msb));
@@ -491,7 +491,7 @@ abstract class Engine implements \JsonSerializable, \Stringable
      */
     protected static function base256_lshift(string &$x, int $shift): void
     {
-        if ($shift == 0) {
+        if ($shift === 0) {
             return;
         }
 
@@ -504,7 +504,7 @@ abstract class Engine implements \JsonSerializable, \Stringable
             $x[$i] = chr($temp & 0xFF);
             $carry = $temp >> 8;
         }
-        $carry = ($carry != 0) ? chr($carry) : '';
+        $carry = ($carry !== 0) ? chr($carry) : '';
         $x = $carry . $x . str_repeat(chr(0), $num_bytes);
     }
 
@@ -1049,7 +1049,7 @@ abstract class Engine implements \JsonSerializable, \Stringable
         if (!count($nums)) {
             throw new InvalidArgumentException('min() expects at least one BigInteger');
         }
-        if (count($nums) == 1) {
+        if (count($nums) === 1) {
             return $nums[0];
         }
         $min = $nums[0];
@@ -1071,7 +1071,7 @@ abstract class Engine implements \JsonSerializable, \Stringable
         if (!count($nums)) {
             throw new InvalidArgumentException('max() expects at least one BigInteger');
         }
-        if (count($nums) == 1) {
+        if (count($nums) === 1) {
             return $nums[0];
         }
         $max = $nums[0];

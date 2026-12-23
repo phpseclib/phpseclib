@@ -165,7 +165,7 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
                 continue;
             }
             foreach ($values as $j => $value) {
-                if ($id == 'id-aa-signingCertificate' || $id == 'id-aa-signingCertificateV2') {
+                if ($id === 'id-aa-signingCertificate' || $id === 'id-aa-signingCertificateV2') {
                     $dns = &Arrays::subArrayWithWildcards($values[$j], 'certs/*/issuerSerial/issuer/*/directoryName/rdnSequence');
                     if ($dns) {
                         self::mapOutDNsInner($dns);
@@ -476,7 +476,7 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
         }
 
         $algo = (string) $this->signer['signatureAlgorithm']['algorithm'];
-        if ($algo == 'rsaEncryption') {
+        if ($algo === 'rsaEncryption') {
             $algo = match ((string) $this->signer['digestAlgorithm']['algorithm']) {
                 'id-md2' => 'md2WithRSAEncryption',
                 'id-md5' => 'md5WithRSAEncryption',
@@ -495,7 +495,7 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
         }
         // some signers (eg. BouncyCastle based ones) put the public key algorithm (id-ecPublicKey) in
         // signatureAlgorithm, with the hash given separately in digestAlgorithm, as is done with rsaEncryption
-        if ($algo == 'id-ecPublicKey') {
+        if ($algo === 'id-ecPublicKey') {
             $algo = match ((string) $this->signer['digestAlgorithm']['algorithm']) {
                 'id-sha1' => 'ecdsa-with-SHA1',
                 'id-sha224' => 'ecdsa-with-SHA224',
@@ -552,7 +552,7 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
      *
      * @throws UnsupportedAlgorithmException if the algorithm is unsupported
      */
-    public function identifySignatureAlgorithm(PrivateKey $key): void
+    public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
     {
         $algorithm = self::identifySignatureAlgorithmHelper($key);
         $this->signer['signatureAlgorithm'] = $algorithm;

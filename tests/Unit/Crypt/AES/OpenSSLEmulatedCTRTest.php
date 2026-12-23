@@ -63,14 +63,14 @@ class OpenSSLEmulatedCTRTest extends PhpseclibTestCase
         $aes = new class ('ctr') extends AES {
             protected function openssl_translate_mode(): ?string
             {
-                return $this->mode == self::MODE_CTR ? 'unavailable' : parent::openssl_translate_mode();
+                return $this->mode === self::MODE_CTR ? 'unavailable' : parent::openssl_translate_mode();
             }
         };
         $aes->setPreferredEngine('OpenSSL');
         $aes->enableContinuousBuffer();
         $aes->setKey($key);
         $aes->setIV($iv);
-        if ($aes->getEngine() != 'OpenSSL' || !in_array('aes-128-ctr', openssl_get_cipher_methods())) {
+        if ($aes->getEngine() !== 'OpenSSL' || !in_array('aes-128-ctr', openssl_get_cipher_methods())) {
             self::markTestSkipped('Unable to initialize OpenSSL engine');
         }
 

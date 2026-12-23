@@ -13,7 +13,7 @@ class Ed448PrivateKey
         #[\SensitiveParameter] string $key,
         #[\SensitiveParameter] ?string $password = null
     ): array {
-        if (strlen($key) != 57) {
+        if (strlen($key) !== 57) {
             throw new LengthException('Key length should be 57 bytes');
         }
 

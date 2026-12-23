@@ -34,10 +34,8 @@ class CompressedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
     private Constructed|array $cms;
     private ?string $decompressed = null;
     private ?string $compressed = null;
+    private static int $maxContentSize = 16 * 1024 * 1024;
 
-    /**
-     * @param string $data
-     */
     public function __construct(string $data)
     {
         if (!function_exists('zlib_encode')) {
@@ -57,6 +55,16 @@ class CompressedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
                 ],
             ]
         ];
+    }
+
+    /**
+     * Sets the largest content getContent() will decompress, in bytes
+     *
+     * Defaults to 16 MB.
+     */
+    public static function setMaxContentSize(int $size): void
+    {
+        self::$maxContentSize = $size;
     }
 
     // CMS::load() takes care of the PEM / DER encoding toggling
@@ -186,12 +194,9 @@ class CompressedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
     {
         $compressed = (string) $this->cms['content']['encapContentInfo']['eContent'];
         if ($this->decompressed === null || $this->compressed !== $compressed) {
-            if (!function_exists('zlib_decode')) {
-                throw new BadConfigurationException('zlib_decode() is not available');
-            }
-            $result = zlib_decode($compressed);
-            if ($result === false) {
-                throw new UnsupportedValueException('zlib_decode() returned false');
+            $result = Strings::decompress($compressed, self::$maxContentSize);
+            if ($result === null) {
+                throw new UnsupportedValueException('Unable to decompress the content');
             }
             $this->decompressed = $result;
             $this->compressed = $compressed;

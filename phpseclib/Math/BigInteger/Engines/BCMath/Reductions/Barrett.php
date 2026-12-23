@@ -79,7 +79,7 @@ abstract class Barrett extends Base
             $m_length++;
         }
 
-        if (($key = array_search($m, $cache[self::VARIABLE])) === false) {
+        if (($key = array_search($m, $cache[self::VARIABLE], true)) === false) {
             $cache[self::VARIABLE][] = $m;
 
             $lhs = '1' . str_repeat('0', $m_length + ($m_length >> 1));
@@ -127,7 +127,7 @@ abstract class Barrett extends Base
         $result = bcsub($n, $temp, 0);
 
         //if (bccomp($result, '0') < 0) {
-        if ($result[0] == '-') {
+        if ($result[0] === '-') {
             $temp = '1' . str_repeat('0', $m_length + 1);
             $result = bcadd($result, $temp, 0);
         }
@@ -158,7 +158,7 @@ abstract class Barrett extends Base
             return bcmod($x, $n, 0);
         }
 
-        if (($key = array_search($n, $cache[self::VARIABLE])) === false) {
+        if (($key = array_search($n, $cache[self::VARIABLE], true)) === false) {
             $key = count($cache[self::VARIABLE]);
             $cache[self::VARIABLE][] = $n;
             $lhs = '1' . str_repeat('0', 2 * $n_length);
@@ -174,7 +174,7 @@ abstract class Barrett extends Base
         $result = bcsub($r1, $r2);
 
         //if (bccomp($result, '0') < 0) {
-        if ($result[0] == '-') {
+        if ($result[0] === '-') {
             $q = '1' . str_repeat('0', $n_length + 1);
             $result = bcadd($result, $q, 0);
         }

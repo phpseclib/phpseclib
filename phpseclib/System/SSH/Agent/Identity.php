@@ -197,7 +197,7 @@ class Identity implements PrivateKey
             }
         }
         if ($this->key instanceof DSA) {
-            if ($hash != 'sha1') {
+            if ($hash !== 'sha1') {
                 throw new UnsupportedAlgorithmException('The only supported hash for DSA is sha1');
             }
         }
@@ -215,7 +215,7 @@ class Identity implements PrivateKey
         if (!$this->key instanceof RSA) {
             throw new UnsupportedAlgorithmException('Only RSA keys support padding');
         }
-        if ($padding != RSA::SIGNATURE_PKCS1) {
+        if ($padding !== RSA::SIGNATURE_PKCS1) {
             throw new UnsupportedAlgorithmException('ssh-agent can only create PKCS1 signatures');
         }
         return $this;
@@ -232,7 +232,7 @@ class Identity implements PrivateKey
         if ($this->key instanceof RSA) {
             throw new UnsupportedAlgorithmException('Only DSA and EC keys support signature format setting');
         }
-        if ($format != 'SSH2') {
+        if ($format !== 'SSH2') {
             throw new UnsupportedAlgorithmException('Only SSH2-formatted signatures are currently supported');
         }
 
@@ -303,7 +303,7 @@ class Identity implements PrivateKey
             $signature_blob = match (true) {
                 $this->key instanceof RSA => $signature_blob,
                 $this->key instanceof DSA => DSAASN1Signature::save(...DSASSH2Signature::load($signature_blob)),
-                $this->key instanceof EC && $this->key->getCurve() == 'Ed25519' => self::getEd25519Signature($signature_blob),
+                $this->key instanceof EC && $this->key->getCurve() === 'Ed25519' => self::getEd25519Signature($signature_blob),
                 default => ECASN1Signature::save(...ECSSH2Signature::load($signature_blob))
             };
             $source->setSignature($signature_blob);
@@ -318,7 +318,7 @@ class Identity implements PrivateKey
     private static function getEd25519Signature(string $sig): string
     {
         [$type, $blob] = Strings::unpackSSH2('ss', $sig);
-        if ($type != 'ssh-ed25519' || strlen($blob) != 64) {
+        if ($type != 'ssh-ed25519' || strlen($blob) !== 64) {
             throw new UnexpectedValueException('Expected a 64 byte ssh-ed25519 signature');
         }
         return $blob;

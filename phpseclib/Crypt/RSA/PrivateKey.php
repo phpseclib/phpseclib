@@ -239,8 +239,8 @@ final class PrivateKey extends RSA implements Common\PrivateKey
         // too short" and stop.
         try {
             $em = $this->emsa_pkcs1_v1_5_encode($m, $this->k);
-        } catch (LengthException) {
-            throw new LengthException('RSA modulus too short');
+        } catch (LengthException $e) {
+            throw new LengthException('RSA modulus too short', previous: $e);
         }
 
         // RSA signature
@@ -300,7 +300,7 @@ final class PrivateKey extends RSA implements Common\PrivateKey
     {
         // Length checking
 
-        if (strlen($c) != $this->k) { // or if k < 11
+        if (strlen($c) !== $this->k) { // or if k < 11
             throw new KeyConstraintException('Ciphertext representative too long');
         }
 
@@ -314,7 +314,7 @@ final class PrivateKey extends RSA implements Common\PrivateKey
 
         // PS starts at offset 2 and needs at least 8 octets, and (int) turns a missing separator into 0
         $separator = (int) strpos($em, chr(0), 2);
-        if ((ord($em[0]) != 0) | (ord($em[1]) != 2) | ($separator < 10)) {
+        if ((ord($em[0]) !== 0) | (ord($em[1]) !== 2) | ($separator < 10)) {
             throw new BadDecryptionException('Decryption error');
         }
 
@@ -346,7 +346,7 @@ final class PrivateKey extends RSA implements Common\PrivateKey
         // if $l is larger than two million terrabytes and you're using sha1, PKCS#1 suggests a "Label too long" error
         // be output.
 
-        if (strlen($c) != $this->k || $this->k < 2 * $this->hLen + 2) {
+        if (strlen($c) !== $this->k || $this->k < 2 * $this->hLen + 2) {
             throw new KeyConstraintException('Ciphertext representative too long');
         }
 

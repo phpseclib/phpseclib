@@ -225,8 +225,8 @@ abstract class EC extends AsymmetricKey
      */
     private static function generateWithEngine(string $engine, string $curve): ?PrivateKey
     {
-        if ($engine == 'libsodium') {
-            if ($curve == 'ed25519') {
+        if ($engine === 'libsodium') {
+            if ($curve === 'ed25519') {
                 $kp = sodium_crypto_sign_keypair();
 
                 $privatekey = EC::loadPrivateKeyFormat('libsodium', sodium_crypto_sign_secretkey($kp));
@@ -269,7 +269,7 @@ abstract class EC extends AsymmetricKey
             'curve448' => OPENSSL_KEYTYPE_X448,
             default => OPENSSL_KEYTYPE_EC
         };
-        if ($params['private_key_type'] == OPENSSL_KEYTYPE_EC) {
+        if ($params['private_key_type'] === OPENSSL_KEYTYPE_EC) {
             $params['curve_name'] = $curveName;
         }
 
@@ -299,7 +299,7 @@ abstract class EC extends AsymmetricKey
     /**
      * OnLoad Handler
      */
-    protected static function onLoad(array $components): static
+    protected static function onLoad(#[\SensitiveParameter] array $components): static
     {
         if (!isset($components['dA']) && !isset($components['QA'])) {
             $new = new Parameters();
@@ -535,10 +535,10 @@ abstract class EC extends AsymmetricKey
         if ($this->curve instanceof MontgomeryCurve) {
             throw new BadMethodCallException('Montgomery Curves cannot be used to create signatures');
         }
-        if ($this->curve instanceof Ed25519 && $hash != 'sha512') {
+        if ($this->curve instanceof Ed25519 && $hash !== 'sha512') {
             throw new BadMethodCallException('Ed25519 only supports sha512 as a hash');
         }
-        if ($this->curve instanceof Ed448 && $hash != 'shake256-912') {
+        if ($this->curve instanceof Ed448 && $hash !== 'shake256-912') {
             throw new BadMethodCallException('Ed448 only supports shake256 with a length of 114 bytes');
         }
 

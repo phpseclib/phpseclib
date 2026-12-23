@@ -129,9 +129,9 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     private static function loadString(string $csr, int $mode): Constructed
     {
-        if ($mode != ASN1::FORMAT_DER) {
+        if ($mode !== ASN1::FORMAT_DER) {
             $newcsr = ASN1::extractBER($csr);
-            if ($mode == ASN1::FORMAT_PEM && $csr == $newcsr) {
+            if ($mode === ASN1::FORMAT_PEM && $csr == $newcsr) {
                 throw new UnexpectedValueException('Unable to decode PEM');
             }
             $csr = $newcsr;
@@ -142,10 +142,10 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $rules = [];
         $rules['certificationRequestInfo']['attributes']['*'] = self::mapInAttributes(...);
         $rules['certificationRequestInfo']['subject']['rdnSequence']['*']['*'] = self::mapInDNs(...);
-        $rules['certificationRequestInfo']['subjectPKInfo'] = function (Constructed &$csr) {
+        $rules['certificationRequestInfo']['subjectPKInfo'] = function (Constructed &$csr): void {
             try {
                 $csr = PublicKeyLoader::load($csr->getEncoded());
-                if ($csr instanceof RSA && $csr->getLoadedFormat() == 'PKCS8') {
+                if ($csr instanceof RSA && $csr->getLoadedFormat() === 'PKCS8') {
                     $csr = $csr->withPadding(RSA::SIGNATURE_PKCS1);
                 }
             } catch (NoKeyLoadedException) {
@@ -199,7 +199,7 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             $id = (string) $attributes[$i]['type'];
             $value = &$attributes[$i]['value'];
 
-            if ($id == 'pkcs-9-at-extensionRequest') {
+            if ($id === 'pkcs-9-at-extensionRequest') {
                 foreach ($value as $i => $subvalue) {
                     self::mapOutExtensionsHelper($value[$i]);
                 }
@@ -287,7 +287,7 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                 return;
             }
             $rule = [];
-            if ($id == 'pkcs-9-at-extensionRequest') {
+            if ($id === 'pkcs-9-at-extensionRequest') {
                 $rule['*'] = self::mapInExtensions(...);
             }
             foreach ($attr['value'] as $key => $value) {
@@ -410,7 +410,7 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     /**
      * Identify signature algorithm from private key
      */
-    public function identifySignatureAlgorithm(PrivateKey $key): void
+    public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
     {
         $algorithm = self::identifySignatureAlgorithmHelper($key);
         $this->csr['certificationRequestInfo']['signature'] = $algorithm;
@@ -684,7 +684,7 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             return;
         }
         foreach ($this->csr['certificationRequestInfo']['attributes'] as $i => $attr) {
-            if ("$attr[type]" == 'pkcs-9-at-extensionRequest') {
+            if ("$attr[type]" === 'pkcs-9-at-extensionRequest') {
                 foreach ($attr['value'] as $j => $subattr) {
                     foreach ($subattr as $k => $ext) {
                         if (self::extensionMatch($name, $ext['extnId'])) {
@@ -745,7 +745,7 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      * challenge password you may be asked to provide said challenge password as an extra layer of
      * authentication
      */
-    public function setChallengePassword(string|UTF8String|PrintableString $password): void
+    public function setChallengePassword(#[\SensitiveParameter] string|UTF8String|PrintableString $password): void
     {
         $value = is_string($password) || $password instanceof UTF8String ?
             ['utf8String' => $password] :

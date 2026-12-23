@@ -6,6 +6,8 @@
  * @license   http://www.opensource.org/licenses/mit-license.html  MIT License
  */
 
+declare(strict_types=1);
+
 namespace phpseclib4\Tests\Unit\Math\PrimeField;
 
 use phpseclib4\Math\BigInteger;
@@ -20,12 +22,12 @@ class GMPTest extends TestCase
         if (!GMP::isValidEngine()) {
             self::markTestSkipped('GMP extension is not available.');
         }
-        self::$defaultEngine = BigInteger::getEngine()[0];
+        self::$defaultEngine = BigInteger::getEngine();
         BigInteger::setEngine('GMP');
     }
 
     public static function tearDownAfterClass(): void
     {
-        BigInteger::setEngine(self::$defaultEngine);
+        BigInteger::setEngine(self::$defaultEngine[0], [self::$defaultEngine[1]]);
     }
 }

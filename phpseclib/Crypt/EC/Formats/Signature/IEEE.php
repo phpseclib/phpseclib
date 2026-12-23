@@ -32,6 +32,11 @@ abstract class IEEE
 {
     /**
      * Loads a signature
+     *
+     * @return array{
+     *     r: BigInteger,
+     *     s: BigInteger,
+     * }
      */
     public static function load(string $sig, ?BaseCurve $curve = null): array
     {
@@ -43,14 +48,14 @@ abstract class IEEE
         // IEEE P1363 / RFC 4754 section 7: r and s are each padded to the length of the curve order, so the
         // signature has exactly one valid length. without this check a signature with its leading zeros stripped
         // (a second encoding of the same signature) would verify
-        if (isset($curve) && $len != 2 * $curve->getLengthInBytes()) {
+        if (isset($curve) && $len !== 2 * $curve->getLengthInBytes()) {
             throw new UnexpectedValueException('String length should be twice the curve length in bytes');
         }
 
         $r = new BigInteger(substr($sig, 0, $len >> 1), 256);
         $s = new BigInteger(substr($sig, $len >> 1), 256);
 
-        return compact('r', 's');
+        return ['r' => $r, 's' => $s];
     }
 
     /**

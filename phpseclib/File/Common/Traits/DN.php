@@ -41,7 +41,7 @@ trait DN
     {
         ASN1::disableCacheInvalidation();
         try {
-            if ("$dn[type]" == 'id-at-postalAddress') {
+            if ("$dn[type]" === 'id-at-postalAddress') {
                 $dn['value'] = ASN1::map(ASN1::decodeBER($dn['value']->getEncoded()), Maps\PostalAddress::MAP);
                 // if we swapped out the above line for the following code then
                 // $cert['tbsCertificate']['subject']['rdnSequence'][0][0]['value'] would be an array vs a BaseType
@@ -256,7 +256,7 @@ trait DN
     private static function addDNPropsInternal(array|Choice &$dn, string $propName, string|BaseString|array|Element|Constructed $value): void
     {
         $propName = self::translateDNProp($propName);
-        if ($propName == 'id-at-postalAddress' && is_string($value) && preg_match('/^#(?:[0-9A-Fa-f][0-9A-Fa-f])+$/', $value)) {
+        if ($propName === 'id-at-postalAddress' && is_string($value) && preg_match('/^#(?:[0-9A-Fa-f][0-9A-Fa-f])+$/', $value)) {
             $temp = [
                 'type' => $propName,
                 'value' => new Element(pack('H*', substr($value, 1)))
@@ -346,7 +346,7 @@ trait DN
         // openssl_x509_parse() with OpenSSL 3.0+ returns this format
         // this is the default format of OpenSSL's X509_get_subject_name() method
         //    per https://zakird.com/2013/10/13/certificate-parsing-with-openssl
-        if ($props[0] == '/') {
+        if ($props[0] === '/') {
             $props = preg_split('#(?<!\\\\)(?:\\\\\\\\)*/#', $props);
             array_shift($props);
             foreach ($props as $prop) {
@@ -354,7 +354,7 @@ trait DN
                 $propName = $match[1];
                 $propValue = $match[2];
                 $propValue = str_replace('\/', '/', $propValue);
-                $callback = fn ($x) => chr(hexdec($x[1]));
+                $callback = fn ($x): string => chr(hexdec($x[1]));
                 $propValue = preg_replace_callback('#\\\x([0-9A-Fa-f]{2})#', $callback, $propValue);
                 $temp = [
                     'type' => self::translateDNProp($propName),
@@ -401,11 +401,11 @@ trait DN
             }
 
             // remove double quotes if present
-            if ($propValue[0] == '"') {
+            if ($propValue[0] === '"') {
                 $propValue = substr($propValue, 1, -1);
             }
             // restore non-printable ascii
-            $callback = fn ($x) => chr(hexdec($x[1]));
+            $callback = fn ($x): string => chr(hexdec($x[1]));
             $propValue = preg_replace_callback('#\\\([0-9A-Fa-f]{2})#', $callback, $propValue);
             // replace \" with " and \\ with \
             $propValue = str_replace(['\"', '\\\\'], ['"', '\\'], $propValue);
@@ -538,7 +538,7 @@ trait DN
             // replace \ with \\ and " with \"
             $value = str_replace(['\\', '"'], ['\\\\', '\"'], "$value");
             // replace non printable ascii
-            $callback = fn ($x) => '\\' . strtoupper(bin2hex($x[0]));
+            $callback = fn ($x): string => '\\' . strtoupper(bin2hex($x[0]));
             $value = preg_replace_callback('#[^\x20-\x7E]#', $callback, $value);
             switch (true) {
                 // if there are spaces on either end or a comma in the middle then encapsulate with double quotes
@@ -550,7 +550,7 @@ trait DN
             $start = false;
         }
 
-        return $format == self::DN_OPENSSL ? $result : $output;
+        return $format === self::DN_OPENSSL ? $result : $output;
     }
 
     /**

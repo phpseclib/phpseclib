@@ -164,7 +164,7 @@ abstract class TestCase extends PhpseclibTestCase
         $aes->setIV(str_repeat("\0", 16));
         //$this->_checkEngine($aes); // should only work in internal mode
         $ciphertext = $aes->encrypt(pack('H*', '3243f6a8885a308d313198a2e0370734'));
-        $this->assertEquals($ciphertext, pack('H*', '231d844639b31b412211cfe93712b880'));
+        $this->assertSame($ciphertext, pack('H*', '231d844639b31b412211cfe93712b880'));
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github451')]
@@ -181,7 +181,7 @@ abstract class TestCase extends PhpseclibTestCase
         $aes->setIV(str_repeat("\0", 16));
         $this->_checkEngine($aes);
         $ciphertext = $aes->encrypt(pack('H*', '3243f6a8885a308d313198a2e0370734'));
-        $this->assertEquals($ciphertext, pack('H*', 'c109292b173f841b88e0ee49f13db8c0'));
+        $this->assertSame($ciphertext, pack('H*', 'c109292b173f841b88e0ee49f13db8c0'));
     }
 
     /**
@@ -235,7 +235,7 @@ abstract class TestCase extends PhpseclibTestCase
      */
     public static function continuousBufferBatteryCombosWithoutSingleCombos(): array
     {
-        return array_filter(self::continuousBufferBatteryCombos(), fn (array $continuousBufferBatteryCombo) => count($continuousBufferBatteryCombo[2]) > 1);
+        return array_filter(self::continuousBufferBatteryCombos(), fn (array $continuousBufferBatteryCombo): bool => count($continuousBufferBatteryCombo[2]) > 1);
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('continuousBufferBatteryCombos')]
@@ -467,7 +467,7 @@ abstract class TestCase extends PhpseclibTestCase
 
         $actual = $aes->decrypt($aes->encrypt($plaintext));
 
-        $this->assertEquals($plaintext, $actual);
+        $this->assertSame($plaintext, $actual);
     }
 
     public function testNoKey(): void
@@ -489,7 +489,7 @@ abstract class TestCase extends PhpseclibTestCase
         $this->_checkEngine($aes);
 
         for ($i = 0; $i < 2; ++$i) {
-            $this->assertMissingIVException(fn () => $aes->encrypt('x'));
+            $this->assertMissingIVException(fn (): string => $aes->encrypt('x'));
         }
 
         $aes = new AES('cbc');
@@ -498,7 +498,7 @@ abstract class TestCase extends PhpseclibTestCase
         $this->_checkEngine($aes);
 
         for ($i = 0; $i < 2; ++$i) {
-            $this->assertMissingIVException(fn () => $aes->decrypt(str_repeat('x', 16)));
+            $this->assertMissingIVException(fn (): string => $aes->decrypt(str_repeat('x', 16)));
         }
     }
 
@@ -509,8 +509,8 @@ abstract class TestCase extends PhpseclibTestCase
         $aes->setKey(str_repeat('x', 16));
         $this->_checkEngine($aes);
 
-        $this->assertMissingIVException(fn () => $aes->encrypt('x'));
-        $this->assertMissingIVException(fn () => $aes->encrypt('x'));
+        $this->assertMissingIVException(fn (): string => $aes->encrypt('x'));
+        $this->assertMissingIVException(fn (): string => $aes->encrypt('x'));
 
         $aes->setIV(str_repeat('y', 16));
         $plaintext = 'retry after failed encryption setup';
@@ -535,8 +535,8 @@ abstract class TestCase extends PhpseclibTestCase
         $decryptor->setKey($key);
         $this->_checkEngine($decryptor);
 
-        $this->assertMissingIVException(fn () => $decryptor->decrypt($ciphertext));
-        $this->assertMissingIVException(fn () => $decryptor->decrypt($ciphertext));
+        $this->assertMissingIVException(fn (): string => $decryptor->decrypt($ciphertext));
+        $this->assertMissingIVException(fn (): string => $decryptor->decrypt($ciphertext));
 
         $decryptor->setIV($iv);
         $this->assertSame($plaintext, $decryptor->decrypt($ciphertext));
@@ -626,7 +626,7 @@ abstract class TestCase extends PhpseclibTestCase
      *     -kdfopt iter:1000 -kdfopt id:1 PKCS12KDF (id:2 for the IV)
      * printf 'attack at dawn' | openssl enc -aes-128-cbc -K <key> -iv <iv>
      */
-    public static function pkcs12PasswordCombos()
+    public static function pkcs12PasswordCombos(): array
     {
         return [
             ['sha1', 'password', 'saltsalt', '1bebce10b35ab79749170f1f135658d8'],
@@ -639,7 +639,7 @@ abstract class TestCase extends PhpseclibTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('pkcs12PasswordCombos')]
-    public function testPKCS12Password($hash, $password, $salt, $expected)
+    public function testPKCS12Password($hash, $password, $salt, $expected): void
     {
         $aes = new AES('cbc');
         $aes->setPreferredEngine($this->engine);
@@ -693,7 +693,7 @@ abstract class TestCase extends PhpseclibTestCase
         foreach (['first message', 'second message'] as $plaintext) {
             $ciphertext = $encryptor->encrypt($plaintext);
             // the full tag is used for the first message and a truncated one for the second
-            $tag = $encryptor->getTag($plaintext == 'first message' ? 16 : 8);
+            $tag = $encryptor->getTag($plaintext === 'first message' ? 16 : 8);
 
             $decryptor->setTag(str_repeat("\0", 16));
             try {

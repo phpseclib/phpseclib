@@ -211,25 +211,25 @@ trait Common
 
         // the first byte of a bit string represents the number of bits in the last byte that are to be ignored but,
         // currently, bit strings wanting a non-zero amount of bits trimmed are not supported
-        if (($val = Strings::shift($str)) != "\0") {
+        if (($val = Strings::shift($str)) !== "\0") {
             throw new UnexpectedValueException('extractPoint expects the first byte to be null - not ' . Strings::bin2hex($val));
         }
-        if ($str == "\0") {
+        if ($str === "\0") {
             return [];
         }
 
         $keylen = strlen($str);
         $order = $curve->getLengthInBytes();
         // point compression is being used
-        if ($keylen == $order + 1) {
+        if ($keylen === $order + 1) {
             return $curve->derivePoint($str); // @phpstan-ignore method.notFound (Earlier family checks leave Prime/Binary implementations, which provide derivePoint().)
         }
 
         // point compression is not being used
-        if ($keylen == 2 * $order + 1) {
+        if ($keylen === 2 * $order + 1) {
             preg_match("#(.)(.{{$order}})(.{{$order}})#s", $str, $matches);
             [, $w, $x, $y] = $matches;
-            if ($w != "\4") {
+            if ($w !== "\4") {
                 throw new UnexpectedValueException('The first byte of an uncompressed point should be 04 - not ' . Strings::bin2hex($val));
             }
             $point = [
@@ -269,7 +269,7 @@ trait Common
                     ASN1::encodeDER(['namedCurve' => $name], Maps\ECParameters::MAP);
             }
             foreach (new \DirectoryIterator(__DIR__ . '/../../Curves/') as $file) {
-                if ($file->getExtension() != 'php') {
+                if ($file->getExtension() !== 'php') {
                     continue;
                 }
                 $testName = $file->getBasename('.php');
@@ -434,7 +434,7 @@ trait Common
      * @param array{curve: BaseCurve, dA: BigInteger} $components
      * @return array{\phpseclib4\Math\PrimeField\Integer}
      */
-    private static function deriveMontgomeryPublicKey(array $components): array
+    private static function deriveMontgomeryPublicKey(#[\SensitiveParameter] array $components): array
     {
         $curve = $components['curve'];
         $dA = $components['dA'];
@@ -459,7 +459,7 @@ trait Common
         }
 
         $useOpenSSL = !isset($forcedEngine) && function_exists('openssl_pkey_get_private');
-        if ($forcedEngine == 'OpenSSL') {
+        if ($forcedEngine === 'OpenSSL') {
             $useOpenSSL = true;
             if (!function_exists('openssl_pkey_get_private')) {
                 throw new BadConfigurationException('Engine OpenSSL is forced but is not available');
@@ -474,7 +474,7 @@ trait Common
                 return isset($details[$index]['pub_key']) ?
                     [$curve->convertInteger(new BigInteger(strrev($details[$index]['pub_key']), 256))] :
                     PKCS8::load($details['key'])['QA'];
-            } elseif ($forcedEngine == 'OpenSSL') {
+            } elseif ($forcedEngine === 'OpenSSL') {
                 throw new BadConfigurationException('Engine OpenSSL is forced but was unable to derive the public key because of ' . openssl_error_string());
             }
         }
