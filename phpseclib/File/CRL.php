@@ -387,6 +387,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $this->crl['tbsCertList']['nextUpdate'] = ASN1::formatTime($date);
     }
 
+    /**
+     * @return list<string>
+     */
     public static function listValidRevocationReasons(): array
     {
         return array_values(CRLReason::MAP['mapping']);
@@ -586,6 +589,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         ]);
     }
 
+    /**
+     * @return list<string>
+     */
     public function listExtensions(): array
     {
         if (!isset($this->crl['tbsCertList']['crlExtensions'])) {
@@ -598,6 +604,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return $exts;
     }
 
+    /**
+     * @return list<string>
+     */
     public function listRevokedExtensions(BigInteger|X509 $cert): array
     {
         $r = $this->getRevokedInfo($cert);

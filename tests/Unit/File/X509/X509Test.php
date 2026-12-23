@@ -36,7 +36,7 @@ class X509Test extends PhpseclibTestCase
 
     private $serverPipes;
 
-    private $urlFetches = [];
+    private array $urlFetches = [];
 
     public function tearDown(): void
     {
