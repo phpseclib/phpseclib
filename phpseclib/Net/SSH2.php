@@ -3499,10 +3499,16 @@ class SSH2
         $match = $expect;
         while (true) {
             if ($mode == self::READ_REGEX) {
-                preg_match($expect, substr($this->interactiveBuffer, -1024), $matches);
-                $match = isset($matches[0]) ? $matches[0] : '';
+                // use the position of the match and not the first occurrence of the matched text. otherwise an anchored
+                // pattern like #Password: $# could return at a "Password: " that appeared earlier in the output
+                $offset = max(0, strlen($this->interactiveBuffer) - 1024);
+                $pos = preg_match($expect, substr($this->interactiveBuffer, $offset), $matches, PREG_OFFSET_CAPTURE) && strlen($matches[0][0]) ?
+                    $offset + $matches[0][1] :
+                    false;
+                $match = $pos !== false ? $matches[0][0] : '';
+            } else {
+                $pos = strlen($match) ? strpos($this->interactiveBuffer, $match) : false;
             }
-            $pos = strlen($match) ? strpos($this->interactiveBuffer, $match) : false;
             if ($pos !== false) {
                 return $this->_string_shift($this->interactiveBuffer, $pos + strlen($match));
             }
