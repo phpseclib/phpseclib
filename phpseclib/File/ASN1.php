@@ -1742,11 +1742,16 @@ abstract class ASN1
         if ($date instanceof UTCTime) {
             return ['utcTime' => $date];
         }
-        if ($date instanceof \DateTimeInterface) {
-            return ['utcTime' => UTCTime::createFromInterface($date)];
+        if (!$date instanceof \DateTimeInterface) {
+            $date = new UTCTime($date, new \DateTimeZone(@date_default_timezone_get()));
         }
-        $date = new UTCTime($date, new \DateTimeZone(@date_default_timezone_get()));
-        return ['utcTime' => $date];
+        //RFC 5280 section 4.1.2.5: dates through 2049 are UTCTime, dates in 2050 and later are
+        //GeneralizedTime, which is the only one of the two that can represent those years
+        $year = (int) $date->format('Y');
+        if ($year >= 2050 || $year < 1950) {
+            return ['generalTime' => GeneralizedTime::createFromInterface($date)];
+        }
+        return ['utcTime' => UTCTime::createFromInterface($date)];
     }
 
     public static function convertTypeConstantToString(int $type): string
