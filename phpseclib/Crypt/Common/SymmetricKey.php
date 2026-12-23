@@ -709,7 +709,7 @@ abstract class SymmetricKey
      */
     public function setKey(#[\SensitiveParameter] string $key): void
     {
-        if (isset($this->explicit_key_length) && strlen($key) !== $this->explicit_key_length) {
+        if ($this->explicit_key_length !== null && strlen($key) !== $this->explicit_key_length) {
             throw new LengthException('Key length has already been set to ' . $this->explicit_key_length . ' bytes and this key is ' . strlen($key) . ' bytes');
         }
 
@@ -2058,8 +2058,8 @@ abstract class SymmetricKey
             $this->iv = $this->origIV;
         }
 
-        if ($this->iv === null && !in_array($this->mode, [self::MODE_STREAM, self::MODE_ECB])) {
-            if ($this->mode !== self::MODE_GCM || !in_array($this->engine, [self::ENGINE_LIBSODIUM, self::ENGINE_OPENSSL_AEAD])) {
+        if ($this->iv === null && !in_array($this->mode, [self::MODE_STREAM, self::MODE_ECB], true)) {
+            if ($this->mode !== self::MODE_GCM || !in_array($this->engine, [self::ENGINE_LIBSODIUM, self::ENGINE_OPENSSL_AEAD], true)) {
                 throw new InvalidStateException('No IV has been defined - call setIV() first');
             }
         }

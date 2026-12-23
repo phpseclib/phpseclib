@@ -123,7 +123,7 @@ final class SFTPUnitTest extends PhpseclibTestCase
         $sftp = new SFTP('localhost');
         self::setVar($sftp, 'bitmap', SSH2::MASK_CONNECTED | SSH2::MASK_LOGIN);
         self::setVar($sftp, 'errorOnMultipleChannels', false);
-        $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
         [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
         self::setVar($sftp, 'fsock', $client);
         $sftp->setTimeout(1);

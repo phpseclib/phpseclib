@@ -890,10 +890,8 @@ class SSH2 implements \Stringable
 
     /**
      * How many extra bytes of padding should the next packet have?
-     *
-     * @var int
      */
-    private $extra_padding = 0;
+    private int $extra_padding = 0;
 
     /**
      * Send the identification string first?
@@ -3607,7 +3605,7 @@ class SSH2 implements \Stringable
      * @see self::filter()
      * @see self::key_exchange()
      */
-    private function handleDisconnect($payload): void
+    private function handleDisconnect(string $payload): void
     {
         Strings::shift($payload, 1);
         [$reason_code, $message] = Strings::unpackSSH2('Ns', $payload);

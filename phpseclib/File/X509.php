@@ -1828,7 +1828,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                 if (!isset($names[$type])) {
                     continue;
                 }
-                if (!in_array($type, ['dNSName', 'rfc822Name', 'directoryName', 'iPAddress'])) {
+                if (!in_array($type, ['dNSName', 'rfc822Name', 'directoryName', 'iPAddress'], true)) {
                     return false;
                 }
                 foreach ($names[$type] as $name) {
