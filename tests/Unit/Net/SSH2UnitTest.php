@@ -56,7 +56,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         $masks = array_filter($reflection->getConstants(), fn ($k): bool => str_starts_with($k, 'MASK_'), ARRAY_FILTER_USE_KEY);
         $bitmap = 0;
         foreach ($masks as $mask => $bit) {
-            $this->assertEquals(0, $bitmap & $bit, "Got unexpected mask {$mask}");
+            $this->assertSame(0, $bitmap & $bit, "Got unexpected mask {$mask}");
             $bitmap |= $bit;
             $this->assertEquals($bit, $bitmap & $bit, "Absent expected mask {$mask}");
         }

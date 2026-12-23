@@ -377,10 +377,10 @@ Mj93
             'pomorskie',
         ];
         $actual = $x509->getSubjectDNProps('id-at-postalAddress')[0];
-        $this->assertEquals($expected[0], "$actual[0]");
-        $this->assertEquals($expected[1], "$actual[1]");
-        $this->assertEquals($expected[2], "$actual[2]");
-        $this->assertEquals($expected[3], "$actual[3]");
+        $this->assertSame($expected[0], "$actual[0]");
+        $this->assertSame($expected[1], "$actual[1]");
+        $this->assertSame($expected[2], "$actual[2]");
+        $this->assertSame($expected[3], "$actual[3]");
 
         $expected = 'C = PL, O = Urz\C4\85d Miasta Gdyni, serialNumber = PESEL: 61060603118, CN = Jerzy Przeworski, postalAddress = #30460C22416C2E204D6172737A61C5826B61205069C582737564736B6965676F2035322F35340C0D38312D333832204764796E69610C06506F6C736B610C09706F6D6F72736B6965, GN = Jerzy, SN = Przeworski';
         $this->assertEquals($expected, $x509->getSubjectDN(X509::DN_STRING));
