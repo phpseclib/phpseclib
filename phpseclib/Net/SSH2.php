@@ -3211,6 +3211,7 @@ class Net_SSH2
         $this->curTimeout = $this->timeout ? $this->timeout : false;
         $this->is_timeout = false;
         $this->stdErrorLog = '';
+        $this->exit_status = null;
 
         if (!$this->isAuthenticated()) {
             return false;
