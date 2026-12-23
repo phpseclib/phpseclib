@@ -3607,7 +3607,7 @@ class SSH2 implements \Stringable
      * @see self::filter()
      * @see self::key_exchange()
      */
-    private function handleDisconnect($payload): void
+    private function handleDisconnect(string $payload): void
     {
         Strings::shift($payload, 1);
         [$reason_code, $message] = Strings::unpackSSH2('Ns', $payload);

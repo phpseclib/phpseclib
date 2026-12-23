@@ -354,7 +354,7 @@ class Integer extends Base
     /**
      * Adds three numbers
      */
-    private static function subAdd3(string $x, string $y, $z): string
+    private static function subAdd3(string $x, string $y, string $z): string
     {
         $length = max(strlen($x), strlen($y), strlen($z));
         $x = str_pad($x, $length, "\0", STR_PAD_LEFT);

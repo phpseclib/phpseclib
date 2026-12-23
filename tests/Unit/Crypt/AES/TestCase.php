@@ -22,7 +22,7 @@ abstract class TestCase extends PhpseclibTestCase
 {
     protected $engine;
 
-    private function _checkEngine($aes): void
+    private function _checkEngine(\phpseclib4\Crypt\AES $aes): void
     {
         if ($aes->getEngine() != $this->engine) {
             self::markTestSkipped('Unable to initialize ' . $this->engine . ' engine');
