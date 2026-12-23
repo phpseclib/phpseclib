@@ -16,7 +16,13 @@ declare(strict_types=1);
 namespace phpseclib4\Common\Functions;
 
 use ParagonIE\ConstantTime\{Base64, Base64UrlSafe, Hex};
-use phpseclib4\Exception\{InvalidArgumentException, UnexpectedValueException, UnsupportedValueException};
+use phpseclib4\Exception\{
+    BadConfigurationException,
+    InvalidArgumentException,
+    ResourceLimitException,
+    UnexpectedValueException,
+    UnsupportedValueException
+};
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField;
 
@@ -444,5 +450,55 @@ abstract class Strings
         return function_exists('sodium_bin2hex') ?
             sodium_bin2hex($data) :
             Hex::encode($data);
+    }
+
+    /**
+     * Decompresses gzip or zlib compressed data without letting the output get larger than $maxLength bytes
+     *
+     * Like zlib_decode(), both gzip and zlib compressed data are accepted. gzdecode() and zlib_decode() aren't used
+     * because, even with $max_length, they return false both when the limit is exceeded and when the data is corrupt.
+     *
+     * Returns null if the data can't be decompressed
+     */
+    public static function decompress(string $data, int $maxLength): ?string
+    {
+        if (!function_exists('inflate_init')) {
+            throw new BadConfigurationException('inflate_init() is not available');
+        }
+        $context = @inflate_init(str_starts_with($data, "\x1f\x8b") ? ZLIB_ENCODING_GZIP : ZLIB_ENCODING_DEFLATE);
+        if ($context === false) {
+            return null;
+        }
+        $decompressed = self::inflate($context, $data, $maxLength);
+        // inflate_get_status() returns ZLIB_OK if the data ended before the compressed stream did
+        return $decompressed !== null && inflate_get_status($context) === ZLIB_STREAM_END ? $decompressed : null;
+    }
+
+    /**
+     * Decompresses data with an inflate_init() context without letting the output get larger than $maxLength bytes
+     *
+     * inflate_add() doesn't limit how much it outputs and DEFLATE can compress data by a factor of over 1000 so the
+     * data is decompressed a little at a time. The compressed stream needn't end with $data: SSH2 uses one context for
+     * all of the packets it receives and decompresses each packet as it's received.
+     *
+     * Returns null if the data can't be decompressed
+     */
+    public static function inflate(\InflateContext $context, string $data, int $maxLength): ?string
+    {
+        $decompressed = '';
+        for ($i = 0; $i < strlen($data); $i += 64) {
+            $temp = @inflate_add($context, substr($data, $i, 64), ZLIB_SYNC_FLUSH);
+            if ($temp === false) {
+                return null;
+            }
+            $decompressed .= $temp;
+            if (strlen($decompressed) > $maxLength) {
+                throw new ResourceLimitException('Decompressed data is too large');
+            }
+            if (inflate_get_status($context) === ZLIB_STREAM_END) {
+                break;
+            }
+        }
+        return $decompressed;
     }
 }

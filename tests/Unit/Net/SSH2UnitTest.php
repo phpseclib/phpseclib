@@ -620,6 +620,37 @@ class SSH2UnitTest extends PhpseclibTestCase
         }
     }
 
+    public function testCorruptCompressedPacket(): void
+    {
+        if (!function_exists('inflate_init')) {
+            self::markTestSkipped('zlib is not available');
+        }
+        self::requireInternals(SSH2::class);
+
+        $ssh = new SSH2('localhost');
+        self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED);
+        self::setVar($ssh, 'decompress', SSH2::NET_SSH2_COMPRESSION_ZLIB);
+        self::setVar($ssh, 'regenerate_decompression_context', true);
+
+        // a valid zlib header followed by a DEFLATE block with an invalid block type
+        $payload = "\x78\x9C\xFF\xFF\xFF\xFF";
+        // at least 4 bytes of padding are needed and, with this payload, that's 5 bytes
+        $padding = 8 - ((strlen($payload) + 5) % 8);
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
+        self::setVar($ssh, 'fsock', $client);
+        self::setVar($ssh, 'curTimeout', 5);
+
+        try {
+            self::callFunc($ssh, 'get_binary_packet');
+            $this->fail('UnexpectedValueException should have been thrown');
+        } catch (UnexpectedValueException $e) {
+            $this->assertSame('Unable to decompress packet', $e->getMessage());
+        }
+        $this->assertFalse($ssh->isConnected());
+    }
+
     public function testChannelCloseForActiveChannel(): void
     {
         $ssh = $this->getMockBuilder(SSH2::class)

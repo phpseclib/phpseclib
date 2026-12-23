@@ -101,6 +101,14 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      */
     public const DN_HASH = 5;
 
+    /**
+     * The largest a decompressed logotype image can be, in bytes
+     *
+     * RFC 9399 doesn't set a limit but BIMI, which is what logotype certificates are mostly used for, limits SVG
+     * logos to 32 KB, per https://bimigroup.org/creating-bimi-svg-logo-files/, so 1 MB leaves plenty of room
+     */
+    private const MAX_LOGO_SIZE = 1024 * 1024;
+
     private Constructed|array $cert;
     private static bool $strictDNComparison = true;
     public ?self $issuer = null;
@@ -1055,11 +1063,8 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $isSVG = self::isSVG($mediaType);
         // the hash is calculated over the uncompressed SVG
         if ($isSVG && str_starts_with($data, "\x1f\x8b")) {
-            if (!function_exists('gzdecode')) {
-                throw new BadConfigurationException('gzdecode() is not available');
-            }
-            $data = @gzdecode($data);
-            if ($data === false) {
+            $data = Strings::decompress($data, self::MAX_LOGO_SIZE);
+            if ($data === null) {
                 throw new InvalidArgumentException('Unable to decompress gzip compressed SVG');
             }
         }
@@ -1196,11 +1201,8 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             base64_decode($matches[2]) :
             rawurldecode($matches[2]);
         if (str_starts_with($data, "\x1f\x8b")) {
-            if (!function_exists('gzdecode')) {
-                throw new BadConfigurationException('gzdecode() is not available');
-            }
-            $decompressed = @gzdecode($data);
-            if ($decompressed !== false) {
+            $decompressed = Strings::decompress($data, self::MAX_LOGO_SIZE);
+            if ($decompressed !== null) {
                 $data = $decompressed;
             }
         }
