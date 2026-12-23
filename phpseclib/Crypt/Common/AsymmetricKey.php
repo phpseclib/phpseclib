@@ -241,6 +241,7 @@ abstract class AsymmetricKey implements \Stringable
 
         $new = static::onLoad($components);
         $new->format = $format;
+        $new->comment = $components['comment'] ?? null;
         return $new instanceof PrivateKey ?
             $new->withPassword($password) :
             $new;
