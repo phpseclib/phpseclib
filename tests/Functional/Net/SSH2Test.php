@@ -694,10 +694,9 @@ class SSH2Test extends PhpseclibFunctionalTestCase
     /**
      * getExitStatus() shouldn't return the exit status of an earlier command
      */
-    public function testExitStatusIsNotCarriedOver()
+    public function testExitStatusIsNotCarriedOver(): void
     {
-        $ssh = new SSH2($this->getEnv('SSH_HOSTNAME'));
-        $this->assertTrue($ssh->login($this->getEnv('SSH_USERNAME'), $this->getEnv('SSH_PASSWORD')));
+        $ssh = $this->getSSH2Login();
 
         $ssh->exec('exit 1');
         $this->assertSame(1, $ssh->getExitStatus());
@@ -706,6 +705,6 @@ class SSH2Test extends PhpseclibFunctionalTestCase
         $ssh->setTimeout(1);
         $ssh->exec('ping 127.0.0.1');
         $this->assertTrue($ssh->isTimeout());
-        $this->assertFalse($ssh->getExitStatus());
+        $this->assertNull($ssh->getExitStatus());
     }
 }
