@@ -14,7 +14,7 @@ use phpseclib4\Exception\FileSystemException;
 use phpseclib4\Net\SCP;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
 
-class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
+final class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
 {
     protected static $remoteFile;
     protected static $exampleData;

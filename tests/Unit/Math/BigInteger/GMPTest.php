@@ -12,7 +12,7 @@ namespace phpseclib4\Tests\Unit\Math\BigInteger;
 
 use phpseclib4\Math\BigInteger\Engines\GMP;
 
-class GMPTest extends TestCase
+final class GMPTest extends TestCase
 {
     public static function setUpBeforeClass(): void
     {

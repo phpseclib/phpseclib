@@ -29,7 +29,7 @@ use phpseclib4\Exception\PasswordNeededException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class KeyTest extends PhpseclibTestCase
+final class KeyTest extends PhpseclibTestCase
 {
     public function tearDown(): void
     {

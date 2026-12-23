@@ -14,7 +14,7 @@ use phpseclib4\Common\Functions\Arrays;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class ArraysTest extends PhpseclibTestCase
+final class ArraysTest extends PhpseclibTestCase
 {
     public function testSubArrayReturnsNullForNullArrayAccessChild(): void
     {

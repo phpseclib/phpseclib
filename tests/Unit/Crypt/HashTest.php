@@ -17,7 +17,7 @@ use phpseclib4\Exception\UnsupportedAlgorithmException;
 use phpseclib4\Exception\UnsupportedValueException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class HashTest extends PhpseclibTestCase
+final class HashTest extends PhpseclibTestCase
 {
     protected function assertHashesTo($hash, $message, $expected): void
     {

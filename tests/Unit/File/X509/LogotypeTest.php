@@ -18,7 +18,7 @@ use phpseclib4\File\ASN1\Maps\LogotypeExtn;
 use phpseclib4\File\X509;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class LogotypeTest extends PhpseclibTestCase
+final class LogotypeTest extends PhpseclibTestCase
 {
     /**
      * SHA-1 over a single 0x01 octet - the value is irrelevant to the mapping,

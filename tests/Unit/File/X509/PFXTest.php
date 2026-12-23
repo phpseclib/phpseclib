@@ -27,7 +27,7 @@ use phpseclib4\Math\BigInteger;
 use phpseclib4\System\SSH\Agent\Identity;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class PFXTest extends PhpseclibTestCase
+final class PFXTest extends PhpseclibTestCase
 {
     public function testAddingNonExportableAgentKeyWithoutPasswordIsRejected(): void
     {

@@ -23,7 +23,7 @@ use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class DHTest extends PhpseclibTestCase
+final class DHTest extends PhpseclibTestCase
 {
     public function testParametersWithString(): void
     {

@@ -18,7 +18,7 @@ use phpseclib4\Net\SSH2;
 use phpseclib4\Net\SSH2\MessageType;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class SFTPUnitTest extends PhpseclibTestCase
+final class SFTPUnitTest extends PhpseclibTestCase
 {
     public function testRecursiveRawlist(): void
     {

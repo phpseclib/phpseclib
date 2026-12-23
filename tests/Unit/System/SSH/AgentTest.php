@@ -7,7 +7,7 @@ namespace phpseclib4\Tests\Unit\System\SSH;
 use phpseclib4\System\SSH\Agent;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class AgentTest extends PhpseclibTestCase
+final class AgentTest extends PhpseclibTestCase
 {
     public static function setUpBeforeClass(): void
     {

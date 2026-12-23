@@ -11,7 +11,7 @@ namespace phpseclib4\Tests\Unit\Crypt\AES;
 use phpseclib4\Crypt\AES;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class OpenSSLModeTest extends PhpseclibTestCase
+final class OpenSSLModeTest extends PhpseclibTestCase
 {
     public function testEmulatedCTRKnownAnswer(): void
     {

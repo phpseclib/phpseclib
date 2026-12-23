@@ -23,7 +23,7 @@ use phpseclib4\Exception\UnsupportedAlgorithmException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class ModeTest extends PhpseclibTestCase
+final class ModeTest extends PhpseclibTestCase
 {
     public function testEncryptionModeNone(): void
     {

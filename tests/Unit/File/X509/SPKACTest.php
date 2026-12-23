@@ -14,7 +14,7 @@ use phpseclib4\Crypt\RSA;
 use phpseclib4\File\SPKAC;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class SPKACTest extends PhpseclibTestCase
+final class SPKACTest extends PhpseclibTestCase
 {
     public function testLoadSPKAC(): void
     {
