@@ -37,7 +37,7 @@ abstract class SFTPTestCase extends PhpseclibFunctionalTestCase
 
     public function tearDown(): void
     {
-        if ($this->sftp instanceof SFTP) {
+        if ($this->sftp !== null) {
             $this->sftp->chdir($this->getEnv('SSH_HOME'));
             $this->sftp->delete($this->scratchDir);
         }
