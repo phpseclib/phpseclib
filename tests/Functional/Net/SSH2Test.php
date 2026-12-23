@@ -688,4 +688,26 @@ class SSH2Test extends PhpseclibFunctionalTestCase
         $this->assertNotEmpty($ssh->read('', SSH2::READ_NEXT));
         $ssh->disconnect();
     }
+
+    /**
+     * read() with READ_REGEX should return where the pattern matched, not at the first occurrence of the matched text
+     */
+    public function testReadRegexReturnsAtTheMatch()
+    {
+        $ssh = new SSH2($this->getEnv('SSH_HOSTNAME'));
+        $this->assertTrue($ssh->login($this->getEnv('SSH_USERNAME'), $this->getEnv('SSH_PASSWORD')));
+
+        // "Password: " appears in the file and in the actual prompt but not in the command that's echo'd back
+        $ssh->exec("printf 'Password: not a prompt\\n' > read-regex.txt");
+        $ssh->write('echo read-""regex-ready' . "\n");
+        $ssh->read('read-regex-ready');
+        $ssh->write("cat read-regex.txt; printf 'Pass''word: '; read answer\n");
+        $output = $ssh->read('#Password: $#', SSH2::READ_REGEX);
+
+        $this->assertTrue(strpos($output, 'not a prompt') !== false, 'read() returned before the end of the file was reached');
+        $this->assertSame('Password: ', substr($output, -10));
+
+        $ssh->write("\n");
+        $ssh->exec('rm read-regex.txt');
+    }
 }
