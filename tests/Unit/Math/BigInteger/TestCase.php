@@ -371,7 +371,18 @@ abstract class TestCase extends PhpseclibTestCase
 
         $this->assertSame('-784', (string) $x->bitwise_leftShift(4));
         $this->assertSame('-49', (string) $x->bitwise_leftShift(0));
-        $this->assertTrue($x->bitwise_rightShift(4)->isNegative());
+        $this->assertSame('-4', (string) $x->bitwise_rightShift(4));
+        $this->assertSame('-1', (string) $x->bitwise_rightShift(6));
+        $this->assertSame('-49', (string) $x->bitwise_rightShift(0));
+        $this->assertSame('-3', (string) $this->getInstance('-48')->bitwise_rightShift(4));
+        $this->assertSame('-1', (string) $this->getInstance('-1')->bitwise_rightShift(100));
+    }
+
+    public function testBitwiseSplitOfANegativeNumber()
+    {
+        $parts = $this->getInstance('-49')->bitwise_split(4);
+
+        $this->assertSame(['3', '1'], array_map('strval', $parts));
     }
 
     public function testSerializable()
