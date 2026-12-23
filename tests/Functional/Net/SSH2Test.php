@@ -291,7 +291,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
         $match = $match && version_compare('5.8', $matches[1], '<=');
         $match = $match && version_compare('6.9', $matches[1], '>=');
         if ($match) {
-            self::markTestSkipped('Ubuntu\'s OpenSSH >= 5.8 <= 6.9 didn\'t work well with multiple channels');
+            self::markTestSkipped("Ubuntu's OpenSSH >= 5.8 <= 6.9 didn't work well with multiple channels");
         }
 
         $ssh->write("ping 127.0.0.1\n");

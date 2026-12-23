@@ -56,7 +56,7 @@ class ChaCha20Test extends PhpseclibTestCase
         $nonce = str_replace(':', '', $nonce);
         $nonce = pack('H*', $nonce);
 
-        $plaintext = 'Ladies and Gentlemen of the class of \'99: If I could offer you only one tip for the future,' .
+        $plaintext = "Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future," .
                      ' sunscreen would be it.';
 
         $expected = '6e 2e 35 9a 25 68 f9 80 41 ba 07 28 dd 0d 69 81' .
@@ -147,7 +147,7 @@ class ChaCha20Test extends PhpseclibTestCase
 
         $nonce = "\x07\0\0\0" . "\x40\x41\x42\x43\x44\x45\x46\x47";
 
-        $plaintext = 'Ladies and Gentlemen of the class of \'99: If I could offer you only one tip for the future,' .
+        $plaintext = "Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future," .
                      ' sunscreen would be it.';
 
         $aad = '50 51 52 53 c0 c1 c2 c3 c4 c5 c6 c7';

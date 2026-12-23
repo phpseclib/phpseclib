@@ -195,7 +195,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
 
         $this->assertTrue(
             $sftp->file_exists('file2.txt'),
-            'Failed asserting that touch()\'d file exists'
+            "Failed asserting that touch()'d file exists"
         );
 
         return $sftp;
@@ -225,7 +225,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         $this->assertSame(
             1024 * 1024,
             $sftp->filesize('file3.txt'),
-            'Failed asserting that truncate()\'d file has the expected length'
+            "Failed asserting that truncate()'d file has the expected length"
         );
 
         return $sftp;
@@ -458,7 +458,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         // @phpstan-ignore method.alreadyNarrowedType (Preserve the readlink return-type test assertion.)
         $this->assertIsString(
             $sftp->readlink('symlink'),
-            'Failed asserting that a symlink\'s target could be read'
+            "Failed asserting that a symlink's target could be read"
         );
 
         return $sftp;
