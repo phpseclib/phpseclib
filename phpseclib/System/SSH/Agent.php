@@ -106,7 +106,7 @@ class Agent
                 throw new ServiceUnavailableException("Unable to connect to ssh-agent (Error $errno: $errstr)");
             }
         } else {
-            if (substr($address, 0, 9) !== '\\\\.\\pipe\\' || str_contains(substr($address, 9), '\\')) {
+            if (!str_starts_with($address, '\\\\.\\pipe\\') || str_contains(substr($address, 9), '\\')) {
                 throw new UnexpectedValueException('Address is not formatted as a named pipe should be');
             }
 

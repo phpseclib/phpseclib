@@ -1571,7 +1571,7 @@ class SFTP extends SSH2
                    uint32      id
                    string      targetpath
                    string      linkpath */
-            $packet = substr($this->server_identifier, 0, 15) === 'SSH-2.0-OpenSSH' ?
+            $packet = str_starts_with($this->server_identifier, 'SSH-2.0-OpenSSH') ?
                 Strings::packSSH2('ss', $target, $link) :
                 Strings::packSSH2('ss', $link, $target);
         }
