@@ -247,7 +247,7 @@ final class PrivateKey extends EC implements Common\PrivateKey
         // at this point $forcedEngine is either PHP or null. either that OR openssl_get_md_methods() exists
 
         if (self::$forcedEngine !== 'PHP') {
-            if (in_array($this->hash->getHash(), openssl_get_md_methods())) {
+            if (in_array($this->hash->getHash(), openssl_get_md_methods(), true)) {
                 $signature = '';
                 // we use specified curves to avoid issues with OpenSSL possibly not supporting a given named curve;
                 // doing this may mean some curve-specific optimizations can't be used but idk if OpenSSL even

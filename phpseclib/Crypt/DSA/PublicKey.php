@@ -59,7 +59,7 @@ final class PublicKey extends DSA implements Common\PublicKey
         }
 
         if (function_exists('openssl_get_md_methods') && self::$forcedEngine !== 'PHP') {
-            if (in_array($this->hash->getHash(), openssl_get_md_methods())) {
+            if (in_array($this->hash->getHash(), openssl_get_md_methods(), true)) {
                 $sig = $format !== 'ASN1' ? ASN1Signature::save($r, $s) : $signature;
 
                 $result = openssl_verify($message, $sig, $this->toString('PKCS8'), $this->hash->getHash());

@@ -2058,8 +2058,8 @@ abstract class SymmetricKey
             $this->iv = $this->origIV;
         }
 
-        if ($this->iv === null && !in_array($this->mode, [self::MODE_STREAM, self::MODE_ECB])) {
-            if ($this->mode !== self::MODE_GCM || !in_array($this->engine, [self::ENGINE_LIBSODIUM, self::ENGINE_OPENSSL_AEAD])) {
+        if ($this->iv === null && !in_array($this->mode, [self::MODE_STREAM, self::MODE_ECB], true)) {
+            if ($this->mode !== self::MODE_GCM || !in_array($this->engine, [self::ENGINE_LIBSODIUM, self::ENGINE_OPENSSL_AEAD], true)) {
                 throw new InvalidStateException('No IV has been defined - call setIV() first');
             }
         }
