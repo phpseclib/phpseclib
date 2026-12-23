@@ -216,7 +216,7 @@ class Functional_Net_SSH2Test extends PhpseclibFunctionalTestCase
      */
     public function testExitStatusIsNotCarriedOver()
     {
-        $ssh = new Net_SSH2($this->getEnv('SSH_HOSTNAME'));
+        $ssh = new SSH2($this->getEnv('SSH_HOSTNAME'));
         $this->assertTrue($ssh->login($this->getEnv('SSH_USERNAME'), $this->getEnv('SSH_PASSWORD')));
 
         $ssh->exec('exit 1');
