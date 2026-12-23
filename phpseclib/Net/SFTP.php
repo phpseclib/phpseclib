@@ -210,21 +210,21 @@ class SFTP extends SSH2
      *
      * @see self::_append_log()
      */
-    private ?int $realtime_log_size;
+    private ?int $realtime_log_size = null;
 
     /**
      * Real-time log file wrap boolean
      *
      * @see self::_append_log()
      */
-    private ?bool $realtime_log_wrap;
+    private ?bool $realtime_log_wrap = null;
 
     /**
      * Current log size
      *
      * Should never exceed self::LOG_MAX_SIZE
      */
-    private ?int $log_size;
+    private ?int $log_size = null;
 
     /**
      * Error information

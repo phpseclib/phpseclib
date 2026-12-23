@@ -255,7 +255,7 @@ class SSH2 implements \Stringable
      *
      * @see self::getMethodsNegotiated()
      */
-    private ?string $kex_algorithm;
+    private ?string $kex_algorithm = null;
 
     /**
      * Minimum Diffie-Hellman Group Bit Size in RFC 4419 Key Exchange Methods
@@ -395,14 +395,14 @@ class SSH2 implements \Stringable
      *
      * Used by GCM
      */
-    private ?string $decryptInvocationCounter;
+    private ?string $decryptInvocationCounter = null;
 
     /**
      * Fixed Part of Nonce
      *
      * Used by GCM
      */
-    private ?string $decryptFixedPart;
+    private ?string $decryptFixedPart = null;
 
     /**
      * Server to Client Length Encryption Object
