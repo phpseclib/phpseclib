@@ -97,7 +97,7 @@ abstract class Raw
         if (isset($key['coefficients'])) {
             $components['coefficients'] = $key['coefficients'];
         } else {
-            foreach (['inverseq', 'q\'', 'coefficient'] as $index) {
+            foreach (['inverseq', "q'", 'coefficient'] as $index) {
                 if (isset($key[$index])) {
                     $components['coefficients'] = [2 => $key[$index]];
                 }

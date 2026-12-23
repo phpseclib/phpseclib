@@ -228,7 +228,7 @@ abstract class PKCS8 extends PKCS
              ],
             'privateKey' => $key,
         ];
-        if ($oid !== 'id-Ed25519' && $oid !== 'id-Ed448' && $oid !== 'id-X25519' && $oid !== 'id-X448') {
+        if (!in_array($oid, ['id-Ed25519', 'id-Ed448', 'id-X25519', 'id-X448'], true)) {
             $key['privateKeyAlgorithm']['parameters'] = $params;
         }
         //if (!empty($attr)) {
@@ -286,7 +286,7 @@ abstract class PKCS8 extends PKCS
             'publicKey' => "\0" . $key,
         ];
 
-        if ($oid !== 'id-Ed25519' && $oid !== 'id-Ed448' && $oid !== 'id-X25519' && $oid !== 'id-X448') {
+        if (!in_array($oid, ['id-Ed25519', 'id-Ed448', 'id-X25519', 'id-X448'], true)) {
             $key['publicKeyAlgorithm']['parameters'] = $params;
         }
 
@@ -319,9 +319,7 @@ abstract class PKCS8 extends PKCS
             }
         }
 
-        $decoded = ASN1::decodeBER($key);
-
-        return $decoded;
+        return ASN1::decodeBER($key);
     }
 
     /**

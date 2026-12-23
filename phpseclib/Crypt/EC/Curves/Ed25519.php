@@ -194,9 +194,8 @@ class Ed25519 extends TwistedEdwards
         if ($x->isOdd()) {
             $y[0] = chr(ord($y[0]) | 0x80);
         }
-        $y = strrev($y);
 
-        return $y;
+        return strrev($y);
     }
 
     /**

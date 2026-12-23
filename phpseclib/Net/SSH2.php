@@ -1250,7 +1250,7 @@ class SSH2 implements \Stringable
                 if ($this->curTimeout !== false && !feof($this->fsock)) {
                     continue;
                 }
-                throw new UnexpectedValueException('Error reading SSH identification string; are you sure you\'re connecting to an SSH server?');
+                throw new UnexpectedValueException("Error reading SSH identification string; are you sure you're connecting to an SSH server?");
             }
             $line .= $temp;
         }
@@ -1265,7 +1265,7 @@ class SSH2 implements \Stringable
 
         if (feof($this->fsock)) {
             $this->bitmap = 0;
-            throw new ConnectionClosedException('Connection closed by server; are you sure you\'re connected to an SSH server?');
+            throw new ConnectionClosedException("Connection closed by server; are you sure you're connected to an SSH server?");
         }
 
         // earlier the SSH specs were quoted.
@@ -2465,7 +2465,7 @@ class SSH2 implements \Stringable
                     if (is_array($curveName)) {
                         throw new UnsupportedCurveException('Specified Curves are not supported by SSH2');
                     }
-                    throw new UnsupportedCurveException('Named Curve of ' . $curveName . ' is not supported by phpseclib4\'s SSH2 implementation');
+                    throw new UnsupportedCurveException('Named Curve of ' . $curveName . " is not supported by phpseclib4's SSH2 implementation");
             }
         } elseif ($publickey instanceof DSA) {
             /** @var DSA\PrivateKey|Identity $dsa */
@@ -4297,7 +4297,7 @@ class SSH2 implements \Stringable
     protected function append_log_helper(int $constant, string $message_number, string $message, array &$message_number_log, array &$message_log, ?int &$log_size, mixed &$realtime_log_file, ?bool &$realtime_log_wrap, ?int &$realtime_log_size): void
     {
         // remove the byte identifying the message type from all but the first two messages (ie. the identification strings)
-        if (!in_array(substr($message_number, 0, 4), ['<- (', '-> (']) && strlen($message_number) > 2 && substr($message_number, 3, 8) !== 'SSH_FXP_') {
+        if (!in_array(substr($message_number, 0, 4), ['<- (', '-> ('], true) && strlen($message_number) > 2 && substr($message_number, 3, 8) !== 'SSH_FXP_') {
             Strings::shift($message);
         }
 
@@ -4634,7 +4634,7 @@ class SSH2 implements \Stringable
      */
     public static function getSupportedKEXAlgorithms(): array
     {
-        $kex_algorithms = [
+        return [
             // Elliptic Curve Diffie-Hellman Key Agreement (ECDH) using
             // Curve25519. See doc/curve25519-sha256@libssh.org.txt in the
             // libssh repository for more information.
@@ -4659,8 +4659,6 @@ class SSH2 implements \Stringable
 
             'diffie-hellman-group1-sha1', // REQUIRED
         ];
-
-        return $kex_algorithms;
     }
 
     /**

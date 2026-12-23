@@ -137,9 +137,9 @@ abstract class PuTTY
             $lines = preg_split('#[\r\n]+#', trim($key));
             switch (true) {
                 case $lines[0] !== '---- BEGIN SSH2 PUBLIC KEY ----':
-                    throw new UnexpectedValueException('Key doesn\'t start with ---- BEGIN SSH2 PUBLIC KEY ----');
+                    throw new UnexpectedValueException("Key doesn't start with ---- BEGIN SSH2 PUBLIC KEY ----");
                 case $lines[count($lines) - 1] !== '---- END SSH2 PUBLIC KEY ----':
-                    throw new UnexpectedValueException('Key doesn\'t end with ---- END SSH2 PUBLIC KEY ----');
+                    throw new UnexpectedValueException("Key doesn't end with ---- END SSH2 PUBLIC KEY ----");
             }
             $lines = array_splice($lines, 1, -1);
             $lines = array_map(fn ($line): string => rtrim($line, "\r\n"), $lines);
@@ -402,10 +402,9 @@ abstract class PuTTY
     protected static function wrapPublicKey(string $key, string $type): string
     {
         $key = pack('Na*a*', strlen($type), $type, $key);
-        $key = "---- BEGIN SSH2 PUBLIC KEY ----\r\n" .
+        return "---- BEGIN SSH2 PUBLIC KEY ----\r\n" .
                'Comment: "' . str_replace(['\\', '"'], ['\\\\', '\"'], self::$comment) . "\"\r\n" .
                chunk_split(Strings::base64_encode($key), 64) .
                '---- END SSH2 PUBLIC KEY ----';
-        return $key;
     }
 }
