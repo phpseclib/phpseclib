@@ -39,7 +39,7 @@ class ChaCha20Test extends PhpseclibTestCase
             $c->setNonce($nonce);
             $c->setCounter(1);
             $c->setPreferredEngine($engine);
-            if ($c->getEngine() != $engine) {
+            if ($c->getEngine() !== $engine) {
                 continue;
             }
             $result = $c->encrypt(str_repeat("\0", 64));
@@ -77,7 +77,7 @@ class ChaCha20Test extends PhpseclibTestCase
             $c->setNonce($nonce);
             $c->setCounter(1);
             $c->setPreferredEngine($engine);
-            if ($c->getEngine() != $engine) {
+            if ($c->getEngine() !== $engine) {
                 continue;
             }
             $result = $c->encrypt($plaintext);
@@ -177,7 +177,7 @@ class ChaCha20Test extends PhpseclibTestCase
             $c->setNonce($nonce);
             $c->setAAD($aad);
             $c->setPreferredEngine($engine);
-            if ($c->getEngine() != $engine) {
+            if ($c->getEngine() !== $engine) {
                 continue;
             }
             $result = $c->encrypt($plaintext);
@@ -208,7 +208,7 @@ class ChaCha20Test extends PhpseclibTestCase
             $c2->setPreferredEngine($engine);
             $c2->enableContinuousBuffer();
 
-            if ($c2->getEngine() != $engine) {
+            if ($c2->getEngine() !== $engine) {
                 continue;
             }
 
@@ -241,7 +241,7 @@ class ChaCha20Test extends PhpseclibTestCase
                     if ($calculatePoly) {
                         $c->enablePoly1305();
                     }
-                    if ($c->getEngine() != $engine) {
+                    if ($c->getEngine() !== $engine) {
                         continue;
                     }
                     $ciphertext = $c->encrypt($plaintext);
@@ -285,7 +285,7 @@ class ChaCha20Test extends PhpseclibTestCase
             $c->setNonce(str_repeat('x', 8));
             $c->setKey(str_repeat('x', 32));
             $c->setPreferredEngine($engine);
-            if ($c->getEngine() != $engine) {
+            if ($c->getEngine() !== $engine) {
                 continue;
             }
             $r = $c->encrypt('aaa');
@@ -334,7 +334,7 @@ class ChaCha20Test extends PhpseclibTestCase
                     $c->setKey($key);
                     $c->setNonce($nonce);
                     $c->setPreferredEngine($engine);
-                    if ($c->getEngine() != $engine) {
+                    if ($c->getEngine() !== $engine) {
                         continue;
                     }
 

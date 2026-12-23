@@ -33,7 +33,7 @@ if (!$conn) {
     exit(1);
 }
 $request = '';
-while (($line = fgets($conn)) !== false && $line != "\r\n") {
+while (($line = fgets($conn)) !== false && $line !== "\r\n") {
     $request .= $line;
 }
 

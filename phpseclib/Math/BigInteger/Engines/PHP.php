@@ -571,7 +571,7 @@ abstract class PHP extends Engine
             $lhs = new static();
             $rhs = new static();
         }
-        if (static::class != $temp::class) {
+        if (static::class !== $temp::class) {
             $temp = new static();
             $lhs = new static();
             $rhs = new static();

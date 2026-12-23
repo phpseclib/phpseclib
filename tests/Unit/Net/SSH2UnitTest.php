@@ -301,7 +301,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         $payload = pack('CNNa*', MessageType::CHANNEL_DATA, SSH2::CHANNEL_AGENT_FORWARD, 1, "\x13");
         $padding = 8 - ((strlen($payload) + 5) % 8);
         $padding += $padding < 4 ? 8 : 0;
-        $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
         [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
         fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
         self::setVar($ssh, 'fsock', $client);
@@ -322,7 +322,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         $ssh = new SSH2('localhost');
         self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED | SSH2::MASK_LOGIN);
         // the server never responds to the channel open
-        $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
         [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
         self::setVar($ssh, 'fsock', $client);
         $ssh->setTimeout(1);
@@ -379,7 +379,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         self::setVar($ssh, 'window_size_server_to_client', array_fill_keys($channels, 0x7FFFFFFF));
         self::setVar($ssh, 'channelCount', count($channels));
         self::setVar($ssh, 'errorOnMultipleChannels', false);
-        $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
         [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
         self::setVar($ssh, 'fsock', $client);
 
@@ -600,7 +600,7 @@ class SSH2UnitTest extends PhpseclibTestCase
             $payload = "\x78\x9C" . deflate_add($context, chr(200) . str_repeat('A', $length - 1), ZLIB_PARTIAL_FLUSH);
             $padding = 8 - ((strlen($payload) + 5) % 8);
             $padding += $padding < 4 ? 8 : 0;
-            $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+            $domain = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
             [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
             fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
             self::setVar($ssh, 'fsock', $client);
@@ -771,7 +771,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         foreach ($tests as [$packets, $class, $message]) {
             $ssh = new SSH2('localhost');
             self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED);
-            $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+            $domain = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
             [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
             foreach ($packets as $payload) {
                 $padding = 8 - ((strlen($payload) + 5) % 8);
@@ -829,7 +829,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         foreach ($tests as [$f, $valid]) {
             $ssh = new SSH2('localhost');
             self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED);
-            $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+            $domain = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
             [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
             $hostkey = pack('Na*', strlen('ssh-rsa'), 'ssh-rsa');
             $signature = pack('Na*Na*', strlen('ssh-rsa'), 'ssh-rsa', 0, '');

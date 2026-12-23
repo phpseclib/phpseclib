@@ -1362,7 +1362,7 @@ Private-MAC: d26baf87446604974287b682ed9e0c00ce54e460e1cb719953a81291147b3c59
 
     public function testOpenSSHEncrypted(): void
     {
-        if (PHP_INT_SIZE == 4) {
+        if (PHP_INT_SIZE === 4) {
             self::markTestSkipped('32-bit integers slow OpenSSH encrypted keys down too much');
         }
 
@@ -1787,7 +1787,7 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
 -----END RSA PRIVATE KEY-----')->withPassword('0');
 
         $formats = ['PKCS1', 'PKCS8'];
-        if (PHP_INT_SIZE == 8) {
+        if (PHP_INT_SIZE === 8) {
             // 32-bit integers slow OpenSSH encrypted keys down too much
             $formats[] = 'OpenSSH';
         }
