@@ -50,7 +50,7 @@ trait Common
 
     private static bool $oidsLoaded = false;
 
-    private static ?BaseCurve $implicitCurve;
+    private static ?BaseCurve $implicitCurve = null;
 
     /**
      * Initialize static variables

@@ -395,7 +395,7 @@ abstract class RSA extends AsymmetricKey
     /**
      * OnLoad Handler
      */
-    protected static function onLoad(#[\SensitiveParameter] array $components): static
+    protected static function onLoad(#[\SensitiveParameter] array $components): self
     {
         $key = $components['isPublicKey'] ?
             new PublicKey() :
@@ -449,7 +449,7 @@ abstract class RSA extends AsymmetricKey
             }
         }
 
-        return $key; // @phpstan-ignore return.type (CRYPT-002: built-in RSA key children are valid; further user-defined facade subclasses are outside the supported loader contract.)
+        return $key;
     }
 
     /**
