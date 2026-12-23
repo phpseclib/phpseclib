@@ -1214,7 +1214,7 @@ class SSH2 implements \Stringable
         // $data after every line takes quadratic time when the server sends lots of lines and, once there's enough data,
         // PCRE's backtrack limit is hit and the identification string is never found
         while (!feof($this->fsock) && !preg_match('#^SSH-(\d\.\d+).*\n#s', $line, $matches)) {
-            if (substr($line, -1) === "\n") {
+            if (str_ends_with($line, "\n")) {
                 $data .= $line;
                 $line = '';
                 $lines++;
@@ -1385,7 +1385,7 @@ class SSH2 implements \Stringable
         // some SSH servers have buggy implementations of some of the above algorithms
         switch (true) {
             case $this->server_identifier === 'SSH-2.0-SSHD':
-            case substr($this->server_identifier, 0, 13) === 'SSH-2.0-DLINK':
+            case str_starts_with($this->server_identifier, 'SSH-2.0-DLINK'):
                 if (!isset($preferred['server_to_client']['mac'])) {
                     $s2c_mac_algorithms = array_values(array_diff(
                         $s2c_mac_algorithms,
@@ -1399,7 +1399,7 @@ class SSH2 implements \Stringable
                     ));
                 }
                 break;
-            case substr($this->server_identifier, 0, 24) === 'SSH-2.0-TurboFTP_SERVER_':
+            case str_starts_with($this->server_identifier, 'SSH-2.0-TurboFTP_SERVER_'):
                 if (!isset($preferred['server_to_client']['crypt'])) {
                     $s2c_encryption_algorithms = array_values(array_diff(
                         $s2c_encryption_algorithms,
@@ -2331,7 +2331,7 @@ class SSH2 implements \Stringable
                         // echo
                     ] = Strings::unpackSSH2('sC', $response);
                     foreach ($this->keyboard_requests_responses as $key => $value) {
-                        if (substr($prompt, 0, strlen($key)) == $key) {
+                        if (str_starts_with($prompt, $key)) {
                             $responses[] = $value;
                             break;
                         }
@@ -2501,7 +2501,7 @@ class SSH2 implements \Stringable
         switch ($type) {
             case MessageType::USERAUTH_FAILURE:
                 [$auth_methods] = Strings::unpackSSH2('L', $response);
-                if (in_array('publickey', $auth_methods) && substr($signatureType, 0, 9) === 'rsa-sha2-') {
+                if (in_array('publickey', $auth_methods) && str_starts_with($signatureType, 'rsa-sha2-')) {
                     $this->supported_private_key_algorithms = array_diff($this->supported_private_key_algorithms, ['rsa-sha2-256', 'rsa-sha2-512']);
                     return $this->privatekey_login($username, $privatekey);
                 }

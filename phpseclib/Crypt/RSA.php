@@ -862,7 +862,7 @@ abstract class RSA extends AsymmetricKey
             if (self::$forcedEngine === 'OpenSSL' && !function_exists($func)) {
                 throw new BadConfigurationException('Engine OpenSSL is forced but unavailable for RSA');
             }
-            if ($this->$paddingType === self::SIGNATURE_PSS) {
+            if ($this->{$paddingType} === self::SIGNATURE_PSS) {
                 $create = $func === 'openssl_sign';
                 $error = match (true) {
                     !defined('OPENSSL_PKCS1_PSS_PADDING') =>
@@ -914,7 +914,7 @@ abstract class RSA extends AsymmetricKey
             see https://security.stackexchange.com/questions/110330/encoding-of-optional-null-in-der
             for an additional reference
             */
-            if ($this->$paddingType === self::SIGNATURE_PKCS1 && $func === 'openssl_verify') {
+            if ($this->{$paddingType} === self::SIGNATURE_PKCS1 && $func === 'openssl_verify') {
                 $error = 'Engine OpenSSL is forced but can\'t be used with PKCS1 signature verification because OpenSSL requires NULL be present whereas phpseclib doesn\'t';
             }
             /*
@@ -937,10 +937,10 @@ abstract class RSA extends AsymmetricKey
             anyone. this is also the same reason why phpseclib doesn't remove DES or RC4 support even though
             they're insecure ciphers
             */
-            if ($this->$paddingType === self::ENCRYPTION_PKCS1 && $func === 'openssl_private_decrypt') {
+            if ($this->{$paddingType} === self::ENCRYPTION_PKCS1 && $func === 'openssl_private_decrypt') {
                 $error = 'Engine OpenSSL is forced but can\'t be used with PKCS1 decryption because of OpenSSL\'s Bleichenbacher attack protections';
             }
-            if ($this->$paddingType === self::ENCRYPTION_OAEP) {
+            if ($this->{$paddingType} === self::ENCRYPTION_OAEP) {
                 $error = match (true) {
                     $this->hash->getHash() !== $this->mgfHash->getHash() =>
                         "Engine OpenSSL is forced but can't be used because the Hash and MGF Hash do not match",

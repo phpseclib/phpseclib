@@ -138,7 +138,7 @@ abstract class PHP extends Engine
                 );
                 while (strlen($x)) {
                     $temp = $temp->multiply($multiplier);
-                    $temp = $temp->add(new static($this->int2bytes((int) substr($x, 0, static::MAX10LEN)), 256));
+                    $temp = $temp->add(new static(self::int2bytes((int) substr($x, 0, static::MAX10LEN)), 256));
                     $x = substr($x, static::MAX10LEN);
                 }
 
@@ -508,7 +508,7 @@ abstract class PHP extends Engine
         }
 
         if (count($y->value) === 1) {
-            [$q, $r] = $this->divide_digit($this->value, $y->value[0]);
+            [$q, $r] = self::divide_digit($this->value, $y->value[0]);
             $quotient = new static();
             $remainder = new static();
             $quotient->value = $q;
