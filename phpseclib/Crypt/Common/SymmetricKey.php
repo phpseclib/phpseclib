@@ -709,7 +709,7 @@ abstract class SymmetricKey
      */
     public function setKey(#[\SensitiveParameter] string $key): void
     {
-        if (isset($this->explicit_key_length) && strlen($key) !== $this->explicit_key_length) {
+        if ($this->explicit_key_length !== null && strlen($key) !== $this->explicit_key_length) {
             throw new LengthException('Key length has already been set to ' . $this->explicit_key_length . ' bytes and this key is ' . strlen($key) . ' bytes');
         }
 
