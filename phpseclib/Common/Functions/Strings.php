@@ -465,6 +465,8 @@ abstract class Strings
         if (!function_exists('inflate_init')) {
             throw new BadConfigurationException('inflate_init() is not available');
         }
+        // inflate_init() emits a warning as well as returning false when it fails. the failure is reported by
+        // returning null so the warning is suppressed
         $context = @inflate_init(str_starts_with($data, "\x1f\x8b") ? ZLIB_ENCODING_GZIP : ZLIB_ENCODING_DEFLATE);
         if ($context === false) {
             return null;
@@ -481,12 +483,16 @@ abstract class Strings
      * data is decompressed a little at a time. The compressed stream needn't end with $data: SSH2 uses one context for
      * all of the packets it receives and decompresses each packet as it's received.
      *
+     * There's no function_exists('inflate_add') check because $context can only have come from inflate_init().
+     *
      * Returns null if the data can't be decompressed
      */
     public static function inflate(\InflateContext $context, string $data, int $maxLength): ?string
     {
         $decompressed = '';
         for ($i = 0; $i < strlen($data); $i += 64) {
+            // inflate_add() emits a warning as well as returning false when the data is corrupt. the failure is
+            // reported by returning null so the warning is suppressed
             $temp = @inflate_add($context, substr($data, $i, 64), ZLIB_SYNC_FLUSH);
             if ($temp === false) {
                 return null;
