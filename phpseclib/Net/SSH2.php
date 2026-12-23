@@ -1804,7 +1804,7 @@ class SSH2 implements \Stringable
             while ($encryptKeyLength > strlen($key)) {
                 $key .= $kexHash->hash($keyBytes . $this->exchange_hash . $key);
             }
-            if ($encrypt == 'chacha20-poly1305@openssh.com') {
+            if ($encrypt === 'chacha20-poly1305@openssh.com') {
                 $encryptKeyLength = 32;
                 $this->lengthEncrypt = self::encryption_algorithm_to_crypt_instance($encrypt);
                 $this->lengthEncrypt->setKey(substr($key, 32, 32));
@@ -1849,7 +1849,7 @@ class SSH2 implements \Stringable
             while ($decryptKeyLength > strlen($key)) {
                 $key .= $kexHash->hash($keyBytes . $this->exchange_hash . $key);
             }
-            if ($decrypt == 'chacha20-poly1305@openssh.com') {
+            if ($decrypt === 'chacha20-poly1305@openssh.com') {
                 $decryptKeyLength = 32;
                 $this->lengthDecrypt = self::encryption_algorithm_to_crypt_instance($decrypt);
                 $this->lengthDecrypt->setKey(substr($key, 32, 32));
@@ -3089,7 +3089,7 @@ class SSH2 implements \Stringable
     public function disconnect(): void
     {
         $this->disconnect_helper(DisconnectReason::BY_APPLICATION);
-        if ($this->realtime_log_file !== null && is_resource($this->realtime_log_file)) {
+        if (is_resource($this->realtime_log_file)) {
             fclose($this->realtime_log_file);
         }
         unset(self::$connections[$this->resourceId]);
@@ -3421,7 +3421,7 @@ class SSH2 implements \Stringable
                     if (!$this->hmac_check instanceof Hash || !$this->hmac_check_etm) {
                         // first block was already decrypted for contained packet_length header
                         Strings::shift($raw, $this->decrypt_block_size);
-                        if ((string) $raw !== '') {
+                        if ($raw !== '') {
                             $packet->plain .= $this->decrypt->decrypt($raw);
                         }
                     } else {
@@ -4470,7 +4470,7 @@ class SSH2 implements \Stringable
      */
     private function close_channel_bitmap(int $client_channel): void
     {
-        if ($client_channel == self::CHANNEL_SHELL) {
+        if ($client_channel === self::CHANNEL_SHELL) {
             // Shell status has been maintained in the bitmap for backwards
             //  compatibility sake, but can be removed going forward
             if ($this->bitmap & self::MASK_SHELL) {
@@ -5097,7 +5097,7 @@ class SSH2 implements \Stringable
      */
     public function getExitStatus(): ?int
     {
-        if (!isset($this->exit_status)) {
+        if ($this->exit_status === null) {
             return null;
         }
         return $this->exit_status;

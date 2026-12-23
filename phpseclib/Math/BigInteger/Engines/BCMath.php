@@ -437,7 +437,7 @@ class BCMath extends Engine
         $result->precision = $this->precision;
         $result->bitmask = $this->bitmask;
 
-        if (isset($result->bitmask)) {
+        if ($result->bitmask !== null) {
             $result->value = bcmod($result->value, $result->bitmask->value, 0);
         }
 
@@ -461,7 +461,7 @@ class BCMath extends Engine
         $temp->value = $x->value;
         $temp->is_negative = $x->is_negative;
         $temp->precision = $x->precision;
-        $temp->bitmask = isset($x->bitmask) ? self::toStatic($x->bitmask) : null;
+        $temp->bitmask = $x->bitmask !== null ? self::toStatic($x->bitmask) : null;
 
         return $temp;
     }

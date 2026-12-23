@@ -415,7 +415,7 @@ class GMP extends Engine
         $result->precision = $this->precision;
         $result->bitmask = $this->bitmask;
 
-        if (isset($result->bitmask)) {
+        if ($result->bitmask !== null) {
             $flip = $result->value < 0;
             if ($flip) {
                 $result->value = -$result->value;

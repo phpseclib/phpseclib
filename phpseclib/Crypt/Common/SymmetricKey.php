@@ -1872,7 +1872,7 @@ abstract class SymmetricKey
                 }
                 // not all of openssl's symmetric cipher's support ctr. for those
                 // that don't we'll emulate it
-                if ($this->mode == self::MODE_CTR) {
+                if ($this->mode === self::MODE_CTR) {
                     if (self::isValidOpenSSLCipher($this->cipher_name_openssl_ecb)) {
                         $this->openssl_emulate_ctr = true;
                         return true;
