@@ -33,7 +33,7 @@ use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
-class LoadKeyTest extends PhpseclibTestCase
+final class LoadKeyTest extends PhpseclibTestCase
 {
     public static function setUpBeforeClass(): void
     {

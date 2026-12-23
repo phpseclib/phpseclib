@@ -26,7 +26,7 @@ use phpseclib4\Net\SSH2;
 use phpseclib4\Net\SSH2\MessageType;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class SSH2UnitTest extends PhpseclibTestCase
+final class SSH2UnitTest extends PhpseclibTestCase
 {
     public static function formatLogDataProvider(): array
     {

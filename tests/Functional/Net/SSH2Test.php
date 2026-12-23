@@ -15,7 +15,7 @@ use phpseclib4\Net\SFTP;
 use phpseclib4\Net\SSH2;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
 
-class SSH2Test extends PhpseclibFunctionalTestCase
+final class SSH2Test extends PhpseclibFunctionalTestCase
 {
     public function getSSH2(): SSH2
     {

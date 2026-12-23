@@ -16,7 +16,7 @@ use phpseclib4\Net\SFTP\FileType;
 use phpseclib4\Net\SFTP\StatusCode;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
 
-class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
+final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
 {
     /**
      * @var string

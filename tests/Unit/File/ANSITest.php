@@ -13,7 +13,7 @@ namespace phpseclib4\Tests\Unit\File;
 use phpseclib4\File\ANSI;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class ANSITest extends PhpseclibTestCase
+final class ANSITest extends PhpseclibTestCase
 {
     public function testCase1(): void
     {

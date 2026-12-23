@@ -12,7 +12,7 @@ use phpseclib4\Math\BinaryField;
 use phpseclib4\Exception\UnsupportedValueException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class BinaryFieldTest extends PhpseclibTestCase
+final class BinaryFieldTest extends PhpseclibTestCase
 {
     public static function badBinaryFieldDegrees(): array
     {

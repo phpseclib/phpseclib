@@ -14,7 +14,7 @@ use phpseclib4\Crypt\TripleDES;
 use phpseclib4\Exception\InvalidStateException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class TripleDESTest extends PhpseclibTestCase
+final class TripleDESTest extends PhpseclibTestCase
 {
     public static $engines = [
         'PHP',

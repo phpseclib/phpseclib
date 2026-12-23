@@ -13,7 +13,7 @@ namespace phpseclib4\Tests\Unit\Crypt;
 use phpseclib4\Crypt\Twofish;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class TwofishTest extends PhpseclibTestCase
+final class TwofishTest extends PhpseclibTestCase
 {
     public function testVectors(): void
     {
