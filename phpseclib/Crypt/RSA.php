@@ -868,15 +868,15 @@ abstract class RSA extends AsymmetricKey
                     !defined('OPENSSL_PKCS1_PSS_PADDING') =>
                         'Engine OpenSSL is forced but PSS encryption requires PHP >= 8.5.0',
                     $this->hash->getHash() !== $this->mgfHash->getHash() =>
-                        'Engine OpenSSL is forced but can\'t be used because the Hash and MGF Hash do not match',
+                        "Engine OpenSSL is forced but can't be used because the Hash and MGF Hash do not match",
                     $this->getSaltLength() !== $this->hLen =>
-                        'Engine OpenSSL is forced but can\'t be used because the salt length doesn\'t match the hash length',
+                        "Engine OpenSSL is forced but can't be used because the salt length doesn't match the hash length",
                     !$create && !static::$autoSaltLength =>
                         'Engine OpenSSL is forced but auto calculation of the salt length is disabled',
                     $create && $this->getLength() < 8 * (2 * $this->getSaltLength() + 2) =>
-                        'Engine OpenSSL is forced but can\'t be used for PSS signing because the key is too small for OpenSSL to use the configured salt length',
+                        "Engine OpenSSL is forced but can't be used for PSS signing because the key is too small for OpenSSL to use the configured salt length",
                     $create && OPENSSL_VERSION_NUMBER < 0x30100000 =>
-                        'Engine OpenSSL is forced but can\'t be used for PSS signing because OpenSSL < 3.1.0 defaults to the maximum salt length instead of the hash length',
+                        "Engine OpenSSL is forced but can't be used for PSS signing because OpenSSL < 3.1.0 defaults to the maximum salt length instead of the hash length",
                     default => null
                 };
             }
@@ -943,11 +943,11 @@ abstract class RSA extends AsymmetricKey
             if ($this->$paddingType === self::ENCRYPTION_OAEP) {
                 $error = match (true) {
                     $this->hash->getHash() !== $this->mgfHash->getHash() =>
-                        'Engine OpenSSL is forced but can\'t be used because the Hash and MGF Hash do not match',
+                        "Engine OpenSSL is forced but can't be used because the Hash and MGF Hash do not match",
                     $this->hash->getHash() !== 'sha1' && PHP_VERSION_ID < 80500 =>
                         'Engine OpenSSL is forced but non-sha1 hashes are only supported on PHP 8.5.0+',
                     $this->label !== '' =>
-                        'Engine OpenSSL is forced but can\'t be used because the label is not the empty string',
+                        "Engine OpenSSL is forced but can't be used because the label is not the empty string",
                     default => null
                 };
             }
@@ -995,7 +995,7 @@ abstract class RSA extends AsymmetricKey
                     if ($func === 'openssl_private_decrypt' && str_contains($key, 'PUBLIC')) {
                         if ($this->encryptionPadding === self::ENCRYPTION_OAEP) {
                             if (self::$forcedEngine === 'OpenSSL') {
-                                throw new BadConfigurationException('Engine OpenSSL is forced but cannot be used because openssl_public_decrypt() doesn\'t have a hash parameter like openssl_private_decrypt() does');
+                                throw new BadConfigurationException("Engine OpenSSL is forced but cannot be used because openssl_public_decrypt() doesn't have a hash parameter like openssl_private_decrypt() does");
                             }
                             return null;
                         }

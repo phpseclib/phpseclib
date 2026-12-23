@@ -175,7 +175,7 @@ class Choice implements \ArrayAccess, \Countable, \Iterator, BaseType, \Stringab
     {
         if (!Strings::is_stringable($this->value)) {
             $reflect = new \ReflectionClass($this->value);
-            throw new InvalidArgumentException($reflect->getShortName() . ' isn\'t stringable');
+            throw new InvalidArgumentException($reflect->getShortName() . " isn't stringable");
         }
         return (string) $this->value;
     }

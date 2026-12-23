@@ -107,7 +107,7 @@ final class PublicKey extends EC implements Common\PublicKey
                     }
                     // OpenSSL supports Ed25519/Ed448 but not Ed25519ctx (context), so skip if context is set
                     if (isset($this->context)) {
-                        throw new BadConfigurationException('Engine OpenSSL is forced but unsupported for Ed25519 / Ed448 curves with context\'s');
+                        throw new BadConfigurationException("Engine OpenSSL is forced but unsupported for Ed25519 / Ed448 curves with context's");
                     }
                 }
                 if (defined($keyTypeConstant) && !isset($this->context)) {
