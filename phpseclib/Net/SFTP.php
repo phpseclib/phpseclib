@@ -375,7 +375,51 @@ class SFTP extends SSH2
      */
     private function partial_init_sftp_connection(): void
     {
-        $this->open_channel(self::CHANNEL, true);
+        // like exec(), this gets the full timeout, whatever logging in or an earlier call used up
+        $this->curTimeout = $this->timeout ?: false;
+        $this->is_timeout = false;
+
+        try {
+            $this->open_sftp_channel();
+        } catch (TimeoutException $e) {
+            if (!isset($this->server_channels[self::CHANNEL])) {
+                // the server can still open the channel, so the next call waits for that instead of opening another one
+                $this->channel_status[self::CHANNEL] = SSH2MessageType::CHANNEL_OPEN;
+            } elseif ($this->channel_status[self::CHANNEL] != SSH2MessageType::CHANNEL_CLOSE) {
+                $this->reset_sftp();
+                $this->send_channel_close(self::CHANNEL);
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Opens the SFTP channel and gets the server's SFTP version
+     */
+    private function open_sftp_channel(): void
+    {
+        // the channel already has a status if an earlier call timed out while starting SFTP
+        switch ($this->channel_status[self::CHANNEL] ?? null) {
+            case SSH2MessageType::CHANNEL_OPEN:
+                if (!isset($this->server_channels[self::CHANNEL])) {
+                    $this->get_channel_packet(self::CHANNEL, true);
+                    if (!isset($this->server_channels[self::CHANNEL])) {
+                        throw new TimeoutException('Timed out waiting for the server to open the channel');
+                    }
+                }
+                break;
+            case SSH2MessageType::CHANNEL_CLOSE:
+                // until the server closes the channel too, its late answers would be taken as answers for the new one
+                while (!is_bool($this->get_channel_packet(self::CHANNEL, true))) {
+                }
+                if ($this->isTimeout()) {
+                    throw new TimeoutException('Timed out waiting for the server to close the channel');
+                }
+                // no break
+            default:
+                unset($this->server_channels[self::CHANNEL]);
+                $this->open_channel(self::CHANNEL, true);
+        }
 
         $packet = Strings::packSSH2(
             'CNsbs',
