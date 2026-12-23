@@ -51,7 +51,7 @@ abstract class Montgomery extends Progenitor
             self::DATA => [],
         ];
 
-        if (($key = array_search($n, $cache[self::VARIABLE])) === false) {
+        if (($key = array_search($n, $cache[self::VARIABLE], true)) === false) {
             $key = count($cache[self::VARIABLE]);
             $cache[self::VARIABLE][] = $x;
             $cache[self::DATA][] = self::modInverse67108864($n, $class);
