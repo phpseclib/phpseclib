@@ -890,10 +890,8 @@ class SSH2 implements \Stringable
 
     /**
      * How many extra bytes of padding should the next packet have?
-     *
-     * @var int
      */
-    private $extra_padding = 0;
+    private int $extra_padding = 0;
 
     /**
      * Send the identification string first?

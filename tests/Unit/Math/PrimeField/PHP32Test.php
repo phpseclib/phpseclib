@@ -15,7 +15,7 @@ use phpseclib4\Math\BigInteger\Engines\PHP32;
 
 final class PHP32Test extends TestCase
 {
-    private static $defaultEngine;
+    private static array $defaultEngine;
 
     public static function setUpBeforeClass(): void
     {
