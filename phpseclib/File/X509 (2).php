@@ -1,0 +1,2202 @@
+<?php
+
+/**
+ * Pure-PHP X.509 Parser
+ *
+ * PHP version 8.1+
+ *
+ * Encode and decode X.509 certificates.
+ *
+ * The extensions are from {@link http://tools.ietf.org/html/rfc5280 RFC5280} and
+ * {@link http://web.archive.org/web/19961027104704/http://www3.netscape.com/eng/security/cert-exts.html Netscape Certificate Extensions}.
+ *
+ * Note that loading an X.509 certificate and resaving it may invalidate the signature.  The reason being that the signature is based on a
+ * portion of the certificate that contains optional parameters with default values.  ie. if the parameter isn't there the default value is
+ * used.  Problem is, if the parameter is there and it just so happens to have the default value there are two ways that that parameter can
+ * be encoded.  It can be encoded explicitly or left out all together.  This would effect the signature value and thus may invalidate the
+ * the certificate all together unless the certificate is re-signed.
+ *
+ * @author    Jim Wigginton <terrafrost@php.net>
+ * @copyright 2012-2026 Jim Wigginton
+ * @license   http://www.opensource.org/licenses/mit-license.html  MIT License
+ * @link      https://phpseclib.com/
+ */
+
+declare(strict_types=1);
+
+namespace phpseclib4\File;
+
+use phpseclib4\Common\Functions\{Arrays, Strings};
+use phpseclib4\Crypt\Common\{AsymmetricKey, PublicKey, PrivateKey};
+use phpseclib4\Crypt\{EC, Hash, PublicKeyLoader, RSA};
+use phpseclib4\Exception\{
+    BadConfigurationException,
+    BadMethodCallException,
+    InvalidArgumentException,
+    InvalidStateException,
+    NoKeyLoadedException,
+    UnexpectedValueException,
+    UnsupportedAlgorithmException
+};
+use phpseclib4\File\ASN1\{Constructed, Element, Maps};
+use phpseclib4\File\ASN1\Types\{
+    BaseString,
+    BaseType,
+    BitString,
+    Boolean,
+    Choice,
+    OID,
+    OctetString
+};
+use phpseclib4\File\Common\Signable;
+use phpseclib4\File\Common\Traits\{ASN1Signature, DN, Extension};
+use phpseclib4\Math\BigInteger;
+
+use function array_keys;
+use function array_merge;
+use function array_unique;
+use function array_unshift;
+use function array_values;
+use function base64_decode;
+use function base64_encode;
+use function chr;
+use function chunk_split;
+use function count;
+use function date_default_timezone_get;
+use function dns_get_record;
+use function feof;
+use function filter_var;
+use function fread;
+use function fsockopen;
+use function function_exists;
+use function fwrite;
+use function gzencode;
+use function hrtime;
+use function in_array;
+use function inet_pton;
+use function is_array;
+use function is_bool;
+use function is_string;
+use function min;
+use function ord;
+use function parse_url;
+use function preg_match;
+use function preg_replace;
+use function random_bytes;
+use function rawurldecode;
+use function rtrim;
+use function str_contains;
+use function str_ends_with;
+use function str_repeat;
+use function str_replace;
+use function str_starts_with;
+use function strcasecmp;
+use function stream_get_meta_data;
+use function stream_set_timeout;
+use function strlen;
+use function strpos;
+use function strtolower;
+use function substr;
+use function substr_count;
+
+/**
+ * Pure-PHP X.509 Parser
+ *
+ * @author  Jim Wigginton <terrafrost@php.net>
+ * @implements \ArrayAccess<string, mixed>
+ * @implements \Iterator<string, mixed>
+ */
+class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
+{
+    use Extension;
+    use DN;
+    use ASN1Signature;
+
+    /**
+     * Return internal array representation
+     *
+     * @see X509::getDN()
+     */
+    public const DN_ARRAY = 0;
+    /**
+     * Return string
+     *
+     * @see X509::getDN()
+     */
+    public const DN_STRING = 1;
+    /**
+     * Return ASN.1 name string
+     *
+     * @see X509::getDN()
+     */
+    public const DN_ASN1 = 2;
+    /**
+     * Return OpenSSL compatible array
+     *
+     * @see X509::getDN()
+     */
+    public const DN_OPENSSL = 3;
+    /**
+     * Return canonical ASN.1 RDNs string
+     *
+     * @see X509::getDN()
+     */
+    public const DN_CANON = 4;
+    /**
+     * Return name hash for file indexing
+     *
+     * @see X509::getDN()
+     */
+    public const DN_HASH = 5;
+
+    /**
+     * The largest a decompressed logotype image can be, in bytes
+     *
+     * RFC 9399 doesn't set a limit but BIMI, which is what logotype certificates are mostly used for, limits SVG
+     * logos to 32 KB, per https://bimigroup.org/creating-bimi-svg-logo-files/, so 1 MB leaves plenty of room
+     */
+    private const MAX_LOGO_SIZE = 1024 * 1024;
+
+    private Constructed|array $cert;
+    private static bool $strictDNComparison = true;
+    public ?self $issuer = null;
+    private static \DateTimeInterface|string|null $targetValidationDate = 'now';
+    private static bool $checkKeyUsage = true;
+    private static bool $checkBasicConstraints = true;
+    private static bool $checkNameConstraints = true;
+    private int $caSeq;
+    private bool $isCA = false;
+    private bool $hideFullDecode = false;
+
+    /**
+     * Recursion Limit
+     */
+    private static int $recur_limit = 5;
+
+    /**
+     * The certificate authorities
+     */
+    private static array $CAs = [];
+
+    /**
+     * Binary key flag
+     */
+    private static bool $binary = false;
+
+    private static array $extensions = [];
+
+    private static \Closure $inCRLFunction;
+
+    private static ?\Closure $urlFetchCallback = null;
+
+    private static int|float $urlFetchConnectTimeout = 5;
+
+    private static int|float $urlFetchTimeout = 10;
+
+    private static int $urlFetchMaxSize = 65536;
+
+    private static ?float $urlFetchDeadline = null;
+
+    public function __construct(PublicKey|CSR|null $cert = null)
+    {
+        if (!isset(self::$inCRLFunction)) {
+            // ideally CRLs, which can sometimes be several megabytes in size, would be cached for some period
+            // of time, however, phpseclib, making no assumptions on the underlying filesystem, doesn't
+            // really have a mechanism to do this. if you want to save CRLs to some sort of DB then you can
+            // replace this function with one that'll cache to the DB and pull from the DB when appropriate
+            self::$inCRLFunction = function (string $url, BigInteger $serial): bool {
+                return false;
+            };
+        }
+
+        self::$urlFetchCallback ??= function (string $host, string $ip, int $port, string $scheme): bool {
+            return false;
+        };
+
+        ASN1::loadOIDs('X509');
+
+        $startDate = new \DateTimeImmutable('now', new \DateTimeZone(@date_default_timezone_get()));
+        $endDate = new \DateTimeImmutable('+1 year', new \DateTimeZone(@date_default_timezone_get()));
+
+        /*
+          "The serial number MUST be a positive integer"
+          "Conforming CAs MUST NOT use serialNumber values longer than 20 octets."
+           -- https://tools.ietf.org/html/rfc5280#section-4.1.2.2
+
+          for the integer to be positive the leading bit needs to be 0 hence the
+          application of a bitmap
+        */
+        $serialNumber = new BigInteger(random_bytes(20) & ("\x7F" . str_repeat("\xFF", 19)), 256);
+
+        $this->cert = [
+            'tbsCertificate' => [
+                'version' => 'v3',
+                'serialNumber' => $serialNumber,
+                'signature' => [
+                    'algorithm' => '0.0',
+                ],
+                'issuer' => ['rdnSequence' => []],
+                'validity' => [
+                    'notBefore' => ASN1::formatTime($startDate),
+                    'notAfter' => ASN1::formatTime($endDate),
+                ],
+                'subject' => ['rdnSequence' => []],
+                'subjectPublicKeyInfo' => [
+                    'algorithm' => ['algorithm' => '0.0'],
+                    'subjectPublicKey' => "\0",
+                ],
+            ],
+            'signatureAlgorithm' => [
+                'algorithm' => '0.0',
+            ],
+            'signature' => "\0",
+        ];
+
+        if ($cert instanceof PublicKey) {
+            $this->setPublicKey($cert);
+        }
+
+        if ($cert instanceof CSR) {
+            $this->setPublicKey($cert->getPublicKey());
+            $this->setSubjectDN($cert->getSubjectDN());
+            $exts = array_unique($cert->listExtensions());
+            foreach ($exts as $name) {
+                $ext = $cert->getExtension($name);
+                $this->setExtension($name, $ext['extnValue'], $ext['critical']);
+            }
+        }
+    }
+
+    // if you're going to pass an array or a Constructed object to this there's no real way to validate it so you may get random exceptions
+    // $mode is only used if you're loading a string
+    public static function load(string|array|Constructed $cert, int $mode = ASN1::FORMAT_AUTO_DETECT): X509
+    {
+        $x509 = new self();
+        $x509->cert = is_string($cert) ? self::loadString($cert, $mode) : $cert;
+        return $x509;
+    }
+
+    public static function addCA(string|array|Constructed|X509 $cert, int $mode = ASN1::FORMAT_AUTO_DETECT): void
+    {
+        $x509 = new self();
+        $x509->cert = match (true) {
+            is_string($cert) => self::loadString($cert, $mode),
+            $cert instanceof X509 => $cert->cert,
+            default => $cert,
+        };
+        $x509->isCA = true;
+        self::$CAs[] = $x509;
+    }
+
+    public static function clearCAStore(): void
+    {
+        self::$CAs = [];
+    }
+
+    public static function getCAs(): array
+    {
+        return self::$CAs;
+    }
+
+    // this is the default behavior
+    public static function strictDNComparison(): void
+    {
+        self::$strictDNComparison = true;
+    }
+
+    // what if you have two strings that have the same value but are of different types? eg. UTF8String vs PrintableString.
+    // should those match? with strict DN comparison they wouldn't. with loose DN comparison they would.
+    public static function looseDNComparison(): void
+    {
+        self::$strictDNComparison = false;
+    }
+
+    public static function isStrictDNComparisonEnabled(): bool
+    {
+        return self::$strictDNComparison;
+    }
+
+    public static function checkKeyUsage(): void
+    {
+        self::$checkKeyUsage = true;
+    }
+
+    public static function ignoreKeyUsage(): void
+    {
+        self::$checkKeyUsage = false;
+    }
+
+    public static function isCheckKeyUsageEnabled(): bool
+    {
+        return self::$checkKeyUsage;
+    }
+
+    public static function checkBasicConstraints(): void
+    {
+        self::$checkBasicConstraints = true;
+    }
+
+    public static function ignoreBasicConstraints(): void
+    {
+        self::$checkBasicConstraints = false;
+    }
+
+    public static function isCheckBasicConstraintsEnabled(): bool
+    {
+        return self::$checkBasicConstraints;
+    }
+
+    public static function checkNameConstraints(): void
+    {
+        self::$checkNameConstraints = true;
+    }
+
+    public static function ignoreNameConstraints(): void
+    {
+        self::$checkNameConstraints = false;
+    }
+
+    public static function isCheckNameConstraintsEnabled(): bool
+    {
+        return self::$checkNameConstraints;
+    }
+
+    /**
+     * Enable binary output (DER)
+     */
+    public static function enableBinaryOutput(): void
+    {
+        self::$binary = true;
+    }
+
+    /**
+     * Disable binary output (ie. enable PEM)
+     */
+    public static function disableBinaryOutput(): void
+    {
+        self::$binary = false;
+    }
+
+    private static function loadString(string $cert, int $mode): Constructed
+    {
+        if ($mode !== ASN1::FORMAT_DER) {
+            $newcert = ASN1::extractBER($cert);
+            if ($mode === ASN1::FORMAT_PEM && $cert == $newcert) {
+                throw new UnexpectedValueException('Unable to decode PEM');
+            }
+            $cert = $newcert;
+        }
+
+        $decoded = ASN1::decodeBER($cert);
+
+        $rules = [];
+        $rules['tbsCertificate']['extensions']['*'] = self::mapInExtensions(...);
+        $rules['tbsCertificate']['subject']['rdnSequence']['*']['*'] = self::mapInDNs(...);
+        $rules['tbsCertificate']['issuer']['rdnSequence']['*']['*'] = self::mapInDNs(...);
+        $rules['tbsCertificate']['subjectPublicKeyInfo'] = function (Constructed &$key): void {
+            try {
+                $key = PublicKeyLoader::load($key->getEncoded());
+                if ($key instanceof RSA && $key->getLoadedFormat() === 'PKCS8') {
+                    $key = $key->withPadding(RSA::SIGNATURE_PKCS1);
+                }
+            } catch (NoKeyLoadedException) {
+            }
+        };
+
+        return ASN1::mapConstructed($decoded, Maps\Certificate::MAP, $rules);
+    }
+
+    public function &offsetGet(mixed $offset): mixed
+    {
+        $this->compile();
+        return $this->cert[$offset];
+    }
+
+    public function offsetExists(mixed $offset): bool
+    {
+        return isset($this->cert[$offset]);
+    }
+
+    public function offsetSet(mixed $offset, mixed $value): void
+    {
+        $this->cert[$offset] = $value;
+    }
+
+    public function offsetUnset(mixed $offset): void
+    {
+        unset($this->cert[$offset]);
+    }
+
+    public function currentlyDecoded(): array|string
+    {
+        return $this->cert->currentlyDecoded();
+    }
+
+    public function __debugInfo(): array
+    {
+        if ($this->hideFullDecode) {
+            $this->hideFullDecode = false;
+            return ['value' => (string) $this];
+        }
+        $this->compile();
+        return $this->cert->__debugInfo();
+    }
+
+    public function keys(): array
+    {
+        return $this->cert instanceof Constructed ? $this->cert->keys() : array_keys($this->cert);
+    }
+
+    private function mapOutDNs(string $path): void
+    {
+        $dns = &Arrays::subArray($this->cert, $path);
+
+        if (!$dns) {
+            return;
+        }
+
+        self::mapOutDNsInner($dns);
+    }
+
+    private function mapOutExtensions(): void
+    {
+        $extensions = &Arrays::subArray($this->cert, 'tbsCertificate/extensions');
+        if (!$extensions || ($extensions instanceof Constructed && $extensions->hasEncoded())) {
+            return;
+        }
+
+        self::mapOutExtensionsHelper($extensions);
+    }
+
+    public function toArray(bool $convertPrimitives = false): array
+    {
+        $this->compile();
+        return $this->cert instanceof Constructed ? $this->cert->toArray($convertPrimitives) : $this->cert;
+    }
+
+    public function setPadding(int $padding): void
+    {
+        $publicKey = &$this->cert['tbsCertificate']['subjectPublicKeyInfo'];
+        if (!$publicKey instanceof RSA) {
+            throw new BadMethodCallException('Padding can only be set for RSA X509 certificates');
+        }
+
+        $publicKey = $publicKey->withPadding($padding);
+    }
+
+    public function setHash(string $hash): void
+    {
+        $publicKey = &$this->cert['tbsCertificate']['subjectPublicKeyInfo'];
+        if (!$publicKey instanceof RSA && !$publicKey instanceof EC) {
+            throw new BadMethodCallException('Hash can only be set for RSA or EC X509 certificates');
+        }
+
+        $publicKey = $publicKey->withHash($hash);
+    }
+
+    public function setMGFHash(string $hash): void
+    {
+        $publicKey = &$this->cert['tbsCertificate']['subjectPublicKeyInfo'];
+        if (!$publicKey instanceof RSA) {
+            throw new BadMethodCallException('MGF Hash can only be set for RSA X509 certificates');
+        }
+
+        $publicKey = $publicKey->withMGFHash($hash);
+    }
+
+    public function setLabel(string $label): void
+    {
+        $publicKey = &$this->cert['tbsCertificate']['subjectPublicKeyInfo'];
+        if (!$publicKey instanceof RSA) {
+            throw new BadMethodCallException('MGF Hash can only be set for RSA X509 certificates');
+        }
+
+        $publicKey = $publicKey->withLabel($label);
+    }
+
+    public function getPublicKey(): AsymmetricKey&PublicKey
+    {
+        if (!$this->cert['tbsCertificate']['subjectPublicKeyInfo'] instanceof PublicKey) {
+            throw new UnexpectedValueException('Unable to decode subjectPublicKeyInfo');
+        }
+
+        /** @var AsymmetricKey&PublicKey $publicKey */
+        $publicKey = $this->cert['tbsCertificate']['subjectPublicKeyInfo'];
+        //if ($publicKey instanceof RSA && $publicKey->getLoadedFormat() == 'PKCS8') {
+        //    return $publicKey->withPadding(RSA::SIGNATURE_PKCS1);
+        //}
+        return $publicKey;
+    }
+
+    public function setSubjectDN(array|string|Element $props): void
+    {
+        self::setDNInternal($this->cert['tbsCertificate']['subject'], $props);
+    }
+
+    public function setIssuerDN(array|string|Element $props): void
+    {
+        self::setDNInternal($this->cert['tbsCertificate']['issuer'], $props);
+    }
+
+    public function resetSubjectDN(): void
+    {
+        self::setDNInternal($this->cert['tbsCertificate']['subject'], []);
+    }
+
+    public function resetIssuerDN(): void
+    {
+        self::setDNInternal($this->cert['tbsCertificate']['issuer'], []);
+    }
+
+    /**
+     * A DN that was set to an Element is decoded the way any other Element is: by encoding and reloading
+     */
+    private function decodeElementDN(string $which): void
+    {
+        if ($this->cert['tbsCertificate'][$which] instanceof Element) {
+            $this->compile();
+        }
+    }
+
+    public function removeIssuerDNProps(string $propName): void
+    {
+        $this->decodeElementDN('issuer');
+        self::removeDNPropsInternal($this->cert['tbsCertificate']['issuer'], $propName);
+    }
+
+    public function removeSubjectDNProps(string $propName): void
+    {
+        $this->decodeElementDN('subject');
+        self::removeDNPropsInternal($this->cert['tbsCertificate']['subject'], $propName);
+    }
+
+    public function addIssuerDNProp(string $propName, string|BaseString|array|Element|Constructed $value): void
+    {
+        $this->decodeElementDN('issuer');
+        self::addDNPropsInternal($this->cert['tbsCertificate']['issuer'], $propName, $value);
+    }
+
+    public function addSubjectDNProp(string $propName, string|BaseString|array|Element|Constructed $value): void
+    {
+        $this->decodeElementDN('subject');
+        self::addDNPropsInternal($this->cert['tbsCertificate']['subject'], $propName, $value);
+    }
+
+    public function addIssuerDNProps(string $propName, array $values): void
+    {
+        foreach ($values as $value) {
+            $this->addIssuerDNProp($propName, $value);
+        }
+    }
+
+    public function addSubjectDNProps(string $propName, array $values): void
+    {
+        foreach ($values as $value) {
+            $this->addSubjectDNProp($propName, $value);
+        }
+    }
+
+    public function hasSubjectDNProp(string $propName): bool
+    {
+        $this->decodeElementDN('subject');
+        return self::hasDNPropsInternal($this->cert['tbsCertificate']['subject'], $propName);
+    }
+
+    public function hasIssuerDNProp(string $propName): bool
+    {
+        $this->decodeElementDN('issuer');
+        return self::hasDNPropsInternal($this->cert['tbsCertificate']['issuer'], $propName);
+    }
+
+    public function getSubjectDNProps(string $propName): array
+    {
+        $this->decodeElementDN('subject');
+        return self::retrieveDNProps($this->cert['tbsCertificate']['subject'], $propName);
+    }
+
+    public function getIssuerDNProps(string $propName): array
+    {
+        $this->decodeElementDN('issuer');
+        return self::retrieveDNProps($this->cert['tbsCertificate']['issuer'], $propName);
+    }
+
+    public function getSubjectDN(int $format = self::DN_STRING): array|string
+    {
+        $this->decodeElementDN('subject');
+        return self::formatDN($this->cert['tbsCertificate']['subject'], $format);
+    }
+
+    public function getIssuerDN(int $format = self::DN_STRING): array|string
+    {
+        $this->decodeElementDN('issuer');
+        return self::formatDN($this->cert['tbsCertificate']['issuer'], $format);
+    }
+
+    public function setPublicKey(PublicKey $publicKey): void
+    {
+        $this->cert['tbsCertificate']['subjectPublicKeyInfo'] = $publicKey;
+    }
+
+    public function hasPublicKey(): bool
+    {
+        return $this->cert['tbsCertificate']['subjectPublicKeyInfo'] instanceof PublicKey;
+    }
+
+    public function removePublicKey(): void
+    {
+        $this->cert['tbsCertificate']['subjectPublicKeyInfo'] = [
+            'algorithm' => ['algorithm' => '0.0'],
+            'subjectPublicKey' => "\0",
+        ];
+    }
+
+    /**
+     * Set certificate start date
+     */
+    public function setStartDate(\DateTimeInterface|string $date): void
+    {
+        $this->cert['tbsCertificate']['validity']['notBefore'] = ASN1::formatTime($date);
+    }
+
+    /**
+     * Set certificate end date
+     *
+     * The CA/Browser Forum recommends that the end date not be more than 25 years out for a CA:
+     * https://cabforum.org/working-groups/server/baseline-requirements/requirements/#71211-root-ca-validity
+     */
+    public function setEndDate(\DateTimeInterface|string $date): void
+    {
+        /*
+          To indicate that a certificate has no well-defined expiration date,
+          the notAfter SHOULD be assigned the GeneralizedTime value of
+          99991231235959Z.
+
+          -- http://tools.ietf.org/html/rfc5280#section-4.1.2.5
+        */
+        if (is_string($date) && strtolower($date) === 'lifetime') {
+            $temp = '99991231235959Z';
+            $temp = chr(ASN1::TYPE_GENERALIZED_TIME) . ASN1::encodeLength(strlen($temp)) . $temp;
+            $date = ['utcTime' => new Element($temp)];
+        } else {
+            $date = ASN1::formatTime($date);
+        }
+
+        $this->cert['tbsCertificate']['validity']['notAfter'] = $date;
+    }
+
+    public function setSerialNumber(string|BigInteger $serial, int $base = 256): void
+    {
+        if (is_string($serial)) {
+            $serial = new BigInteger($serial, $base);
+        }
+        if ($serial->isNegative()) {
+            $serial = new BigInteger($serial->toBytes(true), 256);
+        }
+        $this->cert['tbsCertificate']['serialNumber'] = $serial;
+    }
+
+    public function count(): int
+    {
+        return is_array($this->cert) ? count($this->cert) : $this->cert->count();
+    }
+
+    public function rewind(): void
+    {
+        $this->compile();
+        $this->cert->rewind();
+    }
+
+    public function current(): mixed
+    {
+        $this->compile();
+        return $this->cert->current();
+    }
+
+    public function key(): mixed
+    {
+        $this->compile();
+        return $this->cert->key();
+    }
+
+    public function next(): void
+    {
+        $this->compile();
+        $this->cert->next();
+    }
+
+    public function valid(): bool
+    {
+        $this->compile();
+        return $this->cert->valid();
+    }
+
+    private function compile(): void
+    {
+        if (!$this->cert instanceof Constructed) {
+            $temp = self::load("$this");
+            $this->cert = $temp->cert;
+        }
+        if ($this->cert->hasEncoded()) {
+            return;
+        }
+        $temp = self::load("$this");
+        $this->cert = $temp->cert;
+    }
+
+    public function toString(array $options = []): string
+    {
+        //if ($this->cert['tbsCertificate']['serialNumber']->isNegative()) {
+        //    throw new UnexpectedValueException('The serial number of an X.509 certificate must be positive');
+        //}
+
+        $publicKey = $this->cert['tbsCertificate']['subjectPublicKeyInfo'];
+        if ($publicKey instanceof PublicKey) {
+            $origKey = $publicKey;
+            $format = $publicKey instanceof RSA && ($publicKey->getPadding() & RSA::SIGNATURE_PSS) ? 'PSS' : 'PKCS8';
+            $this->cert['tbsCertificate']['subjectPublicKeyInfo'] = new Element($publicKey->toString($format, ['binary' => true]));
+        }
+
+        $this->mapOutDNs('tbsCertificate/issuer/rdnSequence');
+        $this->mapOutDNs('tbsCertificate/subject/rdnSequence');
+        $this->mapOutExtensions();
+
+        $cert = ASN1::encodeDER($this->cert, Maps\Certificate::MAP);
+
+        if (isset($origKey)) {
+            $this->cert['tbsCertificate']['subjectPublicKeyInfo'] = $origKey;
+        }
+
+        if ($options['binary'] ?? self::$binary) {
+            return $cert;
+        }
+
+        return "-----BEGIN CERTIFICATE-----\r\n" . chunk_split(Strings::base64_encode($cert), 64) . '-----END CERTIFICATE-----';
+    }
+
+    public function __toString(): string
+    {
+        return $this->toString();
+    }
+
+    public function getEncoded(): string
+    {
+        $this->compile();
+        return $this->cert->getEncoded();
+    }
+
+    public function setAuthorityKeyIdentifier(string|OctetString $value): void
+    {
+        if (is_string($value)) {
+            $value = new OctetString($value);
+        }
+        $this->setExtension('id-ce-authorityKeyIdentifier', [
+            //'authorityCertIssuer' => [
+            //    [
+            //        'directoryName' => $issuer['tbsCertificate']['subject']
+            //    ]
+            //],
+            //'authorityCertSerialNumber' => $issuer['tbsCertificate']['serialNumber'],
+            'keyIdentifier' => $value,
+        ]);
+    }
+
+    public function setSubjectKeyIdentifier(string|OctetString $value): void
+    {
+        if (is_string($value)) {
+            $value = new OctetString($value);
+        }
+        $this->setExtension('id-ce-subjectKeyIdentifier', $value);
+    }
+
+    /**
+     * Compute a public key identifier.
+     *
+     * Although key identifiers may be set to any unique value, this function
+     * computes key identifiers from public key according to the two
+     * recommended methods (4.2.1.2 RFC 5280).
+     *
+     * @link https://datatracker.ietf.org/doc/html/rfc5280#section-4.2.1.2
+    */
+    public function createSubjectKeyIdentifier(int $method = 1): string
+    {
+        if ($method !== 1 && $method !== 2) {
+            throw new InvalidArgumentException('method must be either 1 or 2');
+        }
+
+        if (!$this->cert['tbsCertificate']['subjectPublicKeyInfo'] instanceof PublicKey) {
+            throw new UnexpectedValueException('createSubjectKeyIdentifier only works if the public key is actually recognized by phpseclib as a public key');
+        }
+
+        $key = $this->cert['tbsCertificate']['subjectPublicKeyInfo']->toString('PKCS8', ['binary' => true]);
+        $hash = new Hash('sha1');
+        $hash = $hash->hash($key);
+
+        if ($method === 2) {
+            $hash = substr($hash, -8);
+            $hash[0] = chr((ord($hash[0]) & 0x0F) | 0x40);
+        }
+        $this->setExtension('id-ce-subjectKeyIdentifier', $hash);
+
+        return $hash;
+    }
+
+    public function listExtensions(): array
+    {
+        if (!isset($this->cert['tbsCertificate']['extensions'])) {
+            return [];
+        }
+        $exts = [];
+        foreach ($this->cert['tbsCertificate']['extensions'] as $ext) {
+            $exts[] = (string) $ext['extnId'];
+        }
+        return $exts;
+    }
+
+    // returns the first instance of an extension even if there are multiple instances
+    // or null if said extension isn't present
+    public function getExtension(string $name): ?array
+    {
+        $this->compile();
+        if (!isset($this->cert['tbsCertificate']['extensions'])) {
+            return null;
+        }
+        foreach ($this->cert['tbsCertificate']['extensions'] as $ext) {
+            if (self::extensionMatch($name, $ext['extnId'])) {
+                return [
+                    'extnId' => $name,
+                    'extnValue' => $ext['extnValue'],
+                    'critical' => is_bool($ext['critical']) ? $ext['critical'] : $ext['critical']->value
+                ];
+            }
+        }
+        return null;
+    }
+
+    public function hasExtension(string $name): bool
+    {
+        if (!isset($this->cert['tbsCertificate']['extensions'])) {
+            return false;
+        }
+        foreach ($this->cert['tbsCertificate']['extensions'] as $ext) {
+            if (!$ext['extnId'] instanceof OID) {
+                $ext['extnId'] = new OID($ext['extnId']);
+            }
+            if (self::extensionMatch($name, $ext['extnId'])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The value of an extension as it is now: an array if it was set with setExtension() or an object if it was loaded
+     *
+     * getExtension() calls compile(), which encodes and reloads the whole certificate after any change, so methods
+     * that read an extension only to change it, and may be called repeatedly, use this instead. An Element is only
+     * decoded by compile(), though
+     */
+    private function getExtensionValueToUpdate(string $name): array|string|BaseType|Element|null
+    {
+        if (!isset($this->cert['tbsCertificate']['extensions'])) {
+            return null;
+        }
+        foreach ($this->cert['tbsCertificate']['extensions'] as $ext) {
+            if (self::extensionMatch($name, $ext['extnId'])) {
+                return $ext['extnValue'] instanceof Element ? $this->getExtension($name)['extnValue'] : $ext['extnValue'];
+            }
+        }
+        return null;
+    }
+
+    // $value could be Element|BaseType|BigInteger|string|array|int|float|bool|null
+    // and by array that means any of the non-array types in any combination. eg.
+    // [Constructed, int] would be sufficient as would [array, BaseType]
+    public function setExtension(string $name, mixed $value, ?bool $critical = null): void
+    {
+        $origCritical = $critical;
+        $critical ??= self::getExtensionCriticalValue($name);
+        if (isset($this->cert['tbsCertificate']['extensions'])) {
+            foreach ($this->cert['tbsCertificate']['extensions'] as $i => $ext) {
+                $ext = &$this->cert['tbsCertificate']['extensions'][$i];
+                if (self::extensionMatch($name, $ext['extnId'])) {
+                    $ext['extnValue'] = $value;
+                    if (isset($origCritical)) {
+                        $ext['critical'] = $origCritical;
+                    }
+                    return;
+                }
+                unset($ext);
+            }
+        } else {
+            $this->cert['tbsCertificate']['extensions'] = [];
+        }
+
+        $this->cert['tbsCertificate']['extensions'][] = [
+            'extnId' => $name,
+            'critical' => $critical,
+            'extnValue' => $value,
+        ];
+    }
+
+    // remove all instances of a particular extension
+    public function removeExtension(string $name): void
+    {
+        if (!isset($this->cert['tbsCertificate']['extensions'])) {
+            return;
+        }
+        foreach ($this->cert['tbsCertificate']['extensions'] as $i => $ext) {
+            if (self::extensionMatch($name, $ext['extnId'])) {
+                unset($this->cert['tbsCertificate']['extensions'][$i]);
+            }
+        }
+    }
+
+    private function testForSelfSigned(): void
+    {
+        $oldKeyUsage = self::$checkKeyUsage;
+        $oldBasicConstraints = self::$checkBasicConstraints;
+        self::$checkKeyUsage = false;
+        self::$checkBasicConstraints = false;
+        if (!$this->isIssuerOf($this)) {
+            self::$checkBasicConstraints = $oldBasicConstraints;
+            self::$checkKeyUsage = $oldKeyUsage;
+            throw new BadMethodCallException('This method is only available for self signed certificates');
+        }
+        self::$checkBasicConstraints = $oldBasicConstraints;
+        self::$checkKeyUsage = $oldKeyUsage;
+    }
+
+    public function setDN(array|string|Element $props): void
+    {
+        $this->testForSelfSigned();
+
+        $this->setSubjectDN($props);
+        $this->setIssuerDN($props);
+    }
+
+    public function resetDN(): void
+    {
+        $this->resetSubjectDN();
+        $this->resetIssuerDN();
+    }
+
+    public function removeDNProps(string $propName): void
+    {
+        $this->testForSelfSigned();
+
+        $this->removeIssuerDNProps($propName);
+        $this->removeSubjectDNProps($propName);
+    }
+
+    public function addDNProp(string $propName, string|BaseString|array|Element|Constructed $value): void
+    {
+        $this->testForSelfSigned();
+
+        $this->addSubjectDNProp($propName, $value);
+        $this->addIssuerDNProp($propName, $value);
+    }
+
+    public function addDNProps(string $propName, array $values): void
+    {
+        $this->testForSelfSigned();
+
+        $this->addSubjectDNProps($propName, $values);
+        $this->addIssuerDNProps($propName, $values);
+    }
+
+    public function getDNProps(string $propName): array
+    {
+        $this->testForSelfSigned();
+
+        return $this->getSubjectDNProps($propName);
+    }
+
+    public function hasDNProp(string $propName): bool
+    {
+        $this->testForSelfSigned();
+
+        return $this->hasSubjectDNProp($propName);
+    }
+
+    public function getDN(int $format = self::DN_STRING): array|string
+    {
+        $this->testForSelfSigned();
+
+        return $this->getSubjectDN($format);
+    }
+
+    public function setKeyIdentifier(string|OctetString $value): void
+    {
+        $this->testForSelfSigned();
+
+        $this->setAuthorityKeyIdentifier($value);
+        $this->setSubjectKeyIdentifier($value);
+    }
+
+    public function createKeyIdentifier(int $method = 1): void
+    {
+        $this->testForSelfSigned();
+
+        $this->setAuthorityKeyIdentifier($this->createSubjectKeyIdentifier($method));
+    }
+
+    /**
+     * Set the domain name's which the cert is to be valid for
+     *
+     * These days browsers usually ignore the CN DN attribute, relying exclusively on the
+     * subjectAltName extension, however, some tools still look at it
+     */
+    public function addDomains(string ...$domains): void
+    {
+        if (!$this->hasSubjectDNProp('id-at-commonName')) {
+            $this->addSubjectDNProp('id-at-commonName', $domains[0]);
+        }
+        $ext = $this->getExtensionValueToUpdate('id-ce-subjectAltName') ?? [];
+        foreach ($domains as $domain) {
+            $ext[] = ['dNSName' => $domain];
+        }
+        // "If subject naming information is present only in the subjectAltName extension
+        //  (e.g., a key bound only to an email address or URI), then the subject
+        //  name MUST be an empty sequence and the subjectAltName extension MUST
+        //  be critical."
+        // -- https://www.rfc-editor.org/rfc/rfc5280#page-24
+        //
+        // that said, in practice, it seems like browsers do *not* support certs with
+        // empty DNs, regardless of whether or not the subjectAltName extension is marked
+        // as critical
+        $this->setExtension('id-ce-subjectAltName', $ext, false);
+    }
+
+    /**
+     * Set the IP Addresses's which the cert is to be valid for
+     */
+    public function addIPAddresses(string ...$ipAddresses): void
+    {
+        $ext = $this->getExtensionValueToUpdate('id-ce-subjectAltName') ?? [];
+        foreach ($ipAddresses as $ipAddress) {
+            $ext[] = ['iPAddress' => $ipAddress];
+        }
+        $this->setExtension('id-ce-subjectAltName', $ext, false);
+    }
+
+    /**
+     * Adds an image to the subjectLogo of the logotype extension
+     *
+     * If $uris is null the image is embedded in the certificate as a data: URL - SVG images
+     * are gzip compressed first, as RFC 9399 requires. $hashes should include the hash that
+     * the certificate is going to be signed with: "CAs MUST use the one-way hash function
+     * that is associated with the certificate signature to compute one hash value"
+     *
+     * @link https://www.rfc-editor.org/rfc/rfc9399#section-4.1
+     */
+    public function addSubjectLogo(string $mediaType, string $data, string|array|null $uris = null, string|array $hashes = 'sha256'): void
+    {
+        $this->addLogo('subjectLogo', $mediaType, $data, $uris, $hashes);
+    }
+
+    /**
+     * Adds an image to the issuerLogo of the logotype extension
+     *
+     * Works the same way as addSubjectLogo()
+     *
+     * @link https://www.rfc-editor.org/rfc/rfc9399#section-4.1
+     */
+    public function addIssuerLogo(string $mediaType, string $data, string|array|null $uris = null, string|array $hashes = 'sha256'): void
+    {
+        $this->addLogo('issuerLogo', $mediaType, $data, $uris, $hashes);
+    }
+
+    private function addLogo(string $type, string $mediaType, string $data, string|array|null $uris, string|array $hashes): void
+    {
+        $isSVG = self::isSVG($mediaType);
+        // the hash is calculated over the uncompressed SVG
+        if ($isSVG && str_starts_with($data, "\x1f\x8b")) {
+            $data = Strings::decompress($data, self::MAX_LOGO_SIZE);
+            if ($data === null) {
+                throw new InvalidArgumentException('Unable to decompress gzip compressed SVG');
+            }
+        }
+        // "The XML structure in the SVG file MUST use linefeed (0x0A) as the end-of-line
+        //  (EOL) character when calculating a hash over the SVG image."
+        // -- https://www.rfc-editor.org/rfc/rfc9399#section-5
+        if ($isSVG) {
+            $data = str_replace(["\r\n", "\r"], "\n", $data);
+        }
+
+        $logotypeHash = [];
+        foreach ((array) $hashes as $hash) {
+            $hash = strtolower($hash);
+            $algorithm = match ($hash) {
+                'md2', 'md5' => $hash,
+                'sha1', 'sha224', 'sha256', 'sha384', 'sha512', 'sha512/224', 'sha512/256' => "id-$hash",
+                'sha3-224', 'sha3-256', 'sha3-384', 'sha3-512' => 'id-' . str_replace('-', '/', $hash),
+                default => throw new UnsupportedAlgorithmException("$hash is not a supported algorithm: try md2, md5, sha1, sha224, sha256, sha384, sha512, sha512/224, sha512/256, sha3-224, sha3-256, sha3-384 or sha3-512 instead")
+            };
+            $logotypeHash[] = [
+                'hashAlg' => ['algorithm' => $algorithm],
+                'hashValue' => (new Hash($hash))->hash($data),
+            ];
+        }
+
+        if (!isset($uris)) {
+            // "When an SVG image is embedded in the certificate extension using the "data" URL
+            //  scheme, the SVG image data MUST be provided in GZIP-compressed form"
+            // -- https://www.rfc-editor.org/rfc/rfc9399#section-5
+            if ($isSVG && !function_exists('gzencode')) {
+                throw new BadConfigurationException('gzencode() is not available');
+            }
+            $uris = "data:$mediaType;base64," . base64_encode($isSVG ? gzencode($data, 9) : $data);
+        }
+
+        $ext = $this->hasExtension('id-pe-logotype') ? $this->getExtension('id-pe-logotype')['extnValue'] : [];
+        if (isset($ext[$type]) && !isset($ext[$type]['direct'])) {
+            throw new InvalidStateException("$type uses indirect addressing so no image can be added to it");
+        }
+        $ext[$type]['direct']['image'][] = [
+            'imageDetails' => [
+                'mediaType' => $mediaType,
+                'logotypeHash' => $logotypeHash,
+                'logotypeURI' => (array) $uris,
+            ],
+        ];
+        $this->setExtension('id-pe-logotype', $ext);
+    }
+
+    /**
+     * Returns the images in the subjectLogo of the logotype extension
+     *
+     * Each image is returned as an array with mediaType, uris, hashes and data keys. hashes
+     * maps hash names to raw hash values. data is the image itself if it's embedded as a
+     * data: URL (gzip compressed SVGs are decompressed) and null otherwise.
+     *
+     * An empty array is returned if there is no subjectLogo or if it uses indirect addressing.
+     * Audio, image info, community logos and other logos can be accessed via getExtension().
+     *
+     * @link https://www.rfc-editor.org/rfc/rfc9399#section-4.1
+     */
+    public function getSubjectLogos(): array
+    {
+        return $this->getLogos('subjectLogo');
+    }
+
+    /**
+     * Returns the images in the issuerLogo of the logotype extension
+     *
+     * Works the same way as getSubjectLogos()
+     *
+     * @link https://www.rfc-editor.org/rfc/rfc9399#section-4.1
+     */
+    public function getIssuerLogos(): array
+    {
+        return $this->getLogos('issuerLogo');
+    }
+
+    private function getLogos(string $type): array
+    {
+        $ext = $this->hasExtension('id-pe-logotype') ? $this->getExtension('id-pe-logotype')['extnValue'] : [];
+        if (!isset($ext[$type]['direct']['image'])) {
+            return [];
+        }
+
+        $logos = [];
+        foreach ($ext[$type]['direct']['image'] as $image) {
+            $details = $image['imageDetails'];
+            // only the values that are returned are converted to strings - converting the
+            // whole extension with toArray(true) would also decode everything else in it
+            $hashes = [];
+            foreach ($details['logotypeHash'] as $hash) {
+                $hashes[preg_replace('#^id-#', '', (string) $hash['hashAlg']['algorithm'])] = (string) $hash['hashValue'];
+            }
+            $uris = [];
+            foreach ($details['logotypeURI'] as $uri) {
+                $uris[] = (string) $uri;
+            }
+            $data = null;
+            foreach ($uris as $uri) {
+                $data = self::decodeDataURL($uri);
+                if (isset($data)) {
+                    break;
+                }
+            }
+            $logos[] = [
+                'mediaType' => (string) $details['mediaType'],
+                'uris' => $uris,
+                'hashes' => $hashes,
+                'data' => $data,
+            ];
+        }
+        return $logos;
+    }
+
+    private static function isSVG(string $mediaType): bool
+    {
+        return str_starts_with(strtolower($mediaType), 'image/svg+xml');
+    }
+
+    /**
+     * Decodes a data: URL per RFC 2397, decompressing it if it's gzip compressed
+     *
+     * Returns null if $uri isn't a data: URL
+     *
+     * @link https://www.rfc-editor.org/rfc/rfc2397
+     */
+    private static function decodeDataURL(string $uri): ?string
+    {
+        if (!preg_match('#^data:([^,]*),(.*)$#is', $uri, $matches)) {
+            return null;
+        }
+        $data = str_ends_with(strtolower($matches[1]), ';base64') ?
+            base64_decode($matches[2]) :
+            rawurldecode($matches[2]);
+        if (str_starts_with($data, "\x1f\x8b")) {
+            $decompressed = Strings::decompress($data, self::MAX_LOGO_SIZE);
+            if ($decompressed !== null) {
+                $data = $decompressed;
+            }
+        }
+        return $data;
+    }
+
+    /**
+     * Turns the certificate into a certificate authority
+     */
+    public function makeCA(): void
+    {
+        $keyUsage = $this->getExtensionValueToUpdate('id-ce-keyUsage') ?? [];
+        if ($keyUsage instanceof BitString) {
+            $keyUsage = $keyUsage->mappedValue;
+        }
+        $this->setExtension(
+            'id-ce-keyUsage',
+            array_values(array_unique(array_merge($keyUsage, ['cRLSign', 'keyCertSign', 'digitalSignature'])))
+        );
+        $basicConstraints = $this->getExtensionValueToUpdate('id-ce-basicConstraints') ?? [];
+        if ($basicConstraints instanceof Constructed) {
+            $basicConstraints = $basicConstraints->toArray();
+        }
+        // "Conforming CAs MUST include this extension in all CA certificates
+        //  that contain public keys used to validate digital signatures on
+        //  certificates and MUST mark the extension as critical in such
+        //  certificates.  This extension MAY appear as a critical or non-
+        //  critical extension in CA certificates that contain public keys used
+        //  exclusively for purposes other than validating digital signatures on
+        //  certificates.  Such CA certificates include ones that contain public
+        //  keys used exclusively for validating digital signatures on CRLs and
+        //  ones that contain key management public keys used with certificate
+        //  enrollment protocols.  This extension MAY appear as a critical or
+        //  non-critical extension in end entity certificates."
+        // -- https://www.rfc-editor.org/rfc/rfc5280#section-4.2.1.9
+        $this->setExtension(
+            'id-ce-basicConstraints',
+            array_merge($basicConstraints, ['cA' => true]),
+            true
+        );
+
+        if (!$this->hasExtension('id-ce-subjectKeyIdentifier')) {
+            $this->createSubjectKeyIdentifier();
+        }
+        if (!$this->hasExtension('id-ce-authorityKeyIdentifier')) {
+            $keyIdentifier = $this->getExtensionValueToUpdate('id-ce-subjectKeyIdentifier');
+            $this->setAuthorityKeyIdentifier($keyIdentifier instanceof OctetString ? $keyIdentifier->value : $keyIdentifier);
+        }
+    }
+
+    /**
+     * Register the mapping for a custom/unsupported extension.
+     */
+    public static function registerExtension(string $id, array $mapping): void
+    {
+        if (is_array(self::getMapping($id))) {
+            throw new InvalidStateException(
+                "Extension $id has already been defined with a different mapping."
+            );
+        }
+
+        self::$extensions[$id] = $mapping;
+    }
+
+    /**
+     * Returns the mapping for a registered extension or null if $id isn't registered
+     */
+    public static function getRegisteredExtension(string $id): ?array
+    {
+        return self::$extensions[$id] ?? null;
+    }
+
+    /**
+     * Setting $date to null for this function will mean that no date validation takes place.
+     * This is in contrast to what null means in the validateDate() function
+     */
+    public static function setTargetValidationDate(\DateTimeInterface|string|null $date = null): void
+    {
+        self::$targetValidationDate = $date;
+    }
+
+    public static function getTargetValidationDate(): \DateTimeInterface|string|null
+    {
+        return self::$targetValidationDate;
+    }
+
+    public function getSignableSection(): string
+    {
+        $this->compile();
+        return $this->cert['tbsCertificate']->getEncoded();
+    }
+
+    public function setSignature(string $signature): void
+    {
+        $this->cert['signature'] = new BitString("\0$signature");
+    }
+
+    /**
+     * Identify signature algorithm from private key
+     */
+    public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
+    {
+        $algorithm = self::identifySignatureAlgorithmHelper($key);
+        $this->cert['tbsCertificate']['signature'] = $algorithm;
+        $this->cert['signatureAlgorithm'] = $algorithm;
+    }
+
+    public function copySigningX509Attributes(X509 $x509): void
+    {
+        $this->setIssuerDN($x509->getSubjectDN(X509::DN_ARRAY));
+        $subjectKeyIdentifier = $x509->getExtension('id-ce-subjectKeyIdentifier');
+        if (isset($subjectKeyIdentifier)) {
+            $this->setAuthorityKeyIdentifier($subjectKeyIdentifier['extnValue']);
+        }
+    }
+
+    /**
+     * Validate an X.509 certificate against a URL
+     *
+     * The URL's host is checked against the certificate's dNSName and
+     * iPAddress subjectAltNames, a match with any one of them being enough. If
+     * there's no subjectAltName extension the subject's common name is used
+     * instead.
+     *
+     * Per RFC 9525, a wildcard is only honored as the entire left-most label
+     * of a name, where it matches exactly one label. E.g., *.a.com matches
+     * foo.a.com but not bar.foo.a.com or a.com. Names with wildcards anywhere
+     * else (e.g., f*.com) don't match anything.
+     */
+    public function validateURL(string $url): bool
+    {
+        $components = parse_url($url);
+        if (!isset($components['host'])) {
+            throw new UnexpectedValueException('Unable to parse URL');
+        }
+
+        // IPv6 addresses in URLs are enclosed in square brackets
+        $host = $components['host'];
+        if (strlen($host) > 2 && $host[0] === '[' && $host[strlen($host) - 1] === ']') {
+            $host = substr($host, 1, -1);
+        }
+        $ip = inet_pton($host);
+
+        if ($names = $this->getExtension('id-ce-subjectAltName')) {
+            foreach ($names['extnValue'] as $name) {
+                $key = $name->index;
+                $value = (string) $name->value;
+                switch ($key) {
+                    case 'dNSName':
+                        /* From RFC2818 "HTTP over TLS":
+
+                           If a subjectAltName extension of type dNSName is present, that MUST
+                           be used as the identity. Otherwise, the (most specific) Common Name
+                           field in the Subject field of the certificate MUST be used. Although
+                           the use of the Common Name is existing practice, it is deprecated and
+                           Certification Authorities are encouraged to use the dNSName instead. */
+                        if ($this->matchesWildcard($value, $components['host'])) {
+                            return true;
+                        }
+                        break;
+                    case 'iPAddress':
+                        /* From RFC2818 "HTTP over TLS":
+
+                           In some cases, the URI is specified as an IP address rather than a
+                           hostname. In this case, the iPAddress subjectAltName must be present
+                           in the certificate and must exactly match the IP in the URI. */
+                        if ($ip !== false && inet_pton($value) === $ip) {
+                            return true;
+                        }
+                }
+            }
+            return false;
+        }
+
+        if ($value = $this->getSubjectDNProps('id-at-commonName')) {
+            return $this->matchesWildcard((string) $value[0], $components['host']);
+        }
+
+        return false;
+    }
+
+    /**
+     * Check a host against a name from a certificate
+     *
+     * Names are compared case-insensitively. Per RFC 9525 section 6.3, a wildcard is only honored when it's
+     * the only one in the name and it's the entire left-most label (eg. *.example.com). It then matches
+     * exactly one label, which can't be empty. Names with wildcards anywhere else (eg. f*.example.com,
+     * www.*.example.com or *.*.example.com) are invalid and match nothing.
+     *
+     * This used to be done by turning the name into a regex, with each * becoming [^.]*. That allowed
+     * wildcards anywhere and names with lots of them (eg. *a*a*a*a*a.example.com) made for regexes that
+     * backtracked so much that PCRE gave up.
+     */
+    private function matchesWildcard(string $name, string $host): bool
+    {
+        if (!str_contains($name, '*')) {
+            return strcasecmp($name, $host) === 0;
+        }
+
+        if (substr_count($name, '*') > 1 || strlen($name) < 3 || !str_starts_with($name, '*.')) {
+            return false;
+        }
+
+        // the left-most label of the host is what the wildcard matches. strpos() returning 0 means it's empty
+        $pos = strpos($host, '.');
+        if (!$pos) {
+            return false;
+        }
+
+        return strcasecmp(substr($name, 1), substr($host, $pos)) === 0;
+    }
+
+    /**
+     * Validate a date
+     *
+     * If $date isn't defined it is assumed to be the current date.
+     */
+    private function validateDate(\DateTimeInterface|string|null $date = null): bool
+    {
+        if (!$date instanceof \DateTimeInterface) {
+            $date = new \DateTimeImmutable($date ?? 'now', new \DateTimeZone(@date_default_timezone_get()));
+        }
+
+        $notBefore = $this->cert['tbsCertificate']['validity']['notBefore'];
+        $notBefore = $notBefore['generalTime'] ?? $notBefore['utcTime'];
+
+        $notAfter = $this->cert['tbsCertificate']['validity']['notAfter'];
+        $notAfter = $notAfter['generalTime'] ?? $notAfter['utcTime'];
+
+        $notBefore = new \DateTimeImmutable("$notBefore", new \DateTimeZone(@date_default_timezone_get()));
+        $notAfter = new \DateTimeImmutable("$notAfter", new \DateTimeZone(@date_default_timezone_get()));
+
+        return $date >= $notBefore && $date <= $notAfter;
+    }
+
+    /**
+     * Sets the recursion limit
+     *
+     * When validating a signature it may be necessary to download intermediate certs from URI's.
+     * An intermediate cert that linked to itself would result in an infinite loop so to prevent
+     * that we set a recursion limit. A negative number means that there is no recursion limit.
+     */
+    public static function setRecurLimit(int $count): void
+    {
+        self::$recur_limit = $count;
+    }
+
+    /**
+     * Validate a signature
+     *
+     * Returns true if the signature is verified, false if it is not correct or on error
+     *
+     * By default returns false for self-signed certs. Call validateSignature(false) to make this support
+     * self-signed.
+     *
+     * The behavior of this function is inspired by {@link http://php.net/openssl-verify openssl_verify}.
+     */
+    public function validateSignature(bool $caonly = true): bool
+    {
+        return $this->validateSignatureCountable($caonly, 0) && $this->testPathLen() && $this->testNameConstraints();
+    }
+
+    /**
+     * Tests whether or not the X509 cert issued the $subject
+     *
+     * If $subject is an array or an instance of Choice it should have _either_:
+     *
+     *  - issuerAndSerialNumber
+     *  - subjectKeyIdentifier
+     */
+    public function isIssuerOf(self|CRL|Choice|array $subject, array $expectedKeyUsage = []): bool
+    {
+        if (self::$checkKeyUsage && !$this->isCA) {
+            if (!$this->hasExtension('id-ce-keyUsage')) {
+                return false;
+            }
+            $expected = match (true) {
+                is_array($subject) || $subject instanceof Choice => $expectedKeyUsage,
+                $subject instanceof self => ['keyCertSign'],
+                // $subject instanceof CRL
+                default => ['cRLSign'],
+            };
+            $ext = $this->getExtension('id-ce-keyUsage')['extnValue'];
+            $found = false;
+            foreach ($expected as $search) {
+                switch (true) {
+                    case $ext instanceof BitString && $ext->contains($search):
+                    case is_array($ext) && in_array($search, $ext):
+                        $found = true;
+                }
+            }
+            if (!$found) {
+                return false;
+            }
+
+            if (self::$checkBasicConstraints && in_array('keyCertSign', $expected)) {
+                if (!$this->hasExtension('id-ce-basicConstraints')) {
+                    return false;
+                }
+                $ext = $this->getExtension('id-ce-basicConstraints')['extnValue'];
+                switch (true) {
+                    case $ext['cA'] instanceof Boolean && !$ext['cA']->value:
+                    case is_bool($ext['cA']) && !$ext['cA']:
+                        return false;
+                }
+            }
+        }
+
+        if (is_array($subject) || $subject instanceof Choice) {
+            if (isset($subject['issuerAndSerialNumber'])) {
+                $format = self::$strictDNComparison ? self::DN_ASN1 : self::DN_CANON;
+                if (self::formatDN($subject['issuerAndSerialNumber']['issuer'], $format) === $this->getIssuerDN($format)) {
+                    return $subject['issuerAndSerialNumber']['serialNumber']->equals($this->cert['tbsCertificate']['serialNumber']);
+                }
+                return false;
+            }
+            if (isset($subject['subjectKeyIdentifier'])) {
+                $subjectKeyID = $this->getExtension('id-ce-subjectKeyIdentifier');
+                return isset($subjectKeyID['subjectKeyIdentifier']) && $subject['subjectKeyIdentifier']->value === $subjectKeyID['extnValue']->value;
+            }
+            // it shouldn't be possible to get to this point
+            return false;
+        }
+
+        $format = self::$strictDNComparison ? self::DN_ASN1 : self::DN_CANON;
+        if ($subject->getIssuerDN($format) === $this->getSubjectDN($format)) {
+            $authorityKey = $subject->getExtension('id-ce-authorityKeyIdentifier');
+            $subjectKeyID = $this->getExtension('id-ce-subjectKeyIdentifier');
+            switch (true) {
+                case !isset($authorityKey) || !isset($subjectKeyID):
+                case isset($authorityKey['extnValue']['keyIdentifier']) && $authorityKey['extnValue']['keyIdentifier']->value === $subjectKeyID['extnValue']->value:
+                //case !isset($authorityKey) && !isset($subjectKeyID):
+                //case isset($subjectKeyID) && isset($authorityKey) && isset($authorityKey['extnValue']['keyIdentifier']) && $authorityKey['extnValue']['keyIdentifier']->value === $subjectKeyID['extnValue']->value:
+                    if (isset($authorityKey) && isset($authorityKey['extnValue']['authorityCertSerialNumber']) && !$authorityKey['extnValue']['authorityCertSerialNumber']->equals($this['tbsCertificate']['serialNumber'])) {
+                        return false;
+                    }
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    // returns true if the X509 is NOT revoked and false if it is
+    private function validateNonRevokedStatus(): bool
+    {
+        $crl = $this->getExtension('id-ce-cRLDistributionPoints');
+        if ($crl) {
+            $key = '*/distributionPoint/fullName/*/uniformResourceIdentifier';
+            try {
+                $url = (string) Arrays::subArrayWithWildcards($crl['extnValue'], $key);
+                // self::$inCRLFunction should return true if the serial number IS in the CRL
+                if ((self::$inCRLFunction)($url, $this->cert['tbsCertificate']['serialNumber'])) {
+                    return false;
+                }
+            } catch (UnexpectedValueException) {
+                // there's not a URI for us to get the CRL from so we just won't check it
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Validate a signature
+     *
+     * Performs said validation whilst keeping track of how many times validation method is called
+     *
+     * Once an intermediate has been fetched via the authority info access extension the cert is validated
+     * again, with $fetched set, against the CA store that now has the intermediate. If the intermediate
+     * didn't issue the cert it isn't fetched again: that would be the same URL, the same intermediate and
+     * a fresh timeout every time, for as long as the server kept sending it.
+     */
+    private function validateSignatureCountable(bool $caonly, int $count, bool $fetched = false): bool
+    {
+        if ($count === self::$recur_limit) {
+            return false;
+        }
+
+        foreach (self::$CAs as $ca) {
+            // even if the cert is a self-signed one we still want to see if it's a CA;
+            // if not, we'll conditionally return an error
+            if ($ca->isIssuerOf($this)) {
+                $signingCert = $ca;
+                break;
+            }
+        }
+
+        if (!isset($signingCert)) {
+            if ($caonly) {
+                return !$fetched && $this->testForIntermediate(true, $count) && $this->validateSignatureCountable(true, $count, true);
+            } else {
+                try {
+                    $this->testForSelfSigned();
+                    $signingCert = $this;
+                } catch (BadMethodCallException) {
+                    return !$fetched && $this->testForIntermediate(true, $count) && $this->validateSignatureCountable(true, $count, true);
+                }
+            }
+        }
+
+        if (!$this->validateNonRevokedStatus()) {
+            return false;
+        }
+
+        $signatureResult = self::validateSignatureHelper(
+            $signingCert->getPublicKey(),
+            $this->cert['signatureAlgorithm']['algorithm'],
+            $this->cert['signature'],
+            $this->cert['tbsCertificate']->getEncoded()
+        );
+        $dateResult = isset(self::$targetValidationDate) ? $this->validateDate(self::$targetValidationDate) : true;
+        $result = $signatureResult && $dateResult;
+        if ($result) {
+            $this->issuer = $signingCert;
+            $this->issuer->caSeq ??= 0;
+            $this->caSeq = $this->issuer->caSeq + 1;
+        }
+        return $result;
+    }
+
+    /**
+     * Validates an intermediate cert as identified via authority info access extension
+     *
+     * See https://tools.ietf.org/html/rfc4325 for more info
+     */
+    private function testForIntermediate(bool $caonly, int $count): bool
+    {
+        $opts = $this->getExtension('id-pe-authorityInfoAccess');
+        if (!isset($opts)) {
+            return false;
+        }
+        foreach ($opts['extnValue'] as $opt) {
+            if ($opt['accessMethod'] == 'id-ad-caIssuers') {
+                // accessLocation is a GeneralName. GeneralName fields support stuff like email addresses, IP addresses, LDAP,
+                // etc, but we're only supporting URI's. URI's and LDAP are the only thing https://tools.ietf.org/html/rfc4325
+                // discusses
+                if (isset($opt['accessLocation']['uniformResourceIdentifier'])) {
+                    $url = (string) $opt['accessLocation']['uniformResourceIdentifier'];
+                    break;
+                }
+            }
+        }
+
+        if (!isset($url)) {
+            return false;
+        }
+
+        // the fetches for a chain of issuers share one timeout
+        if ($count === 0) {
+            self::$urlFetchDeadline = hrtime(true) / 1e9 + self::$urlFetchTimeout;
+        }
+        $cert = self::fetchURL($url, self::$urlFetchDeadline);
+        if (!isset($cert)) {
+            return false;
+        }
+
+        /*
+         "Conforming applications that support HTTP or FTP for accessing
+          certificates MUST be able to accept .cer files and SHOULD be able
+          to accept .p7c files." -- https://tools.ietf.org/html/rfc4325
+
+         A .p7c file is 'a "certs-only" CMS message as specified in RFC 2797"'
+
+         These are currently unsupported
+        */
+        $parent = self::load($cert);
+
+        // the fetched certificate is going to be used as an issuer so it has to be a CA
+        if (self::$checkBasicConstraints) {
+            $basicConstraints = $parent->getExtension('id-ce-basicConstraints')['extnValue'] ?? null;
+            $cA = $basicConstraints['cA'] ?? false;
+            if (!($cA instanceof Boolean ? $cA->value : $cA === true)) {
+                return false;
+            }
+        }
+        if (self::$checkKeyUsage && $parent->hasExtension('id-ce-keyUsage')) {
+            $keyUsage = $parent->getExtension('id-ce-keyUsage')['extnValue'];
+            if (!($keyUsage instanceof BitString ? $keyUsage->contains('keyCertSign') : in_array('keyCertSign', $keyUsage))) {
+                return false;
+            }
+        }
+
+        if (!$parent->validateSignatureCountable($caonly, ++$count)) {
+            return false;
+        }
+
+        // the issuer is kept so that it needn't be downloaded again but it's only added once
+        foreach (self::$CAs as $ca) {
+            if ((string) $ca->cert['signature'] === (string) $parent->cert['signature']) {
+                return true;
+            }
+        }
+        self::$CAs[] = $parent;
+
+        return true;
+    }
+
+    /**
+     * The first cert is the original CA cert and the last cert is the current cert
+     * If the chain doesn't ultimately lead to a CA cert (or at least one that was imported
+     * via ::addCA) then the array returned will be one long. Otherwise it'll be at least
+     * two long.
+     *
+     * If you're trying to get the chain of a self signed cert that has a copy of itself
+     * in the CA store then I guess you'll get a two element array back wherein the first
+     * and last elements are the same.
+     */
+    public function getValidationChain(): array
+    {
+        if (!isset($this->issuer)) {
+            $this->validateSignature();
+            if (!isset($this->issuer)) {
+                return [$this];
+            }
+        }
+        $certs = [];
+        $current = $this;
+        while ($current->issuer) {
+            array_unshift($certs, $current);
+            if ($current->issuer === $current) {
+                break;
+            }
+            $current = $current->issuer;
+        }
+        array_unshift($certs, $current);
+        return $certs;
+    }
+
+    private function testPathLen(): bool
+    {
+        if (!self::$checkBasicConstraints) {
+            return true;
+        }
+        $certs = $this->getValidationChain();
+        for ($i = count($certs) - 1; $i > 0; $i--) {
+            $cert = $certs[$i];
+            $issuer = $cert->issuer;
+            $ext = $issuer->getExtension('id-ce-basicConstraints');
+            if (isset($ext['extnValue']['pathLenConstraint'])) {
+                $pathLenConstraint = (int) ((string) $ext['extnValue']['pathLenConstraint']);
+                if ($this->caSeq - $issuer->caSeq - 1 > $pathLenConstraint) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private function testNameConstraints(): bool
+    {
+        if (!self::$checkNameConstraints) {
+            return true;
+        }
+        $certs = $this->getValidationChain();
+        $count = count($certs);
+        for ($i = 0; $i < $count - 1; $i++) {
+            $ext = $certs[$i]->getExtension('id-ce-nameConstraints');
+            if (!isset($ext)) {
+                continue;
+            }
+            if (!$ext['extnValue'] instanceof Constructed) {
+                return false;
+            }
+            for ($j = $i + 1; $j < $count; $j++) {
+                $cert = $certs[$j];
+                if ($cert === $certs[$i]) {
+                    continue;
+                }
+                // self-issued certs that aren't the last one in the chain are exempt (RFC 5280 6.1.3 (b))
+                $format = self::$strictDNComparison ? self::DN_ASN1 : self::DN_CANON;
+                if ($j < $count - 1 && $cert->getIssuerDN($format) === $cert->getSubjectDN($format)) {
+                    continue;
+                }
+                if (!$cert->satisfiesNameConstraints($ext['extnValue'])) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private function satisfiesNameConstraints(Constructed $constraints): bool
+    {
+        $names = $this->getConstrainableNames();
+        if (!isset($names)) {
+            return false;
+        }
+
+        foreach (['permittedSubtrees', 'excludedSubtrees'] as $kind) {
+            if (!isset($constraints[$kind])) {
+                continue;
+            }
+            $bases = [];
+            foreach ($constraints[$kind] as $subtree) {
+                $type = $subtree['base']->index;
+                $base = $subtree['base']->value;
+                switch ($type) {
+                    case 'dNSName':
+                    case 'rfc822Name':
+                        $base = (string) $base;
+                        break;
+                    case 'directoryName':
+                        $base = self::formatDN($base, self::DN_CANON);
+                        break;
+                    case 'iPAddress':
+                        // an address and a mask, from the decoding rule in mapInExtensions(). anything
+                        // else stays an OCTET STRING
+                        if (!is_array($base)) {
+                            return false;
+                        }
+                        $base = inet_pton($base[0]) . inet_pton($base[1]);
+                        break;
+                    default:
+                        // a constraint that can't be checked only matters if there are names of that type
+                        $base = '';
+                }
+                $bases[$type][] = $base;
+            }
+            foreach ($bases as $type => $typeBases) {
+                if (!isset($names[$type])) {
+                    continue;
+                }
+                if (!in_array($type, ['dNSName', 'rfc822Name', 'directoryName', 'iPAddress'])) {
+                    return false;
+                }
+                foreach ($names[$type] as $name) {
+                    $matched = false;
+                    foreach ($typeBases as $base) {
+                        $result = self::nameMatchesConstraint($type, $name, $base);
+                        if (!isset($result)) {
+                            return false;
+                        }
+                        if ($result) {
+                            $matched = true;
+                            break;
+                        }
+                    }
+                    if ($matched === ($kind === 'excludedSubtrees')) {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Returns the names that name constraints apply to, as strings, grouped by GeneralName type
+     *
+     * directoryNames are in their canonical form and iPAddresses are binary. Names of the types that
+     * aren't supported are empty strings since all that matters is whether there are any.
+     */
+    private function getConstrainableNames(): ?array
+    {
+        $names = [];
+
+        $subject = $this->getSubjectDN(self::DN_CANON);
+        if ($subject !== '') {
+            $names['directoryName'][] = $subject;
+        }
+        foreach ($this->getSubjectDNProps('emailAddress') as $email) {
+            $names['rfc822Name'][] = (string) $email;
+        }
+
+        $san = $this->getExtension('id-ce-subjectAltName');
+        if (isset($san)) {
+            if (!$san['extnValue'] instanceof Constructed) {
+                return null;
+            }
+            foreach ($san['extnValue'] as $generalName) {
+                $type = $generalName->index;
+                $value = $generalName->value;
+                switch ($type) {
+                    case 'dNSName':
+                    case 'rfc822Name':
+                        $value = (string) $value;
+                        break;
+                    case 'directoryName':
+                        $value = self::formatDN($value, self::DN_CANON);
+                        break;
+                    case 'iPAddress':
+                        // IPv4 and IPv6 addresses are strings. anything else stays an OCTET STRING
+                        if (!is_string($value)) {
+                            return null;
+                        }
+                        $value = inet_pton($value);
+                        break;
+                    default:
+                        $value = '';
+                }
+                $names[$type][] = $value;
+            }
+        }
+
+        // RFC 5280 doesn't apply dNSName constraints to the CN but validateURL() falls back to the CN,
+        // wildcards and all, when there's no subjectAltName, so any CN that could match a host name
+        // needs to be checked too. host names don't have whitespace in them and, outside of single
+        // label names like localhost, they have at least one dot.
+        if (!isset($names['dNSName'])) {
+            foreach ($this->getSubjectDNProps('id-at-commonName') as $cn) {
+                $cn = (string) $cn;
+                if (str_contains($cn, '.') && !preg_match('#\s#', $cn)) {
+                    $names['dNSName'][] = $cn;
+                }
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * Returns the domain of an email address, lowercased, or null if it isn't a valid mailbox
+     *
+     * Email addresses are notoriously hard to parse consistently. "Splitting the email atom:
+     * exploiting parsers to bypass access controls" (Gareth Heyes, Black Hat USA 2024,
+     * https://portswigger.net/research/splitting-the-email-atom) shows how parsers that disagree
+     * about what domain an address is in can be used to bypass domain-based access controls.
+     *
+     * The rfc822Name and emailAddress values in a certificate are IA5Strings, so they're ASCII only,
+     * which rules out tricks that rely on Unicode or Punycode, and RFC 5280 4.2.1.6 says an
+     * rfc822Name is a "Mailbox" as defined in RFC 5321 4.1.2, so there's no display name, comment
+     * or angle brackets either. Rather than trying to make sense of anything else, anything that
+     * isn't a valid RFC 5321 Mailbox with a domain (address literals aren't supported) returns null.
+     * An RFC 2047 encoded-word in the local part is still valid ASCII. The domain is whatever comes
+     * after the @, even if some mail software decodes the local part and routes it elsewhere.
+     */
+    private static function extractDomainFromEmail(string $email): ?string
+    {
+        // RFC 5321 4.1.2
+        $atext = "[a-z0-9!\\#$%&'*+/=?^_`{|}~-]";
+        $dotString = "$atext+(?:\\.$atext+)*";
+        $quotedString = '"(?:[\\x20\\x21\\x23-\\x5B\\x5D-\\x7E]|\\\\[\\x20-\\x7E])*"';
+        $subDomain = '[a-z0-9](?:[a-z0-9-]*[a-z0-9])?';
+        $domain = "$subDomain(?:\\.$subDomain)*";
+        if (!preg_match("#^(?:$dotString|$quotedString)@($domain)\\z#i", $email, $matches)) {
+            return null;
+        }
+        return strtolower($matches[1]);
+    }
+
+    private static function nameMatchesConstraint(string $type, string $name, string $base): ?bool
+    {
+        switch ($type) {
+            case 'dNSName':
+                $name = rtrim(strtolower($name), '.');
+                $base = rtrim(strtolower($base), '.');
+                if ($base === '') {
+                    return true;
+                }
+                if ($base[0] === '.') {
+                    return str_ends_with($name, $base);
+                }
+                return $name === $base || str_ends_with($name, '.' . $base);
+            case 'rfc822Name':
+                // a name that isn't a valid mailbox fails the constraint rather than being guessed at
+                $domain = self::extractDomainFromEmail($name);
+                if (!isset($domain)) {
+                    return null;
+                }
+                // a constraint with an @ in it is a particular mailbox (RFC 5280 4.2.1.10). the local
+                // part is compared as is and the domain is compared case insensitively
+                if (str_contains($base, '@')) {
+                    $baseDomain = self::extractDomainFromEmail($base);
+                    if (!isset($baseDomain)) {
+                        return null;
+                    }
+                    $local = substr($name, 0, -strlen($domain) - 1);
+                    $baseLocal = substr($base, 0, -strlen($baseDomain) - 1);
+                    return $local === $baseLocal && $domain === $baseDomain;
+                }
+                // otherwise it's either a host or, with a leading period, any host in a domain
+                $base = strtolower($base);
+                if ($base === '') {
+                    return true;
+                }
+                return $base[0] === '.' ? str_ends_with($domain, $base) : $domain === $base;
+            case 'directoryName':
+                return str_starts_with($name, $base);
+            case 'iPAddress':
+                // $base is the address followed by the mask
+                if (strlen($base) !== 2 * strlen($name)) {
+                    return false;
+                }
+                $mask = substr($base, strlen($name));
+                return ($name & $mask) === (substr($base, 0, strlen($name)) & $mask);
+        }
+        return null;
+    }
+
+    /**
+     * Fetches a URL
+     *
+     * The host is resolved once and the connection is pinned to that IP. A fetch
+     * callback registered via setURLFetchCallback() judges the resolved IP and must
+     * approve it for the fetch to proceed; with no callback registered, no fetch
+     * happens at all. This is the secure default that replaces disableURLFetch().
+     * Redirects are intentionally NOT followed, so a permitted host cannot bounce
+     * the fetch to an ungated internal address.
+     */
+    private static function fetchURL(string $url, ?float $deadline = null): ?string
+    {
+        // looking up the host and asking the callback count against the timeout too
+        $now = hrtime(true) / 1e9;
+        $deadline ??= $now + self::$urlFetchTimeout;
+        if ($now >= $deadline) {
+            return null;
+        }
+
+        $parts = parse_url($url);
+        if ($parts === false || !isset($parts['scheme'], $parts['host'])) {
+            return null;
+        }
+        $host = $parts['host'];
+        $port = $parts['port'] ?? 80;
+
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            $ip = $host;
+            if (preg_match('/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/i', $ip, $m)) {
+                $ip = $m[1];
+            }
+        } else {
+            $records = dns_get_record($host, DNS_A | DNS_AAAA);
+            if (!$records) {
+                return null;
+            }
+            $ip = $records[0]['ip'] ?? $records[0]['ipv6'] ?? null;
+            if ($ip === null) {
+                return null;
+            }
+        }
+
+        if (!(self::$urlFetchCallback)($host, $ip, $port, $parts['scheme'])) {
+            return null;
+        }
+
+        $target = str_contains($ip, ':') ? "[$ip]" : $ip;
+
+        switch ($parts['scheme']) {
+            case 'http':
+                // as in SSH2, no single wait is longer than an hour, so that an INF timeout still
+                // converts to a valid socket timeout
+                $timeout = min($deadline - hrtime(true) / 1e9, 3600);
+                if ($timeout <= 0) {
+                    return null;
+                }
+                $fsock = @fsockopen($target, $port, $errno, $errstr, min(self::$urlFetchConnectTimeout, $timeout));
+                if (!$fsock) {
+                    return null;
+                }
+                $path = $parts['path'] ?? '/';
+                if (isset($parts['query'])) {
+                    $path .= '?' . $parts['query'];
+                }
+                // the Host header has the URL's port too, when it names one (RFC 7230 section 5.4)
+                $authority = isset($parts['port']) ? "$host:$port" : $host;
+                fwrite($fsock, "GET $path HTTP/1.0\r\nHost: $authority\r\nConnection: close\r\n\r\n");
+
+                // read the whole response, giving up once it takes too long or gets too big
+                $response = '';
+                while (!feof($fsock)) {
+                    $timeout = min($deadline - hrtime(true) / 1e9, 3600);
+                    if ($timeout <= 0) {
+                        return null;
+                    }
+                    stream_set_timeout($fsock, (int) $timeout, (int) (1000000 * ($timeout - (int) $timeout)));
+                    $temp = fread($fsock, 1024);
+                    $meta = stream_get_meta_data($fsock);
+                    // on Windows, PHP 8.3+ says a read timed out when it returned buffered data and
+                    // nothing more had come in (https://github.com/php/php-src/issues/25148), so a
+                    // read has only timed out when it got nothing
+                    if ($temp === false || ($temp === '' && $meta['timed_out'])) {
+                        return null;
+                    }
+                    $response .= $temp;
+                    if (strlen($response) > self::$urlFetchMaxSize) {
+                        return null;
+                    }
+                    // anything but a 200 can be turned down as soon as the status line is in
+                    if (str_contains($response, "\r\n") && (!preg_match('#^HTTP/1\.\d (\d{3})#', $response, $matches) || $matches[1] != '200')) {
+                        return null;
+                    }
+                }
+
+                // the headers end with an empty line
+                $pos = strpos($response, "\r\n\r\n");
+                if ($pos === false) {
+                    return null;
+                }
+                $data = substr($response, $pos + 4);
+                break;
+            //case 'ftp':
+            //case 'ldap':
+            default:
+                return null; // fail closed on unhandled schemes
+        }
+
+        return $data;
+    }
+
+    public static function setCRLLookupCallback(\Closure $func): void
+    {
+        self::$inCRLFunction = $func;
+    }
+
+    public static function setURLFetchCallback(\Closure $func): void
+    {
+        self::$urlFetchCallback = $func;
+    }
+
+    /**
+     * Sets how long to wait for a URL fetch to connect, in seconds
+     *
+     * Defaults to 5 seconds, or less when less of setURLFetchTimeout()'s time is left.
+     */
+    public static function setURLFetchConnectTimeout(int|float $timeout): void
+    {
+        self::$urlFetchConnectTimeout = $timeout;
+    }
+
+    /**
+     * Sets how long a URL fetch can take, in seconds
+     *
+     * Covers the whole request, from looking up the host to reading the response,
+     * and when a fetched issuer needs its own issuer fetched, that fetch only gets
+     * the time that's left. Host name lookups can't be cut short, though, so a
+     * slow DNS server can still make a fetch take longer. Defaults to 10 seconds.
+     * With INF there's no limit, apart from giving up on a server that sends
+     * nothing for an hour.
+     */
+    public static function setURLFetchTimeout(int|float $timeout): void
+    {
+        self::$urlFetchTimeout = $timeout;
+    }
+
+    /**
+     * Sets the largest response a URL fetch accepts, in bytes
+     *
+     * Covers the headers as well as the certificate. Defaults to 64 KB.
+     */
+    public static function setURLFetchMaxSize(int $size): void
+    {
+        self::$urlFetchMaxSize = $size;
+    }
+
+    public function enableHideFullDecode(): void
+    {
+        $this->hideFullDecode = true;
+    }
+}
