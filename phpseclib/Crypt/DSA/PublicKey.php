@@ -100,6 +100,9 @@ final class PublicKey extends DSA implements Common\PublicKey
         return $type::savePublicKey($this->p, $this->q, $this->g, $this->y, $options);
     }
 
+    /**
+     * @return array<string, \phpseclib4\Math\BigInteger>
+     */
     public function toArray(): array
     {
         return [

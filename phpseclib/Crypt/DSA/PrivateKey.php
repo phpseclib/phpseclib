@@ -168,6 +168,9 @@ final class PrivateKey extends DSA implements Common\PrivateKey
         return $type::savePrivateKey($this->p, $this->q, $this->g, $this->y, $this->x, $this->password, $options);
     }
 
+    /**
+     * @return array<string, \phpseclib4\Math\BigInteger>
+     */
     public function toArray(): array
     {
         $this->y ??= $this->g->powMod($this->x, $this->p);
