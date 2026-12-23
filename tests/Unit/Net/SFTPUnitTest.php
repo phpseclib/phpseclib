@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Net;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Exception\ConnectionClosedException;
+use phpseclib4\Exception\TimeoutException;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Net\SFTP;
 use phpseclib4\Net\SFTP\Attribute;
@@ -13,6 +15,7 @@ use phpseclib4\Net\SFTP\FileType;
 use phpseclib4\Net\SFTP\PacketType;
 use phpseclib4\Net\SFTP\StatusCode;
 use phpseclib4\Net\SSH2;
+use phpseclib4\Net\SSH2\MessageType;
 use phpseclib4\Tests\PhpseclibTestCase;
 
 class SFTPUnitTest extends PhpseclibTestCase
@@ -42,6 +45,102 @@ class SFTPUnitTest extends PhpseclibTestCase
             $sftp->rawlist('.', true),
             'Failed asserting that an interrupted recursive rawlist() does not affect later ones'
         );
+    }
+
+    /**
+     * @return array<string, array{int}>
+     */
+    public static function startupSteps(): array
+    {
+        return [
+            'channel open' => [0],
+            'subsystem request' => [1],
+            'SFTP version' => [2],
+        ];
+    }
+
+    /**
+     * @param int $answered how many steps the server answers before it stops responding
+     */
+    #[DataProvider('startupSteps')]
+    public function testTimeoutWhileStarting(int $answered): void
+    {
+        [$sftp, $server] = $this->createLoggedInSFTP();
+        self::writePackets($server, array_slice(self::getStartupPackets(), 0, $answered));
+
+        for ($i = 0; $i < 2; $i++) {
+            try {
+                $sftp->getSupportedVersions();
+                $this->fail('An exception should have been thrown');
+            } catch (TimeoutException $e) {
+            }
+        }
+
+        // the server's late answers arrive while something else is using the connection
+        self::writePackets($server, array_slice(self::getStartupPackets(), $answered, $answered ? null : 1));
+        self::writePackets($server, [
+            pack('CN4', MessageType::CHANNEL_OPEN_CONFIRMATION, SSH2::CHANNEL_EXEC, 1, 0x7FFFFFFF, 0x4000),
+            pack('CN', MessageType::CHANNEL_SUCCESS, SSH2::CHANNEL_EXEC),
+            pack('CN2a*', MessageType::CHANNEL_DATA, SSH2::CHANNEL_EXEC, 2, 'id'),
+            pack('CN', MessageType::CHANNEL_CLOSE, SSH2::CHANNEL_EXEC),
+        ]);
+        $this->assertSame('id', $sftp->exec('id'));
+
+        self::writePackets($server, $answered ?
+            array_merge([pack('CN', MessageType::CHANNEL_CLOSE, SFTP::CHANNEL)], self::getStartupPackets()) :
+            array_slice(self::getStartupPackets(), 1));
+        $this->assertSame(['version' => 3], $sftp->getSupportedVersions());
+        $this->assertSame(1, $sftp->getOpenChannelCount());
+
+        $name = Strings::packSSH2('CN2ssN', PacketType::NAME, 1, 1, '/home', '/home', 0);
+        self::writePackets($server, [
+            pack('CN3a*', MessageType::CHANNEL_DATA, SFTP::CHANNEL, strlen($name) + 4, strlen($name), $name),
+        ]);
+        $this->assertSame('/home', $sftp->pwd());
+    }
+
+    public function testStartingAfterTimeout(): void
+    {
+        [$sftp, $server] = $this->createLoggedInSFTP();
+        self::writePackets($server, [
+            pack('CN4', MessageType::CHANNEL_OPEN_CONFIRMATION, SSH2::CHANNEL_EXEC, 0, 0x7FFFFFFF, 0x4000),
+            pack('CN', MessageType::CHANNEL_SUCCESS, SSH2::CHANNEL_EXEC),
+        ]);
+        $sftp->exec('sleep 2');
+        $this->assertTrue($sftp->isTimeout());
+
+        self::writePackets($server, self::getStartupPackets());
+        $this->assertSame(['version' => 3], $sftp->getSupportedVersions());
+    }
+
+    /**
+     * @return array{SFTP, resource} an SFTP object with a timeout of one second, and the server's end of its connection
+     */
+    private function createLoggedInSFTP(): array
+    {
+        self::requireInternals(SFTP::class);
+
+        $sftp = new SFTP('localhost');
+        self::setVar($sftp, 'bitmap', SSH2::MASK_CONNECTED | SSH2::MASK_LOGIN);
+        self::setVar($sftp, 'errorOnMultipleChannels', false);
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        self::setVar($sftp, 'fsock', $client);
+        $sftp->setTimeout(1);
+
+        return [$sftp, $server];
+    }
+
+    /**
+     * @return list<string> the server's answers to opening the channel, requesting the subsystem and asking for its version
+     */
+    private static function getStartupPackets(): array
+    {
+        return [
+            pack('CN4', MessageType::CHANNEL_OPEN_CONFIRMATION, SFTP::CHANNEL, 0, 0x7FFFFFFF, 0x4000),
+            pack('CN', MessageType::CHANNEL_SUCCESS, SFTP::CHANNEL),
+            pack('CN3CN', MessageType::CHANNEL_DATA, SFTP::CHANNEL, 9, 5, PacketType::VERSION, 3),
+        ];
     }
 
     public function testStatWithoutFileType(): void
