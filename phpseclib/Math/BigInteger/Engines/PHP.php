@@ -740,7 +740,7 @@ abstract class PHP extends Engine
             $value = array_slice($value, 0, $length);
 
             for ($i = 0; $i < $length; ++$i) {
-                $value[$i] = $value[$i] & $result->bitmask->value[$i];
+                $value[$i] &= $result->bitmask->value[$i];
             }
 
             $value = static::trim($value);
