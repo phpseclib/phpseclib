@@ -633,7 +633,7 @@ class BigInteger implements \JsonSerializable, \Stringable
         self::initialize_static_variables();
 
         $class = self::$mainEngine;
-        $nums = array_map(fn ($num) => $num->value, $nums);
+        $nums = array_map(fn (BigInteger $num): Engine => $num->value, $nums);
         return new static($class::min(...$nums));
     }
 
@@ -645,7 +645,7 @@ class BigInteger implements \JsonSerializable, \Stringable
         self::initialize_static_variables();
 
         $class = self::$mainEngine;
-        $nums = array_map(fn ($num) => $num->value, $nums);
+        $nums = array_map(fn (BigInteger $num): Engine => $num->value, $nums);
         return new static($class::max(...$nums));
     }
 
@@ -731,6 +731,6 @@ class BigInteger implements \JsonSerializable, \Stringable
      */
     public function bitwise_split(int $split): array
     {
-        return array_map(fn ($val): static => new static($val), $this->value->bitwise_split($split));
+        return array_map(fn (Engine $val): static => new static($val), $this->value->bitwise_split($split));
     }
 }

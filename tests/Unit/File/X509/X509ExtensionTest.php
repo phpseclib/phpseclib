@@ -14,6 +14,7 @@ use phpseclib4\Crypt\EC;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Element;
+use phpseclib4\File\ASN1\Types\OctetString;
 use phpseclib4\File\X509;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
@@ -76,7 +77,7 @@ class X509ExtensionTest extends PhpseclibTestCase
         $this->assertInstanceOf(BigInteger::class, $customExtensionDecodedData['num']);
         $this->assertSame('3', (string) $customExtensionDecodedData['num']);
         $this->assertSame('Johnny', (string) $customExtensionDecodedData['name']);
-        $this->assertSame(['foo', 'bar'], array_map(fn($x): string => "$x", $customExtensionDecodedData['list']->toArray()));
+        $this->assertSame(['foo', 'bar'], array_map(fn (OctetString $x): string => "$x", $customExtensionDecodedData['list']->toArray()));
         $this->assertSame($customExtensionMapping, X509::getRegisteredExtension($customExtensionName));
     }
 
