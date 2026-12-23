@@ -164,7 +164,7 @@ abstract class TestCase extends PhpseclibTestCase
         $aes->setIV(str_repeat("\0", 16));
         //$this->_checkEngine($aes); // should only work in internal mode
         $ciphertext = $aes->encrypt(pack('H*', '3243f6a8885a308d313198a2e0370734'));
-        $this->assertEquals($ciphertext, pack('H*', '231d844639b31b412211cfe93712b880'));
+        $this->assertSame($ciphertext, pack('H*', '231d844639b31b412211cfe93712b880'));
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github451')]
@@ -181,7 +181,7 @@ abstract class TestCase extends PhpseclibTestCase
         $aes->setIV(str_repeat("\0", 16));
         $this->_checkEngine($aes);
         $ciphertext = $aes->encrypt(pack('H*', '3243f6a8885a308d313198a2e0370734'));
-        $this->assertEquals($ciphertext, pack('H*', 'c109292b173f841b88e0ee49f13db8c0'));
+        $this->assertSame($ciphertext, pack('H*', 'c109292b173f841b88e0ee49f13db8c0'));
     }
 
     /**
@@ -467,7 +467,7 @@ abstract class TestCase extends PhpseclibTestCase
 
         $actual = $aes->decrypt($aes->encrypt($plaintext));
 
-        $this->assertEquals($plaintext, $actual);
+        $this->assertSame($plaintext, $actual);
     }
 
     public function testNoKey(): void
