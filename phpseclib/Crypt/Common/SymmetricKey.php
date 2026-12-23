@@ -234,7 +234,7 @@ abstract class SymmetricKey
      * @see self::enableContinuousBuffer()
      * @see self::clearBuffers()
      */
-    protected ?string $encryptIV;
+    protected ?string $encryptIV = null;
 
     /**
      * A "sliding" Initialization Vector
@@ -242,7 +242,7 @@ abstract class SymmetricKey
      * @see self::enableContinuousBuffer()
      * @see self::clearBuffers()
      */
-    protected ?string $decryptIV;
+    protected ?string $decryptIV = null;
 
     /**
      * Continuous Buffer status
@@ -372,7 +372,7 @@ abstract class SymmetricKey
      *
      * @see self::setKeyLength()
      */
-    protected ?int $explicit_key_length;
+    protected ?int $explicit_key_length = null;
 
     /**
      * Hash subkey for GHASH

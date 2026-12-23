@@ -59,7 +59,7 @@ class Stream
     /**
      * Size
      */
-    private ?int $size;
+    private ?int $size = null;
 
     /**
      * Directory entries

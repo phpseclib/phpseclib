@@ -1937,6 +1937,14 @@ Ao8eayMp6FcvNucIpUndo1X8dKMv3Y26ZQIDAQAB
         }
     }
 
+    public function testLoadFormatOfAnotherKeyType(): void
+    {
+        $key = RSA::createKey(1024)->getPublicKey()->toString('PKCS8');
+
+        $this->expectException(NoKeyLoadedException::class);
+        PrivateKey::loadFormat('PKCS8', $key);
+    }
+
     public function testOpenSSHPublicKeyCommentWithLineEnding(): void
     {
         $key = 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4e' .

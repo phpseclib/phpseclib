@@ -33,7 +33,7 @@ abstract class Recipient implements \ArrayAccess, \Countable, \Iterator, \String
 
     public Constructed|array|null $recipient;
     public ?EncryptedData $cms = null;
-    public ?Choice $parent;
+    public ?Choice $parent = null;
     public int $depth = 0;
     public int|string $key;
 
