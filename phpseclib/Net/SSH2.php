@@ -758,7 +758,7 @@ class SSH2 implements \Stringable
     /**
      * Exit status returned from ssh if any
      */
-    private int $exit_status;
+    private ?int $exit_status = null;
 
     /**
      * Flag to request a PTY when using exec()
@@ -2589,6 +2589,7 @@ class SSH2 implements \Stringable
         $this->curTimeout = $this->timeout ?: false;
         $this->is_timeout = false;
         $this->stdErrorLog = '';
+        $this->exit_status = null;
 
         //if ($this->isPTYOpen()) {
         //    throw new InvalidStateException('If you want to run multiple exec()\'s you will need to disable (and re-enable if appropriate) a PTY for each one.');
