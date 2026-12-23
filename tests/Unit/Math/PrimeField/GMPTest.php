@@ -15,7 +15,7 @@ use phpseclib4\Math\BigInteger\Engines\GMP;
 
 final class GMPTest extends TestCase
 {
-    private static $defaultEngine;
+    private static array $defaultEngine;
 
     public static function setUpBeforeClass(): void
     {

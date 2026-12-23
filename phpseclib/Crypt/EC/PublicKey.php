@@ -185,7 +185,7 @@ final class PublicKey extends EC implements Common\PublicKey
         // at this point $forcedEngine is either PHP or null. either that OR openssl_get_md_methods() exists
 
         if (self::$forcedEngine !== 'PHP') {
-            if (in_array($this->hash->getHash(), openssl_get_md_methods())) {
+            if (in_array($this->hash->getHash(), openssl_get_md_methods(), true)) {
                 $sig = $format !== 'ASN1' ? ASN1Signature::save($r, $s) : $signature;
 
                 $result = openssl_verify($message, $sig, $this->toString('PKCS8', ['namedCurve' => false]), $this->hash->getHash());

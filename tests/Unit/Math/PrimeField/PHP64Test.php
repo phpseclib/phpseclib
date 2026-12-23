@@ -15,7 +15,7 @@ use phpseclib4\Math\BigInteger\Engines\PHP64;
 
 final class PHP64Test extends TestCase
 {
-    private static $defaultEngine;
+    private static array $defaultEngine;
 
     public static function setUpBeforeClass(): void
     {

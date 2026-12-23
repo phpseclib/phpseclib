@@ -694,8 +694,6 @@ class SFTP extends SSH2
     {
         $this->precheck();
 
-        $path = (string) $path;
-
         if (!$this->canonicalize_paths) {
             if ($this->pwd === true) {
                 return '.';
@@ -766,8 +764,6 @@ class SFTP extends SSH2
     public function chdir(string $dir): void
     {
         $this->precheck();
-
-        $dir = (string) $dir;
 
         // assume current dir if $dir is empty
         if ($dir === '') {
