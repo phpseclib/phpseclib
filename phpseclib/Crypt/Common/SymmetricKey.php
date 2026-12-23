@@ -2052,7 +2052,7 @@ abstract class SymmetricKey
             if (!isset($this->nonce)) {
                 throw new InvalidStateException('No nonce has been defined - call setNonce() first');
             }
-            if ($this->mode === self::MODE_GCM && !in_array($this->engine, [self::ENGINE_LIBSODIUM, self::ENGINE_OPENSSL_AEAD])) {
+            if ($this->mode === self::MODE_GCM && !in_array($this->engine, [self::ENGINE_LIBSODIUM, self::ENGINE_OPENSSL_AEAD], true)) {
                 $this->setupGCM();
             }
         } else {

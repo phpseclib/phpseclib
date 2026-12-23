@@ -199,9 +199,8 @@ final class PrivateKey extends RSA implements Common\PrivateKey
         $dbMask = $this->mgf1($h, $emLen - $this->hLen - 1); // ie. stlren($db)
         $maskedDB = $db ^ $dbMask;
         $maskedDB[0] = ~chr(256 - (1 << ($emBits & 7))) & $maskedDB[0];
-        $em = $maskedDB . $h . chr(0xBC);
 
-        return $em;
+        return $maskedDB . $h . chr(0xBC);
     }
 
     /**
@@ -219,11 +218,10 @@ final class PrivateKey extends RSA implements Common\PrivateKey
 
         $m = $this->os2ip($em);
         $s = $this->rsasp1($m);
-        $s = $this->i2osp($s, $this->k);
 
         // Output the signature S
 
-        return $s;
+        return $this->i2osp($s, $this->k);
     }
 
     /**
@@ -247,11 +245,10 @@ final class PrivateKey extends RSA implements Common\PrivateKey
 
         $m = $this->os2ip($em);
         $s = $this->rsasp1($m);
-        $s = $this->i2osp($s, $this->k);
 
         // Output the signature S
 
-        return $s;
+        return $this->i2osp($s, $this->k);
     }
 
     /**
@@ -318,11 +315,9 @@ final class PrivateKey extends RSA implements Common\PrivateKey
             throw new BadDecryptionException('Decryption error');
         }
 
-        $m = substr($em, $separator + 1);
-
         // Output M
 
-        return $m;
+        return substr($em, $separator + 1);
     }
 
     /**

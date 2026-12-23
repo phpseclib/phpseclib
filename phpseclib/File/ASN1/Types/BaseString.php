@@ -50,7 +50,7 @@ abstract class BaseString implements BaseType, \Stringable
     private function convert(string $class): self
     {
         if (!$this->isConvertable()) {
-            throw new BadMethodCallException('Unable to convert - ' . static::class . ' doesn\'t have a size constant associated with it');
+            throw new BadMethodCallException('Unable to convert - ' . static::class . " doesn't have a size constant associated with it");
         }
         //if (!defined("$class::SIZE")) {
         //    throw new BadMethodCallException("Unable to convert - $class doesn't have a size constant associated with it");

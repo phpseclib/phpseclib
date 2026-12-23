@@ -17,7 +17,7 @@ class BCMath64Test extends TestCase
     public static function setUpBeforeClass(): void
     {
         if (!BCMath64::isValidEngine()) {
-            self::markTestSkipped('BCMath64 extension is either not available or you\'re on a 32-bit PHP install');
+            self::markTestSkipped("BCMath64 extension is either not available or you're on a 32-bit PHP install");
         }
         BCMath64::setModExpEngine('DefaultEngine');
     }
