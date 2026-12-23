@@ -18,7 +18,6 @@ return RectorConfig::configure()
         \Rector\CodeQuality\Rector\FunctionLike\SimplifyUselessVariableRector::class,
         \Rector\CodeQuality\Rector\Identical\SimplifyArraySearchRector::class,
         \Rector\CodeQuality\Rector\Identical\StrlenZeroToIdenticalEmptyStringRector::class,
-        \Rector\CodeQuality\Rector\If_\ExplicitNullableObjectInstanceRector::class,
         \Rector\CodeQuality\Rector\If_\SimplifyIfReturnBoolRector::class,
         \Rector\CodeQuality\Rector\Isset_\IssetOnPropertyObjectToPropertyExistsRector::class,
         \Rector\CodeQuality\Rector\Switch_\SingularSwitchToIfRector::class,
