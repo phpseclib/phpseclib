@@ -711,7 +711,7 @@ class SFTP extends SSH2
                     case '.':
                         break;
                     case '..':
-                        if (!empty($afterPWD)) {
+                        if ($afterPWD !== []) {
                             array_pop($afterPWD);
                         } else {
                             $beforePWD[] = '..';
@@ -970,7 +970,7 @@ class SFTP extends SSH2
                 // SFTPv6 has an optional boolean end-of-list field, but we'll ignore that, since the
                 // final SSH_FXP_STATUS packet should tell us that, already.
 
-                if ($onFile) {
+                if ($onFile !== null) {
                     $onFile($dir, $shortname, $attributes);
                 }
             }
@@ -1066,7 +1066,7 @@ class SFTP extends SSH2
     public function setListOrder(string|int ...$args): void
     {
         $this->sortOptions = [];
-        if (empty($args)) {
+        if ($args === []) {
             return;
         }
         $len = count($args) & 0x7FFFFFFE;
@@ -1470,7 +1470,7 @@ class SFTP extends SSH2
 
         // normally $entries would have at least . and .. but it might not if the directories
         // permissions didn't allow reading
-        if (empty($entries)) {
+        if ($entries === []) {
             throw new UnexpectedValueException('Directory has zero entries - it should have at least . and ..');
         }
 
@@ -1752,7 +1752,7 @@ class SFTP extends SSH2
                 // do nothing
                 break;
             case is_resource($data):
-                $mode = $mode & ~self::SOURCE_LOCAL_FILE;
+                $mode &= ~self::SOURCE_LOCAL_FILE;
                 $info = stream_get_meta_data($data);
                 // @phpstan-ignore isset.offset (Some stream wrappers omit wrapper_type; preserve the runtime guard.)
                 if (isset($info['wrapper_type']) && $info['wrapper_type'] === 'PHP' && $info['stream_type'] === 'Input') {
@@ -1819,7 +1819,7 @@ class SFTP extends SSH2
                 throw $e;
             }
             $sent += strlen($temp);
-            if ($progressCallback) {
+            if ($progressCallback !== null) {
                 $progressCallback($sent);
             }
 
@@ -2000,7 +2000,7 @@ class SFTP extends SSH2
                             // @phpstan-ignore variable.undefined (this else requires $local_file to be a string or resource per the documented domain, both of which assign $fp in the setup above.)
                             fwrite($fp, $temp);
                         }
-                        if ($progressCallback) {
+                        if ($progressCallback !== null) {
                             $progressCallback($offset);
                         }
                         unset($temp);

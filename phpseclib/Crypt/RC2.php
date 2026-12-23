@@ -220,19 +220,18 @@ class RC2 extends BlockCipher
      */
     protected function isValidEngineHelper(int $engine): bool
     {
-        switch ($engine) {
-            case self::ENGINE_OPENSSL:
-                if (!isset($this->orig_key) || $this->current_key_length !== 128 || strlen($this->orig_key) < 16) {
-                    return false;
-                }
-                // quoting https://www.openssl.org/news/openssl-3.0-notes.html, OpenSSL 3.0.1
-                // "Moved all variations of the EVP ciphers CAST5, BF, IDEA, SEED, RC2, RC4, RC5, and DES to the legacy provider"
-                // in theory openssl_get_cipher_methods() should catch this but, on GitHub Actions, at least, it does not
-                if (defined('OPENSSL_VERSION_NUMBER') && OPENSSL_VERSION_NUMBER >= 0x30000010) {
-                    return false;
-                }
-                $this->cipher_name_openssl_ecb = 'rc2-ecb';
-                $this->cipher_name_openssl = 'rc2-' . $this->openssl_translate_mode();
+        if ($engine === self::ENGINE_OPENSSL) {
+            if (!isset($this->orig_key) || $this->current_key_length !== 128 || strlen($this->orig_key) < 16) {
+                return false;
+            }
+            // quoting https://www.openssl.org/news/openssl-3.0-notes.html, OpenSSL 3.0.1
+            // "Moved all variations of the EVP ciphers CAST5, BF, IDEA, SEED, RC2, RC4, RC5, and DES to the legacy provider"
+            // in theory openssl_get_cipher_methods() should catch this but, on GitHub Actions, at least, it does not
+            if (defined('OPENSSL_VERSION_NUMBER') && OPENSSL_VERSION_NUMBER >= 0x30000010) {
+                return false;
+            }
+            $this->cipher_name_openssl_ecb = 'rc2-ecb';
+            $this->cipher_name_openssl = 'rc2-' . $this->openssl_translate_mode();
         }
 
         return parent::isValidEngineHelper($engine);

@@ -603,7 +603,7 @@ abstract class Engine implements \JsonSerializable, \Stringable
      */
     protected function powModOuter(Engine $e, Engine $n): ?Engine
     {
-        $n = isset($this->bitmask) && $this->bitmask->compare($n) < 0 ? $this->bitmask : $n->abs();
+        $n = $this->bitmask !== null && $this->bitmask->compare($n) < 0 ? $this->bitmask : $n->abs();
 
         if ($n->equals(new static())) {
             throw new DivisionByZeroException('Division by zero');

@@ -923,7 +923,7 @@ class Rijndael extends BlockCipher
 
         switch ($this->engine) {
             case self::ENGINE_LIBSODIUM:
-                if (!isset($this->oldtag)) {
+                if ($this->oldtag === null) {
                     throw new InvalidStateException('Authentication Tag has not been set - call setTag() first');
                 }
                 if (strlen($this->oldtag) !== 16) {
@@ -936,7 +936,7 @@ class Rijndael extends BlockCipher
                 }
                 return $plaintext;
             case self::ENGINE_OPENSSL_AEAD:
-                if (!isset($this->oldtag)) {
+                if ($this->oldtag === null) {
                     throw new InvalidStateException('Authentication Tag has not been set - call setTag() first');
                 }
                 $plaintext = openssl_decrypt(

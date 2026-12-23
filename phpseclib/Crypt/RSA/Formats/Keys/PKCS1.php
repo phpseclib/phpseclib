@@ -82,7 +82,7 @@ abstract class PKCS1 extends Progenitor
 
         $components['isPublicKey'] ??= true;
 
-        $components = $components + $key;
+        $components += $key;
         foreach ($components as &$val) {
             if ($val instanceof BigInteger) {
                 $val = self::makePositive($val);
