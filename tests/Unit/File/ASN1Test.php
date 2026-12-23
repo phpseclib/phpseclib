@@ -295,7 +295,7 @@ class ASN1Test extends PhpseclibTestCase
         $files = scandir(__DIR__ . '/../../../phpseclib/File/ASN1/Maps');
         self::assertNotEmpty($files);
         foreach ($files as $file) {
-            if ($file == '.' || $file == '..') {
+            if ($file === '.' || $file === '..') {
                 continue;
             }
             self::assertTrue(defined('phpseclib4\\File\\ASN1\\Maps\\' . basename($file, '.php') . '::MAP'));

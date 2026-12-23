@@ -693,7 +693,7 @@ abstract class TestCase extends PhpseclibTestCase
         foreach (['first message', 'second message'] as $plaintext) {
             $ciphertext = $encryptor->encrypt($plaintext);
             // the full tag is used for the first message and a truncated one for the second
-            $tag = $encryptor->getTag($plaintext == 'first message' ? 16 : 8);
+            $tag = $encryptor->getTag($plaintext === 'first message' ? 16 : 8);
 
             $decryptor->setTag(str_repeat("\0", 16));
             try {
