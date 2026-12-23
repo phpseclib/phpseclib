@@ -793,7 +793,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     }
 
     /**
-     * @return string[]
+     * @return list<string>
      */
     public function listExtensions(): array
     {

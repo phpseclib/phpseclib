@@ -342,7 +342,7 @@ Mf7Jz8+drwf9tboRi44=
     }
 
     /**
-     * @return array<string, BigInteger>
+     * @return array{p: BigInteger, q: BigInteger, g: BigInteger, y: BigInteger}
      */
     private static function rawKey(int $pBits, int $qBits): array
     {

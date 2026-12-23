@@ -542,7 +542,7 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     }
 
     /**
-     * @return string[]
+     * @return list<string>
      */
     public function listAttributes(): array
     {
@@ -557,7 +557,7 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     }
 
     /**
-     * @return string[]
+     * @return list<string>
      */
     public function listExtensions(): array
     {

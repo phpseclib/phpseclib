@@ -236,7 +236,7 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
     }
 
     /**
-     * @return string[]
+     * @return list<string>
      */
     public function listSignedAttrs(): array
     {
@@ -277,7 +277,7 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
     }
 
     /**
-     * @return string[]
+     * @return list<string>
      */
     public function listUnsignedAttrs(): array
     {

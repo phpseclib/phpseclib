@@ -587,7 +587,7 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     }
 
     /**
-     * @return string[]
+     * @return list<string>
      */
     public function listExtensions(): array
     {
@@ -602,7 +602,7 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     }
 
     /**
-     * @return string[]
+     * @return list<string>
      */
     public function listRevokedExtensions(BigInteger|X509 $cert): array
     {
