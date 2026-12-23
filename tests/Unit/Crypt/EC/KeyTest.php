@@ -790,6 +790,15 @@ MIIEDwIBADATBgcqhkjOPQIBBggqhkjOPQMBBwSCA/MwggPvAgEBBIID6P//////
         $this->assertInstanceOf(PrivateKey::class, $key);
     }
 
+    public function testLoadFormatSetsComment(): void
+    {
+        $private = EC::createKey('Ed25519');
+        foreach ([$private, $private->getPublicKey()] as $key) {
+            $openSSH = $key->toString('OpenSSH', ['comment' => 'user@host']);
+            $this->assertSame('user@host', EC::loadFormat('OpenSSH', $openSSH)->getComment());
+        }
+    }
+
     public function testECasJWK(): void
     {
         // keys are from https://datatracker.ietf.org/doc/html/rfc7517#appendix-A
