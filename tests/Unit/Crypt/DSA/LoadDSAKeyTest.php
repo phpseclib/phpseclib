@@ -304,7 +304,7 @@ Mf7Jz8+drwf9tboRi44=
         PublicKeyLoader::load($key);
     }
 
-    private static function derInteger($h): string
+    private static function derInteger(string $h): string
     {
         return '02' . sprintf('%02x', strlen($h) / 2) . $h;
     }

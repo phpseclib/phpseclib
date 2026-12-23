@@ -387,6 +387,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $this->crl['tbsCertList']['nextUpdate'] = ASN1::formatTime($date);
     }
 
+    /**
+     * @return list<string>
+     */
     public static function listValidRevocationReasons(): array
     {
         return array_values(CRLReason::MAP['mapping']);
