@@ -947,7 +947,7 @@ abstract class RSA extends AsymmetricKey
             if ($this->$paddingType === self::ENCRYPTION_OAEP) {
                 $error = match (true) {
                     $this->hash->getHash() !== $this->mgfHash->getHash() =>
-                        'Engine OpenSSL is forced but can\'t be used because the Hash and MGF Hash do not match',
+                        "Engine OpenSSL is forced but can't be used because the Hash and MGF Hash do not match",
                     $this->hash->getHash() !== 'sha1' && PHP_VERSION_ID < 80500 =>
                         'Engine OpenSSL is forced but non-sha1 hashes are only supported on PHP 8.5.0+',
                     $this->label !== '' =>
