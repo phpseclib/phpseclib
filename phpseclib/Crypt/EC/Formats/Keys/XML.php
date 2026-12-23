@@ -227,7 +227,7 @@ abstract class XML
             $attribute = $namedCurve->hasAttribute('URI') ? 'URI' : 'URN'; // @phpstan-ignore method.notFound (XPath selects the NamedCurve element; DOM list typing is broader)
             $oid = $namedCurve->getAttribute($attribute); // @phpstan-ignore method.notFound (XPath selects the NamedCurve element; DOM list typing is broader)
             $oid = preg_replace('#[^\d.]#', '', $oid);
-            $name = array_search($oid, Curves::OIDs);
+            $name = array_search($oid, Curves::OIDs, true);
             if ($name === false) {
                 throw new UnsupportedCurveException('Curve with OID of ' . $oid . ' is not supported');
             }

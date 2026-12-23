@@ -46,7 +46,7 @@ abstract class MontgomeryMult extends Montgomery
             self::DATA => [],
         ];
 
-        if (($key = array_search($n, $cache[self::VARIABLE])) === false) {
+        if (($key = array_search($n, $cache[self::VARIABLE], true)) === false) {
             $key = count($cache[self::VARIABLE]);
             $cache[self::VARIABLE][] = $n;
             $cache[self::DATA][] = self::modInverse67108864($n, $class);
