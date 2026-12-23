@@ -65,9 +65,3 @@ parameters:
             rawMessage: 'Access to an undefined property phpseclib4\Math\BigInteger\Engines\Engine::$value.'
             path: phpseclib/Math/BigInteger/Engines/GMP.php
             count: 5
-
-        # Late static binding is tested on purpose, load() must return the anonymous subclass.
-        -
-            identifier: method.alreadyNarrowedType
-            path: tests/Unit/File/CMS/EnvelopedDataTest.php
-            count: 1

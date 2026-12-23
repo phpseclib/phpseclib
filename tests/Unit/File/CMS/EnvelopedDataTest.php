@@ -257,6 +257,7 @@ FndAlFnyh782RoE6ORRHxKgaO1qomK0ewReUTrO6mEt1SdbQDAHJX8XU2ro43Xl9
         $encryptedKey = new class ([]) extends CMS\EnvelopedData\KeyAgreeRecipient\EncryptedKey {
         };
         $loaded = $encryptedKey::load([]);
+        // @phpstan-ignore method.alreadyNarrowedType (load() must return the anonymous subclass.)
         $this->assertSame($encryptedKey::class, $loaded::class);
 
         $private = EC::createKey('nistp256');
