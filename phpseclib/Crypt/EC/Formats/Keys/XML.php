@@ -92,6 +92,11 @@ abstract class XML
             libxml_use_internal_errors($use_errors);
             throw new \UnexpectedValueException('Key does not appear to contain XML');
         }
+        // entities declared in a DOCTYPE are expanded, without limit, when a node's text is read
+        if ($dom->doctype) {
+            libxml_use_internal_errors($use_errors);
+            throw new \UnexpectedValueException('XML keys with a DOCTYPE are not supported');
+        }
         $xpath = new \DOMXPath($dom);
         libxml_use_internal_errors($use_errors);
         $curve = self::loadCurveByParam($xpath);
@@ -143,7 +148,7 @@ abstract class XML
     private static function isolateNamespace($xml, $ns)
     {
         $dom = new \DOMDocument();
-        if (!$dom->loadXML($xml)) {
+        if (!$dom->loadXML($xml) || $dom->doctype) {
             return false;
         }
         $xpath = new \DOMXPath($dom);
