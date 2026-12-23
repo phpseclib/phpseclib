@@ -48,14 +48,14 @@ class SSH2AgentTest extends PhpseclibFunctionalTestCase
         $hostname = $this->getEnv('SSH_HOSTNAME');
         $username = $this->getEnv('SSH_USERNAME');
 
-        $this->assertEquals($username, trim($ssh->exec('whoami')));
+        $this->assertSame($username, trim($ssh->exec('whoami')));
 
         $agent->startSSHForwarding($ssh);
         // this runs a second SSH login on the server, which can take longer than the default 10 s on CI runners
         $ssh->setTimeout(30);
         $output = $ssh->exec("ssh " . $username . "@" . $hostname . ' \'whoami\'');
         $this->assertFalse($ssh->isTimeout(), 'Timed out waiting for the SSH login through the forwarded agent');
-        $this->assertEquals($username, trim($output));
+        $this->assertSame($username, trim($output));
 
         return $args;
     }

@@ -30,7 +30,7 @@ lHt+YbD7A18NJVeJgx0R9IAQKnjC5UnRa0hP1rdkZs+Y5Q==
         $this->assertInstanceOf(OID::class, $cms['contentType']);
         $this->assertNotContains('recipientInfos', $cms['content']);
         $decrypted = $cms->withKey(hex2bin('00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF'))->decrypt();
-        $this->assertEquals("hello, world!\r\n", $decrypted);
+        $this->assertSame("hello, world!\r\n", $decrypted);
     }
 
     public function testEncrypt(): void
@@ -40,7 +40,7 @@ lHt+YbD7A18NJVeJgx0R9IAQKnjC5UnRa0hP1rdkZs+Y5Q==
         CMS\EncryptedData::setIterationCount(1024);
         $cms = new CMS\EncryptedData($plaintext, key: $key);
         $decrypted = CMS::load("$cms")->withKey($key)->decrypt();
-        $this->assertEquals($plaintext, $decrypted);
+        $this->assertSame($plaintext, $decrypted);
         CMS\EncryptedData::setIterationCount(2048);
     }
 
@@ -50,7 +50,7 @@ lHt+YbD7A18NJVeJgx0R9IAQKnjC5UnRa0hP1rdkZs+Y5Q==
 MFAGCSqGSIb3DQEHBqBDMEECAQAwPAYJKoZIhvcNAQcBMB0GCWCGSAFlAwQBKgQQ
 lHt+YbD7A18NJVeJgx0R9IAQKnjC5UnRa0hP1rdkZs+Y5Q==
 -----END CMS-----');
-        $this->assertEquals(32, $cms->getKeyLengthInBytes());
+        $this->assertSame(32, $cms->getKeyLengthInBytes());
     }
 
     public function testKeyLengthWithPassword(): void

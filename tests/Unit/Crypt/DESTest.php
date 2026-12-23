@@ -38,7 +38,7 @@ class DESTest extends PhpseclibTestCase
             $result = pack('H*', '3e7613642049af1e');
 
             $test = $des->encrypt('d');
-            $this->assertEquals($result, $test, "Failed asserting that the $engine engine produced the correct result");
+            $this->assertSame($result, $test, "Failed asserting that the $engine engine produced the correct result");
         }
     }
 
@@ -63,7 +63,7 @@ class DESTest extends PhpseclibTestCase
             $result = pack('H*', '79b305d1ce555221');
 
             $test = $des->decrypt("d\0\0\0\0\0\0\0");
-            $this->assertEquals($result, $test, "Failed asserting that the $engine engine produced the correct result");
+            $this->assertSame($result, $test, "Failed asserting that the $engine engine produced the correct result");
         }
     }
 

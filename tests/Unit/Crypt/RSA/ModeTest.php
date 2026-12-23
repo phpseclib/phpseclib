@@ -59,12 +59,12 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
                 $expected = pack('H*', $expected);
                 $result = $rsa->encrypt($plaintext);
 
-                $this->assertEquals($result, $expected);
+                $this->assertSame($result, $expected);
 
                 $rsa = PublicKeyLoader::load($privatekey);
                 $this->assertInstanceOf(PrivateKey::class, $rsa);
                 $rsa = $rsa->withPadding(RSA::ENCRYPTION_NONE);
-                $this->assertEquals(trim($rsa->decrypt($result), "\0"), $plaintext);
+                $this->assertSame(trim($rsa->decrypt($result), "\0"), $plaintext);
             } catch (BadConfigurationException) {
             }
         }
