@@ -31,7 +31,7 @@ abstract class Files
      */
     public static function open(string $filename, string $mode)
     {
-        set_error_handler(function ($errno, $errstr) use ($filename): never {
+        set_error_handler(function (int $errno, string $errstr) use ($filename): never {
             throw new FileSystemException("Failed to open '$filename': $errstr");
         });
 

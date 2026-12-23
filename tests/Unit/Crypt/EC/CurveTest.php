@@ -72,7 +72,7 @@ final class CurveTest extends PhpseclibTestCase
 
     public static function curvesWithOIDs(): array
     {
-        return array_map(fn ($x): array => [$x], array_keys(Curves::OIDs));
+        return array_map(fn (string $x): array => [$x], array_keys(Curves::OIDs));
     }
 
     /**
@@ -707,7 +707,7 @@ Private-MAC: b85ca0eb7c612df5d18af85128821bd53faaa3ef');
 
     private function assertSamePoint(TwistedEdwards $c, array $expected, array $actual): void
     {
-        $affine = fn (array $p): array => array_map(fn ($v): string => (string) $v, $c->convertToAffine($p));
+        $affine = fn (array $p): array => array_map(fn (PrimeField\Integer $v): string => (string) $v, $c->convertToAffine($p));
         $this->assertSame($affine($expected), $affine($actual));
     }
 
@@ -731,7 +731,7 @@ Private-MAC: b85ca0eb7c612df5d18af85128821bd53faaa3ef');
 
         // multiply every coordinate of 2B so that its stored X equals B's stored X
         $m = $b[0]->divide($b2[0]);
-        $b2Rescaled = array_map(fn ($v) => $v->multiply($m), $b2);
+        $b2Rescaled = array_map(fn (PrimeField\Integer $v): PrimeField\Integer => $v->multiply($m), $b2);
 
         $expected = $c->addPoint($b, $b2);
         $actual = $c->addPoint($b, $b2Rescaled);
