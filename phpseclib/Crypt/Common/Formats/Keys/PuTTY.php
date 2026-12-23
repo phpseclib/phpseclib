@@ -402,10 +402,9 @@ abstract class PuTTY
     protected static function wrapPublicKey(string $key, string $type): string
     {
         $key = pack('Na*a*', strlen($type), $type, $key);
-        $key = "---- BEGIN SSH2 PUBLIC KEY ----\r\n" .
+        return "---- BEGIN SSH2 PUBLIC KEY ----\r\n" .
                'Comment: "' . str_replace(['\\', '"'], ['\\\\', '\"'], self::$comment) . "\"\r\n" .
                chunk_split(Strings::base64_encode($key), 64) .
                '---- END SSH2 PUBLIC KEY ----';
-        return $key;
     }
 }

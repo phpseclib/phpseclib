@@ -878,9 +878,8 @@ class Hash implements \Stringable
             $y = $y->add($m_i->multiply($k_i));
         }
         $y = str_pad(substr($y->toBytes(), -4), 4, "\0", STR_PAD_LEFT);
-        $y = $y ^ $k2;
 
-        return $y;
+        return $y ^ $k2;
     }
 
     /**
