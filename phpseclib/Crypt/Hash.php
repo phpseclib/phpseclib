@@ -345,7 +345,7 @@ class Hash implements \Stringable
             default => 1024
         };
 
-        if (in_array(substr($hash, 0, 5), ['shake', 'kecca'])) {
+        if (in_array(substr($hash, 0, 5), ['shake', 'kecca'], true)) {
             //preg_match('#(\d+)$#', $hash, $matches);
             //$this->parameters['capacity'] = 2 * $matches[1]; // 1600 - $this->blockSize
             //$this->parameters['rate'] = 1600 - $this->parameters['capacity']; // == $this->blockSize

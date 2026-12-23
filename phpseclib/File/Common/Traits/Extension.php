@@ -134,7 +134,7 @@ trait Extension
                 case 'id-ce-nameConstraints':
                     $rules['permittedSubtrees']['*']['base'] = $rules['excludedSubtrees']['*']['base'] = function (Choice $el): void {
                         // an address and a mask, IPv4 or IPv6; anything else stays an OCTET STRING
-                        if (isset($el['iPAddress']) && in_array(strlen((string) $el['iPAddress']), [8, 32])) {
+                        if (isset($el['iPAddress']) && in_array(strlen((string) $el['iPAddress']), [8, 32], true)) {
                             $ip = (string) $el['iPAddress'];
                             $size = strlen($ip) >> 1;
                             $mask = substr($ip, $size);
@@ -155,7 +155,7 @@ trait Extension
                     // which needs Constructed
                     $rule = function (Choice|Constructed $el): void {
                         // IPv4 or IPv6; anything else stays an OCTET STRING (inet_ntop would give false)
-                        if (isset($el['iPAddress']) && in_array(strlen("$el[iPAddress]"), [4, 16])) {
+                        if (isset($el['iPAddress']) && in_array(strlen("$el[iPAddress]"), [4, 16], true)) {
                             $el['iPAddress'] = inet_ntop("$el[iPAddress]");
                         }
                     };

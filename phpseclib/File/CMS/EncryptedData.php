@@ -545,7 +545,7 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         }
 
         $keyLength = strlen($key);
-        if (!in_array($keyLength, [16, 24, 32])) {
+        if (!in_array($keyLength, [16, 24, 32], true)) {
             throw new LengthException('Key length must be 16, 24, 32');
         }
 
