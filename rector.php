@@ -59,7 +59,7 @@ return RectorConfig::configure()
             __DIR__ . '/phpseclib/File/ASN1.php',
             __DIR__ . '/phpseclib/Math/BinaryField.php',
         ],
-        // the properties can be uninitialized or unset()
+        // the properties can be uninitialized or unset(), and PHPStan doesn't see validateSignature() set X509's $issuer
         \Rector\CodeQuality\Rector\Isset_\IssetOnPropertyObjectToPropertyExistsRector::class => [
             __DIR__ . '/phpseclib/File/ASN1/Constructed.php',
             __DIR__ . '/phpseclib/File/CMS/SignedData.php',
