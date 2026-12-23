@@ -778,7 +778,7 @@ MIIEDwIBADATBgcqhkjOPQIBBggqhkjOPQMBBwSCA/MwggPvAgEBBIID6P//////
 
     public function testOpenSSHEncryptedCreation(): void
     {
-        if (PHP_INT_SIZE == 4) {
+        if (PHP_INT_SIZE === 4) {
             self::markTestSkipped('32-bit integers slow OpenSSH encrypted keys down too much');
         }
 
@@ -1093,7 +1093,7 @@ aMkYgqbX0GDi9J8M21Baumkt+KC+ipRcVVjLnWWSDVY=
         $key = EC::createKey('Ed25519')->withPassword('0');
 
         $formats = ['PKCS8'];
-        if (PHP_INT_SIZE == 8) {
+        if (PHP_INT_SIZE === 8) {
             // 32-bit integers slow OpenSSH encrypted keys down too much
             $formats[] = 'OpenSSH';
         }

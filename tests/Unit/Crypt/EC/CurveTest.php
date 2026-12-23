@@ -35,11 +35,11 @@ final class CurveTest extends PhpseclibTestCase
     {
         $curves = [];
         foreach (new \DirectoryIterator(__DIR__ . '/../../../../phpseclib/Crypt/EC/Curves/') as $file) {
-            if ($file->getExtension() != 'php') {
+            if ($file->getExtension() !== 'php') {
                 continue;
             }
             $testName = $file->getBasename('.php');
-            if ($testName == 'Curve25519' || $testName == 'Curve448') {
+            if ($testName === 'Curve25519' || $testName === 'Curve448') {
                 continue;
             }
             $class = 'phpseclib4\Crypt\EC\Curves\\' . $testName;
@@ -57,11 +57,11 @@ final class CurveTest extends PhpseclibTestCase
     {
         $curves = [];
         foreach (new \DirectoryIterator(__DIR__ . '/../../../../phpseclib/Crypt/EC/Curves/') as $file) {
-            if ($file->getExtension() != 'php') {
+            if ($file->getExtension() !== 'php') {
                 continue;
             }
             $testName = $file->getBasename('.php');
-            if ($testName == 'Curve25519' || $testName == 'Curve448') {
+            if ($testName === 'Curve25519' || $testName === 'Curve448') {
                 continue;
             }
             $curves[] = [$testName];
