@@ -377,6 +377,13 @@ class ASN1Test extends PhpseclibTestCase
         $this->assertEquals($orig, ASN1::decodeOID("$new"));
     }
 
+    public function testOIDWithANegativeArc(): void
+    {
+        $this->expectException(\RuntimeException::class);
+
+        ASN1::encodeOID('1.2.-5');
+    }
+
     #[\PHPUnit\Framework\Attributes\Group('github1388')]
     public function testExplicitImplicitDate(): void
     {
