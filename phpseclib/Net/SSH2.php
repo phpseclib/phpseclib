@@ -758,7 +758,7 @@ class SSH2 implements \Stringable
     /**
      * Exit status returned from ssh if any
      */
-    private int $exit_status;
+    private ?int $exit_status = null;
 
     /**
      * Flag to request a PTY when using exec()
