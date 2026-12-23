@@ -690,4 +690,22 @@ class SSH2Test extends PhpseclibFunctionalTestCase
         $ssh->write("\n");
         $ssh->exec('rm read-regex.txt');
     }
+
+    /**
+     * getExitStatus() shouldn't return the exit status of an earlier command
+     */
+    public function testExitStatusIsNotCarriedOver()
+    {
+        $ssh = new SSH2($this->getEnv('SSH_HOSTNAME'));
+        $this->assertTrue($ssh->login($this->getEnv('SSH_USERNAME'), $this->getEnv('SSH_PASSWORD')));
+
+        $ssh->exec('exit 1');
+        $this->assertSame(1, $ssh->getExitStatus());
+
+        // ping doesn't stop on its own so exec() times out before any exit status is sent
+        $ssh->setTimeout(1);
+        $ssh->exec('ping 127.0.0.1');
+        $this->assertTrue($ssh->isTimeout());
+        $this->assertFalse($ssh->getExitStatus());
+    }
 }
