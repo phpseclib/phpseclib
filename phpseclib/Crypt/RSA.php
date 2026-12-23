@@ -915,7 +915,7 @@ abstract class RSA extends AsymmetricKey
             for an additional reference
             */
             if ($this->{$paddingType} === self::SIGNATURE_PKCS1 && $func === 'openssl_verify') {
-                $error = 'Engine OpenSSL is forced but can\'t be used with PKCS1 signature verification because OpenSSL requires NULL be present whereas phpseclib doesn\'t';
+                $error = "Engine OpenSSL is forced but can't be used with PKCS1 signature verification because OpenSSL requires NULL be present whereas phpseclib doesn't";
             }
             /*
             quoting https://docs.openssl.org/3.4/man3/RSA_public_encrypt/#return-values :
@@ -938,7 +938,7 @@ abstract class RSA extends AsymmetricKey
             they're insecure ciphers
             */
             if ($this->{$paddingType} === self::ENCRYPTION_PKCS1 && $func === 'openssl_private_decrypt') {
-                $error = 'Engine OpenSSL is forced but can\'t be used with PKCS1 decryption because of OpenSSL\'s Bleichenbacher attack protections';
+                $error = "Engine OpenSSL is forced but can't be used with PKCS1 decryption because of OpenSSL's Bleichenbacher attack protections";
             }
             if ($this->{$paddingType} === self::ENCRYPTION_OAEP) {
                 $error = match (true) {
