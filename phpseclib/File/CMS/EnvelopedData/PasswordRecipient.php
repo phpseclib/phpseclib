@@ -25,11 +25,9 @@ class PasswordRecipient extends Recipient implements DerivableKey, SearchableKey
 {
     protected static function loadString(string $encoded): Constructed
     {
-        //ASN1::disableCacheInvalidation();
         $rules = [];
         $rules['keyEncryptionAlgorithm'] = $rules['keyDerivationAlgorithm'] = self::mapInAlgoParams(...);
         $decoded = ASN1::decodeBER($encoded);
-        //ASN1::enableCacheInvalidation();
         return ASN1::mapConstructed($decoded, Maps\PasswordRecipientInfo::MAP, $rules);
     }
 

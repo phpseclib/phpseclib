@@ -95,13 +95,11 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
 
     private static function loadString(string $encoded): Constructed
     {
-        //ASN1::disableCacheInvalidation();
         $rules = [];
         $rules['signedAttrs']['*'] = self::mapInAttrs(...);
         $rules['unsignedAttrs']['*'] = self::mapInAttrs(...);
         $rules['sid']['issuerAndSerialNumber']['issuer']['rdnSequence']['*']['*'] = self::mapInDNs(...);
         $decoded = ASN1::decodeBER($encoded);
-        //ASN1::enableCacheInvalidation();
         return ASN1::mapConstructed($decoded, Maps\SignerInfo::MAP, $rules);
     }
 

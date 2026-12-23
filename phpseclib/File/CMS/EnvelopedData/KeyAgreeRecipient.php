@@ -24,12 +24,10 @@ class KeyAgreeRecipient extends Recipient
 {
     protected static function loadString(string $encoded): Constructed
     {
-        //ASN1::disableCacheInvalidation();
         $decoded = ASN1::decodeBER($encoded);
         $rules = [];
         $rules['keyEncryptionAlgorithm'] = self::mapInAlgoParams(...);
         $rules['recipientEncryptedKeys'] = self::mapInEncryptedKeys(...);
-        //ASN1::enableCacheInvalidation();
         return ASN1::mapConstructed($decoded, Maps\KeyAgreeRecipientInfo::MAP, $rules);
     }
 
