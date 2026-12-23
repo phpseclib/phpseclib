@@ -43,11 +43,11 @@ abstract class JWK extends Progenitor
         $count = $publicCount = 0;
         $vars = ['n', 'e', 'd', 'p', 'q', 'dp', 'dq', 'qi'];
         foreach ($vars as $var) {
-            if (!isset($key->$var) || !is_string($key->$var)) {
+            if (!isset($key->{$var}) || !is_string($key->{$var})) {
                 continue;
             }
             $count++;
-            $value = new BigInteger(Strings::base64url_decode($key->$var), 256);
+            $value = new BigInteger(Strings::base64url_decode($key->{$var}), 256);
             switch ($var) {
                 case 'n':
                     $publicCount++;
