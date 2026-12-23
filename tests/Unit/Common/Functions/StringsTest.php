@@ -14,7 +14,7 @@ use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class StringsTest extends PhpseclibTestCase
+final class StringsTest extends PhpseclibTestCase
 {
     public function testDecompress(): void
     {
