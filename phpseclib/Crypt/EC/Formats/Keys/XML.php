@@ -171,7 +171,8 @@ abstract class XML
 
     /**
      * Extract points from an XML document
-     * @return \phpseclib4\Math\Common\FiniteField\Integer[]
+     *
+     * @return array{Integer, Integer}
      */
     private static function extractPointRFC4050(\DOMXPath $xpath, BaseCurve $curve): array
     {

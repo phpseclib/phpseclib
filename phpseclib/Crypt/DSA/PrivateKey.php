@@ -169,7 +169,7 @@ final class PrivateKey extends DSA implements Common\PrivateKey
     }
 
     /**
-     * @return array<string, \phpseclib4\Math\BigInteger>
+     * @return array{p: BigInteger, q: BigInteger, g: BigInteger, y: BigInteger, x: BigInteger}
      */
     public function toArray(): array
     {

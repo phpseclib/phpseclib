@@ -24,7 +24,7 @@ use phpseclib4\Tests\PhpseclibTestCase;
 final class CreateKeyTest extends PhpseclibTestCase
 {
     /**
-     * @return \phpseclib4\Crypt\RSA[]
+     * @return array{PublicKey, PrivateKey}
      */
     public function testCreateKey(): array
     {

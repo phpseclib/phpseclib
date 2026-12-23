@@ -16,6 +16,7 @@ namespace phpseclib4\Crypt\DSA;
 use phpseclib4\Crypt\{Common, DSA};
 use phpseclib4\Crypt\DSA\Formats\Signature\ASN1 as ASN1Signature;
 use phpseclib4\Exception\{BadConfigurationException, UnexpectedValueException};
+use phpseclib4\Math\BigInteger;
 
 /**
  * DSA Public Key
@@ -101,7 +102,7 @@ final class PublicKey extends DSA implements Common\PublicKey
     }
 
     /**
-     * @return array<string, \phpseclib4\Math\BigInteger>
+     * @return array{p: BigInteger, q: BigInteger, g: BigInteger, y: BigInteger}
      */
     public function toArray(): array
     {
