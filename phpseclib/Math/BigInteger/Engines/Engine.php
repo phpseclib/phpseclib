@@ -150,7 +150,7 @@ abstract class Engine implements \JsonSerializable, \Stringable
 
         // '0' counts as empty() but when the base is 256 '0' is equal to ord('0') or 48
         // '0' is the only value like this per http://php.net/empty
-        if (empty($x) && (abs($base) != 256 || $x !== '0')) {
+        if (empty($x) && (abs($base) !== 256 || $x !== '0')) {
             return;
         }
 

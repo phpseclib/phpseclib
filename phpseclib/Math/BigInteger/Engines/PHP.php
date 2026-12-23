@@ -1182,7 +1182,7 @@ abstract class PHP extends Engine
             $arr = $this->bitwise_small_split($split);
             return array_map(function (int $digit): static {
                 $temp = new static();
-                $temp->value = $digit != 0 ? [$digit] : [];
+                $temp->value = $digit !== 0 ? [$digit] : [];
                 return $temp;
             }, $arr);
         }
