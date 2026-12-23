@@ -266,7 +266,7 @@ class SCP extends SSH2
                 new UnexpectedValueException('Error reading additional SCP data');
         }
         // per https://goteleport.com/blog/scp-familiar-simple-insecure-slow/ non-zero responses mean there are errors
-        if ($check_for_null && in_array($response[0], ["\1", "\2"])) {
+        if ($check_for_null && in_array($response[0], ["\1", "\2"], true)) {
             $type = $response[0] === chr(1) ? 'warning' : 'error';
             $this->close_channel(self::CHANNEL_EXEC);
             throw new FileSystemException("Received a $type from server: " . substr($response, 1));
