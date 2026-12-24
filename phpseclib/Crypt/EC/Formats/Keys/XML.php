@@ -296,6 +296,9 @@ abstract class XML
                     new BigInteger($b, 256)
                 );
                 $point = self::extractPoint("\0" . $base, $curve);
+                if ($point === []) {
+                    throw new UnexpectedValueException('The base point is the point at infinity');
+                }
                 $curve->setBasePoint(...$point);
                 $curve->setOrder($order);
                 return $curve;

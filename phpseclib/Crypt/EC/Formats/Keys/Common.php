@@ -112,6 +112,9 @@ trait Common
                         new BigInteger((string) $data['curve']['b'], 256)
                     );
                     $point = self::extractPoint("\0" . $data['base'], $curve);
+                    if ($point === []) {
+                        throw new UnexpectedValueException('The base point is the point at infinity');
+                    }
                     $curve->setBasePoint(...$point);
                     $curve->setOrder($data['order']);
                     return $curve;
@@ -140,6 +143,9 @@ trait Common
                         Strings::bin2hex((string) $data['curve']['b'])
                     );
                     $point = self::extractPoint("\0" . $data['base'], $curve);
+                    if ($point === []) {
+                        throw new UnexpectedValueException('The base point is the point at infinity');
+                    }
                     $curve->setBasePoint(...$point);
                     $curve->setOrder($data['order']);
                     return $curve;
