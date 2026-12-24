@@ -1362,7 +1362,8 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                            field in the Subject field of the certificate MUST be used. Although
                            the use of the Common Name is existing practice, it is deprecated and
                            Certification Authorities are encouraged to use the dNSName instead. */
-                        if ($this->matchesWildcard($value, $components['host'])) {
+                        // RFC 9525 section 6.2: IP addresses are only ever compared with iPAddress entries
+                        if ($ip === false && $this->matchesWildcard($value, $components['host'])) {
                             return true;
                         }
                         break;
@@ -1380,8 +1381,14 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             return false;
         }
 
+        // per the RFC2818 quote above, IP addresses have to be in the subjectAltName
+        if ($ip !== false) {
+            return false;
+        }
+
+        // RFC2818 says to use the most specific CN. when there's more than one that's the last one
         if ($value = $this->getSubjectDNProps('id-at-commonName')) {
-            return $this->matchesWildcard((string) $value[0], $components['host']);
+            return $this->matchesWildcard((string) end($value), $components['host']);
         }
 
         return false;
@@ -1406,6 +1413,12 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         }
 
         if (substr_count($name, '*') > 1 || strlen($name) < 3 || !str_starts_with($name, '*.')) {
+            return false;
+        }
+
+        // a wildcard can't cover a whole top-level domain (eg. *.com). that's not a full public suffix check
+        // (*.co.uk would still be accepted) but CAs aren't supposed to issue certs like that anyway
+        if (!str_contains(substr($name, 2), '.')) {
             return false;
         }
 
