@@ -22,8 +22,14 @@ use phpseclib4\File\Common\Signable;
  */
 interface PrivateKey
 {
+    /**
+     * @return string|array{r: \phpseclib4\Math\BigInteger, s: \phpseclib4\Math\BigInteger}
+     */
     public function sign(string|Signable $source): string|array;
     public function getPublicKey(): PublicKey;
+    /**
+     * @param array<string, mixed> $options
+     */
     public function toString(string $type, array $options = []): string;
 
     /**

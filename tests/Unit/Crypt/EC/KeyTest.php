@@ -11,6 +11,8 @@ declare(strict_types=1);
 namespace phpseclib4\Tests\Unit\Crypt\EC;
 
 use phpseclib4\Crypt\EC;
+use phpseclib4\Crypt\EC\BaseCurves\Binary;
+use phpseclib4\Crypt\EC\BaseCurves\Prime;
 use phpseclib4\Crypt\EC\Curves\secp384r1;
 use phpseclib4\Crypt\EC\Curves\sect163r2;
 use phpseclib4\Crypt\EC\Formats\Keys\OpenSSH;
@@ -26,6 +28,8 @@ use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Exception\PasswordNeededException;
+use phpseclib4\File\ASN1;
+use phpseclib4\File\ASN1\Maps\ECParameters;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
@@ -1082,6 +1086,37 @@ K84zV2sxXs7LtkBoN79R9QIhAP////8AAAAA//////////+85vqtpxeehPO5ysL8
 YyVRAgEBoUQDQgAELw3f9ZZLOpEWTag6y8zEklit8Kru5PlNsqS0f9p/+/VEqrq5
 6m8cK85MaP7owhxTU+NKDiNCQmAJbwCUUjpYWg==
 -----END EC PRIVATE KEY-----');
+    }
+
+    public static function curvesWithBasePointAtInfinity(): array
+    {
+        return [
+            'prime' => [new secp384r1()],
+            'binary' => [new sect163r2()],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('curvesWithBasePointAtInfinity')]
+    public function testBasePointAtInfinityIsRejected(Prime|Binary $curve): void
+    {
+        $length = 2 * $curve->getLengthInBytes() + 1;
+        $params = PKCS1::saveParameters($curve, ['namedCurve' => false]);
+        $params = ASN1::map(ASN1::decodeBER(ASN1::extractBER($params)), ECParameters::MAP)->toArray();
+        $this->assertSame($length, strlen((string) $params['specifiedCurve']['base']));
+        $params['specifiedCurve']['base'] = "\0";
+
+        $this->expectException(UnexpectedValueException::class);
+        PKCS1::load(ASN1::encodeDER($params, ECParameters::MAP));
+    }
+
+    public function testXMLBasePointAtInfinityIsRejected(): void
+    {
+        $key = EC::createKey('secp256r1')->getPublicKey()->toString('XML', ['namedCurve' => false]);
+        $key = preg_replace('#<((?:\w+:)?Base)>[^<]+<#', '<$1>AA==<', $key, count: $count);
+        $this->assertSame(1, $count);
+
+        $this->expectException(UnexpectedValueException::class);
+        XML::load($key);
     }
 
     public function testCompressedSecp224r1PublicKey(): void

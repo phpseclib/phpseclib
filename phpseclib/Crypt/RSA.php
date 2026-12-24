@@ -385,6 +385,21 @@ abstract class RSA extends AsymmetricKey
 
     /**
      * OnLoad Handler
+     *
+     * @param array{
+     *     isPublicKey: bool,
+     *     modulus: BigInteger,
+     *     publicExponent: BigInteger,
+     *     privateExponent?: BigInteger,
+     *     primes?: array<int, BigInteger>,
+     *     exponents?: array<int, ?BigInteger>,
+     *     coefficients?: array<int, BigInteger>,
+     *     hash?: string,
+     *     MGFHash?: string,
+     *     saltLength?: int,
+     *     format: string,
+     *     ...
+     * } $components
      */
     protected static function onLoad(#[\SensitiveParameter] array $components): self
     {
@@ -1044,6 +1059,19 @@ abstract class RSA extends AsymmetricKey
         return $type::savePublicKey($this->modulus, $this->exponent, $options);
     }
 
+    /**
+     * @return array{
+     *     e: BigInteger,
+     *     n: BigInteger,
+     * }|array{
+     *     e: BigInteger,
+     *     n: BigInteger,
+     *     d: BigInteger,
+     *     primes: array<int, BigInteger>,
+     *     exponents: array<int, BigInteger>,
+     *     coefficients: array<int, BigInteger>,
+     * }
+     */
     public function toArray(): array
     {
         if ($this instanceof PrivateKey && count($this->primes ?? [])) {

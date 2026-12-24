@@ -96,6 +96,23 @@ abstract class PKCS8 extends PKCS
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     version: ASN1\Types\Integer,
+     *     privateKeyAlgorithm: array{algorithm: ASN1\Types\OID, parameters?: Element},
+     *     privateKey: ASN1\Types\OctetString,
+     *     attributes?: list<array{type: ASN1\Types\OID, value: list<Element|BaseType>}>,
+     *     publicKey?: string,
+     *     meta?: array{
+     *         algorithm: string,
+     *         cipher?: ASN1\Types\OID,
+     *         keyDerivationFunc?: ASN1\Types\OID,
+     *         prf?: ASN1\Types\OID|string,
+     *     },
+     * }|array{
+     *     publicKeyAlgorithm: array{algorithm: ASN1\Types\OID, parameters?: Element},
+     *     publicKey: string,
+     * }
      */
     protected static function load(
         #[\SensitiveParameter] string $key,
@@ -211,6 +228,15 @@ abstract class PKCS8 extends PKCS
 
     /**
      * Wrap a private key appropriately
+     *
+     * @param array{
+     *     binary?: bool,
+     *     encryptionAlgorithm?: string,
+     *     encryptionScheme?: string,
+     *     PRF?: string,
+     *     iterationCount?: int,
+     *     ...
+     * } $options
      */
     protected static function wrapPrivateKey(
         #[\SensitiveParameter] string $key,
@@ -264,6 +290,8 @@ abstract class PKCS8 extends PKCS
 
     /**
      * Wrap a public key appropriately
+     *
+     * @param array{binary?: bool, ...} $options
      */
     protected static function wrapPublicKey(
         string $key,
@@ -297,6 +325,15 @@ abstract class PKCS8 extends PKCS
 
     /**
      * Perform some preliminary parsing of the key
+     *
+     * @return array{
+     *     start: int,
+     *     headerlength: int,
+     *     length?: ?int,
+     *     type: int,
+     *     constant?: int,
+     *     content: Element|BaseType|string,
+     * }
      */
     private static function preParse(#[\SensitiveParameter] string $key): array
     {
@@ -318,6 +355,22 @@ abstract class PKCS8 extends PKCS
 
     /**
      * Returns the encryption parameters used by the key
+     *
+     * @return array{
+     *     algorithm: ASN1\Types\OID,
+     *     parameters?: Element|array{
+     *         keyDerivationFunc: array{
+     *             algorithm: ASN1\Types\OID,
+     *             parameters?: Element|array{
+     *                 salt: ASN1\Types\OctetString,
+     *                 iterationCount: ASN1\Types\Integer,
+     *                 keyLength?: ASN1\Types\Integer,
+     *                 prf?: array{algorithm: ASN1\Types\OID, parameters?: Element|BaseType},
+     *             },
+     *         },
+     *         encryptionScheme: array{algorithm: ASN1\Types\OID, parameters?: Element|BaseType},
+     *     },
+     * }
      */
     public static function extractEncryptionAlgorithm(#[\SensitiveParameter] string $key): array
     {

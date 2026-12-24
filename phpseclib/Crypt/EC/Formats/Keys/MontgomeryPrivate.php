@@ -44,6 +44,12 @@ abstract class MontgomeryPrivate
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     curve: Curve25519|Curve448,
+     *     dA: BigInteger,
+     *     QA: array{Integer},
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -68,6 +74,7 @@ abstract class MontgomeryPrivate
      * Convert an EC public key to the appropriate format
      *
      * @param Integer[] $publicKey
+     * @param array<string, mixed> $options
      */
     public static function savePublicKey(MontgomeryCurve $curve, array $publicKey, array $options = []): string
     {
@@ -78,6 +85,7 @@ abstract class MontgomeryPrivate
      * Convert a private key to the appropriate format.
      *
      * @param Integer[] $publicKey
+     * @param array<string, mixed> $options
      */
     public static function savePrivateKey(
         #[\SensitiveParameter] BigInteger $privateKey,

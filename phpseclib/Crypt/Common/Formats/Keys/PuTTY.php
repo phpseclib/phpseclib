@@ -42,6 +42,9 @@ abstract class PuTTY
      */
     public const PUBLIC_HANDLER = '';
 
+    /**
+     * @var list<string>
+     */
     protected static array $types = [];
 
     /**
@@ -125,6 +128,8 @@ abstract class PuTTY
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array<string, mixed>
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -299,6 +304,8 @@ abstract class PuTTY
 
     /**
      * Returns $key[$offset], throwing an exception if the (possibly truncated) key doesn't have it
+     *
+     * @param list<string> $key
      */
     private static function offsetGet(#[\SensitiveParameter] array $key, int $offset): string
     {
@@ -310,6 +317,8 @@ abstract class PuTTY
 
     /**
      * Wrap a private key appropriately
+     *
+     * @param array{comment?: string, version?: int, ...} $options
      */
     protected static function wrapPrivateKey(
         string $public,

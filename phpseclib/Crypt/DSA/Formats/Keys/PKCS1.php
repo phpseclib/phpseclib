@@ -45,6 +45,19 @@ abstract class PKCS1 extends Progenitor
 {
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     p?: BigInteger|ASN1\MalformedData,
+     *     q?: BigInteger|ASN1\MalformedData,
+     *     g?: BigInteger|ASN1\MalformedData,
+     * }|array{
+     *     version: BigInteger,
+     *     p: BigInteger,
+     *     q: BigInteger,
+     *     g: BigInteger,
+     *     y: BigInteger,
+     *     x: BigInteger,
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -117,6 +130,8 @@ abstract class PKCS1 extends Progenitor
 
     /**
      * Convert a private key to the appropriate format.
+     *
+     * @param array{encryptionAlgorithm?: string, ...} $options
      */
     public static function savePrivateKey(
         BigInteger $p,
@@ -143,6 +158,8 @@ abstract class PKCS1 extends Progenitor
 
     /**
      * Convert a public key to the appropriate format
+     *
+     * @param array<string, mixed> $options
      */
     public static function savePublicKey(
         BigInteger $p,

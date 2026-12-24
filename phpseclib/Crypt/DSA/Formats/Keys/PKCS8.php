@@ -54,6 +54,20 @@ abstract class PKCS8 extends Progenitor
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     p: BigInteger,
+     *     q: BigInteger,
+     *     g: BigInteger,
+     *     x?: BigInteger,
+     *     y?: BigInteger,
+     *     meta?: array{
+     *         algorithm: string,
+     *         cipher?: ASN1\Types\OID,
+     *         keyDerivationFunc?: ASN1\Types\OID,
+     *         prf?: ASN1\Types\OID|string,
+     *     },
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -97,6 +111,15 @@ abstract class PKCS8 extends Progenitor
 
     /**
      * Convert a private key to the appropriate format.
+     *
+     * @param array{
+     *     binary?: bool,
+     *     encryptionAlgorithm?: string,
+     *     encryptionScheme?: string,
+     *     PRF?: string,
+     *     iterationCount?: int,
+     *     ...
+     * } $options
      */
     public static function savePrivateKey(
         BigInteger $p,
@@ -125,6 +148,8 @@ abstract class PKCS8 extends Progenitor
 
     /**
      * Convert a public key to the appropriate format
+     *
+     * @param array{binary?: bool, ...} $options
      */
     public static function savePublicKey(
         BigInteger $p,

@@ -61,7 +61,7 @@ abstract class TestCase extends PhpseclibTestCase
             new \phpseclib4\Crypt\EC\Curves\secp192r1()
         );
 
-        $this->assertIsString($point[0]->toBytes());
+        $this->assertSame(substr($blob, 1, 24), $point[0]->toBytes());
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github2087')]

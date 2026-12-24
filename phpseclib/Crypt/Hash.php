@@ -91,6 +91,7 @@ class Hash implements \Stringable
     /**
      * Hash Algorithm
      *
+     * @var string|array{class-string<self>, string}
      * @see self::setHash()
      */
     private string|array $algo;
@@ -111,6 +112,8 @@ class Hash implements \Stringable
 
     /**
      * Hash Parameters
+     *
+     * @var array{}|array{capacity: int, rate: int, length: int, padding: int}
      */
     private array $parameters = [];
 
@@ -1173,6 +1176,8 @@ class Hash implements \Stringable
 
     /**
      * 32-bit block processing method for SHA3
+     *
+     * @param list<list<array{int, int}>> $s
      */
     private static function processSHA3Block32(array &$s): void
     {
@@ -1234,8 +1239,7 @@ class Hash implements \Stringable
             ];
             for ($i = 0; $i < 5; $i++) {
                 for ($j = 0; $j < 5; $j++) {
-                    $s[$i][$j][0] ^= $temp[$j][0];
-                    $s[$i][$j][1] ^= $temp[$j][1];
+                    $s[$i][$j] = [$s[$i][$j][0] ^ $temp[$j][0], $s[$i][$j][1] ^ $temp[$j][1]];
                 }
             }
 
@@ -1273,13 +1277,15 @@ class Hash implements \Stringable
             }
 
             // iota step
-            $s[0][0][0] ^= $roundConstants[$round][0];
-            $s[0][0][1] ^= $roundConstants[$round][1];
+            $s[0][0] = [$s[0][0][0] ^ $roundConstants[$round][0], $s[0][0][1] ^ $roundConstants[$round][1]];
         }
     }
 
     /**
      * Rotate 32-bit int
+     *
+     * @param array{int, int} $x
+     * @return array{int, int}
      */
     private static function rotateLeft32(array $x, int $shift): array
     {
@@ -1349,6 +1355,8 @@ class Hash implements \Stringable
 
     /**
      * 64-bit block processing method for SHA3
+     *
+     * @param list<list<int>> $s
      */
     private static function processSHA3Block64(array &$s): void
     {
@@ -1401,9 +1409,13 @@ class Hash implements \Stringable
                 $parity[3] ^ self::rotateLeft64($parity[0], 1),
             ];
             for ($i = 0; $i < 5; $i++) {
-                for ($j = 0; $j < 5; $j++) {
-                    $s[$i][$j] ^= $temp[$j];
-                }
+                $s[$i] = [
+                    $s[$i][0] ^ $temp[0],
+                    $s[$i][1] ^ $temp[1],
+                    $s[$i][2] ^ $temp[2],
+                    $s[$i][3] ^ $temp[3],
+                    $s[$i][4] ^ $temp[4],
+                ];
             }
 
             $st = $s;
