@@ -23,6 +23,8 @@ abstract class TestCase extends PhpseclibTestCase
 {
     /**
      * The NIST ACVP vectors (see extract-acvp-vectors.php)
+     *
+     * @var array<string, array<mixed>>|null
      */
     private static ?array $vectors = null;
 
@@ -30,6 +32,9 @@ abstract class TestCase extends PhpseclibTestCase
      * Returns the vectors of a mode (keyGen, sigGen or sigVer) as a data provider array
      *
      * The base64 encoded fields are decoded. $filter, if given, decides which cases are returned.
+     *
+     * @param (callable(array<string, mixed>): bool)|null $filter
+     * @return array<string, array{array<string, mixed>}>
      */
     protected static function vectors(string $mode, ?callable $filter = null): array
     {
@@ -56,6 +61,8 @@ abstract class TestCase extends PhpseclibTestCase
 
     /**
      * Returns the three parameter sets as a data provider array
+     *
+     * @return array<string, array{string}>
      */
     public static function parameterSets(): array
     {

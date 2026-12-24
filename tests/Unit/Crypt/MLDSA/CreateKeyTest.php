@@ -14,6 +14,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\{MLDSA, PublicKeyLoader};
 use phpseclib4\Crypt\MLDSA\{PrivateKey, PublicKey};
 use phpseclib4\Exception\{BadConfigurationException, BadMethodCallException, NoKeyLoadedException, UnexpectedValueException};
+use phpseclib4\Math\BigInteger;
 
 use function array_keys;
 use function chr;
@@ -22,7 +23,7 @@ use function random_bytes;
 use function strlen;
 use function substr;
 
-class CreateKeyTest extends TestCase
+final class CreateKeyTest extends TestCase
 {
     #[DataProvider('parameterSets')]
     public function testCreateKey(string $parameterSet): void
@@ -37,7 +38,6 @@ class CreateKeyTest extends TestCase
         $sizes = MLDSA::PARAMETER_SETS[$parameterSet];
 
         $private = MLDSA::createKey($parameterSet);
-        $this->assertInstanceOf(PrivateKey::class, $private);
         $this->assertSame($parameterSet, $private->getParameterSet());
         $this->assertSame($sizes['publicKey'] * 8, $private->getLength());
 
@@ -47,7 +47,6 @@ class CreateKeyTest extends TestCase
         $this->assertSame("\x80\x20", substr($der, 20, 2));
 
         $public = $private->getPublicKey();
-        $this->assertInstanceOf(PublicKey::class, $public);
         $this->assertSame($parameterSet, $public->getParameterSet());
         $this->assertSame($sizes['publicKey'] + 22, strlen($public->toString('PKCS8', ['binary' => true])));
 
@@ -57,8 +56,8 @@ class CreateKeyTest extends TestCase
         $this->assertTrue($public->verify($message, $signature));
 
         // the saved key and the saved public key still work together
-        $reloaded = PublicKeyLoader::load($private->toString('PKCS8'));
-        $this->assertTrue(PublicKeyLoader::load($public->toString('PKCS8'))->verify($message, $reloaded->sign($message)));
+        $reloaded = PublicKeyLoader::loadPrivateKey($private->toString('PKCS8'));
+        $this->assertTrue(PublicKeyLoader::loadPublicKey($public->toString('PKCS8'))->verify($message, $reloaded->sign($message)));
 
         $this->assertFalse($public->verify($message . "\0", $signature));
         $this->assertFalse($public->verify(substr($message, 1), $signature));
@@ -133,7 +132,7 @@ class CreateKeyTest extends TestCase
         $public = MLDSA::createKey('ML-DSA-44')->getPublicKey();
 
         $this->expectException(UnexpectedValueException::class);
-        $public->verify('phpseclib', ['r' => '', 's' => '']);
+        $public->verify('phpseclib', ['r' => new BigInteger(1), 's' => new BigInteger(1)]);
     }
 
     public function testCreateKeyFromFinalClass(): void

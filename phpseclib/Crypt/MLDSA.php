@@ -171,8 +171,16 @@ abstract class MLDSA extends AsymmetricKey
 
     /**
      * OnLoad Handler
+     *
+     * @param array{
+     *     parameterSet: string,
+     *     seed?: string,
+     *     expandedKey?: string,
+     *     publicKey?: string,
+     *     ...
+     * } $components
      */
-    protected static function onLoad(array $components): static
+    protected static function onLoad(array $components): PrivateKey|PublicKey
     {
         if (isset($components['seed']) || isset($components['expandedKey'])) {
             $new = new PrivateKey();
@@ -264,7 +272,7 @@ abstract class MLDSA extends AsymmetricKey
      */
     protected function assertContextSupported(): void
     {
-        if (isset($this->context) && $this->context !== '') {
+        if ($this->context !== null && $this->context !== '') {
             throw new BadConfigurationException('The OpenSSL engine does not support ML-DSA context strings (ext/openssl has no way to pass one)');
         }
     }
@@ -348,7 +356,7 @@ abstract class MLDSA extends AsymmetricKey
      */
     public function getContext(): string
     {
-        if (!isset($this->context)) {
+        if ($this->context === null) {
             throw new BadMethodCallException('No context has been set');
         }
         return $this->context;

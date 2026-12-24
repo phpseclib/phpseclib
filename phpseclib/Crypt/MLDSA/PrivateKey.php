@@ -82,7 +82,7 @@ final class PrivateKey extends MLDSA implements Common\PrivateKey
     /**
      * Returns the private key
      *
-     * @param array $options optional
+     * @param array<string, mixed> $options optional
      */
     public function toString(string $type, array $options = []): string
     {
@@ -101,7 +101,7 @@ final class PrivateKey extends MLDSA implements Common\PrivateKey
         $key = $type::savePublicKey($this->parameterSet, $this->getRawPublicKey());
         $key = MLDSA::loadFormat('PKCS8', $key);
 
-        return $key->withContext($this->context);
+        return $key->withContext($this->context); // @phpstan-ignore return.type (savePublicKey() writes a public key, so that's what gets loaded)
     }
 
     /**
@@ -109,7 +109,7 @@ final class PrivateKey extends MLDSA implements Common\PrivateKey
      */
     private function getRawPublicKey(): string
     {
-        if (!isset($this->publicKey)) {
+        if ($this->publicKey === null) {
             $this->publicKey = self::derivePublicKey($this->withPassword()->toString('PKCS8'), $this->parameterSet);
         }
 

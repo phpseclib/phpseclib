@@ -28,7 +28,7 @@ use function strlen;
  *
  * genpkey writes the both CHOICE of RFC 9881 (seed and expanded key)
  */
-class InteropTest extends TestCase
+final class InteropTest extends TestCase
 {
     private const PRIVATE_KEY = '-----BEGIN PRIVATE KEY-----
 MIIKPgIBADALBglghkgBZQMEAxEEggoqMIIKJgQgjWIhhknOy/P7chcCMIoQvRcX
@@ -197,8 +197,10 @@ DxEeHyArP0JWhbHM3vUAAAAAAAAAABYnOUg=';
         // the seed alone and the expanded key alone give the same public key
         $components = PKCS8::load(self::PRIVATE_KEY);
         $seedOnly = MLDSA::loadFormat('Raw', ['parameterSet' => 'ML-DSA-44', 'seed' => $components['seed']]);
+        $this->assertInstanceOf(PrivateKey::class, $seedOnly);
         $this->assertSameNL(self::PUBLIC_KEY, $seedOnly->getPublicKey()->toString('PKCS8'));
         $expandedOnly = MLDSA::loadFormat('Raw', ['parameterSet' => 'ML-DSA-44', 'expandedKey' => $components['expandedKey']]);
+        $this->assertInstanceOf(PrivateKey::class, $expandedOnly);
         $this->assertSameNL(self::PUBLIC_KEY, $expandedOnly->getPublicKey()->toString('PKCS8'));
     }
 
