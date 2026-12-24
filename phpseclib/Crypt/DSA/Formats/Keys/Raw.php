@@ -29,6 +29,15 @@ abstract class Raw
 {
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @param array<BigInteger|array<int, BigInteger>> $key
+     * @return array{
+     *     p: BigInteger,
+     *     q: BigInteger,
+     *     g: BigInteger,
+     *     x?: BigInteger,
+     *     y?: BigInteger,
+     * }
      */
     public static function load(
         #[\SensitiveParameter] array $key,

@@ -25,7 +25,7 @@ final class Parameters extends EC
     /**
      * Returns the parameters
      *
-     * @param array $options optional
+     * @param array<string, mixed> $options optional
      */
     public function toString(string $type = 'PKCS1', array $options = []): string
     {

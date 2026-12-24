@@ -2026,4 +2026,14 @@ Ao8eayMp6FcvNucIpUndo1X8dKMv3Y26ZQIDAQAB
         }
         $this->assertSame($comment, $rsa->getComment());
     }
+
+    public function testLoadIgnoresAddedInvisibleFormat(): void
+    {
+        RSA::addFileFormat(InvisibleFormat::class);
+
+        $this->assertInstanceOf(PublicKey::class, RSA::loadFormat('InvisibleFormat', 'invisible'));
+
+        $this->expectException(NoKeyLoadedException::class);
+        RSA::load('invisible');
+    }
 }

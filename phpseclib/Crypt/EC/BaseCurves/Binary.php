@@ -133,7 +133,9 @@ class Binary extends Base
     /**
      * Adds two points on the curve
      *
-     * @return BinaryInteger[]
+     * @param array{}|array{0: BinaryInteger, 1: BinaryInteger, 2?: BinaryInteger, fresh?: true} $p
+     * @param array{}|array{0: BinaryInteger, 1: BinaryInteger, 2?: BinaryInteger, fresh?: true} $q
+     * @return array{}|array{0: BinaryInteger, 1: BinaryInteger, 2?: BinaryInteger, fresh?: true}
      */
     public function addPoint(array $p, array $q): array
     {
@@ -206,6 +208,7 @@ class Binary extends Base
     /**
      * Doubles a point on a curve
      *
+     * @param array{}|array{0: BinaryInteger, 1: BinaryInteger, 2?: BinaryInteger, fresh?: true} $p
      * @return BinaryInteger[]
      */
     public function doublePoint(array $p): array
@@ -259,6 +262,8 @@ class Binary extends Base
      * "Due to patent issues the compressed option is disabled by default for binary curves
      *  and can be enabled by defining the preprocessor macro OPENSSL_EC_BIN_PT_COMP at
      *  compile time."
+     *
+     * @return array{BinaryInteger, BinaryInteger}
      */
     public function derivePoint(string $m): array
     {
@@ -267,6 +272,8 @@ class Binary extends Base
 
     /**
      * Tests whether or not the x / y values satisfy the equation
+     *
+     * @param array{BinaryInteger, BinaryInteger} $p
      */
     public function verifyPoint(array $p): bool
     {
@@ -313,6 +320,7 @@ class Binary extends Base
      * To convert a Jacobian Coordinate to an Affine Point
      * you do (x / z^2, y / z^3)
      *
+     * @param array{}|array{0: BinaryInteger, 1: BinaryInteger, 2?: BinaryInteger, fresh?: true} $p
      * @return BinaryInteger[]
      */
     public function convertToAffine(array $p): array
@@ -334,6 +342,9 @@ class Binary extends Base
      *
      * Preserves input coordinates and metadata, adding Z and a boolean 'fresh'
      * marker for affine input; the returned array is not field-integer-only.
+     *
+     * @param array{0: BinaryInteger, 1: BinaryInteger, 2?: BinaryInteger, fresh?: true} $p
+     * @return array{0: BinaryInteger, 1: BinaryInteger, 2: BinaryInteger, fresh?: true}
      */
     public function convertToInternal(array $p): array
     {

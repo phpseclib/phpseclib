@@ -149,6 +149,8 @@ abstract class PKCS1 extends PKCS
 
     /**
      * Wrap a private key appropriately
+     *
+     * @param array{encryptionAlgorithm?: string, ...} $options
      */
     protected static function wrapPrivateKey(
         #[\SensitiveParameter] string $key,

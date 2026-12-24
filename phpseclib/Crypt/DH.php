@@ -357,6 +357,14 @@ abstract class DH extends AsymmetricKey
 
     /**
      * OnLoad Handler
+     *
+     * @param array{
+     *     prime: BigInteger,
+     *     base: BigInteger,
+     *     privateKey?: BigInteger,
+     *     publicKey?: BigInteger,
+     *     ...
+     * } $components
      */
     protected static function onLoad(#[\SensitiveParameter] array $components): Parameters|PrivateKey|PublicKey
     {

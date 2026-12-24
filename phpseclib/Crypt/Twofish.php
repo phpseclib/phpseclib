@@ -290,31 +290,43 @@ class Twofish extends BlockCipher
 
     /**
      * The Key Schedule Array
+     *
+     * @var list<int>
      */
     private array $K = [];
 
     /**
      * The Key depended S-Table 0
+     *
+     * @var list<int>
      */
     private array $S0 = [];
 
     /**
      * The Key depended S-Table 1
+     *
+     * @var list<int>
      */
     private array $S1 = [];
 
     /**
      * The Key depended S-Table 2
+     *
+     * @var list<int>
      */
     private array $S2 = [];
 
     /**
      * The Key depended S-Table 3
+     *
+     * @var list<int>
      */
     private array $S3 = [];
 
     /**
      * Holds the last used key
+     *
+     * @var array{key: string}
      */
     private array $kl;
 
@@ -497,6 +509,8 @@ class Twofish extends BlockCipher
 
     /**
      * _mdsrem function using by the twofish cipher algorithm
+     *
+     * @return array{int, int, int, int}
      */
     private function mdsrem(int $A, int $B): array
     {

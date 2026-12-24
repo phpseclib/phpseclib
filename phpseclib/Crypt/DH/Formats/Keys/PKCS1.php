@@ -37,6 +37,12 @@ abstract class PKCS1 extends Progenitor
 {
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     prime?: BigInteger|ASN1\MalformedData,
+     *     base?: BigInteger|ASN1\MalformedData,
+     *     privateValueLength?: BigInteger|ASN1\MalformedData,
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,

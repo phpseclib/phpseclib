@@ -244,6 +244,15 @@ abstract class DSA extends AsymmetricKey
 
     /**
      * OnLoad Handler
+     *
+     * @param array{
+     *     p: BigInteger,
+     *     q: BigInteger,
+     *     g: BigInteger,
+     *     x?: BigInteger,
+     *     y?: BigInteger,
+     *     ...
+     * } $components
      */
     protected static function onLoad(#[\SensitiveParameter] array $components): Parameters|PrivateKey|PublicKey
     {
@@ -322,6 +331,8 @@ abstract class DSA extends AsymmetricKey
      * Returns the key size
      *
      * More specifically, this L (the length of DSA Prime P) and N (the length of DSA Group Order q)
+     *
+     * @return array{L: int, N: int}
      */
     public function getLength(): array
     {

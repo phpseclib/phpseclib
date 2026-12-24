@@ -40,6 +40,8 @@ abstract class PuTTY extends Progenitor
 
     /**
      * Supported Key Types
+     *
+     * @var list<string>
      */
     protected static array $types = [
         'ecdsa-sha2-nistp256',
@@ -50,6 +52,14 @@ abstract class PuTTY extends Progenitor
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     curve: BaseCurve,
+     *     QA: list<Integer>,
+     *     dA?: BigInteger,
+     *     secret?: string,
+     *     comment: ?string,
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -84,7 +94,8 @@ abstract class PuTTY extends Progenitor
     /**
      * Convert a private key to the appropriate format.
      *
-     * @param Integer[] $publicKey
+     * @param array{0: \phpseclib4\Math\BinaryField\Integer|\phpseclib4\Math\PrimeField\Integer, 1?: \phpseclib4\Math\BinaryField\Integer|\phpseclib4\Math\PrimeField\Integer} $publicKey
+     * @param array{comment?: string, version?: int, ...} $options
      */
     public static function savePrivateKey(
         #[\SensitiveParameter] BigInteger $privateKey,
@@ -121,7 +132,8 @@ abstract class PuTTY extends Progenitor
     /**
      * Convert an EC public key to the appropriate format
      *
-     * @param Integer[] $publicKey
+     * @param array{0: \phpseclib4\Math\BinaryField\Integer|\phpseclib4\Math\PrimeField\Integer, 1?: \phpseclib4\Math\BinaryField\Integer|\phpseclib4\Math\PrimeField\Integer} $publicKey
+     * @param array<string, mixed> $options
      */
     public static function savePublicKey(BaseCurve $curve, array $publicKey, array $options = []): string
     {

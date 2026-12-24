@@ -50,6 +50,9 @@ abstract class JWK
 
     /**
      * Wrap a key appropriately
+     *
+     * @param array<string, string> $key
+     * @param array<string, mixed> $options
      */
     protected static function wrapKey(#[\SensitiveParameter] array $key, array $options): string
     {
