@@ -122,6 +122,8 @@ class Agent
      *
      * See "2.5.2 Requesting a list of protocol 2 keys"
      * Returns an array containing zero or more \phpseclib4\System\SSH\Agent\Identity objects
+     *
+     * @return list<Identity>
      */
     public function requestIdentities(): array
     {

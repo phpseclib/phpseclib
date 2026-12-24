@@ -146,6 +146,7 @@ class SFTP extends SSH2
     /**
      * Extensions supported by the server
      *
+     * @var array<array-key, string>
      * @see self::_initChannel()
      */
     private array $extensions = [];
@@ -186,6 +187,7 @@ class SFTP extends SSH2
     /**
      * Packet Type Log
      *
+     * @var list<string>
      * @see self::getLog()
      */
     private array $packet_type_log = [];
@@ -193,6 +195,7 @@ class SFTP extends SSH2
     /**
      * Packet Log
      *
+     * @var list<string>
      * @see self::getLog()
      */
     private array $packet_log = [];
@@ -229,6 +232,7 @@ class SFTP extends SSH2
     /**
      * Error information
      *
+     * @var list<string>
      * @see self::getSFTPErrors()
      * @see self::getLastSFTPError()
      */
@@ -240,6 +244,7 @@ class SFTP extends SSH2
      * Rather than always having to open a directory and close it immediately there after to see if a file is a directory
      * we'll cache the results.
      *
+     * @var array<array-key, array<mixed>|\stdClass>
      * @see self::_update_stat_cache()
      * @see self::_remove_from_stat_cache()
      * @see self::_query_stat_cache()
@@ -265,6 +270,7 @@ class SFTP extends SSH2
     /**
      * Sort Options
      *
+     * @var array<int|string, int|string|true>
      * @see self::_comparator()
      * @see self::setListOrder()
      */
@@ -285,6 +291,7 @@ class SFTP extends SSH2
     /**
      * Request Buffers
      *
+     * @var array<int, array{packet_type: int, packet: string}>
      * @see self::_get_sftp_packet()
      */
     private array $requestBuffer = [];
@@ -858,7 +865,8 @@ class SFTP extends SSH2
     /**
      * Returns a detailed list of files in the given directory
      *
-     * @param ?\Closure(string, string, array):void $onFile Callback invoked for each file found. The parameters are: directory, filename, attributes.
+     * @param ?\Closure(string, string, array<array-key, int|float|string>):void $onFile Callback invoked for each file found. The parameters are: directory, filename, attributes.
+     * @return ($recursive is true ? array<array-key, array<mixed>|\stdClass> : array<array-key, array<array-key, int|float|string>>)
      */
     public function rawlist(string $dir = '.', bool $recursive = false, ?\Closure $onFile = null): array
     {
@@ -868,7 +876,8 @@ class SFTP extends SSH2
     /**
      * Helper method for rawlist
      *
-     * @param ?\Closure(string, string, array):void $onFile Callback invoked for each file found. The parameters are: directory, filename, attributes.
+     * @param ?\Closure(string, string, array<array-key, int|float|string>):void $onFile Callback invoked for each file found. The parameters are: directory, filename, attributes.
+     * @return ($recursive is true ? array<array-key, array<mixed>|\stdClass> : array<array-key, array<array-key, int|float|string>>)
      */
     private function rawlist_helper(string $dir, bool $recursive, ?\Closure $onFile, int $depth): array
     {
@@ -913,8 +922,8 @@ class SFTP extends SSH2
     /**
      * Reads a list, be it detailed or not, of files in the given directory
      *
-     * @param null|\Closure(string, string, array):void $onFile Callback invoked for each file found. The parameters are: directory, filename, attributes.
-     * @return ($raw is true ? array<array-key, array<array-key, mixed>> : list<string>)
+     * @param null|\Closure(string, string, array<array-key, int|float|string>):void $onFile Callback invoked for each file found. The parameters are: directory, filename, attributes.
+     * @return ($raw is true ? array<array-key, array<array-key, int|float|string>> : list<string>)
      */
     private function readlist(string $dir, bool $raw = true, ?\Closure $onFile = null): array
     {
@@ -994,6 +1003,9 @@ class SFTP extends SSH2
      * Compares two rawlist entries using parameters set by setListOrder()
      *
      * Intended for use with uasort()
+     *
+     * @param array<array-key, int|float|string> $a
+     * @param array<array-key, int|float|string> $b
      */
     private function comparator(array $a, array $b): int
     {
@@ -1085,6 +1097,8 @@ class SFTP extends SSH2
 
     /**
      * Save files / directories to cache
+     *
+     * @param \stdClass|array<mixed> $value
      */
     private function update_stat_cache(string $path, object|array $value): void
     {
@@ -1149,6 +1163,8 @@ class SFTP extends SSH2
      * Checks cache for path
      *
      * Returns object for files, array for directories and null if it's neither
+     *
+     * @return \stdClass|array<array-key, array<mixed>|\stdClass>|null
      */
     private function query_stat_cache(string $path): object|array|null
     {
@@ -1171,6 +1187,29 @@ class SFTP extends SSH2
      * Returns general information about a file.
      *
      * Returns an array on success; throws an exception on failure.
+     *
+     * @return array{
+     *     type: int,
+     *     size?: int|float,
+     *     uid?: int,
+     *     gid?: int,
+     *     mode?: int,
+     *     atime?: int|float,
+     *     atime-nseconds?: int,
+     *     createtime?: int|float,
+     *     createtime-nseconds?: int,
+     *     mtime?: int|float,
+     *     mtime-nseconds?: int,
+     *     owner?: string,
+     *     group?: string,
+     *     allocation-size?: int|float,
+     *     mime-type?: string,
+     *     link-count?: int,
+     *     untranslated-name?: string,
+     *     ctime?: int|float,
+     *     ctime-nseconds?: int,
+     *     ...
+     * }
      */
     public function stat(string $filename): array
     {
@@ -1215,6 +1254,29 @@ class SFTP extends SSH2
      * Returns general information about a file or symbolic link.
      *
      * Returns an array on success and false otherwise.
+     *
+     * @return array{
+     *     type: int,
+     *     size?: int|float,
+     *     uid?: int,
+     *     gid?: int,
+     *     mode?: int,
+     *     atime?: int|float,
+     *     atime-nseconds?: int,
+     *     createtime?: int|float,
+     *     createtime-nseconds?: int,
+     *     mtime?: int|float,
+     *     mtime-nseconds?: int,
+     *     owner?: string,
+     *     group?: string,
+     *     allocation-size?: int|float,
+     *     mime-type?: string,
+     *     link-count?: int,
+     *     untranslated-name?: string,
+     *     ctime?: int|float,
+     *     ctime-nseconds?: int,
+     *     ...
+     * }
      */
     public function lstat(string $filename): array
     {
@@ -1287,6 +1349,29 @@ class SFTP extends SSH2
      *
      * Determines information without calling \phpseclib4\Net\SFTP::realpath().
      * The second parameter can be either SFTPPacketType::STAT or SFTPPacketType::LSTAT.
+     *
+     * @return array{
+     *     type?: int,
+     *     size?: int|float,
+     *     uid?: int,
+     *     gid?: int,
+     *     mode?: int,
+     *     atime?: int|float,
+     *     atime-nseconds?: int,
+     *     createtime?: int|float,
+     *     createtime-nseconds?: int,
+     *     mtime?: int|float,
+     *     mtime-nseconds?: int,
+     *     owner?: string,
+     *     group?: string,
+     *     allocation-size?: int|float,
+     *     mime-type?: string,
+     *     link-count?: int,
+     *     untranslated-name?: string,
+     *     ctime?: int|float,
+     *     ctime-nseconds?: int,
+     *     ...
+     * }
      */
     private function stat_helper(string $filename, int $type): array
     {
@@ -1454,6 +1539,8 @@ class SFTP extends SSH2
      * Recursively sets information on directories on the SFTP server
      *
      * Minimizes directory lookups and SSH_FXP_STATUS requests for speed.
+     *
+     * @param list<string> $files
      */
     private function setstat_recursive(string $path, string $attr, array &$files): void
     {
@@ -1865,6 +1952,8 @@ class SFTP extends SSH2
      *
      * Sending an SSH_FXP_WRITE packet and immediately reading its response isn't as efficient as blindly sending out $i
      * SSH_FXP_WRITEs, in succession, and then reading $i responses.
+     *
+     * @param list<string>|null $files
      */
     private function read_responses(int $i, ?array $files = null): void
     {
@@ -1887,6 +1976,9 @@ class SFTP extends SSH2
         }
     }
 
+    /**
+     * @param list<string> $files
+     */
     private function read_put_responses_files(array &$files): void
     {
         $this->read_responses(count($files), $files);
@@ -2143,6 +2235,8 @@ class SFTP extends SSH2
      * Recursively deletes directories on the SFTP server
      *
      * Minimizes directory lookups and SSH_FXP_STATUS requests for speed.
+     *
+     * @param list<string> $files
      */
     private function delete_recursive(string $path, array &$files): void
     {
@@ -2345,6 +2439,8 @@ class SFTP extends SSH2
 
     /**
      * Recursively go through rawlist() output to get the total filesize
+     *
+     * @param array<array-key, array<mixed>|\stdClass> $files
      */
     private static function recursiveFilesize(array $files): int|float
     {
@@ -2476,6 +2572,8 @@ class SFTP extends SSH2
      * Parse Time
      *
      * See '7.7.  Times' of draft-ietf-secsh-filexfer-13 for more info.
+     *
+     * @return array<string, int|float>
      */
     private static function parseTime(string $key, int $flags, string &$response): array
     {
@@ -2491,6 +2589,29 @@ class SFTP extends SSH2
      * Parse Attributes
      *
      * See '7.  File Attributes' of draft-ietf-secsh-filexfer-13 for more info.
+     *
+     * @return array{
+     *     type?: int,
+     *     size?: int|float,
+     *     uid?: int,
+     *     gid?: int,
+     *     mode?: int,
+     *     atime?: int|float,
+     *     atime-nseconds?: int,
+     *     createtime?: int|float,
+     *     createtime-nseconds?: int,
+     *     mtime?: int|float,
+     *     mtime-nseconds?: int,
+     *     owner?: string,
+     *     group?: string,
+     *     allocation-size?: int|float,
+     *     mime-type?: string,
+     *     link-count?: int,
+     *     untranslated-name?: string,
+     *     ctime?: int|float,
+     *     ctime-nseconds?: int,
+     *     ...
+     * }
      */
     protected static function parseAttributes(int $version, string &$response): array
     {
@@ -2890,6 +3011,8 @@ class SFTP extends SSH2
      * Returns a log of the packets that have been sent and received.
      *
      * Returns a string if PacketType::LOGGING == self::LOG_COMPLEX, an array if PacketType::LOGGING == self::LOG_SIMPLE and false if !defined('NET_SFTP_LOGGING')
+     *
+     * @return list<string>|string|null
      */
     public function getSFTPLog(): array|string|null
     {
@@ -2905,6 +3028,8 @@ class SFTP extends SSH2
 
     /**
      * Returns all errors on the SFTP layer and resets internal error array
+     *
+     * @return list<string>
      */
     public function getErrors(): array
     {
@@ -2915,6 +3040,8 @@ class SFTP extends SSH2
 
     /**
      * Get supported SFTP versions
+     *
+     * @return array{version: int, extensions?: string}
      */
     public function getSupportedVersions(): array
     {
@@ -2935,6 +3062,8 @@ class SFTP extends SSH2
 
     /**
      * Get supported SFTP extensions
+     *
+     * @return array<array-key, string>
      */
     public function getSupportedExtensions(): array
     {
