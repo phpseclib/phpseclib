@@ -43,7 +43,10 @@ abstract class Barrett extends Base
      * (x >> 1) + (x >> 1) != x / 2 + x / 2.  If x is even, they're the same, but if x is odd, they're not.  See the in-line
      * comments for details.
      *
+     * @param list<int> $n
+     * @param list<int> $m
      * @param class-string<PHP> $class
+     * @return list<int>
      */
     protected static function reduce(array $n, array $m, string $class): array
     {
@@ -145,6 +148,10 @@ abstract class Barrett extends Base
      *
      * For numbers with more than four digits BigInteger::_barrett() is faster.  The difference between that and this
      * is that this function does not fold the denominator into a smaller form.
+     *
+     * @param list<int> $x
+     * @param list<int> $n
+     * @return list<int>
      */
     private static function regularBarrett(array $x, array $n, string $class): array
     {
@@ -211,6 +218,9 @@ abstract class Barrett extends Base
      *
      * If you're going to be doing array_slice($product->value, 0, $stop), some cycles can be saved.
      *
+     * @param list<int> $x_value
+     * @param list<int> $y_value
+     * @return array{list<int>, bool}
      * @see self::regularBarrett()
      */
     private static function multiplyLower(array $x_value, bool $x_negative, array $y_value, bool $y_negative, int $stop, string $class): array

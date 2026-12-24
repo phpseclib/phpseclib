@@ -358,6 +358,7 @@ class BigInteger implements \JsonSerializable, \Stringable
     /**
      *  __unserialize() magic method
      *
+     * @param array{hex: string, precision?: int} $data
      * @see self::__serialize()
      */
     public function __unserialize(array $data): void
