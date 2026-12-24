@@ -438,6 +438,44 @@ final class SFTPUnitTest extends PhpseclibTestCase
         $this->assertSame(['.'], $sftp->probes);
     }
 
+    public function testServerThatClosesTheChannelOnRealpath(): void
+    {
+        self::requireInternals(SFTP::class);
+
+        $sftp = new class ('localhost') extends SFTP {
+            /**
+             * SSH packets that have been sent
+             *
+             * @var list<string>
+             */
+            public array $sent = [];
+
+            protected function send_binary_packet(#[\SensitiveParameter] string $data, ?string $logged = null): void
+            {
+                $this->sent[] = $data;
+            }
+        };
+        $start = [
+            pack('CN4', MessageType::CHANNEL_OPEN_CONFIRMATION, SFTP::CHANNEL, 0, 0x7FFFFFFF, 0x4000),
+            pack('CN', MessageType::CHANNEL_SUCCESS, SFTP::CHANNEL),
+            pack('CN3CN', MessageType::CHANNEL_DATA, SFTP::CHANNEL, 9, 5, PacketType::VERSION, 3),
+        ];
+        self::setVar($sftp, 'bitmap', SSH2::MASK_LOGIN);
+        self::setVar($sftp, 'errorOnMultipleChannels', false);
+        self::setVar($sftp, 'fsock', fopen('php://memory', 'r'));
+        self::setVar($sftp, 'kex_buffer', [
+            ...$start,
+            pack('CN', MessageType::CHANNEL_EOF, SFTP::CHANNEL),
+            pack('CN', MessageType::CHANNEL_CLOSE, SFTP::CHANNEL),
+            ...$start,
+            pack('CN3CNNJN', MessageType::CHANNEL_DATA, SFTP::CHANNEL, 25, 21, PacketType::ATTRS, 1, Attribute::SIZE | Attribute::PERMISSIONS, 5, 0100644),
+        ]);
+        $sftp->disableStatCache();
+
+        $this->assertSame(5, $sftp->stat('dir/file.txt')['size']);
+        $this->assertStringEndsWith(Strings::packSSH2('s', './dir/file.txt'), end($sftp->sent));
+    }
+
     /**
      * Creates an SFTP connection that serves a small directory tree from memory instead of a server, by answering
      * SFTP requests on the SSH channel:
