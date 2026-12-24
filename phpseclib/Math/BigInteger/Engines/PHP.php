@@ -25,6 +25,36 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Math\BigInteger\Engines\PHP\DefaultEngine;
 
+use function abs;
+use function array_fill;
+use function array_map;
+use function array_merge;
+use function array_pad;
+use function array_pop;
+use function array_reverse;
+use function array_slice;
+use function array_unshift;
+use function ceil;
+use function chr;
+use function count;
+use function defined;
+use function floor;
+use function function_exists;
+use function implode;
+use function intdiv;
+use function intval;
+use function log;
+use function ltrim;
+use function max;
+use function min;
+use function opcache_get_status;
+use function pack;
+use function str_pad;
+use function str_repeat;
+use function strlen;
+use function strtoupper;
+use function substr;
+
 /**
  * Pure-PHP Engine.
  *

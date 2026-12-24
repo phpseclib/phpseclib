@@ -118,6 +118,18 @@ use SensitiveParameter;
 use phpseclib4\Crypt\Common\BlockCipher;
 use phpseclib4\Exception\{BadConfigurationException, LengthException};
 
+use function array_map;
+use function array_values;
+use function count;
+use function defined;
+use function hash;
+use function intval;
+use function is_float;
+use function pack;
+use function sprintf;
+use function substr;
+use function unpack;
+
 /**
  * Pure-PHP implementation of Blowfish.
  *

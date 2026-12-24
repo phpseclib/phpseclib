@@ -36,6 +36,10 @@ use Stringable;
 use phpseclib4\Exception\BadConfigurationException;
 use phpseclib4\Math\BigInteger\Engines\Engine;
 
+use function array_map;
+use function class_exists;
+use function method_exists;
+
 /**
  * Pure-PHP arbitrary precision integer arithmetic library. Supports base-2, base-10, base-16, and base-256
  * numbers.

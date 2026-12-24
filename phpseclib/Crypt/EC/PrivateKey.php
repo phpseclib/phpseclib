@@ -31,6 +31,22 @@ use phpseclib4\File\Common\Signable;
 use phpseclib4\File\CSR;
 use phpseclib4\Math\BigInteger;
 
+use function chr;
+use function defined;
+use function function_exists;
+use function in_array;
+use function is_array;
+use function openssl_error_string;
+use function openssl_get_md_methods;
+use function openssl_sign;
+use function sodium_crypto_scalarmult;
+use function sodium_crypto_sign_detached;
+use function str_pad;
+use function strlen;
+use function strrev;
+use function strtolower;
+use function substr;
+
 /**
  * EC Private Key
  *

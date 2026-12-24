@@ -31,6 +31,9 @@ use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
 
+use function strlen;
+use function substr;
+
 /**
  * libsodium Key Handler
  *

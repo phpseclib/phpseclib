@@ -32,6 +32,8 @@ use phpseclib4\Crypt\Common\Formats\Keys\PKCS8 as Progenitor;
 use phpseclib4\File\ASN1;
 use phpseclib4\Math\BigInteger;
 
+use function str_contains;
+
 /**
  * PKCS#8 Formatted RSA Key Handler
  *

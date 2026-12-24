@@ -23,6 +23,11 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Constructed, Maps};
 use phpseclib4\File\ASN1\Types\OctetString;
 
+use function preg_match;
+use function random_bytes;
+use function str_replace;
+use function substr;
+
 /**
  * PKCS12 PBKDF Helper for Symmetric Keys and MACs
  *

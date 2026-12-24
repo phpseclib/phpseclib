@@ -25,6 +25,25 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Math\BigInteger\Engines\BCMath\DefaultEngine;
 
+use function abs;
+use function bcadd;
+use function bccomp;
+use function bcdiv;
+use function bcmod;
+use function bcmul;
+use function bcpow;
+use function bcsub;
+use function chr;
+use function extension_loaded;
+use function floatval;
+use function fmod;
+use function ltrim;
+use function sprintf;
+use function str_pad;
+use function strlen;
+use function substr;
+use function unpack;
+
 /**
  * BCMath Engine.
  *

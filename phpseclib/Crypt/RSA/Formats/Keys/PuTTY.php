@@ -21,6 +21,8 @@ use phpseclib4\Crypt\Common\Formats\Keys\PuTTY as Progenitor;
 use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Math\BigInteger;
 
+use function count;
+
 /**
  * PuTTY Formatted RSA Key Handler
  *

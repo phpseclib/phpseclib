@@ -24,6 +24,15 @@ use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Exception\{InvalidArgumentException, UnexpectedValueException};
 use phpseclib4\Math\BigInteger;
 
+use function chr;
+use function count;
+use function ord;
+use function pack;
+use function str_pad;
+use function strlen;
+use function strrev;
+use function unpack;
+
 /**
  * Microsoft BLOB Formatted RSA Key Handler
  *

@@ -17,6 +17,8 @@ namespace phpseclib4\File\ASN1;
 
 use Stringable;
 
+use function bin2hex;
+
 /**
  * ASN.1 Raw Element
  *

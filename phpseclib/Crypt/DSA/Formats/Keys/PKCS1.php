@@ -38,6 +38,8 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Maps;
 use phpseclib4\Math\BigInteger;
 
+use function chunk_split;
+
 /**
  * PKCS#1 Formatted DSA Key Handler
  *

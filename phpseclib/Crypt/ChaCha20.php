@@ -18,6 +18,19 @@ namespace phpseclib4\Crypt;
 use SensitiveParameter;
 use phpseclib4\Exception\{BadDecryptionException, InvalidStateException, LengthException};
 
+use function extension_loaded;
+use function function_exists;
+use function hash_equals;
+use function openssl_decrypt;
+use function openssl_encrypt;
+use function pack;
+use function sodium_crypto_aead_chacha20poly1305_encrypt;
+use function sodium_crypto_aead_chacha20poly1305_ietf_decrypt;
+use function sodium_crypto_aead_chacha20poly1305_ietf_encrypt;
+use function strlen;
+use function substr;
+use function unpack;
+
 /**
  * Pure-PHP implementation of ChaCha20.
  *

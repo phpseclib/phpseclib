@@ -28,6 +28,10 @@ use phpseclib4\Exception\{BadMethodCallException, InvalidStateException, Unsuppo
 use phpseclib4\Math\BinaryField;
 use phpseclib4\Math\BinaryField\Integer as BinaryInteger;
 
+use function count;
+use function is_string;
+use function pack;
+
 /**
  * Curves over y^2 + x*y = x^3 + a*x^2 + b
  *

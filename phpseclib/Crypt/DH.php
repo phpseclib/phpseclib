@@ -40,6 +40,17 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Math\BigInteger;
 
+use function count;
+use function function_exists;
+use function hash_equals;
+use function is_numeric;
+use function is_string;
+use function openssl_error_string;
+use function openssl_pkey_derive;
+use function str_repeat;
+use function strlen;
+use function substr;
+
 /**
  * Pure-PHP (EC)DH implementation
  *

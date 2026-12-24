@@ -39,6 +39,13 @@ use SensitiveParameter;
 use phpseclib4\Crypt\Common\BlockCipher;
 use phpseclib4\Exception\LengthException;
 
+use function array_unshift;
+use function array_values;
+use function defined;
+use function pack;
+use function strlen;
+use function unpack;
+
 /**
  * Pure-PHP implementation of RC2.
  */

@@ -16,6 +16,12 @@ use phpseclib4\Exception\BadDecryptionException;
 use phpseclib4\Exception\LengthException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function bin2hex;
+use function pack;
+use function str_repeat;
+use function strlen;
+use function strtoupper;
+
 final class Salsa20Test extends PhpseclibTestCase
 {
     /**

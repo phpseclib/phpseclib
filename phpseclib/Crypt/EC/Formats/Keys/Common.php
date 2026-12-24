@@ -42,6 +42,23 @@ use phpseclib4\Math\BinaryField\Integer as BinaryInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
 
+use function array_pop;
+use function array_shift;
+use function chr;
+use function class_exists;
+use function count;
+use function function_exists;
+use function ltrim;
+use function openssl_error_string;
+use function openssl_pkey_get_details;
+use function openssl_pkey_get_private;
+use function ord;
+use function preg_match;
+use function sodium_crypto_box_publickey_from_secretkey;
+use function str_pad;
+use function strlen;
+use function strrev;
+
 /**
  * Generic EC Key Parsing Helper functions
  *

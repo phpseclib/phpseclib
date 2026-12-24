@@ -41,6 +41,11 @@ namespace phpseclib4\Crypt;
 use SensitiveParameter;
 use phpseclib4\Exception\LengthException;
 
+use function str_pad;
+use function strlen;
+use function strtolower;
+use function substr;
+
 /**
  * Pure-PHP implementation of Triple DES.
  *

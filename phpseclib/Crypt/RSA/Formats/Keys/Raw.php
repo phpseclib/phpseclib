@@ -29,6 +29,8 @@ use SensitiveParameter;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Math\BigInteger;
 
+use function array_change_key_case;
+
 /**
  * Raw RSA Key Handler
  *

@@ -72,6 +72,25 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Math\BigInteger;
 
+use function array_map;
+use function ceil;
+use function chr;
+use function count;
+use function defined;
+use function floor;
+use function function_exists;
+use function openssl_error_string;
+use function openssl_pkey_export;
+use function openssl_pkey_new;
+use function pack;
+use function str_contains;
+use function str_pad;
+use function str_repeat;
+use function str_replace;
+use function strlen;
+use function strtolower;
+use function substr;
+
 /**
  * Pure-PHP PKCS#1 compliant implementation of RSA.
  *

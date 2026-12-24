@@ -26,6 +26,16 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\File\ASN1;
 
+use function chunk_split;
+use function md5;
+use function preg_match;
+use function preg_replace;
+use function random_bytes;
+use function strlen;
+use function strtoupper;
+use function substr;
+use function trim;
+
 /**
  * PKCS1 Formatted Key Handler
  *

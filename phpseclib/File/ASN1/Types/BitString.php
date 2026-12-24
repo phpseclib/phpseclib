@@ -20,6 +20,14 @@ use Countable;
 use Iterator;
 use phpseclib4\Exception\InvalidStateException;
 
+use function bin2hex;
+use function count;
+use function current;
+use function in_array;
+use function key;
+use function next;
+use function reset;
+
 /**
  * ASN.1 Bit String
  *

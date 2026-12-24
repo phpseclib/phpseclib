@@ -68,6 +68,55 @@ use phpseclib4\File\CMS\EnvelopedData\Recipient;
 use phpseclib4\File\CMS\SignedData\Signer;
 use phpseclib4\Math\BigInteger;
 
+use function array_fill;
+use function array_flip;
+use function array_key_exists;
+use function array_keys;
+use function array_map;
+use function array_merge;
+use function array_pad;
+use function array_pop;
+use function array_reverse;
+use function array_search;
+use function array_shift;
+use function array_slice;
+use function array_unshift;
+use function bindec;
+use function chr;
+use function chunk_split;
+use function class_exists;
+use function count;
+use function date_default_timezone_get;
+use function explode;
+use function floor;
+use function get_debug_type;
+use function implode;
+use function in_array;
+use function ini_get;
+use function is_array;
+use function is_bool;
+use function is_float;
+use function is_int;
+use function is_numeric;
+use function is_object;
+use function is_string;
+use function ltrim;
+use function min;
+use function ord;
+use function pack;
+use function preg_match;
+use function preg_replace;
+use function preg_split;
+use function rtrim;
+use function sort;
+use function str_contains;
+use function str_pad;
+use function str_replace;
+use function str_split;
+use function strlen;
+use function substr;
+use function unpack;
+
 /**
  * Pure-PHP ASN.1 Parser
  *

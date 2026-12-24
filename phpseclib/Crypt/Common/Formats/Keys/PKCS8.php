@@ -40,6 +40,15 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Element, Maps};
 use phpseclib4\File\ASN1\Types\{BaseType, ExplicitNull};
 
+use function array_combine;
+use function bin2hex;
+use function chunk_split;
+use function in_array;
+use function is_array;
+use function is_string;
+use function str_contains;
+use function substr;
+
 /**
  * PKCS#8 Formatted Key Handler
  *

@@ -27,6 +27,13 @@ use phpseclib4\Exception\{BadConfigurationException, UnsupportedValueException, 
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\{ASN1, CMS};
 
+use function chunk_split;
+use function count;
+use function function_exists;
+use function is_array;
+use function is_string;
+use function zlib_encode;
+
 /**
  * Pure-PHP CMS / CompressedData Parser
  *

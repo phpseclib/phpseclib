@@ -48,6 +48,12 @@ use SensitiveParameter;
 use phpseclib4\Crypt\Common\StreamCipher;
 use phpseclib4\Exception\LengthException;
 
+use function chr;
+use function defined;
+use function ord;
+use function range;
+use function strlen;
+
 /**
  * Pure-PHP implementation of RC4.
  *

@@ -29,6 +29,9 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Maps;
 use phpseclib4\Math\BigInteger;
 
+use function base64_encode;
+use function chunk_split;
+
 /**
  * "PKCS1" Formatted DH Key Handler
  *

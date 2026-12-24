@@ -21,6 +21,9 @@ use phpseclib4\Crypt\Common\Formats\Keys\JWK as Progenitor;
 use phpseclib4\Exception\{InvalidArgumentException, UnexpectedValueException};
 use phpseclib4\Math\BigInteger;
 
+use function count;
+use function is_string;
+
 /**
  * JWK Formatted RSA Handler
  *

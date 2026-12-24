@@ -23,6 +23,12 @@ use phpseclib4\Exception\UnsupportedAlgorithmException;
 use phpseclib4\File\ASN1\Element;
 use phpseclib4\File\ASN1\Types\{BitString, ExplicitNull, OID};
 
+use function preg_replace;
+use function str_replace;
+use function strtolower;
+use function strtoupper;
+use function substr;
+
 /**
  * Common methods for signature algorithm identification
  *

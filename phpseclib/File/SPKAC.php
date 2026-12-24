@@ -31,6 +31,15 @@ use phpseclib4\File\ASN1\Types\BitString;
 use phpseclib4\File\Common\Signable;
 use phpseclib4\File\Common\Traits\ASN1Signature;
 
+use function array_keys;
+use function count;
+use function is_array;
+use function is_string;
+use function preg_match;
+use function preg_replace;
+use function str_repeat;
+use function strlen;
+
 /**
  * Pure-PHP SPKAC Parser
  *

@@ -36,6 +36,30 @@ use phpseclib4\File\X509;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function base64_decode;
+use function base64_encode;
+use function bin2hex;
+use function boolval;
+use function chr;
+use function fclose;
+use function fgets;
+use function file_get_contents;
+use function function_exists;
+use function getrusage;
+use function hrtime;
+use function is_resource;
+use function microtime;
+use function pack;
+use function parse_url;
+use function proc_close;
+use function proc_open;
+use function proc_terminate;
+use function str_repeat;
+use function str_replace;
+use function strlen;
+use function trim;
+use function usleep;
+
 final class X509Test extends PhpseclibTestCase
 {
     /**

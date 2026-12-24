@@ -19,6 +19,9 @@ use Exception;
 use ReflectionClassConstant;
 use phpseclib4\Exception\BadMethodCallException;
 
+use function get_object_vars;
+use function strlen;
+
 /**
  * Generic ASN.1 Type Helper functions
  *

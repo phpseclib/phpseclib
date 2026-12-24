@@ -23,6 +23,9 @@ use phpseclib4\Crypt\Common\Formats\Keys\OpenSSH as Progenitor;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Math\BigInteger;
 
+use function base64_encode;
+use function strlen;
+
 /**
  * OpenSSH Formatted RSA Key Handler
  *

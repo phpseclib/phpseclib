@@ -19,6 +19,10 @@ use SensitiveParameter;
 use phpseclib4\Crypt\Hash;
 use phpseclib4\Math\BigInteger;
 
+use function ceil;
+use function strlen;
+use function substr;
+
 /**
  * PKCS12 PBKDF Helper for Symmetric Keys and MACs
  *

@@ -26,6 +26,11 @@ use phpseclib4\File\ASN1\Types\Choice;
 use phpseclib4\File\CMS\EncryptedData;
 use phpseclib4\File\Common\Traits\KeyDerivation;
 
+use function array_keys;
+use function count;
+use function is_array;
+use function is_string;
+
 /**
  * @author  Jim Wigginton <terrafrost@php.net>
  * @implements ArrayAccess<string, mixed>

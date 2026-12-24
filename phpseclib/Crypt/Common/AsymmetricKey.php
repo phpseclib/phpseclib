@@ -30,6 +30,11 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Math\BigInteger;
 
+use function class_exists;
+use function in_array;
+use function method_exists;
+use function strtolower;
+
 /**
  * Base Class for all asymmetric cipher classes
  *

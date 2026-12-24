@@ -34,6 +34,13 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Math\BigInteger;
 
+use function class_exists;
+use function count;
+use function is_array;
+use function libxml_get_last_error;
+use function libxml_use_internal_errors;
+use function str_starts_with;
+
 /**
  * XML Formatted RSA Key Handler
  *

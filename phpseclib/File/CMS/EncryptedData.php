@@ -48,6 +48,26 @@ use phpseclib4\File\CMS\EnvelopedData\{
 };
 use phpseclib4\File\Common\Traits\KeyDerivation;
 
+use function array_key_first;
+use function ceil;
+use function chr;
+use function chunk_split;
+use function count;
+use function implode;
+use function in_array;
+use function is_array;
+use function is_string;
+use function max;
+use function pack;
+use function random_bytes;
+use function sha1;
+use function str_replace;
+use function str_split;
+use function str_starts_with;
+use function strlen;
+use function strrev;
+use function substr;
+
 /**
  * Pure-PHP CMS / EncryptedData Parser
  *

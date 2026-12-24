@@ -19,6 +19,11 @@ use SensitiveParameter;
 use phpseclib4\Exception\{UnexpectedValueException, UnsupportedValueException};
 use stdClass;
 
+use function count;
+use function json_decode;
+use function json_encode;
+use function preg_replace;
+
 /**
  * JSON Web Key Formatted Key Handler
  *

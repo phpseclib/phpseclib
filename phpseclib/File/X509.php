@@ -61,6 +61,54 @@ use phpseclib4\File\Common\Signable;
 use phpseclib4\File\Common\Traits\{ASN1Signature, DN, Extension};
 use phpseclib4\Math\BigInteger;
 
+use function array_keys;
+use function array_merge;
+use function array_unique;
+use function array_unshift;
+use function array_values;
+use function base64_decode;
+use function base64_encode;
+use function chr;
+use function chunk_split;
+use function count;
+use function date_default_timezone_get;
+use function dns_get_record;
+use function end;
+use function feof;
+use function filter_var;
+use function fread;
+use function fsockopen;
+use function function_exists;
+use function fwrite;
+use function gzencode;
+use function hrtime;
+use function in_array;
+use function inet_pton;
+use function is_array;
+use function is_bool;
+use function is_string;
+use function min;
+use function ord;
+use function parse_url;
+use function preg_match;
+use function preg_replace;
+use function random_bytes;
+use function rawurldecode;
+use function rtrim;
+use function str_contains;
+use function str_ends_with;
+use function str_repeat;
+use function str_replace;
+use function str_starts_with;
+use function strcasecmp;
+use function stream_get_meta_data;
+use function stream_set_timeout;
+use function strlen;
+use function strpos;
+use function strtolower;
+use function substr;
+use function substr_count;
+
 /**
  * Pure-PHP X.509 Parser
  *

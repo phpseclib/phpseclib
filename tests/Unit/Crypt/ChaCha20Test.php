@@ -15,6 +15,16 @@ use phpseclib4\Crypt\ChaCha20;
 use phpseclib4\Exception\BadDecryptionException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function array_sum;
+use function bin2hex;
+use function hex2bin;
+use function implode;
+use function pack;
+use function range;
+use function str_repeat;
+use function str_replace;
+use function substr;
+
 final class ChaCha20Test extends PhpseclibTestCase
 {
     // see https://tools.ietf.org/html/rfc8439#section-2.3.2

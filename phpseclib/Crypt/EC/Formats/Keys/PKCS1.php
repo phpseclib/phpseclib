@@ -42,6 +42,14 @@ use phpseclib4\File\ASN1\Maps;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
 
+use function chunk_split;
+use function is_array;
+use function str_contains;
+use function strlen;
+use function strpos;
+use function strspn;
+use function substr;
+
 /**
  * "PKCS1" (RFC5915) Formatted EC Key Handler
  *

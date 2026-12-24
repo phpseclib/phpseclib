@@ -53,6 +53,39 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Math\{BigInteger, BinaryField, PrimeField};
 
+use function array_diff;
+use function array_fill_keys;
+use function array_flip;
+use function array_map;
+use function array_merge;
+use function ceil;
+use function chr;
+use function chunk_split;
+use function extension_loaded;
+use function floor;
+use function fmod;
+use function hash_algos;
+use function hash_equals;
+use function hash_pbkdf2;
+use function in_array;
+use function intval;
+use function is_int;
+use function is_string;
+use function method_exists;
+use function openssl_decrypt;
+use function openssl_encrypt;
+use function openssl_get_cipher_methods;
+use function ord;
+use function pack;
+use function str_pad;
+use function str_repeat;
+use function str_split;
+use function strlen;
+use function strrev;
+use function strtolower;
+use function substr;
+use function substr_replace;
+
 /**
  * Base Class for all \phpseclib4\Crypt\* cipher classes
  *

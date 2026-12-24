@@ -48,6 +48,21 @@ use phpseclib4\Net\SSH2;
 use phpseclib4\System\SSH\Agent\Identity;
 use phpseclib4\System\SSH\Common\Traits\ReadBytes;
 
+use function base64_encode;
+use function current;
+use function fopen;
+use function fsockopen;
+use function fwrite;
+use function in_array;
+use function ord;
+use function pack;
+use function str_contains;
+use function str_starts_with;
+use function stream_get_transports;
+use function strlen;
+use function substr;
+use function unpack;
+
 /**
  * Pure-PHP ssh-agent client identity factory
  *

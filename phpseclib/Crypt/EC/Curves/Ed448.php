@@ -21,6 +21,13 @@ use phpseclib4\Exception\{InvalidStateException, UnexpectedValueException, Unsup
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
 
+use function chr;
+use function count;
+use function random_bytes;
+use function strlen;
+use function strrev;
+use function substr;
+
 class Ed448 extends TwistedEdwards
 {
     public const HASH = 'shake256-912';

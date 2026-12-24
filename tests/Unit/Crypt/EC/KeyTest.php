@@ -37,6 +37,22 @@ use phpseclib4\File\ASN1\Maps\ECParameters;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function base64_decode;
+use function base64_encode;
+use function function_exists;
+use function hex2bin;
+use function microtime;
+use function pack;
+use function preg_replace;
+use function sodium_crypto_sign_keypair;
+use function sodium_crypto_sign_publickey;
+use function sodium_crypto_sign_secretkey;
+use function sprintf;
+use function str_repeat;
+use function str_replace;
+use function strlen;
+use function substr_replace;
+
 final class KeyTest extends PhpseclibTestCase
 {
     public function tearDown(): void

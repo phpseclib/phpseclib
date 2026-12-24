@@ -31,6 +31,9 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Element, Maps};
 use phpseclib4\Math\BigInteger;
 
+use function str_contains;
+use function str_replace;
+
 /**
  * PKCS#8 Formatted RSA-PSS Key Handler
  *

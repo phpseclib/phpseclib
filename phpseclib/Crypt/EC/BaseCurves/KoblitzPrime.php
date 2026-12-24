@@ -33,6 +33,9 @@ namespace phpseclib4\Crypt\EC\BaseCurves;
 use phpseclib4\Math\{BigInteger, PrimeField};
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
 
+use function array_map;
+use function count;
+
 /**
  * Curves over y^2 = x^3 + b
  *

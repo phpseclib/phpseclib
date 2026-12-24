@@ -22,6 +22,31 @@ use phpseclib4\Net\SSH2;
 use phpseclib4\Net\SSH2\MessageType;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function array_keys;
+use function array_merge;
+use function array_shift;
+use function array_slice;
+use function count;
+use function end;
+use function fopen;
+use function fwrite;
+use function implode;
+use function in_array;
+use function min;
+use function ord;
+use function pack;
+use function range;
+use function rewind;
+use function str_ends_with;
+use function str_repeat;
+use function stream_get_contents;
+use function stream_get_wrappers;
+use function stream_socket_pair;
+use function stream_wrapper_register;
+use function strlen;
+use function strtoupper;
+use function substr;
+
 final class SFTPUnitTest extends PhpseclibTestCase
 {
     public function testRecursiveRawlist(): void

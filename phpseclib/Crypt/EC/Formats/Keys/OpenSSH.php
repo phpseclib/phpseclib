@@ -35,6 +35,14 @@ use phpseclib4\Math\BinaryField\Integer as BinaryInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
 
+use function array_filter;
+use function array_keys;
+use function base64_encode;
+use function class_exists;
+use function count;
+use function in_array;
+use function strlen;
+
 /**
  * OpenSSH Formatted EC Key Handler
  *

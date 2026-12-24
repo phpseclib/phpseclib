@@ -20,6 +20,8 @@ use phpseclib4\Exception\{InvalidArgumentException, UnexpectedValueException};
 use phpseclib4\Math\{BigInteger, PrimeField};
 use phpseclib4\Math\Common\FiniteField\Integer as Base;
 
+use function str_pad;
+
 /**
  * Prime Finite Fields
  *

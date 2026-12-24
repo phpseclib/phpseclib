@@ -44,6 +44,14 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Math\BigInteger;
 
+use function count;
+use function defined;
+use function is_int;
+use function openssl_error_string;
+use function openssl_pkey_export;
+use function openssl_pkey_new;
+use function strlen;
+
 /**
  * Pure-PHP FIPS 186-4 compliant implementation of DSA.
  *

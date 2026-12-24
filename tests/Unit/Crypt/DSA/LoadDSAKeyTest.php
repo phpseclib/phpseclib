@@ -22,6 +22,19 @@ use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function base64_decode;
+use function base64_encode;
+use function chunk_split;
+use function hex2bin;
+use function intdiv;
+use function preg_match;
+use function preg_replace;
+use function sprintf;
+use function str_repeat;
+use function str_replace;
+use function strlen;
+use function strtolower;
+
 final class LoadDSAKeyTest extends PhpseclibTestCase
 {
     public function testBadKey(): void

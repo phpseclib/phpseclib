@@ -36,6 +36,20 @@ use phpseclib4\File\CMS\SignedData\Signer;
 use phpseclib4\File\Common\Signable;
 use phpseclib4\File\Common\Traits\{ASN1Signature, Extension};
 
+use function array_column;
+use function array_keys;
+use function chunk_split;
+use function count;
+use function date_default_timezone_get;
+use function fseek;
+use function ftell;
+use function in_array;
+use function is_array;
+use function is_resource;
+use function is_string;
+use function rewind;
+use function stream_get_contents;
+
 /**
  * Pure-PHP CMS / SignedData Parser
  *

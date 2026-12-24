@@ -14,6 +14,26 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionException;
 
+use function constant;
+use function define;
+use function defined;
+use function extension_loaded;
+use function fclose;
+use function file_exists;
+use function filesize;
+use function fopen;
+use function fwrite;
+use function pack;
+use function realpath;
+use function runkit_constant_redefine;
+use function sprintf;
+use function str_repeat;
+use function str_starts_with;
+use function strlen;
+use function sys_get_temp_dir;
+use function tempnam;
+use function unlink;
+
 abstract class PhpseclibTestCase extends TestCase
 {
     /**

@@ -22,6 +22,9 @@ use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
 
+use function strlen;
+use function strrev;
+
 /**
  * Montgomery Public Key Handler
  *

@@ -68,6 +68,7 @@
         "phpstan/phpstan-phpunit": "2.1.11",
         "phpunit/phpunit": "13.5.2",
         "rector/rector": "2.9.7",
+        "slevomat/coding-standard": "8.32.0",
         "squizlabs/php_codesniffer": "4.0.4"
     },
     "suggest": {
@@ -87,6 +88,9 @@
         }
     },
     "config": {
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        },
         "sort-packages": true
     },
     "scripts": {

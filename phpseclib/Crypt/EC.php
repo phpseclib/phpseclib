@@ -55,6 +55,28 @@ use phpseclib4\File\ASN1\Maps\ECParameters;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
 
+use function class_exists;
+use function count;
+use function defined;
+use function function_exists;
+use function in_array;
+use function openssl_error_string;
+use function openssl_get_curve_names;
+use function openssl_pkey_export;
+use function openssl_pkey_new;
+use function preg_match;
+use function random_bytes;
+use function sodium_crypto_box_publickey_from_secretkey;
+use function sodium_crypto_sign_keypair;
+use function sodium_crypto_sign_secretkey;
+use function str_pad;
+use function str_starts_with;
+use function strlen;
+use function strrev;
+use function strtolower;
+use function substr;
+use function ucfirst;
+
 /**
  * Pure-PHP implementation of EC.
  *

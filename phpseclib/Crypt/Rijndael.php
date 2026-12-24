@@ -59,6 +59,23 @@ use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\BlockCipher;
 use phpseclib4\Exception\{BadDecryptionException, InvalidStateException, LengthException};
 
+use function array_map;
+use function array_pop;
+use function array_reverse;
+use function array_values;
+use function extension_loaded;
+use function function_exists;
+use function is_string;
+use function max;
+use function openssl_decrypt;
+use function openssl_encrypt;
+use function pack;
+use function sodium_crypto_aead_aes256gcm_decrypt;
+use function sodium_crypto_aead_aes256gcm_encrypt;
+use function sodium_crypto_aead_aes256gcm_is_available;
+use function strlen;
+use function unpack;
+
 /**
  * Pure-PHP implementation of Rijndael.
  *

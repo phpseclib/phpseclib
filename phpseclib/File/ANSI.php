@@ -22,6 +22,22 @@ namespace phpseclib4\File;
 
 use stdClass;
 
+use function array_fill;
+use function array_merge;
+use function array_shift;
+use function array_slice;
+use function array_splice;
+use function count;
+use function explode;
+use function htmlspecialchars;
+use function ord;
+use function preg_match;
+use function rtrim;
+use function str_repeat;
+use function strlen;
+use function substr;
+use function substr_replace;
+
 /**
  * Pure-PHP ANSI Decoder
  *

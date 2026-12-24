@@ -33,6 +33,20 @@ use phpseclib4\File\CMS\SignedData;
 use phpseclib4\File\Common\Signable;
 use phpseclib4\File\Common\Traits\{ASN1Signature, DN, Extension};
 
+use function array_key_last;
+use function array_keys;
+use function array_values;
+use function chr;
+use function count;
+use function hash_equals;
+use function is_array;
+use function is_null;
+use function is_string;
+use function preg_replace;
+use function str_replace;
+use function strtolower;
+use function substr;
+
 /**
  * @author  Jim Wigginton <terrafrost@php.net>
  * @implements ArrayAccess<string, mixed>

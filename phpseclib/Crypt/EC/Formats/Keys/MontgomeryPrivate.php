@@ -29,6 +29,10 @@ use phpseclib4\Exception\{InvalidArgumentException, UnexpectedValueException};
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
 
+use function str_pad;
+use function strlen;
+use function strrev;
+
 /**
  * Montgomery Curve Private Key Handler
  *

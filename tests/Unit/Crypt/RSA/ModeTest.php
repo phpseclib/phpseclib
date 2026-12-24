@@ -25,6 +25,19 @@ use phpseclib4\Exception\UnsupportedAlgorithmException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function array_map;
+use function base64_decode;
+use function defined;
+use function function_exists;
+use function openssl_private_decrypt;
+use function pack;
+use function restore_error_handler;
+use function set_error_handler;
+use function str_repeat;
+use function strlen;
+use function strtr;
+use function trim;
+
 final class ModeTest extends PhpseclibTestCase
 {
     public function testEncryptionModeNone(): void

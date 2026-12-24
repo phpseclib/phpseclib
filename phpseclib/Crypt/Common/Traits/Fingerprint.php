@@ -18,6 +18,12 @@ namespace phpseclib4\Crypt\Common\Traits;
 use phpseclib4\Crypt\Hash;
 use phpseclib4\Exception\UnsupportedAlgorithmException;
 
+use function base64_encode;
+use function chunk_split;
+use function md5;
+use function strlen;
+use function substr;
+
 /**
  * Fingerprint Trait for Private Keys
  *

@@ -27,6 +27,30 @@ use phpseclib4\Exception\{
     ResourceLimitException
 };
 
+use function abs;
+use function array_key_exists;
+use function array_reverse;
+use function basename;
+use function bindec;
+use function ceil;
+use function chr;
+use function class_exists;
+use function count;
+use function decbin;
+use function hexdec;
+use function is_int;
+use function ltrim;
+use function max;
+use function method_exists;
+use function ord;
+use function preg_replace;
+use function random_bytes;
+use function str_pad;
+use function str_repeat;
+use function strlen;
+use function strpos;
+use function substr;
+
 /**
  * Base Engine.
  *

@@ -24,6 +24,16 @@ use phpseclib4\Exception\{InvalidStateException, LengthException, UnexpectedValu
 use phpseclib4\File\ASN1;
 use phpseclib4\File\CMS\EncryptedData;
 
+use function array_shift;
+use function count;
+use function implode;
+use function pack;
+use function sha1;
+use function str_split;
+use function strlen;
+use function strrev;
+use function substr;
+
 trait KeyDerivation
 {
     use ASN1AlgorithmIdentifier;

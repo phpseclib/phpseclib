@@ -28,6 +28,8 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Maps;
 use phpseclib4\Math\BigInteger;
 
+use function str_contains;
+
 /**
  * PKCS#8 Formatted DH Key Handler
  *

@@ -36,6 +36,13 @@ use phpseclib4\File\CSR;
 use phpseclib4\System\SSH\Agent;
 use phpseclib4\System\SSH\Common\Traits\ReadBytes;
 
+use function current;
+use function fwrite;
+use function is_array;
+use function strlen;
+use function strtolower;
+use function unpack;
+
 /**
  * Pure-PHP ssh-agent client identity object
  *

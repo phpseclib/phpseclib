@@ -24,6 +24,17 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Math\BigInteger;
 
+use function boolval;
+use function chr;
+use function hash_equals;
+use function is_array;
+use function random_bytes;
+use function str_repeat;
+use function str_replace;
+use function strlen;
+use function strspn;
+use function substr;
+
 /**
  * RSA Public Key
  *

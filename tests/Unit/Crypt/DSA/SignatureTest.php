@@ -17,6 +17,8 @@ use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Exception\BadConfigurationException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function pack;
+
 final class SignatureTest extends PhpseclibTestCase
 {
     public function testPKCSSignature(): void

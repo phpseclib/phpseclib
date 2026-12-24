@@ -21,6 +21,8 @@ use SensitiveParameter;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Math\BigInteger;
 
+use function array_intersect_key;
+
 /**
  * Raw DSA Key Handler
  *

@@ -19,6 +19,11 @@ use phpseclib4\Crypt\RSA\Formats\Keys\PKCS8;
 use phpseclib4\Exception\{ResourceLimitException, UnexpectedValueException};
 use phpseclib4\Math\BigInteger;
 
+use function extension_loaded;
+use function openssl_error_string;
+use function openssl_public_encrypt;
+use function str_pad;
+
 /**
  * OpenSSL Modular Exponentiation Engine
  *

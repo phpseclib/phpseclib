@@ -25,6 +25,8 @@ use phpseclib4\Exception\{InvalidArgumentException, UnexpectedValueException, Un
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
 
+use function str_replace;
+
 /**
  * JWK Formatted EC Handler
  *

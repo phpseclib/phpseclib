@@ -23,6 +23,8 @@ use phpseclib4\Math\BinaryField\Integer as BinaryInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
 
+use function strlen;
+
 /**
  * Base
  *

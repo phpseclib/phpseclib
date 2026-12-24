@@ -19,6 +19,12 @@ use ArrayAccess;
 use Closure;
 use phpseclib4\Exception\{InvalidStateException, UnexpectedValueException};
 
+use function array_slice;
+use function count;
+use function explode;
+use function implode;
+use function is_array;
+
 /**
  * Common Array Functions
  *

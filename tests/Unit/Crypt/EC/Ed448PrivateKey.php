@@ -10,6 +10,8 @@ use phpseclib4\Exception\LengthException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\PrimeField\Integer;
 
+use function strlen;
+
 class Ed448PrivateKey
 {
     /**

@@ -29,6 +29,30 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\ASN1\Types\{BaseString, BaseType, Choice, OID, UTF8String};
 
+use function array_merge;
+use function array_shift;
+use function bin2hex;
+use function chr;
+use function count;
+use function explode;
+use function hexdec;
+use function is_array;
+use function is_countable;
+use function is_string;
+use function ltrim;
+use function pack;
+use function preg_match;
+use function preg_match_all;
+use function preg_replace;
+use function preg_replace_callback;
+use function preg_split;
+use function str_contains;
+use function str_replace;
+use function strtolower;
+use function strtoupper;
+use function substr;
+use function unpack;
+
 /**
  * Extension Helper for misc ASN1 classes
  *

@@ -52,6 +52,8 @@ namespace phpseclib4\Crypt;
 use SensitiveParameter;
 use phpseclib4\Exception\{BadMethodCallException, LengthException};
 
+use function strlen;
+
 /**
  * Pure-PHP implementation of AES.
  *

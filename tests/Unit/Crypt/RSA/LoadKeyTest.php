@@ -35,6 +35,22 @@ use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
+use function base64_decode;
+use function base64_encode;
+use function chunk_split;
+use function function_exists;
+use function hex2bin;
+use function intdiv;
+use function mb_convert_encoding;
+use function microtime;
+use function pack;
+use function preg_replace;
+use function random_bytes;
+use function str_repeat;
+use function str_replace;
+use function strlen;
+use function strtolower;
+
 final class LoadKeyTest extends PhpseclibTestCase
 {
     public static function setUpBeforeClass(): void

@@ -19,6 +19,11 @@ use phpseclib4\File\CMS\SignedData;
 use phpseclib4\System\SSH\Agent\Identity;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function fopen;
+use function in_array;
+use function stream_get_wrappers;
+use function stream_wrapper_register;
+
 final class IdentityTest extends PhpseclibTestCase
 {
     public static function setUpBeforeClass(): void

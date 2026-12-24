@@ -29,6 +29,35 @@ use phpseclib4\Exception\{
     UnsupportedValueException
 };
 
+use function array_map;
+use function array_slice;
+use function array_splice;
+use function chunk_split;
+use function count;
+use function ctype_digit;
+use function function_exists;
+use function hash_equals;
+use function implode;
+use function in_array;
+use function pack;
+use function preg_match;
+use function preg_replace;
+use function preg_split;
+use function random_bytes;
+use function rtrim;
+use function sha1;
+use function sodium_crypto_pwhash;
+use function str_contains;
+use function str_ends_with;
+use function str_repeat;
+use function str_replace;
+use function str_starts_with;
+use function strlen;
+use function strtolower;
+use function substr;
+use function trim;
+use function unpack;
+
 /**
  * PuTTY Formatted Key Handler
  *

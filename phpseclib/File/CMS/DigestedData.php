@@ -29,6 +29,14 @@ use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\ASN1\Types\OctetString;
 use phpseclib4\File\{ASN1, CMS};
 
+use function chunk_split;
+use function count;
+use function hash_equals;
+use function is_array;
+use function is_string;
+use function str_replace;
+use function str_starts_with;
+
 /**
  * Pure-PHP CMS / DigestedData Parser
  *

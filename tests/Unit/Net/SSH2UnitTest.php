@@ -31,6 +31,31 @@ use phpseclib4\Net\SSH2\DisconnectReason;
 use phpseclib4\Net\SSH2\MessageType;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function array_fill_keys;
+use function array_filter;
+use function array_flip;
+use function chr;
+use function count;
+use function deflate_add;
+use function deflate_init;
+use function extension_loaded;
+use function fopen;
+use function function_exists;
+use function fwrite;
+use function hrtime;
+use function ini_get;
+use function ini_set;
+use function microtime;
+use function pack;
+use function rewind;
+use function str_repeat;
+use function str_starts_with;
+use function stream_socket_pair;
+use function stream_socket_shutdown;
+use function strlen;
+use function strtoupper;
+use function substr;
+
 final class SSH2UnitTest extends PhpseclibTestCase
 {
     /**

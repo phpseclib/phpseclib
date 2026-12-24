@@ -19,6 +19,16 @@ use Closure;
 use phpseclib4\Math\BigInteger\Engines\PHP;
 use phpseclib4\Math\BigInteger\Engines\PHP\Base;
 
+use function abs;
+use function array_map;
+use function array_unshift;
+use function count;
+use function floor;
+use function fmod;
+use function implode;
+use function is_float;
+use function uniqid;
+
 /**
  * PHP Dynamic Barrett Modular Exponentiation Engine
  *

@@ -31,6 +31,14 @@ use phpseclib4\File\CMS\EncryptedData;
 use phpseclib4\File\CMS\EnvelopedData\{DerivableKey, KeyAgreeRecipient, SearchableKey};
 use phpseclib4\File\Common\Traits\KeyDerivation;
 
+use function array_keys;
+use function count;
+use function is_array;
+use function is_string;
+use function pack;
+use function preg_match;
+use function str_starts_with;
+
 /**
  * @author  Jim Wigginton <terrafrost@php.net>
  * @implements ArrayAccess<string, mixed>

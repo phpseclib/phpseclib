@@ -39,6 +39,17 @@ use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\ASN1\Types\{BaseString, BaseType, OctetString};
 use phpseclib4\File\Common\Signable;
 
+use function array_keys;
+use function array_unique;
+use function array_values;
+use function count;
+use function hash_equals;
+use function is_array;
+use function is_string;
+use function preg_replace;
+use function random_bytes;
+use function strtolower;
+
 /**
  * Pure-PHP PFX (PKCS#12) Parser
  *

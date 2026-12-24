@@ -20,6 +20,16 @@ use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\StreamCipher;
 use phpseclib4\Exception\{BadDecryptionException, InvalidStateException, LengthException};
 
+use function hash_equals;
+use function implode;
+use function openssl_encrypt;
+use function pack;
+use function str_repeat;
+use function str_split;
+use function strlen;
+use function substr;
+use function unpack;
+
 /**
  * Pure-PHP implementation of Salsa20.
  *

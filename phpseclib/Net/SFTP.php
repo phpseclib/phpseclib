@@ -63,6 +63,55 @@ use phpseclib4\Net\SFTP\{
 use phpseclib4\Net\SSH2\MessageType as SSH2MessageType;
 use stdClass;
 
+use function array_diff;
+use function array_keys;
+use function array_map;
+use function array_merge;
+use function array_pop;
+use function array_shift;
+use function array_slice;
+use function array_unshift;
+use function count;
+use function defined;
+use function explode;
+use function fclose;
+use function feof;
+use function fopen;
+use function fread;
+use function fseek;
+use function fstat;
+use function fwrite;
+use function hrtime;
+use function implode;
+use function in_array;
+use function is_array;
+use function is_bool;
+use function is_file;
+use function is_null;
+use function is_object;
+use function is_resource;
+use function is_string;
+use function min;
+use function ord;
+use function pack;
+use function preg_match;
+use function preg_replace;
+use function rewind;
+use function round;
+use function stat;
+use function str_contains;
+use function str_starts_with;
+use function strcasecmp;
+use function stream_copy_to_stream;
+use function stream_get_meta_data;
+use function strlen;
+use function strval;
+use function substr;
+use function time;
+use function touch;
+use function uasort;
+use function unpack;
+
 /**
  * Pure-PHP implementations of SFTP.
  *

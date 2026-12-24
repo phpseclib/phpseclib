@@ -38,6 +38,17 @@ use phpseclib4\File\Common\Signable;
 use phpseclib4\File\Common\Traits\{ASN1Signature, DN, Extension};
 use phpseclib4\Math\BigInteger;
 
+use function array_diff_key;
+use function array_keys;
+use function array_values;
+use function chunk_split;
+use function count;
+use function date_default_timezone_get;
+use function is_array;
+use function is_bool;
+use function is_string;
+use function strtolower;
+
 /**
  * Pure-PHP CRL Parser
  *

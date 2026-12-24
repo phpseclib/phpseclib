@@ -17,6 +17,13 @@ namespace phpseclib4\Math\BigInteger\Engines\PHP\Reductions;
 
 use phpseclib4\Math\BigInteger\Engines\PHP\Montgomery as Progenitor;
 
+use function array_merge;
+use function array_search;
+use function array_slice;
+use function count;
+use function fmod;
+use function intval;
+
 /**
  * PHP Montgomery Modular Exponentiation Engine
  *

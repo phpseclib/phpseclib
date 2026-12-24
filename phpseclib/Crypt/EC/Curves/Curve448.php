@@ -20,6 +20,9 @@ use phpseclib4\Crypt\EC\BaseCurves\Montgomery;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Math\BigInteger;
 
+use function str_pad;
+use function strrev;
+
 class Curve448 extends Montgomery
 {
     public const SIZE = 56;

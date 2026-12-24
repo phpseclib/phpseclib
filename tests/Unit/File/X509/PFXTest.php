@@ -28,6 +28,13 @@ use phpseclib4\Math\BigInteger;
 use phpseclib4\System\SSH\Agent\Identity;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function array_map;
+use function bin2hex;
+use function file_get_contents;
+use function fopen;
+use function hex2bin;
+use function strval;
+
 final class PFXTest extends PhpseclibTestCase
 {
     public function testAddingNonExportableAgentKeyWithoutPasswordIsRejected(): void

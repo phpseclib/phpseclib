@@ -28,6 +28,11 @@ use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Exception\{BadConfigurationException, UnexpectedValueException, UnsupportedValueException};
 use phpseclib4\Math\BigInteger;
 
+use function class_exists;
+use function libxml_get_last_error;
+use function libxml_use_internal_errors;
+use function str_starts_with;
+
 /**
  * XML Formatted DSA Key Handler
  *

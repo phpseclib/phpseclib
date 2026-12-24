@@ -31,6 +31,10 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Maps;
 use phpseclib4\Math\BigInteger;
 
+use function count;
+use function is_array;
+use function str_contains;
+
 /**
  * PKCS#1 Formatted RSA Key Handler
  *

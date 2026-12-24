@@ -21,6 +21,19 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\ASN1\Types\{BaseType, Choice, OID, OctetString};
 
+use function array_key_last;
+use function array_keys;
+use function array_values;
+use function chr;
+use function count;
+use function in_array;
+use function inet_ntop;
+use function inet_pton;
+use function is_array;
+use function is_string;
+use function strlen;
+use function substr;
+
 /**
  * Extension Helper for misc ASN1 classes
  *

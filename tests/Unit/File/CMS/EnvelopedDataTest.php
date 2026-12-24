@@ -26,6 +26,13 @@ use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\File\ASN1;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function base64_decode;
+use function hex2bin;
+use function pack;
+use function preg_match;
+use function random_bytes;
+use function str_repeat;
+
 final class EnvelopedDataTest extends PhpseclibTestCase
 {
     public function testPasswordDecrypt(): void

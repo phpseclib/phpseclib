@@ -28,6 +28,20 @@ use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Math\{BigInteger, BinaryField};
 use phpseclib4\Math\Common\FiniteField\Integer as Base;
 
+use function chr;
+use function decbin;
+use function ltrim;
+use function max;
+use function ord;
+use function pack;
+use function str_pad;
+use function str_repeat;
+use function strcmp;
+use function strlen;
+use function strrev;
+use function substr;
+use function unpack;
+
 /**
  * Binary Finite Fields
  *

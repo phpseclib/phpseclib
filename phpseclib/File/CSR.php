@@ -34,6 +34,17 @@ use phpseclib4\File\ASN1\Types\{BaseType, BaseString, BitString, OID, PrintableS
 use phpseclib4\File\Common\Signable;
 use phpseclib4\File\Common\Traits\{ASN1Signature, DN, Extension};
 
+use function array_key_last;
+use function array_keys;
+use function array_unique;
+use function array_values;
+use function chr;
+use function chunk_split;
+use function count;
+use function is_array;
+use function is_bool;
+use function is_string;
+
 /**
  * Pure-PHP CSR Parser
  *

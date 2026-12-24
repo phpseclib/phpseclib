@@ -40,6 +40,29 @@ use phpseclib4\File\CMS\EnvelopedData\KeyAgreeRecipient\EncryptedKey;
 use phpseclib4\File\CMS\EnvelopedData\Recipient;
 use phpseclib4\File\CMS\SignedData\Signer;
 
+use function array_diff_key;
+use function array_key_first;
+use function array_key_last;
+use function array_keys;
+use function array_search;
+use function array_values;
+use function chr;
+use function count;
+use function current;
+use function implode;
+use function in_array;
+use function is_array;
+use function is_callable;
+use function is_int;
+use function key;
+use function max;
+use function next;
+use function preg_quote;
+use function preg_replace;
+use function reset;
+use function strlen;
+use function substr;
+
 /**
  * ASN.1 Constructed Array Object
  *

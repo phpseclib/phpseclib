@@ -43,6 +43,17 @@ use phpseclib4\File\ASN1\OIDs\Curves;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
 
+use function array_search;
+use function class_exists;
+use function explode;
+use function libxml_get_last_error;
+use function libxml_use_internal_errors;
+use function preg_replace;
+use function str_replace;
+use function str_starts_with;
+use function strtolower;
+use function strtoupper;
+
 /**
  * XML Formatted EC Key Handler
  *

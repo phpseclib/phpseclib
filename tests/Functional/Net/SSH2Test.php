@@ -19,6 +19,15 @@ use phpseclib4\Net\SFTP;
 use phpseclib4\Net\SSH2;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
 
+use function array_filter;
+use function fsockopen;
+use function preg_match;
+use function sleep;
+use function str_repeat;
+use function substr;
+use function trim;
+use function version_compare;
+
 final class SSH2Test extends PhpseclibFunctionalTestCase
 {
     public function getSSH2(): SSH2

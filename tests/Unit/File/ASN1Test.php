@@ -47,6 +47,25 @@ use phpseclib4\File\CMS\SignedData\Signer;
 use phpseclib4\File\{CRL, CSR, PFX, SPKAC};
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function base64_decode;
+use function basename;
+use function bin2hex;
+use function chr;
+use function defined;
+use function hex2bin;
+use function implode;
+use function ltrim;
+use function memory_get_usage;
+use function ord;
+use function pack;
+use function property_exists;
+use function restore_error_handler;
+use function scandir;
+use function set_error_handler;
+use function str_repeat;
+use function strlen;
+use function substr;
+
 final class ASN1Test extends PhpseclibTestCase
 {
     public function testEncodeTimeValuesInGMTWithoutMutatingSource(): void

@@ -19,6 +19,12 @@ use Closure;
 use phpseclib4\Math\BigInteger\Engines\BCMath;
 use phpseclib4\Math\BigInteger\Engines\BCMath\Base;
 
+use function bcdiv;
+use function bcmul;
+use function bcsub;
+use function str_repeat;
+use function strlen;
+
 /**
  * PHP Barrett Modular Exponentiation Engine
  *

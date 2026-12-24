@@ -33,6 +33,10 @@ use phpseclib4\Math\Common\FiniteField\Integer as FiniteFieldInteger;
 use phpseclib4\Math\{BigInteger, PrimeField};
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
 
+use function count;
+use function str_pad;
+use function strlen;
+
 /**
  * Curves over y^2 = x^3 + a*x + x
  *

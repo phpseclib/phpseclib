@@ -17,6 +17,18 @@ namespace phpseclib4\Math\BigInteger\Engines\BCMath\Reductions;
 
 use phpseclib4\Math\BigInteger\Engines\BCMath\Base;
 
+use function array_search;
+use function bcadd;
+use function bccomp;
+use function bcdiv;
+use function bcmod;
+use function bcmul;
+use function bcsub;
+use function count;
+use function str_repeat;
+use function strlen;
+use function substr;
+
 /**
  * PHP Barrett Modular Exponentiation Engine
  *

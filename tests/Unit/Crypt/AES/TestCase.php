@@ -20,6 +20,15 @@ use phpseclib4\Exception\LengthException;
 use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function array_filter;
+use function bin2hex;
+use function count;
+use function pack;
+use function str_pad;
+use function str_repeat;
+use function strlen;
+use function substr;
+
 abstract class TestCase extends PhpseclibTestCase
 {
     protected string $engine;

@@ -22,6 +22,9 @@ use phpseclib4\File\ASN1\Constructed;
 use phpseclib4\File\ASN1\Types\{BaseType, Choice, Integer};
 use phpseclib4\File\CMS\{CompressedData, DigestedData, EncryptedData, SignedData};
 
+use function count;
+use function substr;
+
 /**
  * Pure-PHP CMS Parser
  *

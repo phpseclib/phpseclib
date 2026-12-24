@@ -46,6 +46,15 @@ use SensitiveParameter;
 use phpseclib4\Crypt\Common\BlockCipher;
 use phpseclib4\Exception\LengthException;
 
+use function array_fill;
+use function array_map;
+use function array_merge;
+use function defined;
+use function str_pad;
+use function strlen;
+use function substr;
+use function unpack;
+
 /**
  * Pure-PHP implementation of DES.
  *

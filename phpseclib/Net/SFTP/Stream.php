@@ -23,6 +23,25 @@ use phpseclib4\Exception\FileSystemException;
 use phpseclib4\Net\{SFTP, SSH2};
 use phpseclib4\Net\SSH2\MessageType as SSH2MessageType;
 
+use function boolval;
+use function call_user_func;
+use function count;
+use function defined;
+use function in_array;
+use function is_callable;
+use function is_resource;
+use function method_exists;
+use function parse_url;
+use function preg_match;
+use function preg_replace;
+use function stream_context_get_default;
+use function stream_context_get_options;
+use function stream_context_get_params;
+use function stream_get_wrappers;
+use function stream_wrapper_register;
+use function strlen;
+use function var_export;
+
 /**
  * SFTP Stream Wrapper
  *

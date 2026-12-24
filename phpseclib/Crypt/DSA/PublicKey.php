@@ -19,6 +19,13 @@ use phpseclib4\Crypt\DSA\Formats\Signature\ASN1 as ASN1Signature;
 use phpseclib4\Exception\{BadConfigurationException, UnexpectedValueException};
 use phpseclib4\Math\BigInteger;
 
+use function function_exists;
+use function in_array;
+use function is_array;
+use function is_string;
+use function openssl_get_md_methods;
+use function openssl_verify;
+
 /**
  * DSA Public Key
  *

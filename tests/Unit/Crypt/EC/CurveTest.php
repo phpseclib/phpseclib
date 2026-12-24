@@ -32,6 +32,19 @@ use phpseclib4\File\ASN1\OIDs\Curves;
 use phpseclib4\Math\{BigInteger, PrimeField};
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function array_keys;
+use function array_map;
+use function base64_decode;
+use function bin2hex;
+use function chr;
+use function defined;
+use function hex2bin;
+use function ord;
+use function pack;
+use function preg_match;
+use function random_bytes;
+use function str_pad;
+
 final class CurveTest extends PhpseclibTestCase
 {
     /**

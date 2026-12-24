@@ -44,6 +44,27 @@ use phpseclib4\Exception\{
     UnexpectedValueException
 };
 
+use function basename;
+use function chr;
+use function escapeshellarg;
+use function fclose;
+use function fopen;
+use function fputs;
+use function fread;
+use function fstat;
+use function in_array;
+use function is_bool;
+use function is_file;
+use function is_null;
+use function is_resource;
+use function preg_match;
+use function rewind;
+use function rtrim;
+use function stream_copy_to_stream;
+use function stream_get_meta_data;
+use function strlen;
+use function substr;
+
 /**
  * Pure-PHP implementations of SCP.
  *

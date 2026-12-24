@@ -20,6 +20,27 @@ use phpseclib4\Net\SFTP\StatusCode;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
 use stdClass;
 
+use function bin2hex;
+use function chdir;
+use function escapeshellarg;
+use function fclose;
+use function file_exists;
+use function file_get_contents;
+use function fopen;
+use function getcwd;
+use function is_array;
+use function ob_get_clean;
+use function ob_start;
+use function random_bytes;
+use function rewind;
+use function sleep;
+use function str_repeat;
+use function strlen;
+use function substr;
+use function sys_get_temp_dir;
+use function uniqid;
+use function unlink;
+
 final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
 {
     protected static string $scratchDir;

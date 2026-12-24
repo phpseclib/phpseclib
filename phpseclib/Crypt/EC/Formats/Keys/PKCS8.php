@@ -39,6 +39,14 @@ use phpseclib4\File\ASN1\Maps;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
 
+use function bin2hex;
+use function chr;
+use function str_contains;
+use function str_pad;
+use function strlen;
+use function strrev;
+use function substr;
+
 /**
  * PKCS#8 Formatted EC Key Handler
  *

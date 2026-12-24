@@ -17,6 +17,8 @@ namespace phpseclib4\File\ASN1\Types;
 
 use DateTime;
 
+use function array_diff_key;
+
 /**
  * ASN.1 Generalized Time
  *
