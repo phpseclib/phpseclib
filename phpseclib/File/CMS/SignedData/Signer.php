@@ -75,17 +75,26 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
      */
     public const DN_HASH = 5;
 
+    /**
+     * @var Constructed|array<string, mixed>|null
+     */
     public Constructed|array|null $signer;
     public ?SignedData $cms = null;
     public Constructed|null $parent = null;
     public int $depth = 0;
     public int|string $key;
 
+    /**
+     * @param Constructed|array<string, mixed>|null $signer
+     */
     public function __construct(Constructed|array|null $signer = null)
     {
         $this->signer = $signer;
     }
 
+    /**
+     * @param string|array<string, mixed>|Constructed $encoded
+     */
     public static function load(string|array|Constructed $encoded): self
     {
         $signer = new self();
@@ -126,6 +135,22 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
         return $this->toString();
     }
 
+    /**
+     * @return array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * }|null
+     */
     private static function getAttrMapping(string $attrType): array|null
     {
         return match ($attrType) {
@@ -138,6 +163,9 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
         };
     }
 
+    /**
+     * @param array<string, mixed>|Constructed|Element $info
+     */
     private static function mapOutAttrs(string $idx, array|Constructed|Element &$info): void
     {
         if ($info instanceof Element || !isset($info[$idx]) || $info[$idx] instanceof Element) {
@@ -700,11 +728,17 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
         return $this->signer->valid();
     }
 
+    /**
+     * @return list<string>
+     */
     public function keys(): array
     {
         return $this->signer instanceof Constructed ? $this->signer->keys() : array_keys($this->signer);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toArray(bool $convertPrimitives = false): array
     {
         $this->compile();

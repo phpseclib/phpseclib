@@ -36,6 +36,9 @@ use phpseclib4\File\ASN1\Types\{BaseString, BaseType, Choice, OID, UTF8String};
  */
 trait DN
 {
+    /**
+     * @param array{type: string, value: BaseType|Element}|Constructed $dn
+     */
     public static function mapInDNs(array|Constructed &$dn): void
     {
         ASN1::disableCacheInvalidation();
@@ -58,6 +61,9 @@ trait DN
         }
     }
 
+    /**
+     * @param array<int, mixed>|Constructed|Element $dns
+     */
     private static function mapOutDNsInner(array|Constructed|Element &$dns): void
     {
         if ($dns instanceof Element) {
@@ -252,20 +258,25 @@ trait DN
     // if you want to replace a DN prop you should do removeDNProp and then addDNProp
     // i think adding addDNProps (plural) would be good too.
     // so removeDNProps(), addDNProps(), addDNProp()
+    /**
+     * @param array{rdnSequence: array<int, mixed>|Constructed|Element}|Choice $dn
+     * @param string|BaseString|array<string|BaseType|Element|array<string, mixed>>|Element|Constructed $value
+     */
     private static function addDNPropsInternal(array|Choice &$dn, string $propName, string|BaseString|array|Element|Constructed $value): void
     {
         $propName = self::translateDNProp($propName);
+        $rdn = &$dn['rdnSequence'];
         if ($propName === 'id-at-postalAddress' && is_string($value) && preg_match('/^#(?:[0-9A-Fa-f][0-9A-Fa-f])+$/', $value)) {
             $temp = [
                 'type' => $propName,
                 'value' => new Element(pack('H*', substr($value, 1)))
             ];
             self::mapInDNs($temp);
-            $dn['rdnSequence'][] = [$temp];
+            $rdn[] = [$temp];
             return;
         }
 
-        $dn['rdnSequence'][] = [
+        $rdn[] = [
             [
                 'type' => $propName,
                 'value' => $value
@@ -273,6 +284,9 @@ trait DN
         ];
     }
 
+    /**
+     * @param array{rdnSequence: array<int, mixed>|Constructed|Element}|Choice $dn
+     */
     private static function hasDNPropsInternal(array|Choice $dn, string $propName): bool
     {
         $propName = self::translateDNProp($propName);
@@ -288,6 +302,9 @@ trait DN
         return false;
     }
 
+    /**
+     * @param array{rdnSequence: array<int, mixed>|Constructed|Element}|Choice $dn
+     */
     private static function removeDNPropsInternal(array|Choice &$dn, string $propName): void
     {
         $propName = self::translateDNProp($propName);
@@ -301,7 +318,11 @@ trait DN
         }
     }
 
-    /** @param-out ($props is Element ? Element : array|Choice) $dn */
+    /**
+     * @param array{rdnSequence: array<int, mixed>|Constructed|Element}|Choice|Element $dn
+     * @param array<string, mixed>|string|Element $props
+     * @param-out ($props is Element ? Element : array<string, mixed>|Choice) $dn
+     */
     private static function setDNInternal(array|Choice|Element &$dn, array|string|Element $props): void
     {
         // a DN that was set to a raw Element can only be replaced as a whole
@@ -413,6 +434,12 @@ trait DN
     }
 
     // this should prob be moved to an interface
+    /**
+     * @param array{rdnSequence: array<int, mixed>|Constructed|Element}|Choice $dn
+     * @return ($format is self::DN_ARRAY ? array{rdnSequence: array<int, mixed>} : (
+     *     $format is self::DN_OPENSSL ? array<string, string|BaseType|list<string|BaseType>> : string
+     * ))
+     */
     private static function formatDN(array|Choice $dn, int $format): array|string
     {
         switch ($format) {
@@ -553,7 +580,8 @@ trait DN
     }
 
     /**
-     * @return array<BaseType|Element|array>
+     * @param array{rdnSequence: array<int, mixed>|Constructed|Element}|Choice $dn
+     * @return list<BaseType|Element|array<mixed>>
      */
     private static function retrieveDNProps(array|Choice $dn, string $propName): array
     {

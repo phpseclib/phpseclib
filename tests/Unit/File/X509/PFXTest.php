@@ -21,6 +21,7 @@ use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Maps;
+use phpseclib4\File\ASN1\Types\BMPString;
 use phpseclib4\File\PFX;
 use phpseclib4\File\X509;
 use phpseclib4\Math\BigInteger;
@@ -67,9 +68,10 @@ final class PFXTest extends PhpseclibTestCase
         $this->assertCount(3, $friendly);
         // each of the friendly names are instances of BMPString, which encodes every character with two bytes
         // if the second byte isn't needed it's the null byte
-        $this->assertSame('a', (string) $friendly[0]->toUTF8String());
-        $this->assertSame('b', (string) $friendly[1]->toUTF8String());
-        $this->assertSame('c', (string) $friendly[2]->toUTF8String());
+        foreach (['a', 'b', 'c'] as $i => $name) {
+            $this->assertInstanceOf(BMPString::class, $friendly[$i]);
+            $this->assertSame($name, (string) $friendly[$i]->toUTF8String());
+        }
 
         $local = $r->getLocalKeyIDs();
         $this->assertCount(3, $local);

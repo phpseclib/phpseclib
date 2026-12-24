@@ -50,6 +50,9 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
 {
     use \phpseclib4\File\Common\Traits\KeyDerivation;
 
+    /**
+     * @var Constructed|array<string, mixed>
+     */
     private Constructed|array $cms;
     public string $cek; // content encryption key
 
@@ -87,6 +90,9 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         ];
     }
 
+    /**
+     * @param string|array<string, mixed>|Constructed $encoded
+     */
     public static function load(string|array|Constructed $encoded): self
     {
         $r = new \ReflectionClass(self::class);
@@ -261,6 +267,9 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return $this->cms->valid();
     }
 
+    /**
+     * @param array{binary?: bool, ...} $options
+     */
     public function toString(array $options = []): string
     {
         if (isset($this->cms['content']['recipientInfos']) && count($this->cms['content']['recipientInfos'])) {
@@ -321,6 +330,9 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return $this->cms->__debugInfo();
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toArray(bool $convertPrimitives = false): array
     {
         $this->compile();
@@ -752,6 +764,9 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         $this->cms['content']['originatorInfo']['crls'][] = $crl;
     }
 
+    /**
+     * @return list<X509>
+     */
     public function getCertificates(): array
     {
         // EncryptedData does not have anywhere to add certs - just EnvelopedData

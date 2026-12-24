@@ -44,11 +44,33 @@ use phpseclib4\File\CMS\SignedData\Signer;
  */
 class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Stringable
 {
+    /**
+     * @var array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * }|null
+     */
     private ?array $mapping = null;
+    /**
+     * @var array<int|string, mixed>|null
+     */
     public ?array $decoded = null;
     public Choice|Constructed|null $parent = null;
     public int $depth = 0;
     public int|string $key;
+    /**
+     * @var array<string, callable|array<string, mixed>>
+     */
     public array $rules = [];
     private string $wrapping = '';
     private bool $forcedCache = false;
@@ -100,6 +122,23 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
         return $this->tag;
     }
 
+    /**
+     * @param array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * } $mapping
+     * @param array<string, callable|array<string, mixed>> $rules
+     */
     public function linkMapping(array $mapping, array $rules = []): void
     {
         $this->mapping = $mapping;
@@ -559,6 +598,22 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
         }
     }
 
+    /**
+     * @param array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * } $child
+     */
     private static function fillInDefault(array $child): BaseType
     {
         if ($child['type'] == ASN1::TYPE_INTEGER && isset($child['mapping'])) {
@@ -587,6 +642,30 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
      * The raw encoding of a child that is mapped to ANY: the whole element, or for an
      * EXPLICIT tag the element inside it. For tagged elements decodeBER's 'start' is the
      * position after the header.
+     *
+     * @param array{
+     *     start: int,
+     *     headerlength: int,
+     *     length?: ?int,
+     *     type: int,
+     *     constant?: int,
+     *     content: Element|BaseType|string,
+     *     actuallength?: int,
+     * } $temp
+     * @param array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * } $mapping
      */
     private function rawChild(array $temp, array $mapping): string
     {
@@ -598,6 +677,32 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
         return substr($this->buffer, $this->contentStart + $start, $length + $temp['headerlength']);
     }
 
+    /**
+     * @param list<array{
+     *     start: int,
+     *     headerlength: int,
+     *     length?: ?int,
+     *     type: int,
+     *     constant?: int,
+     *     content: Element|BaseType|string,
+     *     actuallength?: int,
+     * }> $decoded
+     * @param array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * } $children
+     * @return list<BaseType|Element>
+     */
     private function setSeqOuterLoop(array $decoded, array $children): array
     {
         $rules = $this->rules;
@@ -655,6 +760,31 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
         }
     }
 
+    /**
+     * @param array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * } $child
+     * @param array{
+     *     start: int,
+     *     headerlength: int,
+     *     length?: ?int,
+     *     type: int,
+     *     constant?: int,
+     *     content: Element|BaseType|string,
+     *     actuallength?: int,
+     * } $temp
+     */
     private function setSeqInnerLoop(array $child, array $temp, int $tempClass, string $key): BaseType|Element|null
     {
         $rules = isset($this->rules[$key]) && is_array($this->rules[$key]) ? $this->rules[$key] : [];
@@ -675,7 +805,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
                 $maymatch = $constant == $temp['constant'] && $childClass == $tempClass;
             } elseif (!isset($constant) && !isset($temp['constant'])) {
                 // Can only match if no constant expected and type matches or is generic.
-                $maymatch = !isset($child['constant']) && in_array($child['type'], [$temp['type'], ASN1::TYPE_ANY, ASN1::TYPE_CHOICE]);
+                $maymatch = in_array($child['type'], [$temp['type'], ASN1::TYPE_ANY, ASN1::TYPE_CHOICE]);
             } else {
                 $maymatch = false;
             }
@@ -894,6 +1024,9 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
         return $this->encoded();
     }
 
+    /**
+     * @return list<int|string>
+     */
     public function keys(): array
     {
         if (!$this->mapping) {
@@ -970,6 +1103,9 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
         return $this->mapping !== null;
     }
 
+    /**
+     * @return array<int|string, mixed>|'...'
+     */
     public function currentlyDecoded(): array|string
     {
         if (!$this->decoded) {
@@ -987,6 +1123,9 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
         return $output;
     }
 
+    /**
+     * @return array<int|string, mixed>
+     */
     public function toArray(bool $convertPrimitives = false): array
     {
         if ($this->mapping === null) {

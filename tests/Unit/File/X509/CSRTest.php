@@ -14,6 +14,7 @@ use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\Crypt\RSA\PrivateKey;
 use phpseclib4\Crypt\RSA\PublicKey;
+use phpseclib4\Exception\InvalidStateException;
 use phpseclib4\File\CSR;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Element;
@@ -280,5 +281,15 @@ yGSdZsGMatjn2ld+Ndj3uAYlujyKlqGcAOb53bu+PswH5KXTJJquOJH84UoKraog
         $obj->setSubjectDN($name);
         $obj->addDNProp('id-at-organizationName', 'phpseclib');
         $this->assertSame('CN = raw-element, O = phpseclib', $obj->getDN());
+    }
+
+    public function testRegisterExtension(): void
+    {
+        $mapping = ['type' => ASN1::TYPE_UTF8_STRING];
+        CSR::registerExtension('2.16.840.1.101.3.4.2.98', $mapping);
+        $this->assertSame($mapping, CSR::getRegisteredExtension('2.16.840.1.101.3.4.2.98'));
+
+        $this->expectException(InvalidStateException::class);
+        CSR::registerExtension('2.16.840.1.101.3.4.2.98', ['type' => ASN1::TYPE_ANY]);
     }
 }

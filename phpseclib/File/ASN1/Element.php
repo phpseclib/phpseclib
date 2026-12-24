@@ -25,6 +25,16 @@ namespace phpseclib4\File\ASN1;
  */
 class Element implements \Stringable
 {
+    /**
+     * @var array{}|array{
+     *     rawheader: string,
+     *     content: string,
+     *     start: int,
+     *     headerlength: int,
+     *     length: int,
+     *     type: int,
+     * }
+     */
     public array $metadata = [];
 
     /**
@@ -49,6 +59,16 @@ class Element implements \Stringable
         return $this->value;
     }
 
+    /**
+     * @param array{
+     *     rawheader: string,
+     *     content: string,
+     *     start: int,
+     *     headerlength: int,
+     *     length: int,
+     *     type: int,
+     * } $metadata
+     */
     public function addMetadata(array $metadata): void
     {
         $this->metadata = $metadata;

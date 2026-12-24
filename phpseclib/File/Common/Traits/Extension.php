@@ -29,6 +29,22 @@ use phpseclib4\File\ASN1\Types\{BaseType, Choice, OID, OctetString};
  */
 trait Extension
 {
+    /**
+     * @return array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * }|true|null
+     */
     private static function getMapping(string $extnId): array|bool|null
     {
         if (isset(self::$extensions[$extnId])) { // @phpstan-ignore staticProperty.notFound (The extension registry is optional on trait consumers; isset treats an absent registry as unregistered.)
@@ -191,6 +207,9 @@ trait Extension
         }
     }
 
+    /**
+     * @param array<int, array{extnId: OID|string, critical?: ASN1\Types\Boolean|bool, extnValue: mixed}|Constructed|Element>|Constructed|Element $extensions
+     */
     private static function mapOutExtensionsHelper(array|Constructed|Element &$extensions): void
     {
         if ($extensions instanceof Element) {
