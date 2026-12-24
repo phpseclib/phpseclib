@@ -17,7 +17,7 @@ use phpseclib4\File\CMS;
 use phpseclib4\File\X509;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class EncryptedDataTest extends PhpseclibTestCase
+final class EncryptedDataTest extends PhpseclibTestCase
 {
     public function testDecrypt(): void
     {

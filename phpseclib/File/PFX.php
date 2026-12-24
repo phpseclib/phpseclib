@@ -238,15 +238,14 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         if (isset($this->password)) { // there already is a password; simply changing the password is sufficient
             foreach ($this->pfx['authSafe']['content'] as $key => $value) {
                 $value = &$this->pfx['authSafe']['content'][$key];
-                switch ($value['contentType']) {
-                    case 'id-data':
-                        foreach ($value['content'] as $subkey => $subvalue) {
-                            $subvalue = &$value['content'][$subkey];
-                            if ($subvalue['bagId'] == 'PKCS8ShroudedKeyBag') {
-                                $subvalue['bagValue'] = $subvalue['bagValue']->withPassword($password);
-                            }
-                            unset($subvalue);
+                if ($value['contentType'] == 'id-data') {
+                    foreach ($value['content'] as $subkey => $subvalue) {
+                        $subvalue = &$value['content'][$subkey];
+                        if ($subvalue['bagId'] == 'PKCS8ShroudedKeyBag') {
+                            $subvalue['bagValue'] = $subvalue['bagValue']->withPassword($password);
                         }
+                        unset($subvalue);
+                    }
                 }
                 unset($value);
             }

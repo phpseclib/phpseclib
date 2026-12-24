@@ -64,7 +64,7 @@ class Binary extends Base
     /**
      * The modulo
      *
-     * @var int[]
+     * @var list<int>
      */
     protected array $modulo;
 
@@ -287,6 +287,8 @@ class Binary extends Base
 
     /**
      * Returns the modulo
+     *
+     * @return list<int>
      */
     public function getModulo(): array
     {

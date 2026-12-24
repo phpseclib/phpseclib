@@ -77,7 +77,7 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
 
     public Constructed|array|null $signer;
     public ?SignedData $cms = null;
-    public Constructed|null $parent;
+    public Constructed|null $parent = null;
     public int $depth = 0;
     public int|string $key;
 
@@ -114,8 +114,8 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
 
     public function toString(): string
     {
-        $this->mapOutAttrs('signedAttrs', $this->signer);
-        $this->mapOutAttrs('unsignedAttrs', $this->signer);
+        self::mapOutAttrs('signedAttrs', $this->signer);
+        self::mapOutAttrs('unsignedAttrs', $this->signer);
         $this->mapOutDNs('sid/issuerAndSerialNumber/issuer/rdnSequence');
 
         return ASN1::encodeDER($this->signer, Maps\SignerInfo::MAP);
@@ -235,6 +235,9 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
         }
     }
 
+    /**
+     * @return list<string>
+     */
     public function listSignedAttrs(): array
     {
         $names = [];
@@ -273,6 +276,9 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
         $this->signer['signedAttrs'][] = ['type' => $type, 'value' => [$value]];
     }
 
+    /**
+     * @return list<string>
+     */
     public function listUnsignedAttrs(): array
     {
         $names = [];

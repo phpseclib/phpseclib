@@ -29,7 +29,7 @@ use phpseclib4\Exception\PasswordNeededException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class KeyTest extends PhpseclibTestCase
+final class KeyTest extends PhpseclibTestCase
 {
     public function tearDown(): void
     {
@@ -790,6 +790,15 @@ MIIEDwIBADATBgcqhkjOPQIBBggqhkjOPQMBBwSCA/MwggPvAgEBBIID6P//////
         $this->assertInstanceOf(PrivateKey::class, $key);
     }
 
+    public function testLoadFormatSetsComment(): void
+    {
+        $private = EC::createKey('Ed25519');
+        foreach ([$private, $private->getPublicKey()] as $key) {
+            $openSSH = $key->toString('OpenSSH', ['comment' => 'user@host']);
+            $this->assertSame('user@host', EC::loadFormat('OpenSSH', $openSSH)->getComment());
+        }
+    }
+
     public function testECasJWK(): void
     {
         // keys are from https://datatracker.ietf.org/doc/html/rfc7517#appendix-A
@@ -1006,7 +1015,7 @@ Jq9z4moG4whp3JsuiBQG9wnaHVrQPA4=
     {
         // ECPrivateKey { 1, privateKey, [0] sect163k1 }: on a binary curve the point at
         // infinity doesn't fail the multiplication, so these loaded
-        $key = fn (string $d) => hex2bin('30' . sprintf('%02x', 14 + strlen($d) / 2) . '020101' . '04' . sprintf('%02x', strlen($d) / 2) . $d . 'a00706052b81040001');
+        $key = fn (string $d): string|false => hex2bin('30' . sprintf('%02x', 14 + strlen($d) / 2) . '020101' . '04' . sprintf('%02x', strlen($d) / 2) . $d . 'a00706052b81040001');
         return [
             'zero (empty)' => [$key('')],
             'zero' => [$key('00')],
@@ -1136,7 +1145,7 @@ aMkYgqbX0GDi9J8M21Baumkt+KC+ipRcVVjLnWWSDVY=
 
     public static function malformedKeys(): array
     {
-        $ssh = function ($type, $curve, $point): string {
+        $ssh = function (string $type, string $curve, string $point): string {
             $str = pack('N', strlen($type)) . $type . pack('N', strlen($curve)) . $curve . pack('N', strlen($point)) . $point;
             return "$type " . base64_encode($str);
         };
@@ -1242,5 +1251,12 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE=
         $blob = substr_replace($blob, '256', 20, 3);
         $this->expectException(NoKeyLoadedException::class);
         PublicKeyLoader::load('ecdsa-sha2-nistp256 ' . base64_encode($blob));
+    }
+
+    public function testCreatedKeyHasNoComment(): void
+    {
+        $key = EC::createKey('Ed25519');
+        $this->assertNull($key->getComment());
+        $this->assertNull($key->getPublicKey()->getComment());
     }
 }

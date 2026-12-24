@@ -26,7 +26,7 @@ use phpseclib4\Net\SSH2;
 use phpseclib4\Net\SSH2\MessageType;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class SSH2UnitTest extends PhpseclibTestCase
+final class SSH2UnitTest extends PhpseclibTestCase
 {
     public static function formatLogDataProvider(): array
     {
@@ -53,7 +53,7 @@ class SSH2UnitTest extends PhpseclibTestCase
         self::requireInternals(SSH2::class);
 
         $reflection = new \ReflectionClass(SSH2::class);
-        $masks = array_filter($reflection->getConstants(), fn ($k): bool => str_starts_with($k, 'MASK_'), ARRAY_FILTER_USE_KEY);
+        $masks = array_filter($reflection->getConstants(), fn (string $k): bool => str_starts_with($k, 'MASK_'), ARRAY_FILTER_USE_KEY);
         $bitmap = 0;
         foreach ($masks as $mask => $bit) {
             $this->assertSame(0, $bitmap & $bit, "Got unexpected mask {$mask}");
@@ -384,19 +384,6 @@ class SSH2UnitTest extends PhpseclibTestCase
         self::setVar($ssh, 'fsock', $client);
 
         return [$ssh, $server];
-    }
-
-    /**
-     * @param resource $server
-     * @param string[] $payloads
-     */
-    private static function writePackets($server, array $payloads): void
-    {
-        foreach ($payloads as $payload) {
-            $padding = 8 - ((strlen($payload) + 5) % 8);
-            $padding += $padding < 4 ? 8 : 0;
-            fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
-        }
     }
 
     public function testGetStreamTimeout(): void

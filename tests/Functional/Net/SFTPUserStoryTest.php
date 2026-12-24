@@ -16,7 +16,7 @@ use phpseclib4\Net\SFTP\FileType;
 use phpseclib4\Net\SFTP\StatusCode;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
 
-class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
+final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
 {
     /**
      * @var string
@@ -163,7 +163,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     public function testPutSizeGetFileCallback(SFTP $sftp): SFTP
     {
         self::$buffer = self::$exampleData;
-        $closure = function ($length): ?string {
+        $closure = function (int $length): ?string {
             $r = substr(self::$buffer, 0, $length);
             self::$buffer = substr(self::$buffer, $length);
             if (strlen($r)) {
@@ -795,7 +795,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     public function testRawlistCallback(SFTP $sftp): SFTP
     {
         $files = [];
-        $callback = function ($dir, $filename, $attributes) use (&$files): void {
+        $callback = function (string $dir, string $filename, array $attributes) use (&$files): void {
             $files[] = $filename;
         };
 
@@ -829,7 +829,7 @@ class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     {
         $sftp->put('test.txt', 'zzzzz');
         // @phpstan-ignore method.alreadyNarrowedType (Keep checking what get() returns at runtime.)
-        $this->assertNull($sftp->get('test.txt', function ($data): void {
+        $this->assertNull($sftp->get('test.txt', function (string $data): void {
             $this->assertSame('z', $data);
         }, 0, 1));
         return $sftp;

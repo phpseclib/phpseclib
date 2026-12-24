@@ -15,7 +15,7 @@ use phpseclib4\Net\SFTP;
 use phpseclib4\Net\SSH2;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
 
-class SSH2Test extends PhpseclibFunctionalTestCase
+final class SSH2Test extends PhpseclibFunctionalTestCase
 {
     public function getSSH2(): SSH2
     {
@@ -156,7 +156,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
                 return true;
             }
         };
-        $ssh->exec('pwd', \Closure::fromCallable([$callbackObject, 'callbackMethod']));
+        $ssh->exec('pwd', $callbackObject->callbackMethod(...));
         $this->assertGreaterThanOrEqual(1, $callbackObject->callCount, 'callbackMethod was not called');
 
         $this->assertFalse(
@@ -640,7 +640,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
                     self::requireInternals(SSH2::class);
                     $macCryptAlgorithms = array_filter(
                         SSH2::getSupportedEncryptionAlgorithms(),
-                        function ($algorithm) use ($ssh): bool {
+                        function (string $algorithm) use ($ssh): bool {
                             return !self::callFunc($ssh, 'encryption_algorithm_to_crypt_instance', [$algorithm])
                                 ->usesNonce();
                         }

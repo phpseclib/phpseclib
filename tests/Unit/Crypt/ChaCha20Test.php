@@ -14,7 +14,7 @@ use phpseclib4\Crypt\ChaCha20;
 use phpseclib4\Exception\BadDecryptionException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class ChaCha20Test extends PhpseclibTestCase
+final class ChaCha20Test extends PhpseclibTestCase
 {
     // see https://tools.ietf.org/html/rfc8439#section-2.3.2
     public function test232(): void

@@ -45,7 +45,7 @@ class BCMath64 extends BCMath
      */
     protected function initialize(int $base): void
     {
-        if (abs($base) != 256) {
+        if (abs($base) !== 256) {
             parent::initialize($base);
             return;
         }

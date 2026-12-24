@@ -13,9 +13,9 @@ namespace phpseclib4\Tests\Unit\Math\PrimeField;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\BigInteger\Engines\GMP;
 
-class GMPTest extends TestCase
+final class GMPTest extends TestCase
 {
-    private static $defaultEngine;
+    private static array $defaultEngine;
 
     public static function setUpBeforeClass(): void
     {

@@ -12,7 +12,7 @@ namespace phpseclib4\Tests\Unit\Math\BigInteger;
 
 use phpseclib4\Math\BigInteger\Engines\BCMath;
 
-class BCMathTest extends TestCase
+final class BCMathTest extends TestCase
 {
     public static function setUpBeforeClass(): void
     {

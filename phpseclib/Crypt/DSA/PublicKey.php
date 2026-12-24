@@ -16,6 +16,7 @@ namespace phpseclib4\Crypt\DSA;
 use phpseclib4\Crypt\{Common, DSA};
 use phpseclib4\Crypt\DSA\Formats\Signature\ASN1 as ASN1Signature;
 use phpseclib4\Exception\{BadConfigurationException, UnexpectedValueException};
+use phpseclib4\Math\BigInteger;
 
 /**
  * DSA Public Key
@@ -59,7 +60,7 @@ final class PublicKey extends DSA implements Common\PublicKey
         }
 
         if (function_exists('openssl_get_md_methods') && self::$forcedEngine !== 'PHP') {
-            if (in_array($this->hash->getHash(), openssl_get_md_methods())) {
+            if (in_array($this->hash->getHash(), openssl_get_md_methods(), true)) {
                 $sig = $format !== 'ASN1' ? ASN1Signature::save($r, $s) : $signature;
 
                 $result = openssl_verify($message, $sig, $this->toString('PKCS8'), $this->hash->getHash());
@@ -100,6 +101,9 @@ final class PublicKey extends DSA implements Common\PublicKey
         return $type::savePublicKey($this->p, $this->q, $this->g, $this->y, $options);
     }
 
+    /**
+     * @return array{p: BigInteger, q: BigInteger, g: BigInteger, y: BigInteger}
+     */
     public function toArray(): array
     {
         return [

@@ -138,7 +138,7 @@ abstract class PHP extends Engine
                 );
                 while (strlen($x)) {
                     $temp = $temp->multiply($multiplier);
-                    $temp = $temp->add(new static($this->int2bytes((int) substr($x, 0, static::MAX10LEN)), 256));
+                    $temp = $temp->add(new static(self::int2bytes((int) substr($x, 0, static::MAX10LEN)), 256));
                     $x = substr($x, static::MAX10LEN);
                 }
 
@@ -508,7 +508,7 @@ abstract class PHP extends Engine
         }
 
         if (count($y->value) === 1) {
-            [$q, $r] = $this->divide_digit($this->value, $y->value[0]);
+            [$q, $r] = self::divide_digit($this->value, $y->value[0]);
             $quotient = new static();
             $remainder = new static();
             $quotient->value = $q;
@@ -735,12 +735,12 @@ abstract class PHP extends Engine
 
         $value = static::trim($value);
 
-        if (isset($result->bitmask)) {
+        if ($result->bitmask !== null) {
             $length = min(count($value), count($result->bitmask->value));
             $value = array_slice($value, 0, $length);
 
             for ($i = 0; $i < $length; ++$i) {
-                $value[$i] = $value[$i] & $result->bitmask->value[$i];
+                $value[$i] &= $result->bitmask->value[$i];
             }
 
             $value = static::trim($value);
@@ -969,7 +969,7 @@ abstract class PHP extends Engine
      */
     protected static function baseSquare(array $value): array
     {
-        if (empty($value)) {
+        if ($value === []) {
             return [];
         }
         $square_value = self::array_repeat(0, 2 * count($value));
@@ -1180,9 +1180,9 @@ abstract class PHP extends Engine
         $width = intdiv($split, static::BASE);
         if (!$width) {
             $arr = $this->bitwise_small_split($split);
-            return array_map(function ($digit): static {
+            return array_map(function (int $digit): static {
                 $temp = new static();
-                $temp->value = $digit != 0 ? [$digit] : [];
+                $temp->value = $digit !== 0 ? [$digit] : [];
                 return $temp;
             }, $arr);
         }

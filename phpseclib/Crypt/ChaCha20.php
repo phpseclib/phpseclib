@@ -166,7 +166,7 @@ class ChaCha20 extends Salsa20
         $params = [$ciphertext, $this->aad, $this->nonce, $this->key];
 
         if ($this->usePoly1305) {
-            if (!isset($this->oldtag)) {
+            if ($this->oldtag === null) {
                 throw new InvalidStateException('Authentication Tag has not been set');
             }
             // libsodium only accepts 16 byte tags
@@ -205,7 +205,7 @@ class ChaCha20 extends Salsa20
     private function decrypt_with_openssl_aead(string $ciphertext): string
     {
         //assert($this->usingGeneratedPoly1305Key);
-        if (!isset($this->oldtag)) {
+        if ($this->oldtag === null) {
             throw new InvalidStateException('Authentication Tag has not been set - call setTag() first');
         }
         $plaintext = openssl_decrypt($ciphertext, 'chacha20-poly1305', $this->key, OPENSSL_RAW_DATA, $this->nonce, $this->oldtag, $this->aad);
@@ -274,11 +274,11 @@ class ChaCha20 extends Salsa20
 
         $this->changed = $this->nonIVChanged = false;
 
-        if (!isset($this->nonce)) {
+        if ($this->nonce === null) {
             throw new InvalidStateException('No nonce has been defined - call setNonce() first');
         }
 
-        if (!isset($this->key)) {
+        if ($this->key === null) {
             throw new InvalidStateException('No key has been defined - call setKey() first');
         }
 

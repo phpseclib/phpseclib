@@ -19,7 +19,7 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Element;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class CSRTest extends PhpseclibTestCase
+final class CSRTest extends PhpseclibTestCase
 {
     public function testLoadCSR(): void
     {

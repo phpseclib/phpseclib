@@ -32,12 +32,12 @@ abstract class PhpseclibFunctionalTestCase extends PhpseclibTestCase
         return $this->_getEnv($variable);
     }
 
-    private function _getEnv($variable): string|false
+    private function _getEnv(string $variable): string|false
     {
         return getenv($this->_prefixEnvVariable($variable));
     }
 
-    private function _prefixEnvVariable($variable): string
+    private function _prefixEnvVariable(string $variable): string
     {
         return 'PHPSECLIB_' . $variable;
     }

@@ -156,11 +156,11 @@ final class PrivateKey extends EC implements Common\PrivateKey
                 if (!function_exists('sodium_crypto_sign_detached')) {
                     throw new BadConfigurationException('Engine libsodium is forced but unsupported for Ed25519 / Ed448');
                 }
-                if (isset($this->context)) {
+                if ($this->context !== null) {
                     throw new BadConfigurationException('Engine libsodium is forced but unsupported for Ed25519ctx (context)');
                 }
             }
-            if (function_exists('sodium_crypto_sign_detached') && !isset($this->context)) {
+            if (function_exists('sodium_crypto_sign_detached') && $this->context === null) {
                 $result = sodium_crypto_sign_detached($message, $this->withPassword()->toString('libsodium'));
                 $signature = $shortFormat === 'SSH2' ? Strings::packSSH2('ss', 'ssh-' . strtolower($this->getCurve()), $result) : $result;
                 if ($source instanceof Signable) {
@@ -180,11 +180,11 @@ final class PrivateKey extends EC implements Common\PrivateKey
                         throw new BadConfigurationException('Engine OpenSSL is forced but unsupported for Ed25519 / Ed448');
                     }
                     // OpenSSL supports Ed25519/Ed448 but not Ed25519ctx (context), so skip if context is set
-                    if (isset($this->context)) {
+                    if ($this->context !== null) {
                         throw new BadConfigurationException("Engine OpenSSL is forced but unsupported for Ed25519 / Ed448 curves with context's");
                     }
                 }
-                if (defined($keyTypeConstant) && !isset($this->context)) {
+                if (defined($keyTypeConstant) && $this->context === null) {
                     $result = '';
                     // algorithm 0 is used because EdDSA has a built-in hash
                     openssl_sign($message, $result, $this->withPassword()->toString('PKCS8'), 0);
@@ -213,7 +213,7 @@ final class PrivateKey extends EC implements Common\PrivateKey
             $secret = substr($hash->hash($this->secret), $curve::SIZE);
 
             if ($curve instanceof Ed25519) {
-                $dom = !isset($this->context) ? '' :
+                $dom = $this->context === null ? '' :
                     'SigEd25519 no Ed25519 collisions' . "\0" . chr(strlen($this->context)) . $this->context;
             } else {
                 $context = $this->context ?? '';
@@ -247,7 +247,7 @@ final class PrivateKey extends EC implements Common\PrivateKey
         // at this point $forcedEngine is either PHP or null. either that OR openssl_get_md_methods() exists
 
         if (self::$forcedEngine !== 'PHP') {
-            if (in_array($this->hash->getHash(), openssl_get_md_methods())) {
+            if (in_array($this->hash->getHash(), openssl_get_md_methods(), true)) {
                 $signature = '';
                 // we use specified curves to avoid issues with OpenSSL possibly not supporting a given named curve;
                 // doing this may mean some curve-specific optimizations can't be used but idk if OpenSSL even

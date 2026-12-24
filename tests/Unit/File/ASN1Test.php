@@ -37,7 +37,7 @@ use phpseclib4\File\CMS\SignedData\Signer;
 use phpseclib4\File\{CRL, CSR, PFX, SPKAC};
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class ASN1Test extends PhpseclibTestCase
+final class ASN1Test extends PhpseclibTestCase
 {
     public function testEncodeTimeValuesInGMTWithoutMutatingSource(): void
     {

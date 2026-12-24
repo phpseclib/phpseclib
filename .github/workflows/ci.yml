@@ -64,6 +64,36 @@ jobs:
                 run: vendor/bin/phpcs
             -   name: PHPStan
                 run: composer phpstan
+    rector:
+        name: Rector
+        timeout-minutes: 5
+        runs-on: ubuntu-latest
+        steps:
+            -   name: Checkout
+                uses: actions/checkout@v7
+            -   name: Setup PHP
+                uses: shivammathur/setup-php@v2
+                with:
+                    php-version: '8.6'
+                env:
+                    update: true
+            -   name: Get Composer Cache Directory and Week
+                id: composer-cache
+                run: |
+                    echo "dir=$(composer config cache-dir)" >> "$GITHUB_OUTPUT"
+                    echo "week=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+            -   name: Cache Composer Packages
+                # there's no composer.lock, so the key wouldn't change when new package versions come out. the week
+                # makes it change, so the cache is saved again (starting from last week's) once a week
+                uses: actions/cache@v6
+                with:
+                    path: ${{ steps.composer-cache.outputs.dir }}
+                    key: composer-${{ runner.os }}-${{ github.job }}-${{ hashFiles('composer.json') }}-${{ steps.composer-cache.outputs.week }}
+                    restore-keys: composer-${{ runner.os }}-${{ github.job }}-
+            -   name: Composer Install
+                run: composer update --with-all-dependencies --no-interaction
+            -   name: Rector
+                run: vendor/bin/rector process --dry-run --ansi
     tests:
         name: Tests
         timeout-minutes: 30
