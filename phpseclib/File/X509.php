@@ -1524,7 +1524,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             }
             if (isset($subject['subjectKeyIdentifier'])) {
                 $subjectKeyID = $this->getExtension('id-ce-subjectKeyIdentifier');
-                return isset($subjectKeyID['subjectKeyIdentifier']) && $subject['subjectKeyIdentifier']->value === $subjectKeyID['extnValue']->value;
+                return isset($subjectKeyID) && $subject['subjectKeyIdentifier']->value === $subjectKeyID['extnValue']->value;
             }
             // it shouldn't be possible to get to this point
             return false;
