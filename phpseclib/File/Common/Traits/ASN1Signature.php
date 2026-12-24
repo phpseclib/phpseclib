@@ -33,6 +33,7 @@ trait ASN1Signature
     /**
      * Identify signature algorithm from private key
      *
+     * @return array{algorithm: string, parameters?: ExplicitNull|\phpseclib4\File\ASN1\Element}
      * @throws UnsupportedAlgorithmException if the algorithm is unsupported
      */
     private static function identifySignatureAlgorithmHelper(#[\SensitiveParameter] PrivateKey $key): array

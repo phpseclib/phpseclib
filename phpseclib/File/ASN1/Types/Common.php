@@ -24,8 +24,30 @@ use phpseclib4\Exception\BadMethodCallException;
  */
 trait Common
 {
+    /**
+     * @var array{
+     *     rawheader?: string,
+     *     content?: string,
+     *     start?: int,
+     *     headerlength?: int,
+     *     length?: int,
+     *     type?: int,
+     *     wrapping?: string,
+     *     forcedCache?: true,
+     * }
+     */
     public array $metadata = [];
 
+    /**
+     * @param array{
+     *     rawheader: string,
+     *     content: string,
+     *     start: int,
+     *     headerlength: int,
+     *     length: int,
+     *     type: int,
+     * } $metadata
+     */
     public function addMetadata(array $metadata): void
     {
         $this->metadata = $metadata;
@@ -43,7 +65,7 @@ trait Common
 
     public function isCacheForced(): bool
     {
-        return isset($this->metadata['forcedCache']) && $this->metadata['forcedCache'];
+        return isset($this->metadata['forcedCache']);
     }
 
     public function setWrapping(string $wrapping): void

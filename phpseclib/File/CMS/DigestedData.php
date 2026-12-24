@@ -33,6 +33,9 @@ use phpseclib4\File\{ASN1, CMS};
  */
 class DigestedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
 {
+    /**
+     * @var Constructed|array<string, mixed>
+     */
     private Constructed|array $cms;
 
     public function __construct(string $data, string $hashAlgorithm = 'sha256')
@@ -61,6 +64,9 @@ class DigestedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
     // CMS::load() takes care of the PEM / DER encoding toggling
     // if you want to load an array or Constructed as a SignedData instance you'll
     // need to call CMS\SignedData::load()
+    /**
+     * @param string|array<string, mixed>|Constructed $encoded
+     */
     public static function load(string|array|Constructed $encoded): self
     {
         $r = new \ReflectionClass(self::class);
@@ -141,6 +147,9 @@ class DigestedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return $this->cms->valid();
     }
 
+    /**
+     * @param array{binary?: bool, ...} $options
+     */
     public function toString(array $options = []): string
     {
         if ($this->cms instanceof Constructed) {
@@ -189,6 +198,9 @@ class DigestedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return hash_equals($actual, $expected);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toArray(bool $convertPrimitives = false): array
     {
         $this->compile();
