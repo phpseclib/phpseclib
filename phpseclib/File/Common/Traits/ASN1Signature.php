@@ -126,6 +126,8 @@ trait ASN1Signature
     /**
      * $signatureAlgorithm is either the algorithm OID or the whole AlgorithmIdentifier. X509, CSR and CRL
      * pass the latter so that the parameters can be checked when the algorithm has rules for them.
+     *
+     * @param OID|string|array{algorithm: OID|string, parameters?: mixed}|Constructed $signatureAlgorithm
      */
     private static function validateSignatureHelper(PublicKey $key, OID|string|array|Constructed $signatureAlgorithm, BitString $signature, string $signatureSubject): bool
     {

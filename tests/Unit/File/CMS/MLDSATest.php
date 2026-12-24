@@ -31,7 +31,7 @@ use function strlen;
  * The fixtures are the ones of tests/Unit/File/X509/mldsa (see the README.md there): cms-ML-DSA-44.pem was
  * signed by the ML-DSA-44 leaf with SHA-512 as the digest, which is the one every parameter set has to support.
  */
-class MLDSATest extends PhpseclibTestCase
+final class MLDSATest extends PhpseclibTestCase
 {
     private const MESSAGE = "ML-DSA in CMS: signed by the ML-DSA-44 leaf, digest SHA-512\n";
 
@@ -98,7 +98,9 @@ class MLDSATest extends PhpseclibTestCase
         $this->assertFalse(isset($signer['signatureAlgorithm']['parameters']));
         // RFC 9882, section 3.3
         $this->assertSame('id-sha512', (string) $signer['digestAlgorithm']['algorithm']);
-        $this->assertSame('ML-DSA-65', $signer->getCertificate()->getPublicKey()->getParameterSet());
+        $publicKey = $signer->getCertificate()->getPublicKey();
+        $this->assertInstanceOf(PublicKey::class, $publicKey);
+        $this->assertSame('ML-DSA-65', $publicKey->getParameterSet());
 
         $cms = CMS::load("$cms");
         $this->assertTrue($cms->validateSignature(false));
