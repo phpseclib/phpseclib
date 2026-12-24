@@ -137,6 +137,9 @@ abstract class JWK extends Progenitor
         $curveName = $reflect->isFinal() ?
             $reflect->getParentClass()->getShortName() :
             $reflect->getShortName();
+        if ($curveName === 'Prime' || $curveName === 'Binary') {
+            throw new UnsupportedCurveException("Specified curves aren't supported");
+        }
         throw new UnsupportedCurveException("$curveName is not a supported curve");
     }
 
