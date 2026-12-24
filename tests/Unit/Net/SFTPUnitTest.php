@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Exception\ConnectionClosedException;
 use phpseclib4\Exception\FileSystemException;
+use phpseclib4\Exception\InvalidStateException;
 use phpseclib4\Exception\TimeoutException;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Net\SFTP;
@@ -256,6 +257,101 @@ final class SFTPUnitTest extends PhpseclibTestCase
             pack('NCN4', 17, PacketType::STATUS, 1, StatusCode::OK, 0, 0),
         ]);
         $this->assertSame('hello', $sftp->get('file.txt', null, 0, 5));
+    }
+
+    public function testPathsAfterRefusedRealpath(): void
+    {
+        self::requireInternals(SFTP::class);
+
+        $sftp = new class extends SFTP {
+            /**
+             * Path of the last SSH_FXP_OPEN
+             */
+            public ?string $opened = null;
+
+            /**
+             * Paths of the SSH_FXP_REALPATH requests
+             *
+             * @var list<string>
+             */
+            public array $probes = [];
+
+            /**
+             * SFTP packets waiting to be read
+             *
+             * @var list<string>
+             */
+            private array $responses = [];
+
+            public function __construct()
+            {
+                parent::__construct('localhost');
+
+                // what logging in and getting the server's SFTP version would have set up
+                $this->bitmap = SSH2::MASK_LOGIN;
+                (new \ReflectionProperty(SFTP::class, 'partial_init'))->setValue($this, true);
+                (new \ReflectionProperty(SFTP::class, 'defaultVersion'))->setValue($this, 3);
+                (new \ReflectionProperty(SFTP::class, 'use_request_id'))->setValue($this, true);
+            }
+
+            protected function send_channel_packet(int $client_channel, string $data): void
+            {
+                // an SFTP packet is its length, its type, its request id and its payload
+                [, $type, $id] = Strings::unpackSSH2('NCN', $data);
+                switch ($type) {
+                    case PacketType::REALPATH:
+                        $this->probes[] = Strings::unpackSSH2('s', $data)[0];
+                        $this->respond(PacketType::STATUS, $id, Strings::packSSH2('Nss', StatusCode::PERMISSION_DENIED, '', ''));
+                        break;
+                    case PacketType::OPENDIR:
+                        $this->respond(PacketType::HANDLE, $id, Strings::packSSH2('s', 'handle'));
+                        break;
+                    case PacketType::OPEN:
+                        [$this->opened] = Strings::unpackSSH2('s', $data);
+                        $this->respond(PacketType::HANDLE, $id, Strings::packSSH2('s', 'handle'));
+                        break;
+                    case PacketType::READ:
+                        $this->respond(PacketType::DATA, $id, Strings::packSSH2('s', 'contents'));
+                        break;
+                    case PacketType::CLOSE:
+                        $this->respond(PacketType::STATUS, $id, Strings::packSSH2('Nss', StatusCode::OK, '', ''));
+                        break;
+                    default:
+                        throw new \UnexpectedValueException("Unexpected SFTP packet type $type");
+                }
+            }
+
+            protected function get_channel_packet(int $client_channel, bool $skip_extended = false): string
+            {
+                if (!count($this->responses)) {
+                    throw new \UnexpectedValueException('No SFTP packet to read');
+                }
+                return array_shift($this->responses);
+            }
+
+            private function respond(int $type, int $id, string $data): void
+            {
+                $this->responses[] = pack('NCNa*', strlen($data) + 5, $type, $id, $data);
+            }
+        };
+
+        $this->assertSame('', $sftp->pwd());
+
+        $this->assertSame('contents', $sftp->get('/dir/file.txt', null, 0, 8));
+        $this->assertSame('/dir/file.txt', $sftp->opened);
+
+        $sftp->opened = null;
+        try {
+            $sftp->get('dir/file.txt', null, 0, 8);
+            $this->fail('Expected a relative path to be refused');
+        } catch (InvalidStateException $e) {
+        }
+        $this->assertNull($sftp->opened);
+
+        $sftp->chdir('/dir');
+        $this->assertSame('contents', $sftp->get('file.txt', null, 0, 8));
+        $this->assertSame('/dir/file.txt', $sftp->opened);
+        $this->assertSame(['.'], $sftp->probes);
     }
 
     /**
