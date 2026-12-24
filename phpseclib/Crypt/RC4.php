@@ -44,9 +44,14 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
-use SensitiveParameter;
 use phpseclib4\Crypt\Common\StreamCipher;
 use phpseclib4\Exception\LengthException;
+
+use function chr;
+use function defined;
+use function ord;
+use function range;
+use function strlen;
 
 /**
  * Pure-PHP implementation of RC4.
@@ -128,7 +133,7 @@ class RC4 extends StreamCipher
      *
      * Keys can be between 1 and 256 bytes long.
      */
-    public function setKey(#[SensitiveParameter] string $key): void
+    public function setKey(#[\SensitiveParameter] string $key): void
     {
         $length = strlen($key);
         if ($length < 1 || $length > 256) {
@@ -145,7 +150,7 @@ class RC4 extends StreamCipher
      * @see Common\SymmetricKey::decrypt()
      * @see self::crypt()
      */
-    public function encrypt(#[SensitiveParameter] string $plaintext): string
+    public function encrypt(#[\SensitiveParameter] string $plaintext): string
     {
         if (!isset($this->engine) || $this->engine !== self::ENGINE_INTERNAL) {
             return parent::encrypt($plaintext);
@@ -222,7 +227,7 @@ class RC4 extends StreamCipher
      * @see self::decrypt()
      * @see self::encrypt()
      */
-    private function crypt(#[SensitiveParameter] string $text, int $mode): string
+    private function crypt(#[\SensitiveParameter] string $text, int $mode): string
     {
         if ($this->changed) {
             $this->setup();

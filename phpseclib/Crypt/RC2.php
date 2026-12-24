@@ -35,9 +35,15 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
-use SensitiveParameter;
 use phpseclib4\Crypt\Common\BlockCipher;
 use phpseclib4\Exception\LengthException;
+
+use function array_unshift;
+use function array_values;
+use function defined;
+use function pack;
+use function strlen;
+use function unpack;
 
 /**
  * Pure-PHP implementation of RC2.
@@ -278,7 +284,7 @@ class RC2 extends BlockCipher
      * @throws LengthException if the key length isn't supported
      * @see Common\SymmetricKey::setKey()
      */
-    public function setKey(#[SensitiveParameter] string $key, ?int $t1 = null): void
+    public function setKey(#[\SensitiveParameter] string $key, ?int $t1 = null): void
     {
         $this->orig_key = $key;
 
@@ -334,7 +340,7 @@ class RC2 extends BlockCipher
      *
      * @see self::decrypt()
      */
-    public function encrypt(#[SensitiveParameter] string $plaintext): string
+    public function encrypt(#[\SensitiveParameter] string $plaintext): string
     {
         if (isset($this->engine) && $this->engine === self::ENGINE_OPENSSL) {
             $temp = $this->key;

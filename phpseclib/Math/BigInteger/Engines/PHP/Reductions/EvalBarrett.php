@@ -15,9 +15,18 @@ declare(strict_types=1);
 
 namespace phpseclib4\Math\BigInteger\Engines\PHP\Reductions;
 
-use Closure;
 use phpseclib4\Math\BigInteger\Engines\PHP;
 use phpseclib4\Math\BigInteger\Engines\PHP\Base;
+
+use function abs;
+use function array_map;
+use function array_unshift;
+use function count;
+use function floor;
+use function fmod;
+use function implode;
+use function is_float;
+use function uniqid;
 
 /**
  * PHP Dynamic Barrett Modular Exponentiation Engine
@@ -31,7 +40,7 @@ abstract class EvalBarrett extends Base
      *
      * @see self::generateCustomReduction
      */
-    private static Closure $custom_reduction;
+    private static \Closure $custom_reduction;
 
     /**
      * Barrett Modular Reduction
@@ -52,7 +61,7 @@ abstract class EvalBarrett extends Base
     /**
      * Generate Custom Reduction
      */
-    protected static function generateCustomReduction(PHP $m, string $class): Closure
+    protected static function generateCustomReduction(PHP $m, string $class): \Closure
     {
         $m_length = count($m->value);
 

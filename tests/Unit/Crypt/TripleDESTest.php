@@ -15,6 +15,12 @@ use phpseclib4\Crypt\TripleDES;
 use phpseclib4\Exception\InvalidStateException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function base64_decode;
+use function base64_encode;
+use function bin2hex;
+use function pack;
+use function str_repeat;
+
 final class TripleDESTest extends PhpseclibTestCase
 {
     /**

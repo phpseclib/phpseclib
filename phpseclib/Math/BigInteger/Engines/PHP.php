@@ -15,8 +15,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Math\BigInteger\Engines;
 
-use Exception;
-use GMP;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Exception\{
     BadConfigurationException,
@@ -24,6 +22,36 @@ use phpseclib4\Exception\{
     InvalidArgumentException
 };
 use phpseclib4\Math\BigInteger\Engines\PHP\DefaultEngine;
+
+use function abs;
+use function array_fill;
+use function array_map;
+use function array_merge;
+use function array_pad;
+use function array_pop;
+use function array_reverse;
+use function array_slice;
+use function array_unshift;
+use function ceil;
+use function chr;
+use function count;
+use function defined;
+use function floor;
+use function function_exists;
+use function implode;
+use function intdiv;
+use function intval;
+use function log;
+use function ltrim;
+use function max;
+use function min;
+use function opcache_get_status;
+use function pack;
+use function str_pad;
+use function str_repeat;
+use function strlen;
+use function strtoupper;
+use function substr;
 
 /**
  * Pure-PHP Engine.
@@ -95,10 +123,10 @@ abstract class PHP extends Engine
     /**
      * Default constructor
      *
-     * @param int|string|GMP $x integer Base-10 number or base-$base number if $base set.
+     * @param int|string|\GMP $x integer Base-10 number or base-$base number if $base set.
      * @see parent::__construct()
      */
-    public function __construct(int|string|GMP $x = 0, int $base = 10)
+    public function __construct(int|string|\GMP $x = 0, int $base = 10)
     {
         static::$isValidEngine[static::class] ??= static::isValidEngine();
         if (!static::$isValidEngine[static::class]) {
@@ -964,7 +992,7 @@ abstract class PHP extends Engine
         try {
             $class = static::$modexpEngine[static::class];
             return $class::powModHelper($this, $e, $n, static::class);
-        } catch (Exception) {
+        } catch (\Exception) {
             return DefaultEngine::powModHelper($this, $e, $n, static::class);
         }
     }

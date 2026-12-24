@@ -14,12 +14,18 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC\Curves;
 
-use SensitiveParameter;
 use phpseclib4\Crypt\EC\BaseCurves\TwistedEdwards;
 use phpseclib4\Crypt\Hash;
 use phpseclib4\Exception\{InvalidStateException, UnexpectedValueException, UnsupportedValueException};
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
+
+use function chr;
+use function count;
+use function random_bytes;
+use function strlen;
+use function strrev;
+use function substr;
 
 class Ed448 extends TwistedEdwards
 {
@@ -100,7 +106,7 @@ class Ed448 extends TwistedEdwards
      *
      * @return array{dA: BigInteger, secret: string}
      */
-    public function extractSecret(#[SensitiveParameter] string $str): array
+    public function extractSecret(#[\SensitiveParameter] string $str): array
     {
         if (strlen($str) !== 57) {
             throw new UnexpectedValueException('Private Key should be 57-bytes long');

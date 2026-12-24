@@ -18,6 +18,18 @@ use phpseclib4\Exception\UnsupportedAlgorithmException;
 use phpseclib4\Exception\UnsupportedValueException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function array_filter;
+use function bin2hex;
+use function fclose;
+use function fopen;
+use function is_resource;
+use function pack;
+use function preg_match;
+use function sprintf;
+use function str_repeat;
+use function strtolower;
+use function substr;
+
 final class HashTest extends PhpseclibTestCase
 {
     protected function assertHashesTo(string $hash, string $message, string $expected): void

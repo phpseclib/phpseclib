@@ -15,13 +15,17 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\Common\Traits;
 
-use SensitiveParameter;
 use phpseclib4\Crypt\{AES, DES, RC2, RC4, TripleDES};
 use phpseclib4\Crypt\Common\SymmetricKey;
 use phpseclib4\Exception\UnsupportedAlgorithmException;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Constructed, Maps};
 use phpseclib4\File\ASN1\Types\OctetString;
+
+use function preg_match;
+use function random_bytes;
+use function str_replace;
+use function substr;
 
 /**
  * PKCS12 PBKDF Helper for Symmetric Keys and MACs
@@ -196,7 +200,7 @@ trait ASN1AlgorithmIdentifier
      */
     private static function getCryptoObjectFromAlgorithmIdentifier(
         array|Constructed $data,
-        #[SensitiveParameter] string $password
+        #[\SensitiveParameter] string $password
     ): SymmetricKey {
         $meta = [];
         $algorithm = (string) $data['algorithm'];
@@ -274,7 +278,7 @@ trait ASN1AlgorithmIdentifier
      */
     protected static function setupPBKDF2(
         array|Constructed $keyDerivationFunc,
-        #[SensitiveParameter] string $password,
+        #[\SensitiveParameter] string $password,
         SymmetricKey $cipher
     ): void {
         switch ($keyDerivationFunc['algorithm']) {
@@ -314,7 +318,7 @@ trait ASN1AlgorithmIdentifier
      * } $options
      */
     private static function getCryptoObjectFromParams(
-        #[SensitiveParameter] string $password,
+        #[\SensitiveParameter] string $password,
         array $options
     ): SymmetricKey {
         $salt = random_bytes(8);

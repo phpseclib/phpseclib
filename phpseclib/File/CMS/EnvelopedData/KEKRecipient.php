@@ -17,7 +17,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\CMS\EnvelopedData;
 
-use SensitiveParameter;
 use phpseclib4\Exception\UnsupportedAlgorithmException;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Constructed, Maps};
@@ -30,7 +29,7 @@ class KEKRecipient extends Recipient implements DerivableKey, SearchableKey
         return ASN1::mapConstructed($decoded, Maps\KEKRecipientInfo::MAP);
     }
 
-    public function withKey(#[SensitiveParameter] string $key): self
+    public function withKey(#[\SensitiveParameter] string $key): self
     {
         $kek = $key;
         $encryptedKey = (string) $this->recipient['encryptedKey'];

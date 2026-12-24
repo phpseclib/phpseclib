@@ -10,7 +10,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\RSA;
 
-use ErrorException;
 use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\Hash;
 use phpseclib4\Crypt\PublicKeyLoader;
@@ -24,6 +23,19 @@ use phpseclib4\Exception\KeyConstraintException;
 use phpseclib4\Exception\UnsupportedAlgorithmException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
+
+use function array_map;
+use function base64_decode;
+use function defined;
+use function function_exists;
+use function openssl_private_decrypt;
+use function pack;
+use function restore_error_handler;
+use function set_error_handler;
+use function str_repeat;
+use function strlen;
+use function strtr;
+use function trim;
 
 final class ModeTest extends PhpseclibTestCase
 {
@@ -117,7 +129,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
 
         RSA::forceEngine('OpenSSL');
         set_error_handler(function (int $errno, string $errstr): never {
-            throw new ErrorException($errstr, 0, $errno);
+            throw new \ErrorException($errstr, 0, $errno);
         });
 
         try {

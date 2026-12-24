@@ -31,8 +31,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
-use ReflectionClass;
-use SensitiveParameter;
 use phpseclib4\Crypt\Common\AsymmetricKey;
 use phpseclib4\Crypt\DSA\{Parameters, PrivateKey, PublicKey};
 use phpseclib4\Exception\{
@@ -43,6 +41,14 @@ use phpseclib4\Exception\{
     ResourceLimitException
 };
 use phpseclib4\Math\BigInteger;
+
+use function count;
+use function defined;
+use function is_int;
+use function openssl_error_string;
+use function openssl_pkey_export;
+use function openssl_pkey_new;
+use function strlen;
 
 /**
  * Pure-PHP FIPS 186-4 compliant implementation of DSA.
@@ -104,7 +110,7 @@ abstract class DSA extends AsymmetricKey
     {
         self::initialize_static_variables();
 
-        $class = new ReflectionClass(static::class);
+        $class = new \ReflectionClass(static::class);
         if ($class->isFinal()) {
             throw new BadMethodCallException('createParameters() should not be called from final classes (' . static::class . ')');
         }
@@ -185,7 +191,7 @@ abstract class DSA extends AsymmetricKey
             throw new BadConfigurationException("Engine OpenSSL is forced but unsupported for DSA");
         }
 
-        $class = new ReflectionClass(static::class);
+        $class = new \ReflectionClass(static::class);
         if ($class->isFinal()) {
             throw new BadMethodCallException('createKey() should not be called from final classes (' . static::class . ')');
         }
@@ -256,7 +262,7 @@ abstract class DSA extends AsymmetricKey
      *     ...
      * } $components
      */
-    protected static function onLoad(#[SensitiveParameter] array $components): Parameters|PrivateKey|PublicKey
+    protected static function onLoad(#[\SensitiveParameter] array $components): Parameters|PrivateKey|PublicKey
     {
         // FIPS 186-4 4.1 and 4.5: 1 < g < p, 0 < x < q, and 1 < y < p. Values out of range
         // make the arithmetic fail (p = 0 or q = 0 is a DivisionByZeroError).

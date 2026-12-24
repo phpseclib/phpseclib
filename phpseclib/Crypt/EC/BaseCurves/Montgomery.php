@@ -26,12 +26,15 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC\BaseCurves;
 
-use SensitiveParameter;
 use phpseclib4\Crypt\EC\Curves\Curve25519;
 use phpseclib4\Exception\{BadMethodCallException, InvalidStateException, UnsupportedValueException};
 use phpseclib4\Math\Common\FiniteField\Integer as FiniteFieldInteger;
 use phpseclib4\Math\{BigInteger, PrimeField};
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
+
+use function count;
+use function str_pad;
+use function strlen;
 
 /**
  * Curves over y^2 = x^3 + a*x + x
@@ -206,7 +209,7 @@ class Montgomery extends Base
      * @param list<PrimeInteger> $p
      * @return list<PrimeInteger>
      */
-    public function multiplyPoint(array $p, #[SensitiveParameter] BigInteger $d): array
+    public function multiplyPoint(array $p, #[\SensitiveParameter] BigInteger $d): array
     {
         $p1 = [$this->one, $this->zero];
         $alreadyInternal = isset($p[1]);

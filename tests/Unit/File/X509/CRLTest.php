@@ -20,6 +20,8 @@ use phpseclib4\File\ASN1\Types\OctetString;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function file_get_contents;
+
 final class CRLTest extends PhpseclibTestCase
 {
     public function testLoadCRL(): void

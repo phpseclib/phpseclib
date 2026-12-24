@@ -15,6 +15,8 @@ use phpseclib4\Net\SSH2;
 use phpseclib4\System\SSH\Agent;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
 
+use function trim;
+
 final class SSH2AgentTest extends PhpseclibFunctionalTestCase
 {
     public static function setUpBeforeClass(): void

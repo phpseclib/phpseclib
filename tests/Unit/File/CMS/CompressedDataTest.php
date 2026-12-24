@@ -14,6 +14,10 @@ use phpseclib4\Exception\{ResourceLimitException, UnsupportedValueException};
 use phpseclib4\File\CMS;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function function_exists;
+use function str_repeat;
+use function zlib_encode;
+
 final class CompressedDataTest extends PhpseclibTestCase
 {
     public function tearDown(): void

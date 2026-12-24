@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Net;
 
+use function min;
+use function str_repeat;
+
 /**
  * A stream that can't be read past its first self::READABLE bytes
  */

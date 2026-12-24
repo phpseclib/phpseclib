@@ -22,6 +22,19 @@ use phpseclib4\Math\BigInteger\Engines\PHP32;
 use phpseclib4\Math\BigInteger\Engines\PHP64;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function array_map;
+use function chr;
+use function in_array;
+use function method_exists;
+use function print_r;
+use function range;
+use function serialize;
+use function str_repeat;
+use function strlen;
+use function strtoupper;
+use function strval;
+use function unserialize;
+
 abstract class TestCase extends PhpseclibTestCase
 {
     abstract public function getInstance(int|string $x = 0, int $base = 10): BigInteger|GMP|BCMath|PHP32|PHP64;

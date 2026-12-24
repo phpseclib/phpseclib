@@ -21,6 +21,10 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Element;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function base64_decode;
+use function base64_encode;
+use function boolval;
+
 final class CSRTest extends PhpseclibTestCase
 {
     public function testLoadCSR(): void

@@ -37,9 +37,15 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
-use SensitiveParameter;
 use phpseclib4\Crypt\Common\BlockCipher;
 use phpseclib4\Exception\LengthException;
+
+use function array_map;
+use function is_float;
+use function pack;
+use function sprintf;
+use function strlen;
+use function unpack;
 
 /**
  * Pure-PHP implementation of Twofish.
@@ -382,7 +388,7 @@ class Twofish extends BlockCipher
      * @throws LengthException if the key length isn't supported
      * @see self::setKeyLength()
      */
-    public function setKey(#[SensitiveParameter] string $key): void
+    public function setKey(#[\SensitiveParameter] string $key): void
     {
         switch (strlen($key)) {
             case 16:

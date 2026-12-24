@@ -15,9 +15,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC\Formats\Keys;
 
-use DirectoryIterator;
-use ReflectionClass;
-use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\EC;
 use phpseclib4\Crypt\EC\BaseCurves\{
@@ -41,6 +38,23 @@ use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\BinaryField\Integer as BinaryInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
+
+use function array_pop;
+use function array_shift;
+use function chr;
+use function class_exists;
+use function count;
+use function function_exists;
+use function ltrim;
+use function openssl_error_string;
+use function openssl_pkey_get_details;
+use function openssl_pkey_get_private;
+use function ord;
+use function preg_match;
+use function sodium_crypto_box_publickey_from_secretkey;
+use function str_pad;
+use function strlen;
+use function strrev;
 
 /**
  * Generic EC Key Parsing Helper functions
@@ -295,7 +309,7 @@ trait Common
     {
         $useNamedCurves = $options['namedCurve'] ?? self::$useNamedCurves;
 
-        $reflect = new ReflectionClass($curve);
+        $reflect = new \ReflectionClass($curve);
         $name = $reflect->getShortName();
         if ($useNamedCurves) {
             if (isset(Curves::OIDs[$name])) {
@@ -307,13 +321,13 @@ trait Common
                     ['namedCurve' => $name] :
                     ASN1::encodeDER(['namedCurve' => $name], Maps\ECParameters::MAP);
             }
-            foreach (new DirectoryIterator(__DIR__ . '/../../Curves/') as $file) {
+            foreach (new \DirectoryIterator(__DIR__ . '/../../Curves/') as $file) {
                 if ($file->getExtension() !== 'php') {
                     continue;
                 }
                 $testName = $file->getBasename('.php');
                 $class = 'phpseclib4\Crypt\EC\Curves\\' . $testName;
-                $reflect = new ReflectionClass($class);
+                $reflect = new \ReflectionClass($class);
                 if ($reflect->isFinal()) {
                     continue;
                 }
@@ -473,7 +487,7 @@ trait Common
      * @param array{curve: BaseCurve, dA: BigInteger} $components
      * @return array{Integer}
      */
-    private static function deriveMontgomeryPublicKey(#[SensitiveParameter] array $components): array
+    private static function deriveMontgomeryPublicKey(#[\SensitiveParameter] array $components): array
     {
         $curve = $components['curve'];
         $dA = $components['dA'];

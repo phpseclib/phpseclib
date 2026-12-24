@@ -38,8 +38,12 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
-use SensitiveParameter;
 use phpseclib4\Exception\LengthException;
+
+use function str_pad;
+use function strlen;
+use function strtolower;
+use function substr;
 
 /**
  * Pure-PHP implementation of Triple DES.
@@ -210,7 +214,7 @@ class TripleDES extends DES
      * @see DES::setKey()
      * @see Common\SymmetricKey::setKey()
      */
-    public function setKey(#[SensitiveParameter] string $key): void
+    public function setKey(#[\SensitiveParameter] string $key): void
     {
         if ($this->explicit_key_length !== null && strlen($key) !== $this->explicit_key_length) {
             throw new LengthException('Key length has already been set to ' . $this->explicit_key_length . ' bytes and this key is ' . strlen($key) . ' bytes');
@@ -244,7 +248,7 @@ class TripleDES extends DES
      *
      * @see Common\SymmetricKey::encrypt()
      */
-    public function encrypt(#[SensitiveParameter] string $plaintext): string
+    public function encrypt(#[\SensitiveParameter] string $plaintext): string
     {
         // parent::en/decrypt() is able to do all the work for all modes and keylengths,
         // except for: self::MODE_3CBC (inner chaining CBC) with a key > 64bits

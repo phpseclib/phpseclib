@@ -15,6 +15,15 @@ use phpseclib4\Crypt\AES;
 use phpseclib4\Crypt\Common\SymmetricKey;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function array_sum;
+use function bin2hex;
+use function chr;
+use function in_array;
+use function openssl_encrypt;
+use function openssl_get_cipher_methods;
+use function str_repeat;
+use function substr;
+
 final class OpenSSLEmulatedCTRTest extends PhpseclibTestCase
 {
     /**

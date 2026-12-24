@@ -17,11 +17,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\CMS\SignedData;
 
-use ArrayAccess;
-use Countable;
-use Iterator;
-use SensitiveParameter;
-use Stringable;
 use phpseclib4\Common\Functions\Arrays;
 use phpseclib4\Crypt\Common\{AsymmetricKey, PrivateKey, PublicKey};
 use phpseclib4\Crypt\Hash;
@@ -33,12 +28,26 @@ use phpseclib4\File\CMS\SignedData;
 use phpseclib4\File\Common\Signable;
 use phpseclib4\File\Common\Traits\{ASN1Signature, DN, Extension};
 
+use function array_key_last;
+use function array_keys;
+use function array_values;
+use function chr;
+use function count;
+use function hash_equals;
+use function is_array;
+use function is_null;
+use function is_string;
+use function preg_replace;
+use function str_replace;
+use function strtolower;
+use function substr;
+
 /**
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements ArrayAccess<string, mixed>
- * @implements Iterator<string, mixed>
+ * @implements \ArrayAccess<string, mixed>
+ * @implements \Iterator<string, mixed>
  */
-class Signer implements ArrayAccess, Countable, Iterator, Signable, Stringable
+class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 {
     use ASN1Signature;
     use DN;
@@ -587,7 +596,7 @@ class Signer implements ArrayAccess, Countable, Iterator, Signable, Stringable
      *
      * @throws UnsupportedAlgorithmException if the algorithm is unsupported
      */
-    public function identifySignatureAlgorithm(#[SensitiveParameter] PrivateKey $key): void
+    public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
     {
         $algorithm = self::identifySignatureAlgorithmHelper($key);
         $this->signer['signatureAlgorithm'] = $algorithm;

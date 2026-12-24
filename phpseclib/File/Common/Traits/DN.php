@@ -15,8 +15,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\Common\Traits;
 
-use ReflectionClass;
-use Stringable;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Hash;
 use phpseclib4\Exception\{
@@ -28,6 +26,30 @@ use phpseclib4\Exception\{
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\ASN1\Types\{BaseString, BaseType, Choice, OID, UTF8String};
+
+use function array_merge;
+use function array_shift;
+use function bin2hex;
+use function chr;
+use function count;
+use function explode;
+use function hexdec;
+use function is_array;
+use function is_countable;
+use function is_string;
+use function ltrim;
+use function pack;
+use function preg_match;
+use function preg_match_all;
+use function preg_replace;
+use function preg_replace_callback;
+use function preg_split;
+use function str_contains;
+use function str_replace;
+use function strtolower;
+use function strtoupper;
+use function substr;
+use function unpack;
 
 /**
  * Extension Helper for misc ASN1 classes
@@ -111,7 +133,7 @@ trait DN
             } else {
                 foreach ($value as &$val) {
                     if ($val instanceof BaseType) {
-                        $class = (new ReflectionClass($val::class))->getShortName();
+                        $class = (new \ReflectionClass($val::class))->getShortName();
                         $key = match ($class) {
                             'TeletexString' => 'teletexString',
                             'PrintableString' => 'printableString',
@@ -517,7 +539,7 @@ trait DN
             $value = $field[0]['value'];
             // RFC 4514 2.4: a value of a type with no string form is written as '#' and the hex
             // of its BER encoding (eg. a BOOLEAN, which can't be converted to a string)
-            if ($value instanceof BaseType && !$value instanceof Stringable && $value->hasEncoded()) {
+            if ($value instanceof BaseType && !$value instanceof \Stringable && $value->hasEncoded()) {
                 $value = new Element($value->getEncoded());
             }
 

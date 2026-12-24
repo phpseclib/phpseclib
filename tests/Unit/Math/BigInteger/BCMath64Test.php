@@ -13,6 +13,8 @@ namespace phpseclib4\Tests\Unit\Math\BigInteger;
 use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Math\BigInteger\Engines\BCMath64;
 
+use function bcscale;
+
 final class BCMath64Test extends TestCase
 {
     public static function setUpBeforeClass(): void

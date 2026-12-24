@@ -15,9 +15,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Common\Functions;
 
-use InflateContext;
 use ParagonIE\ConstantTime\{Base64, Base64UrlSafe, Hex};
-use Stringable;
 use phpseclib4\Exception\{
     BadConfigurationException,
     InvalidArgumentException,
@@ -27,6 +25,43 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField;
+
+use function chr;
+use function count;
+use function explode;
+use function fmod;
+use function function_exists;
+use function implode;
+use function inflate_add;
+use function inflate_get_status;
+use function inflate_init;
+use function is_array;
+use function is_bool;
+use function is_float;
+use function is_int;
+use function is_object;
+use function is_string;
+use function ltrim;
+use function method_exists;
+use function ord;
+use function pack;
+use function preg_match;
+use function preg_split;
+use function sodium_base642bin;
+use function sodium_bin2base64;
+use function sodium_bin2hex;
+use function sodium_hex2bin;
+use function sodium_increment;
+use function sprintf;
+use function str_pad;
+use function str_repeat;
+use function str_split;
+use function str_starts_with;
+use function strlen;
+use function strrev;
+use function substr;
+use function substr_replace;
+use function unpack;
 
 /**
  * Common String Functions
@@ -383,7 +418,7 @@ abstract class Strings
     /**
      * Find whether the type of a variable is string (or could be converted to one)
      *
-     * @phpstan-assert-if-true string|Stringable $var
+     * @phpstan-assert-if-true string|\Stringable $var
      */
     public static function is_stringable(mixed $var): bool
     {
@@ -488,7 +523,7 @@ abstract class Strings
      *
      * Returns null if the data can't be decompressed
      */
-    public static function inflate(InflateContext $context, string $data, int $maxLength): ?string
+    public static function inflate(\InflateContext $context, string $data, int $maxLength): ?string
     {
         $decompressed = '';
         for ($i = 0; $i < strlen($data); $i += 64) {

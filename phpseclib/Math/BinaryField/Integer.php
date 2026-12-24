@@ -22,11 +22,24 @@ declare(strict_types=1);
 
 namespace phpseclib4\Math\BinaryField;
 
-use WeakReference;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Math\{BigInteger, BinaryField};
 use phpseclib4\Math\Common\FiniteField\Integer as Base;
+
+use function chr;
+use function decbin;
+use function ltrim;
+use function max;
+use function ord;
+use function pack;
+use function str_pad;
+use function str_repeat;
+use function strcmp;
+use function strlen;
+use function strrev;
+use function substr;
+use function unpack;
 
 /**
  * Binary Finite Fields
@@ -52,7 +65,7 @@ class Integer extends Base
      * Integer's constructor gets its BinaryField from here. They're weak so that this array doesn't keep
      * the BinaryFields alive; the Integers' own (strong) references in $field do that.
      *
-     * @var array<int, WeakReference<BinaryField>>
+     * @var array<int, \WeakReference<BinaryField>>
      */
     protected static array $fields = [];
 
@@ -102,7 +115,7 @@ class Integer extends Base
      */
     public static function setField(int $instanceID, BinaryField $field): void
     {
-        static::$fields[$instanceID] = WeakReference::create($field);
+        static::$fields[$instanceID] = \WeakReference::create($field);
     }
 
     /**

@@ -15,9 +15,12 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\Common\Traits;
 
-use SensitiveParameter;
 use phpseclib4\Crypt\Hash;
 use phpseclib4\Math\BigInteger;
+
+use function ceil;
+use function strlen;
+use function substr;
 
 /**
  * PKCS12 PBKDF Helper for Symmetric Keys and MACs
@@ -41,7 +44,7 @@ trait PKCS12Helper
     private static function pkcs12helper(
         int $n,
         Hash $hashObj,
-        #[SensitiveParameter] string $i,
+        #[\SensitiveParameter] string $i,
         string $d,
         int $count
     ): string {

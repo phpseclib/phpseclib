@@ -10,7 +10,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File\CMS;
 
-use LogicException;
 use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\{DH, EC, Hash};
 use phpseclib4\Crypt\Common\PublicKey;
@@ -25,6 +24,13 @@ use phpseclib4\File\X509;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\File\ASN1;
 use phpseclib4\Tests\PhpseclibTestCase;
+
+use function base64_decode;
+use function hex2bin;
+use function pack;
+use function preg_match;
+use function random_bytes;
+use function str_repeat;
 
 final class EnvelopedDataTest extends PhpseclibTestCase
 {
@@ -239,7 +245,7 @@ FndAlFnyh782RoE6ORRHxKgaO1qomK0ewReUTrO6mEt1SdbQDAHJX8XU2ro43Xl9
 
             protected static function onLoad(array $components): static
             {
-                throw new LogicException('unused');
+                throw new \LogicException('unused');
             }
         };
 
