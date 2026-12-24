@@ -482,7 +482,6 @@ class Integer extends Base
      */
     public function toBits(): string
     {
-        //return str_pad(BinaryField::base256ToBase2($this->value), strlen(static::$modulo[$this->instanceID]), '0', STR_PAD_LEFT);
         return BinaryField::base256ToBase2($this->value);
     }
 

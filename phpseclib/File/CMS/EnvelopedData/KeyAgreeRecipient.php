@@ -54,8 +54,6 @@ class KeyAgreeRecipient extends Recipient
                 $keys[$i]->parent = $keys;
                 $keys[$i]->key = $i;
                 $keys[$i]->depth = $keys->depth + 1;
-                //$keys[$i]->cms = $keys->cms;
-                //$keys[$i]->recipient = $keys->recipient;
             }
         } finally {
             ASN1::enableCacheInvalidation();

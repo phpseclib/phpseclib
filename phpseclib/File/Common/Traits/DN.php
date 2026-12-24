@@ -27,7 +27,6 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\ASN1\Types\{BaseString, BaseType, Choice, OID, UTF8String};
 
-//use phpseclib4\File\ASN1\Types\OctetString;
 /**
  * Extension Helper for misc ASN1 classes
  *

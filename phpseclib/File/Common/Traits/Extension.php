@@ -287,7 +287,6 @@ trait Extension
                 $map = ['type' => ASN1::TYPE_ANY];
             }
             if (!isset($map)) {
-                //user_error($id . ' is not a currently supported extension');
                 unset($extensions[$i]);
                 continue;
             } else {

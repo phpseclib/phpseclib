@@ -75,8 +75,6 @@ abstract class MSBLOB
         // https://msdn.microsoft.com/en-us/library/windows/desktop/aa387453(v=vs.85).aspx
         [
             'type' => $type,
-            //'version' => $version,
-            //'reserved' => $reserved,
             'algo' => $algo
         ] = unpack('atype/aversion/vreserved/Valgo', Strings::shift($key, 8));
         $publickey = match (ord($type)) {

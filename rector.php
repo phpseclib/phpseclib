@@ -81,10 +81,9 @@ return RectorConfig::configure()
         \Rector\CodingStyle\Rector\String_\SimplifyQuoteEscapeRector::class => [
             __DIR__ . '/phpseclib/Math/BigInteger/Engines/BCMath/Reductions/EvalBarrett.php',
         ],
-        // the variables are used in eval() code or in the commented out line
+        // the variables are used in eval() code
         \Rector\DeadCode\Rector\Assign\RemoveUnusedVariableAssignRector::class => [
             __DIR__ . '/phpseclib/Math/BigInteger/Engines/Engine.php',
-            __DIR__ . '/tests/Unit/File/CMS/SignedDataTest.php',
         ],
         // the casts keep the types for PHPStan
         \Rector\DeadCode\Rector\Cast\RecastingRemovalRector::class => [

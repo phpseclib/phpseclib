@@ -146,7 +146,6 @@ class BCMath extends Engine
             $value = chr($temp >> 16) . // ie. $remainder >> 24
                 chr(($temp >> 8) & 0xFF) . // ie. $remainder >> 16
                 chr($temp & 0xFF) . // i. $remainder >> 8
-                //chr((int) ($remainder - 256 * $temp)) .
                 chr((int) fmod(floatval($remainder), 256)) .
                 $value;
             $current = $quotient;

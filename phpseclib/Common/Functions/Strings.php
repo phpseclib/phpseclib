@@ -120,7 +120,6 @@ abstract class Strings
                     ['upper' => $upper, 'lower' => $lower] = unpack('Nupper/Nlower', self::shift($data, 8));
                     $temp = $upper ? 4294967296 * $upper : 0;
                     $temp += $lower < 0 ? ($lower & 0x7FFFFFFFF) + 0x80000000 : $lower;
-                    // $temp = hexdec(bin2hex(self::shift($data, 8)));
                     $result[] = $temp;
                     continue 2;
             }
@@ -403,8 +402,6 @@ abstract class Strings
      */
     public static function base64url_decode(string $data): string
     {
-        // return self::base64_decode(str_replace(['-', '_'], ['+', '/'], $data));
-
         return function_exists('sodium_base642bin') ?
             sodium_base642bin($data, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING, '=') :
             Base64UrlSafe::decode($data);
@@ -425,8 +422,6 @@ abstract class Strings
      */
     public static function base64url_encode(string $data): string
     {
-        // return str_replace(['+', '/'], ['-', '_'], self::base64_encode($data));
-
         return function_exists('sodium_bin2base64') ?
             sodium_bin2base64($data, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING) :
             Base64UrlSafe::encode($data);

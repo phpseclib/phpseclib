@@ -178,12 +178,6 @@ abstract class EC extends AsymmetricKey
         $privatekey->curveName = $curveName;
         $privatekey->QA = $curve->multiplyPoint($curve->getBasePoint(), $dA);
 
-        //$publickey = clone $privatekey;
-        //unset($publickey->dA);
-        //unset($publickey->x);
-
-        //$publickey->curveName = $curveName;
-
         if ($privatekey->curve instanceof TwistedEdwardsCurve) {
             return $privatekey->withHash($curve::HASH);
         }
@@ -230,13 +224,11 @@ abstract class EC extends AsymmetricKey
                 $kp = sodium_crypto_sign_keypair();
 
                 $privatekey = EC::loadPrivateKeyFormat('libsodium', sodium_crypto_sign_secretkey($kp));
-                //$publickey = EC::loadFormat('libsodium', sodium_crypto_sign_publickey($kp));
 
                 /** @var PrivateKey $privatekey */
                 $privatekey->format = null;
 
                 $privatekey->curveName = 'Ed25519';
-                //$publickey->curveName = $curve;
 
                 return $privatekey;
             } else { // $curve == 'curve25519
@@ -245,8 +237,6 @@ abstract class EC extends AsymmetricKey
                 $privatekey->curveName = 'Curve25519';
                 $privatekey->dA = $privatekey->curve->createRandomMultiplier();
                 $dA = str_pad($privatekey->dA->toBytes(), 32, "\0", STR_PAD_LEFT);
-                //$r = pack('H*', '0900000000000000000000000000000000000000000000000000000000000000');
-                //$QA = sodium_crypto_scalarmult($dA, $r);
                 $QA = sodium_crypto_box_publickey_from_secretkey($dA);
                 $privatekey->QA = [$privatekey->curve->convertInteger(new BigInteger(strrev($QA), 256))];
                 return $privatekey;
