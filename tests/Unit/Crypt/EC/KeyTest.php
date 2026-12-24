@@ -1024,6 +1024,9 @@ Jq9z4moG4whp3JsuiBQG9wnaHVrQPA4=
         $this->assertStringNotContainsString(' ENCRYPTED ', $private);
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function outOfRangePrivateKeys(): array
     {
         // ECPrivateKey { 1, privateKey, [0] sect163k1 }: on a binary curve the point at
@@ -1048,6 +1051,9 @@ Jq9z4moG4whp3JsuiBQG9wnaHVrQPA4=
         PublicKeyLoader::load($key);
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function publicKeysAtInfinity(): array
     {
         return [
@@ -1088,6 +1094,9 @@ YyVRAgEBoUQDQgAELw3f9ZZLOpEWTag6y8zEklit8Kru5PlNsqS0f9p/+/VEqrq5
 -----END EC PRIVATE KEY-----');
     }
 
+    /**
+     * @return array<string, array{secp384r1|sect163r2}>
+     */
     public static function curvesWithBasePointAtInfinity(): array
     {
         return [
@@ -1187,6 +1196,9 @@ aMkYgqbX0GDi9J8M21Baumkt+KC+ipRcVVjLnWWSDVY=
         PublicKeyLoader::load($key);
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function malformedKeys(): array
     {
         $ssh = function (string $type, string $curve, string $point): string {

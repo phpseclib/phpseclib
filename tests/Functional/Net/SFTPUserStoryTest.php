@@ -746,7 +746,8 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     }
 
     /**
-     * @param array $list a recursive rawlist()
+     * @param array<array-key, array<mixed>|\stdClass> $list a recursive rawlist()
+     * @return array<array-key, array<mixed>|\stdClass>
      */
     private function withoutAccessTimes(array $list): array
     {

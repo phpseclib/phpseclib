@@ -16,12 +16,18 @@ use phpseclib4\Tests\PhpseclibTestCase;
 
 final class TripleDESTest extends PhpseclibTestCase
 {
+    /**
+     * @var list<string>
+     */
     public static array $engines = [
         'PHP',
         'Eval',
         'OpenSSL',
     ];
 
+    /**
+     * @return list<array{string, string, string, string}>
+     */
     public static function engineVectors(): array
     {
         // tests from http://csrc.nist.gov/publications/nistpubs/800-20/800-20.pdf#page=273
@@ -121,6 +127,9 @@ final class TripleDESTest extends PhpseclibTestCase
         $this->assertSame($result, $expected, "Failed asserting that $plaintext yielded expected output in $engine engine");
     }
 
+    /**
+     * @return list<array{string, string, string, string, string}>
+     */
     public static function engineIVVectors(): array
     {
         $engines = [

@@ -12,6 +12,12 @@ class Ed448PublicKey
 {
     use Common;
 
+    /**
+     * @return array{
+     *     curve: Ed448,
+     *     QA: list<\phpseclib4\Math\PrimeField\Integer>,
+     * }
+     */
     public static function load(
         #[\SensitiveParameter] string $key,
         #[\SensitiveParameter] ?string $password = null

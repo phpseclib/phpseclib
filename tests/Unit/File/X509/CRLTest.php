@@ -153,6 +153,9 @@ xbyT0osik+w=
         $this->assertFalse($crl->hasExtension('id-ce-deltaCRLIndicator'));
     }
 
+    /**
+     * @return array<string, array{CRL}>
+     */
     public static function newAndLoadedCRLs(): array
     {
         $crl = new CRL();
@@ -202,6 +205,9 @@ xbyT0osik+w=
         $this->assertSame(1, CRL::load("$crl")->numRevoked());
     }
 
+    /**
+     * @return array<string, array{CRL}>
+     */
     public static function emptyCRLs(): array
     {
         $crl = new CRL();

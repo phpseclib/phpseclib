@@ -35,6 +35,9 @@ final class LogotypeTest extends PhpseclibTestCase
         'logotypeURI' => ['https://example.com/logo.svg'],
     ];
 
+    /**
+     * @param array<string, mixed> $value
+     */
     private static function roundtrip(array $value): Constructed
     {
         $der = ASN1::encodeDER($value, LogotypeExtn::MAP);
