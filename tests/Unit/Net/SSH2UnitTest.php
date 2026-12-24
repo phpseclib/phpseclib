@@ -65,7 +65,7 @@ final class SSH2UnitTest extends PhpseclibTestCase
     }
 
     #[DataProvider('formatLogDataProvider')]
-    public function testFormatLog(array $message_log, array $message_number_log, $expected): void
+    public function testFormatLog(array $message_log, array $message_number_log, string $expected): void
     {
         self::requireInternals(SSH2::class);
 

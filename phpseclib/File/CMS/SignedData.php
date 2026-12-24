@@ -41,8 +41,8 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
 
     public Constructed|array $cms;
     private ?Signer $tempSigner = null;
-    /*
-     * @var resource
+    /**
+     * @var resource|null
      */
     public $fp;
 
@@ -301,7 +301,7 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
         $this->cms['content']['version'] = "v$final";
     }
 
-    public function calculateFileHash(string $hash)
+    public function calculateFileHash(string $hash): string
     {
         $hash = new Hash($hash);
         if (isset($this->cms['content']['encapContentInfo']['eContent'])) {

@@ -81,7 +81,7 @@ final class LoadKeyTest extends PhpseclibTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('getGarbageStrings')]
-    public function testBadKey($key): void
+    public function testBadKey(string $key): void
     {
         $this->expectException(NoKeyLoadedException::class);
         PublicKeyLoader::load($key);
@@ -637,7 +637,7 @@ AAIBAAIBAAIBAAIBAA==
         );
     }
 
-    public function pkcs8tester($key, $pass): void
+    public function pkcs8tester(string $key, string $pass): void
     {
         $rsa = PublicKeyLoader::load($key, $pass);
         $this->assertInstanceOf(PrivateKey::class, $rsa);

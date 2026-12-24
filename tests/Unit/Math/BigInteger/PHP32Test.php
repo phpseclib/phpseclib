@@ -19,7 +19,7 @@ final class PHP32Test extends TestCase
         PHP32::setModExpEngine('DefaultEngine');
     }
 
-    public function getInstance($x = 0, $base = 10): PHP32
+    public function getInstance(int|string $x = 0, int $base = 10): PHP32
     {
         return new PHP32($x, $base);
     }

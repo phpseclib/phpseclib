@@ -19,7 +19,7 @@ use phpseclib4\Tests\PhpseclibFunctionalTestCase;
 abstract class SFTPTestCase extends PhpseclibFunctionalTestCase
 {
     protected ?SFTP $sftp = null;
-    protected $scratchDir;
+    protected string $scratchDir;
 
     public function setUp(): void
     {

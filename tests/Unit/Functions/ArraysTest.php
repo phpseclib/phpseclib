@@ -12,6 +12,7 @@ namespace phpseclib4\Tests\Unit\Functions;
 
 use phpseclib4\Common\Functions\Arrays as ArrayFunctions;
 use phpseclib4\Crypt\Common\PublicKey;
+use phpseclib4\File\ASN1\Types\IA5String;
 use phpseclib4\Tests\PhpseclibTestCase;
 use phpseclib4\File\X509;
 
@@ -41,11 +42,11 @@ IOkKcGQRCMha8X2e7GmlpdWC1ycenlbN0nbVeSv3JUMcafC4+Q==
         $cert = X509::load($cert);
 
         $path = 'tbsCertificate/extensions/*/extnValue/*/distributionPoint/fullName/*/*';
-        ArrayFunctions::subArrayMapWithWildcards($cert, $path, fn($v): string => 'zzz');
+        ArrayFunctions::subArrayMapWithWildcards($cert, $path, fn(IA5String $v): string => 'zzz');
         $this->assertEquals('zzz', $cert['tbsCertificate']['extensions'][1]['extnValue'][0]['distributionPoint']['fullName'][0]['uniformResourceIdentifier']);
 
         $path = 'tbsCertificate/subjectPublicKeyInfo/xxx';
-        ArrayFunctions::subArrayMapWithWildcards($cert, $path, fn($v): string => 'zzz');
+        ArrayFunctions::subArrayMapWithWildcards($cert, $path, fn(mixed $v): string => 'zzz');
         $this->assertInstanceOf(PublicKey::class, $cert['tbsCertificate']['subjectPublicKeyInfo']);
     }
 }

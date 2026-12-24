@@ -438,10 +438,8 @@ class DES extends BlockCipher
 
     /**
      * Pre-permuted S-box5
-     *
-     * @var array
      */
-    protected static $sbox5 = [
+    protected static array $sbox5 = [
         0x00000080, 0x01040080, 0x01040000, 0x21000080,
         0x00040000, 0x00000080, 0x20000000, 0x01040000,
         0x20040080, 0x00040000, 0x01000080, 0x20040080,

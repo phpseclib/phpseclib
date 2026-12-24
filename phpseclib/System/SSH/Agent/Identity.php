@@ -347,7 +347,7 @@ class Identity implements PrivateKey
     /**
      * Sets the comment
      */
-    public function withComment($comment = null): PrivateKey
+    public function withComment(?string $comment = null): PrivateKey
     {
         $new = clone $this;
         $new->comment = $comment;

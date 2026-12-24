@@ -2,7 +2,7 @@ includes:
     - vendor/phpstan/phpstan-phpunit/extension.neon
 
 parameters:
-    level: 5
+    level: 6
 
     paths:
         - phpseclib
@@ -16,6 +16,10 @@ parameters:
     checkMissingOverrideMethodAttribute: false
 
     ignoreErrors:
+        # Most arrays don't say what they hold yet.
+        -
+            identifier: missingType.iterableValue
+
         # One ANSI option field is written but never read.
         -
             identifier: property.onlyWritten

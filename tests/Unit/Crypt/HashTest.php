@@ -19,7 +19,7 @@ use phpseclib4\Tests\PhpseclibTestCase;
 
 final class HashTest extends PhpseclibTestCase
 {
-    protected function assertHashesTo($hash, $message, $expected): void
+    protected function assertHashesTo(string $hash, string $message, string $expected): void
     {
         $hash = new Hash($hash);
 
@@ -30,7 +30,7 @@ final class HashTest extends PhpseclibTestCase
         );
     }
 
-    protected function assertHMACsTo($hash, $key, $message, $expected): void
+    protected function assertHMACsTo(string $hash, string $key, string $message, string $expected): void
     {
         $hash = new Hash($hash);
         $hash->setKey($key);
@@ -174,13 +174,13 @@ final class HashTest extends PhpseclibTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('hmacData')]
-    public function testHMAC($hash, $key, $message, $result): void
+    public function testHMAC(string $hash, string $key, string $message, string $result): void
     {
         $this->assertHMACsTo($hash, $key, $message, $result);
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('hmac96Data')]
-    public function testHMAC96($hash, $key, $message, $result): void
+    public function testHMAC96(string $hash, string $key, string $message, string $result): void
     {
         $this->assertHMACsTo($hash . '-96', $key, $message, substr($result, 0, 24));
     }
@@ -402,7 +402,7 @@ final class HashTest extends PhpseclibTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('hashData')]
-    public function testHash($hash, $message, $result): void
+    public function testHash(string $hash, string $message, string $result): void
     {
         $this->assertHashesTo($hash, $message, $result);
     }
@@ -416,7 +416,7 @@ final class HashTest extends PhpseclibTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('hash96Data')]
-    public function testHash96($hash, $message, $result): void
+    public function testHash96(string $hash, string $message, string $result): void
     {
         $this->assertHashesTo($hash . '-96', $message, substr($result, 0, 24));
     }
@@ -488,7 +488,7 @@ final class HashTest extends PhpseclibTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('lengths')]
-    public function testGetLengthKnown($algorithm, $length): void
+    public function testGetLengthKnown(string $algorithm, int $length): void
     {
         $hash = new Hash($algorithm);
         $this->assertSame($hash->getLengthInBytes(), $length);
@@ -533,7 +533,7 @@ final class HashTest extends PhpseclibTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('UMACs')]
-    public function testUMACs($message, $algo, $tag, $error): void
+    public function testUMACs(string $message, string $algo, string $tag, string $error): void
     {
         $k = 'abcdefghijklmnop'; // A 16-byte UMAC key
         $n = 'bcdefghi'; // An 8-byte nonce
@@ -565,7 +565,7 @@ final class HashTest extends PhpseclibTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('pkcs12PasswordData')]
-    public function testPKCS12Password($algo, $password, $salt, $expected): void
+    public function testPKCS12Password(string $algo, string $password, string $salt, string $expected): void
     {
         $hash = new Hash($algo);
         $hash->setPassword($password, $salt, 1000);
