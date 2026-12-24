@@ -100,7 +100,7 @@ final class PrivateKey extends EC implements Common\PrivateKey
         if ($this->curve instanceof MontgomeryCurve) {
             $point = [$this->curve->convertInteger(new BigInteger(strrev($coordinates), 256))];
             $point = $this->curve->multiplyPoint($point, $this->dA);
-            return strrev($point[0]->toBytes(true));
+            return strrev($point[0]->toBytes());
         }
 
         if (!$this->curve instanceof TwistedEdwardsCurve) {
@@ -115,7 +115,7 @@ final class PrivateKey extends EC implements Common\PrivateKey
         if ($point === []) {
             throw new UnexpectedValueException('The infinity point is invalid');
         }
-        return "\4" . $point[0]->toBytes(true) . $point[1]->toBytes(true);
+        return "\4" . $point[0]->toBytes() . $point[1]->toBytes();
     }
 
     /**

@@ -1234,8 +1234,7 @@ class Hash implements \Stringable
             ];
             for ($i = 0; $i < 5; $i++) {
                 for ($j = 0; $j < 5; $j++) {
-                    $s[$i][$j][0] ^= $temp[$j][0];
-                    $s[$i][$j][1] ^= $temp[$j][1];
+                    $s[$i][$j] = [$s[$i][$j][0] ^ $temp[$j][0], $s[$i][$j][1] ^ $temp[$j][1]];
                 }
             }
 
@@ -1273,8 +1272,7 @@ class Hash implements \Stringable
             }
 
             // iota step
-            $s[0][0][0] ^= $roundConstants[$round][0];
-            $s[0][0][1] ^= $roundConstants[$round][1];
+            $s[0][0] = [$s[0][0][0] ^ $roundConstants[$round][0], $s[0][0][1] ^ $roundConstants[$round][1]];
         }
     }
 
@@ -1401,9 +1399,13 @@ class Hash implements \Stringable
                 $parity[3] ^ self::rotateLeft64($parity[0], 1),
             ];
             for ($i = 0; $i < 5; $i++) {
-                for ($j = 0; $j < 5; $j++) {
-                    $s[$i][$j] ^= $temp[$j];
-                }
+                $s[$i] = [
+                    $s[$i][0] ^ $temp[0],
+                    $s[$i][1] ^ $temp[1],
+                    $s[$i][2] ^ $temp[2],
+                    $s[$i][3] ^ $temp[3],
+                    $s[$i][4] ^ $temp[4],
+                ];
             }
 
             $st = $s;

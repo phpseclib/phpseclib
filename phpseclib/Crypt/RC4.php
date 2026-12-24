@@ -205,12 +205,12 @@ class RC4 extends StreamCipher
             $keyStream[$j] = $temp;
         }
 
-        $this->stream = [];
-        $this->stream[self::DECRYPT] = $this->stream[self::ENCRYPT] = [
+        $stream = [
             0, // index $i
             0, // index $j
             $keyStream,
         ];
+        $this->stream = [self::ENCRYPT => $stream, self::DECRYPT => $stream];
     }
 
     /**

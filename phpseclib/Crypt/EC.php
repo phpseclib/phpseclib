@@ -315,7 +315,7 @@ abstract class EC extends AsymmetricKey
         $new->QA = $components['QA'];
 
         if ($new->curve instanceof TwistedEdwardsCurve) {
-            return $new->withHash($components['curve']::HASH);
+            return $new->withHash($new->curve::HASH);
         }
 
         return $new;
