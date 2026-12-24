@@ -9,6 +9,18 @@ require_once 'File/ANSI.php';
 
 class Unit_File_ANSITest extends PhpseclibTestCase
 {
+    public function testColorChangesPreserveEarlierCells()
+    {
+        $ansi = new File_ANSI();
+        $ansi->appendString("ab\x1B[31m<&\x1B[3");
+        $ansi->appendString("2mcd\x1B[0me");
+
+        $expected = '<pre width="80" style="color: white; background: black">ab';
+        $expected.= '<span style="color: red">&lt;&amp;</span>';
+        $expected.= '<span style="color: green">cd</span>e</pre>';
+        $this->assertSame($expected, $ansi->getScreen());
+    }
+
     public function testCase1()
     {
         $str = "\x1B[07m"; // turn reverse video on
