@@ -139,6 +139,22 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame('1', (string) $r);
     }
 
+    public function testShiftAndSplitQuotient(): void
+    {
+        $x = $this->getInstance('123456789012345678901234567890123456789012345678901234567890');
+        [$q] = $x->divide($this->getInstance(7));
+
+        $this->assertSame(
+            '22357153241964268047649965636440496229929763908707262105156418139076687799640659612139520',
+            (string) $q->bitwise_leftShift(100)
+        );
+        $this->assertSame('16040470786375236704411634736986922402270120811', (string) $q->bitwise_rightShift(40));
+        $this->assertSame(
+            ['12653700304711164', '359351145846803537876', '1087172164640547415582'],
+            array_map(strval(...), $q->bitwise_split(70))
+        );
+    }
+
     public function testDivideNegativeExact(): void
     {
         // The second element of divide() is the "common residue" -- the first
@@ -824,6 +840,41 @@ E252896950917476ECE5E8FC27D5F053D6018D91B502C4787558A002B9283DA7', 16);
             $this->testRecurringModuloFunction();
         } finally {
             // restore whatever modular exponentiation engine this test class uses
+            static::setUpBeforeClass();
+        }
+    }
+
+    public function testPowModMontgomery(): void
+    {
+        $class = static::getStaticClass();
+        if (!method_exists($class, 'setModExpEngine')) {
+            self::markTestSkipped('Modular exponentiation engines are selected per engine.');
+        }
+        try {
+            $class::setModExpEngine('Reductions\Montgomery');
+        } catch (BadConfigurationException) {
+            self::markTestSkipped('This engine has no Montgomery reduction.');
+        }
+
+        $vectors = [
+            // the result needs a final subtraction, or has to go without one
+            ['cddf', 'cf7d22f7', 'c853', '7286'],
+            ['c56314', '9112bba8711c0aa3', '83e213', '5f7f01'],
+            ['ac4f', 'ca434a4f', 'ebb1', '4cd1'],
+            ['a92456', '867d93592fd7fb37', 'e4d7f9', 'df2142'],
+            // the second modulus is a number that was reduced by the first one
+            ['02', '03', '65', '08'],
+            ['02', '09', '3b', '28'],
+            ['02', '07', '65', '1b'],
+            ['02', '09', '09', '08'],
+        ];
+
+        try {
+            foreach ($vectors as [$base, $exponent, $modulus, $expected]) {
+                $result = $this->getInstance($base, 16)->powMod($this->getInstance($exponent, 16), $this->getInstance($modulus, 16));
+                $this->assertSame($expected, $result->toHex());
+            }
+        } finally {
             static::setUpBeforeClass();
         }
     }

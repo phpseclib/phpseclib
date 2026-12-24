@@ -94,6 +94,9 @@ abstract class Base extends PHP
     /**
      * Modular reduction preparation
      *
+     * @param list<int> $x
+     * @param list<int> $n
+     * @return list<int>
      * @see self::slidingWindow()
      */
     protected static function prepareReduce(array $x, array $n, string $class): array
@@ -104,6 +107,10 @@ abstract class Base extends PHP
     /**
      * Modular multiply
      *
+     * @param list<int> $x
+     * @param list<int> $y
+     * @param list<int> $n
+     * @return list<int>
      * @see self::slidingWindow()
      */
     protected static function multiplyReduce(array $x, array $y, array $n, string $class): array
@@ -115,6 +122,9 @@ abstract class Base extends PHP
     /**
      * Modular square
      *
+     * @param list<int> $x
+     * @param list<int> $n
+     * @return list<int>
      * @see self::slidingWindow()
      */
     protected static function squareReduce(array $x, array $n, string $class): array

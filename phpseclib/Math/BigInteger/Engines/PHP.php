@@ -84,6 +84,8 @@ abstract class PHP extends Engine
 
     /**
      * Holds the BigInteger's value
+     *
+     * @var string|list<int>
      */
     protected string|array $value;
 
@@ -211,6 +213,10 @@ abstract class PHP extends Engine
 
     /**
      * Performs addition.
+     *
+     * @param list<int> $x_value
+     * @param list<int> $y_value
+     * @return array{list<int>, bool}
      */
     protected static function addHelper(array $x_value, bool $x_negative, array $y_value, bool $y_negative): array
     {
@@ -289,6 +295,10 @@ abstract class PHP extends Engine
 
     /**
      * Performs subtraction.
+     *
+     * @param list<int> $x_value
+     * @param list<int> $y_value
+     * @return array{list<int>, bool}
      */
     protected static function subtractHelper(array $x_value, bool $x_negative, array $y_value, bool $y_negative): array
     {
@@ -372,6 +382,10 @@ abstract class PHP extends Engine
 
     /**
      * Performs multiplication.
+     *
+     * @param list<int> $x_value
+     * @param list<int> $y_value
+     * @return array{list<int>, bool}
      */
     protected static function multiplyHelper(array $x_value, bool $x_negative, array $y_value, bool $y_negative): array
     {
@@ -398,6 +412,10 @@ abstract class PHP extends Engine
      *
      * See {@link http://en.wikipedia.org/wiki/Karatsuba_algorithm Karatsuba algorithm} and
      * {@link http://math.libtomcrypt.com/files/tommath.pdf#page=120 MPM 5.2.3}.
+     *
+     * @param list<int> $x_value
+     * @param list<int> $y_value
+     * @return list<int>
      */
     private static function karatsuba(array $x_value, array $y_value): array
     {
@@ -434,6 +452,10 @@ abstract class PHP extends Engine
      * Performs long multiplication on two BigIntegers
      *
      * Modeled after 'multiply' in MutableBigInteger.java.
+     *
+     * @param list<int> $x_value
+     * @param list<int> $y_value
+     * @return list<int>
      */
     protected static function regularMultiply(array $x_value, array $y_value): array
     {
@@ -653,11 +675,14 @@ abstract class PHP extends Engine
      * Divides a BigInteger by a regular integer
      *
      * abc / x = a00 / x + b0 / x + c / x
+     *
+     * @param list<int> $dividend
+     * @return array{list<int>, int}
      */
     private static function divide_digit(array $dividend, int $divisor): array
     {
         $carry = 0;
-        $result = [];
+        $result = self::array_repeat(0, count($dividend));
 
         for ($i = count($dividend) - 1; $i >= 0; --$i) {
             $temp = static::BASE_FULL * $carry + (int) $dividend[$i];
@@ -690,6 +715,7 @@ abstract class PHP extends Engine
     /**
      * Convert an array / boolean to a PHP BigInteger object
      *
+     * @param array{list<int>, bool} $arr
      * @return static
      */
     protected function convertToObj(array $arr): PHP
@@ -744,6 +770,8 @@ abstract class PHP extends Engine
     /**
      * Compares two numbers.
      *
+     * @param list<int> $x_value
+     * @param list<int> $y_value
      * @see static::compare()
      */
     protected static function compareHelper(array $x_value, bool $x_negative, array $y_value, bool $y_negative): int
@@ -854,6 +882,8 @@ abstract class PHP extends Engine
 
     /**
      * Array Repeat
+     *
+     * @return list<int>
      */
     protected static function array_repeat(int $input, int $multiplier): array
     {
@@ -955,6 +985,9 @@ abstract class PHP extends Engine
      * Squaring can be done faster than multiplying a number by itself can be.  See
      * {@link http://www.cacr.math.uwaterloo.ca/hac/about/chap14.pdf#page=7 HAC 14.2.4} /
      * {@link http://math.libtomcrypt.com/files/tommath.pdf#page=141 MPM 5.3} for more information.
+     *
+     * @param list<int> $value
+     * @return list<int>
      */
     protected static function baseSquare(array $value): array
     {
@@ -990,6 +1023,9 @@ abstract class PHP extends Engine
      *
      * See {@link http://en.wikipedia.org/wiki/Karatsuba_algorithm Karatsuba algorithm} and
      * {@link http://math.libtomcrypt.com/files/tommath.pdf#page=151 MPM 5.3.4}.
+     *
+     * @param list<int> $value
+     * @return list<int>
      */
     protected static function karatsubaSquare(array $value): array
     {

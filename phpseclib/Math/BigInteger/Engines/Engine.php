@@ -356,6 +356,7 @@ abstract class Engine implements \JsonSerializable, \Stringable
      * __sleep / __wakeup were depreciated in PHP 8.5
      * Will be called, automatically, when unserialize() is called on a Math_BigInteger object.
      *
+     * @param array{hex: string, precision?: int} $data
      * @see self::__serialize()
      */
     public function __unserialize(array $data): void

@@ -30,7 +30,11 @@ abstract class MontgomeryMult extends Montgomery
      * Interleaves the montgomery reduction and long multiplication algorithms together as described in
      * {@link http://www.cacr.math.uwaterloo.ca/hac/about/chap14.pdf#page=13 HAC 14.36}
      *
+     * @param list<int> $x
+     * @param list<int> $y
+     * @param list<int> $n
      * @param class-string<PHP> $class
+     * @return list<int>
      * @see self::_prepMontgomery()
      * @see self::_montgomery()
      */
