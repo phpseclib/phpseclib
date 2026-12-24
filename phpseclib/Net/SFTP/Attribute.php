@@ -35,6 +35,7 @@ abstract class Attribute
     public const EXTENDED = PHP_INT_SIZE === 4 ? (-1 << 31) : 0x80000000;
 
     /**
+     * @return array<string, int>
      */
     public static function getConstants(): array
     {
