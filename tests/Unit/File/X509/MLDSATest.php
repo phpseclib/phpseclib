@@ -11,10 +11,12 @@ declare(strict_types=1);
 namespace phpseclib4\Tests\Unit\File\X509;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use phpseclib4\Crypt\Common\PublicKey as CommonPublicKey;
 use phpseclib4\Crypt\MLDSA;
 use phpseclib4\Crypt\MLDSA\{PrivateKey, PublicKey};
 use phpseclib4\Exception\{UnexpectedValueException, UnsupportedAlgorithmException};
 use phpseclib4\File\{CRL, CSR, X509};
+use phpseclib4\File\ASN1\Types\{BitString, OctetString};
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
@@ -34,7 +36,7 @@ use function substr;
  * The files in the mldsa directory were made with the OpenSSL 4.0.3 command line tool (the commands are in
  * mldsa/README.md). Loading them needs no engine; signing and verifying need ext/openssl with OpenSSL 3.5+.
  */
-class MLDSATest extends PhpseclibTestCase
+final class MLDSATest extends PhpseclibTestCase
 {
     /**
      * DER encoding of the AlgorithmIdentifier of each parameter set: a SEQUENCE with the OID alone
@@ -46,6 +48,9 @@ class MLDSATest extends PhpseclibTestCase
         'ML-DSA-87' => "\x30\x0b\x06\x09\x60\x86\x48\x01\x65\x03\x04\x03\x13",
     ];
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function parameterSets(): array
     {
         $sets = [];
@@ -62,7 +67,16 @@ class MLDSATest extends PhpseclibTestCase
 
     private static function privateKey(string $parameterSet): PrivateKey
     {
-        return MLDSA::loadPrivateKey(self::fixture("key-$parameterSet.pem"));
+        $key = MLDSA::loadPrivateKey(self::fixture("key-$parameterSet.pem"));
+        self::assertInstanceOf(PrivateKey::class, $key);
+
+        return $key;
+    }
+
+    private function assertPublicKey(string $parameterSet, CommonPublicKey $publicKey): void
+    {
+        $this->assertInstanceOf(PublicKey::class, $publicKey);
+        $this->assertSame($parameterSet, $publicKey->getParameterSet());
     }
 
     private static function requireEngine(): void
@@ -100,9 +114,7 @@ class MLDSATest extends PhpseclibTestCase
         $this->assertAlgorithmIdentifier($parameterSet, $x509['tbsCertificate']['signature']);
         $this->assertAlgorithmIdentifier($parameterSet, $x509['signatureAlgorithm']);
 
-        $publicKey = $x509->getPublicKey();
-        $this->assertInstanceOf(PublicKey::class, $publicKey);
-        $this->assertSame($parameterSet, $publicKey->getParameterSet());
+        $this->assertPublicKey($parameterSet, $x509->getPublicKey());
 
         // the BIT STRING holds the raw ML-DSA signature, with no unused bits
         $signature = (string) $x509['signature'];
@@ -111,6 +123,7 @@ class MLDSATest extends PhpseclibTestCase
 
         // RFC 9881, section 5: at least one of digitalSignature, nonRepudiation, keyCertSign and cRLSign
         $keyUsage = $x509->getExtension('id-ce-keyUsage')['extnValue'];
+        $this->assertInstanceOf(BitString::class, $keyUsage);
         $this->assertTrue($keyUsage->contains('digitalSignature'));
         $this->assertTrue($keyUsage->contains('keyCertSign'));
     }
@@ -129,7 +142,7 @@ class MLDSATest extends PhpseclibTestCase
         $leaf = X509::load(self::fixture('leaf-ML-DSA-44.pem'));
 
         // an ML-DSA-44 key in a certificate signed by the ML-DSA-65 CA
-        $this->assertSame('ML-DSA-44', $leaf->getPublicKey()->getParameterSet());
+        $this->assertPublicKey('ML-DSA-44', $leaf->getPublicKey());
         $this->assertAlgorithmIdentifier('ML-DSA-65', $leaf['tbsCertificate']['signature']);
         $this->assertAlgorithmIdentifier('ML-DSA-65', $leaf['signatureAlgorithm']);
         $this->assertSame('O = phpseclib ML-DSA-65 self-signed', $leaf->getIssuerDN());
@@ -214,7 +227,7 @@ class MLDSATest extends PhpseclibTestCase
         $this->assertNoNullParameters($parameterSet, $der);
 
         $x509 = X509::load($der);
-        $this->assertSame($parameterSet, $x509->getPublicKey()->getParameterSet());
+        $this->assertPublicKey($parameterSet, $x509->getPublicKey());
         $this->assertTrue($x509->validateSignature(false));
 
         // the engine is ext/openssl, so it can check the certificate as a whole too
@@ -230,14 +243,16 @@ class MLDSATest extends PhpseclibTestCase
 
         $x509 = new X509(CSR::load(self::fixture('csr-ML-DSA-44.pem')));
         $x509->setIssuerDN($ca->getSubjectDN(X509::DN_ARRAY));
-        $x509->setAuthorityKeyIdentifier($ca->getExtension('id-ce-subjectKeyIdentifier')['extnValue']);
+        $keyID = $ca->getExtension('id-ce-subjectKeyIdentifier')['extnValue'];
+        $this->assertInstanceOf(OctetString::class, $keyID);
+        $x509->setAuthorityKeyIdentifier($keyID);
         $caKey->sign($x509);
 
         $this->assertAlgorithmIdentifier('ML-DSA-65', $x509['tbsCertificate']['signature']);
         $this->assertAlgorithmIdentifier('ML-DSA-65', $x509['signatureAlgorithm']);
 
         $x509 = X509::load("$x509");
-        $this->assertSame('ML-DSA-44', $x509->getPublicKey()->getParameterSet());
+        $this->assertPublicKey('ML-DSA-44', $x509->getPublicKey());
         $this->assertSame('CN = phpseclib ML-DSA-44 leaf', $x509->getSubjectDN());
 
         X509::clearCAStore();
@@ -282,7 +297,7 @@ class MLDSATest extends PhpseclibTestCase
         $this->assertNoNullParameters('ML-DSA-44', $csr->toString(['binary' => true]));
 
         $csr = CSR::load("$csr");
-        $this->assertSame('ML-DSA-44', $csr->getPublicKey()->getParameterSet());
+        $this->assertPublicKey('ML-DSA-44', $csr->getPublicKey());
         $this->assertTrue($csr->validateSignature());
 
         // without a public key the one of the signing key is used
@@ -291,7 +306,7 @@ class MLDSATest extends PhpseclibTestCase
         $private->sign($csr);
 
         $csr = CSR::load("$csr");
-        $this->assertSame('ML-DSA-44', $csr->getPublicKey()->getParameterSet());
+        $this->assertPublicKey('ML-DSA-44', $csr->getPublicKey());
         $this->assertTrue($csr->validateSignature());
     }
 
@@ -332,7 +347,9 @@ class MLDSATest extends PhpseclibTestCase
         $crl = new CRL();
         $crl->revoke(new BigInteger('1234'), 'keyCompromise', '+1 year');
         $crl->setDN($ca->getDN());
-        $crl->setAuthorityKeyIdentifier($ca->getExtension('id-ce-subjectKeyIdentifier')['extnValue']);
+        $keyID = $ca->getExtension('id-ce-subjectKeyIdentifier')['extnValue'];
+        $this->assertInstanceOf(OctetString::class, $keyID);
+        $crl->setAuthorityKeyIdentifier($keyID);
         $caKey->sign($crl);
 
         $this->assertAlgorithmIdentifier('ML-DSA-65', $crl['tbsCertList']['signature']);
