@@ -10,6 +10,9 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\EC;
 
+use DirectoryIterator;
+use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionClass;
 use phpseclib4\Crypt\EC;
 use phpseclib4\Crypt\EC\BaseCurves\Montgomery;
 use phpseclib4\Crypt\EC\BaseCurves\TwistedEdwards;
@@ -37,7 +40,7 @@ final class CurveTest extends PhpseclibTestCase
     public static function curves(): array
     {
         $curves = [];
-        foreach (new \DirectoryIterator(__DIR__ . '/../../../../phpseclib/Crypt/EC/Curves/') as $file) {
+        foreach (new DirectoryIterator(__DIR__ . '/../../../../phpseclib/Crypt/EC/Curves/') as $file) {
             if ($file->getExtension() !== 'php') {
                 continue;
             }
@@ -46,7 +49,7 @@ final class CurveTest extends PhpseclibTestCase
                 continue;
             }
             $class = 'phpseclib4\Crypt\EC\Curves\\' . $testName;
-            $reflect = new \ReflectionClass($class);
+            $reflect = new ReflectionClass($class);
             if ($reflect->isFinal()) {
                 continue;
             }
@@ -62,7 +65,7 @@ final class CurveTest extends PhpseclibTestCase
     public static function allCurves(): array
     {
         $curves = [];
-        foreach (new \DirectoryIterator(__DIR__ . '/../../../../phpseclib/Crypt/EC/Curves/') as $file) {
+        foreach (new DirectoryIterator(__DIR__ . '/../../../../phpseclib/Crypt/EC/Curves/') as $file) {
             if ($file->getExtension() !== 'php') {
                 continue;
             }
@@ -87,7 +90,7 @@ final class CurveTest extends PhpseclibTestCase
     /**
      * Verify that the base points are correct and verify the finite field math
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('curves')]
+    #[DataProvider('curves')]
     public function testBasePoint(string $name): void
     {
         $class = 'phpseclib4\Crypt\EC\Curves\\' . $name;
@@ -98,7 +101,7 @@ final class CurveTest extends PhpseclibTestCase
     /**
      * Verify the correctness of the point addition / doubling / multiplication algorithms
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('curves')]
+    #[DataProvider('curves')]
     public function testKeyGeneration(string $name): void
     {
         $class = 'phpseclib4\Crypt\EC\Curves\\' . $name;
@@ -112,7 +115,7 @@ final class CurveTest extends PhpseclibTestCase
     /**
      * Verify that OIDs have corresponding curve class
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('curvesWithOIDs')]
+    #[DataProvider('curvesWithOIDs')]
     public function testCurveExistance(string $name): void
     {
         $this->assertFileExists(__DIR__ . "/../../../../phpseclib/Crypt/EC/Curves/$name.php");
@@ -121,7 +124,7 @@ final class CurveTest extends PhpseclibTestCase
     /**
      * Verify that all named curves have a corresponding OID
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('allCurves')]
+    #[DataProvider('allCurves')]
     public function testOIDExistance(string $name): void
     {
         switch ($name) {
@@ -135,7 +138,7 @@ final class CurveTest extends PhpseclibTestCase
     /**
      * Sign with internal engine, verify with best engine
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('curves')]
+    #[DataProvider('curves')]
     public function testInternalSign(string $name): void
     {
         self::skipSlowCurves($name);
@@ -183,7 +186,7 @@ final class CurveTest extends PhpseclibTestCase
     /**
      * Sign with best engine, verify with internal engine
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('curves')]
+    #[DataProvider('curves')]
     public function testInternalVerify(string $name): void
     {
         self::skipSlowCurves($name);
@@ -728,7 +731,7 @@ Private-MAC: b85ca0eb7c612df5d18af85128821bd53faaa3ef');
     }
 
     /** (0, 1) + (0, -1) = (0, -1) */
-    #[\PHPUnit\Framework\Attributes\DataProvider('twistedEdwardCurves')]
+    #[DataProvider('twistedEdwardCurves')]
     public function testAddNeutralToOrderTwoPoint(Ed25519|Ed448 $c): void
     {
         $neutral = $c->convertToInternal([]);
@@ -739,7 +742,7 @@ Private-MAC: b85ca0eb7c612df5d18af85128821bd53faaa3ef');
     }
 
     /** B + 2B with 2B in a different (but equally valid) projective scaling */
-    #[\PHPUnit\Framework\Attributes\DataProvider('twistedEdwardCurves')]
+    #[DataProvider('twistedEdwardCurves')]
     public function testAddRescaledPoint(Ed25519|Ed448 $c): void
     {
         $b = $c->convertToInternal($c->getBasePoint());
@@ -777,7 +780,7 @@ Private-MAC: b85ca0eb7c612df5d18af85128821bd53faaa3ef');
     /**
      * @param list<string> $engines
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('montgomeryPublicKeysWithLeadingZero')]
+    #[DataProvider('montgomeryPublicKeysWithLeadingZero')]
     public function testMontgomeryPublicKeyWithLeadingZero(array $engines, string $private, string $public): void
     {
         foreach ($engines as $engine) {
@@ -817,7 +820,7 @@ Private-MAC: b85ca0eb7c612df5d18af85128821bd53faaa3ef');
         return [[new Curve25519()], [new Curve448()]];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('montgomeryCurves')]
+    #[DataProvider('montgomeryCurves')]
     public function testMontgomeryMultiplyAddPoints(Montgomery $curve): void
     {
         // Montgomery curves can't add arbitrary points. multiplyAddPoints() used to call addPoint(), which they don't have

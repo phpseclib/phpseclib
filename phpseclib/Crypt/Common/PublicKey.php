@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\Common;
 
+use phpseclib4\Math\BigInteger;
+
 /**
  * PublicKey interface
  *
@@ -21,7 +23,7 @@ namespace phpseclib4\Crypt\Common;
 interface PublicKey
 {
     /**
-     * @param string|array{r: \phpseclib4\Math\BigInteger, s: \phpseclib4\Math\BigInteger} $signature
+     * @param string|array{r: BigInteger, s: BigInteger} $signature
      */
     public function verify(string $message, string|array $signature): bool;
     /**

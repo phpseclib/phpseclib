@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Math\BigInteger\Engines;
 
+use Closure;
 use phpseclib4\Exception\{
     BadConfigurationException,
     DivisionByZeroException,
@@ -547,7 +548,7 @@ class GMP extends Engine
      * Sometimes it may be desirable to do repeated modulos with the same number outside of
      * modular exponentiation
      */
-    public function createRecurringModuloFunction(): \Closure
+    public function createRecurringModuloFunction(): Closure
     {
         $temp = $this->value;
         return fn (GMP $x): GMP => new GMP($x->value % $temp);

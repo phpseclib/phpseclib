@@ -31,6 +31,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
+use ReflectionClass;
+use SensitiveParameter;
 use phpseclib4\Crypt\Common\AsymmetricKey;
 use phpseclib4\Crypt\EC\BaseCurves\{
     Base as BaseCurve,
@@ -51,6 +53,7 @@ use phpseclib4\Exception\{
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Maps\ECParameters;
 use phpseclib4\Math\BigInteger;
+use phpseclib4\Math\Common\FiniteField\Integer;
 
 /**
  * Pure-PHP implementation of EC.
@@ -112,7 +115,7 @@ abstract class EC extends AsymmetricKey
     {
         self::initialize_static_variables();
 
-        $class = new \ReflectionClass(static::class);
+        $class = new ReflectionClass(static::class);
         if ($class->isFinal()) {
             throw new BadMethodCallException('createKey() should not be called from final classes (' . static::class . ')');
         }
@@ -124,7 +127,7 @@ abstract class EC extends AsymmetricKey
             throw new UnsupportedCurveException('Named Curve of ' . $curveName . ' is not supported');
         }
 
-        $reflect = new \ReflectionClass($curve);
+        $reflect = new ReflectionClass($curve);
         $curveName = $reflect->isFinal() ?
             $reflect->getParentClass()->getShortName() :
             $reflect->getShortName();
@@ -292,13 +295,13 @@ abstract class EC extends AsymmetricKey
      *
      * @param array{
      *     curve: BaseCurve,
-     *     QA?: list<\phpseclib4\Math\Common\FiniteField\Integer>,
+     *     QA?: list<Integer>,
      *     dA?: BigInteger,
      *     secret: string,
      *     ...
      * } $components
      */
-    protected static function onLoad(#[\SensitiveParameter] array $components): self
+    protected static function onLoad(#[SensitiveParameter] array $components): self
     {
         if (!isset($components['dA']) && !isset($components['QA'])) {
             $new = new Parameters();
@@ -420,7 +423,7 @@ abstract class EC extends AsymmetricKey
     // multiplication is concerned, neither value affects the resultant x value
     public static function convertPointToPublicKey(
         string $curveName,
-        #[\SensitiveParameter] string $secret,
+        #[SensitiveParameter] string $secret,
         bool $toPublicKey = true
     ): PublicKey|string {
         $curveName = self::getCurveCase($curveName);

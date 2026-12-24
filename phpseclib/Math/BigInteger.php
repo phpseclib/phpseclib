@@ -29,6 +29,10 @@ declare(strict_types=1);
 
 namespace phpseclib4\Math;
 
+use Closure;
+use Exception;
+use JsonSerializable;
+use Stringable;
 use phpseclib4\Exception\BadConfigurationException;
 use phpseclib4\Math\BigInteger\Engines\Engine;
 
@@ -39,7 +43,7 @@ use phpseclib4\Math\BigInteger\Engines\Engine;
  * @author  Jim Wigginton <terrafrost@php.net>
  * @phpstan-consistent-constructor
  */
-class BigInteger implements \JsonSerializable, \Stringable
+class BigInteger implements JsonSerializable, Stringable
 {
     /**
      * Main Engine
@@ -87,7 +91,7 @@ class BigInteger implements \JsonSerializable, \Stringable
                 $fqmain::setModExpEngine($modexp);
                 $found = true;
                 break;
-            } catch (\Exception) {
+            } catch (Exception) {
             }
         }
 
@@ -136,7 +140,7 @@ class BigInteger implements \JsonSerializable, \Stringable
                 try {
                     self::setEngine($engine[0], $engine[1]);
                     return;
-                } catch (\Exception) {
+                } catch (Exception) {
                 }
             }
 
@@ -717,7 +721,7 @@ class BigInteger implements \JsonSerializable, \Stringable
      * Sometimes it may be desirable to do repeated modulos with the same number outside of
      * modular exponentiation
      */
-    public function createRecurringModuloFunction(): \Closure
+    public function createRecurringModuloFunction(): Closure
     {
         $func = $this->value->createRecurringModuloFunction();
         return fn (BigInteger $x): static => new static($func($x->value));

@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\RSA\Formats\Keys;
 
+use SensitiveParameter;
 use phpseclib4\Crypt\Common\Formats\Keys\PKCS8 as Progenitor;
 use phpseclib4\File\ASN1;
 use phpseclib4\Math\BigInteger;
@@ -73,8 +74,8 @@ abstract class PKCS8 extends Progenitor
      * }
      */
     public static function load(
-        #[\SensitiveParameter] string $key,
-        #[\SensitiveParameter] ?string $password = null
+        #[SensitiveParameter] string $key,
+        #[SensitiveParameter] ?string $password = null
     ): array {
         $components = match (true) {
             str_contains($key, 'PUBLIC') => ['isPublicKey' => true],
@@ -119,11 +120,11 @@ abstract class PKCS8 extends Progenitor
     public static function savePrivateKey(
         BigInteger $n,
         BigInteger $e,
-        #[\SensitiveParameter] BigInteger $d,
-        #[\SensitiveParameter] array $primes,
-        #[\SensitiveParameter] array $exponents,
-        #[\SensitiveParameter] array $coefficients,
-        #[\SensitiveParameter] ?string $password = null,
+        #[SensitiveParameter] BigInteger $d,
+        #[SensitiveParameter] array $primes,
+        #[SensitiveParameter] array $exponents,
+        #[SensitiveParameter] array $coefficients,
+        #[SensitiveParameter] ?string $password = null,
         array $options = []
     ): string {
         $key = PKCS1::savePrivateKey($n, $e, $d, $primes, $exponents, $coefficients);

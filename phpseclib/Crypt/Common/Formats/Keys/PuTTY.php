@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\Common\Formats\Keys;
 
+use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\{AES, Hash};
 use phpseclib4\Exception\{
@@ -79,7 +80,7 @@ abstract class PuTTY
     /**
      * Generate a symmetric key for PuTTY v2 keys
      */
-    private static function generateV2Key(#[\SensitiveParameter] string $password, int $length): string
+    private static function generateV2Key(#[SensitiveParameter] string $password, int $length): string
     {
         $symkey = '';
         $sequence = 0;
@@ -100,7 +101,7 @@ abstract class PuTTY
      * }
      */
     private static function generateV3Key(
-        #[\SensitiveParameter] string $password,
+        #[SensitiveParameter] string $password,
         string $flavour,
         int $memory,
         int $passes,
@@ -132,8 +133,8 @@ abstract class PuTTY
      * @return array<string, mixed>
      */
     public static function load(
-        #[\SensitiveParameter] string $key,
-        #[\SensitiveParameter] ?string $password
+        #[SensitiveParameter] string $key,
+        #[SensitiveParameter] ?string $password
     ): array {
 
         if (str_contains($key, 'BEGIN SSH2 PUBLIC KEY')) {
@@ -307,7 +308,7 @@ abstract class PuTTY
      *
      * @param list<string> $key
      */
-    private static function offsetGet(#[\SensitiveParameter] array $key, int $offset): string
+    private static function offsetGet(#[SensitiveParameter] array $key, int $offset): string
     {
         if (!isset($key[$offset])) {
             throw new UnexpectedValueException('The PuTTY private key is truncated');
@@ -322,9 +323,9 @@ abstract class PuTTY
      */
     protected static function wrapPrivateKey(
         string $public,
-        #[\SensitiveParameter] string $private,
+        #[SensitiveParameter] string $private,
         string $type,
-        #[\SensitiveParameter] ?string $password,
+        #[SensitiveParameter] ?string $password,
         array $options = []
     ): string {
         $encryption = isset($password) ? 'aes256-cbc' : 'none';

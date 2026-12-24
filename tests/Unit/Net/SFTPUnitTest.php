@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace phpseclib4\Tests\Unit\Net;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionProperty;
+use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Exception\ConnectionClosedException;
 use phpseclib4\Exception\FileSystemException;
@@ -294,8 +296,8 @@ final class SFTPUnitTest extends PhpseclibTestCase
 
                 // what logging in and starting the SFTP subsystem would have set up
                 $this->bitmap = SSH2::MASK_LOGIN;
-                (new \ReflectionProperty(SFTP::class, 'pwd'))->setValue($this, '/home/test');
-                (new \ReflectionProperty(SFTP::class, 'version'))->setValue($this, 3);
+                (new ReflectionProperty(SFTP::class, 'pwd'))->setValue($this, '/home/test');
+                (new ReflectionProperty(SFTP::class, 'version'))->setValue($this, 3);
             }
 
             protected function send_channel_packet(int $client_channel, string $data): void
@@ -388,9 +390,9 @@ final class SFTPUnitTest extends PhpseclibTestCase
 
                 // what logging in and getting the server's SFTP version would have set up
                 $this->bitmap = SSH2::MASK_LOGIN;
-                (new \ReflectionProperty(SFTP::class, 'partial_init'))->setValue($this, true);
-                (new \ReflectionProperty(SFTP::class, 'defaultVersion'))->setValue($this, 3);
-                (new \ReflectionProperty(SFTP::class, 'use_request_id'))->setValue($this, true);
+                (new ReflectionProperty(SFTP::class, 'partial_init'))->setValue($this, true);
+                (new ReflectionProperty(SFTP::class, 'defaultVersion'))->setValue($this, 3);
+                (new ReflectionProperty(SFTP::class, 'use_request_id'))->setValue($this, true);
             }
 
             protected function send_channel_packet(int $client_channel, string $data): void
@@ -465,7 +467,7 @@ final class SFTPUnitTest extends PhpseclibTestCase
              */
             public array $sent = [];
 
-            protected function send_binary_packet(#[\SensitiveParameter] string $data, ?string $logged = null): void
+            protected function send_binary_packet(#[SensitiveParameter] string $data, ?string $logged = null): void
             {
                 $this->sent[] = $data;
             }
@@ -532,8 +534,8 @@ final class SFTPUnitTest extends PhpseclibTestCase
 
                 // what logging in and starting the SFTP subsystem would have set up
                 $this->bitmap = SSH2::MASK_LOGIN;
-                (new \ReflectionProperty(SFTP::class, 'pwd'))->setValue($this, '/home/test');
-                (new \ReflectionProperty(SFTP::class, 'version'))->setValue($this, 3);
+                (new ReflectionProperty(SFTP::class, 'pwd'))->setValue($this, '/home/test');
+                (new ReflectionProperty(SFTP::class, 'version'))->setValue($this, 3);
             }
 
             protected function send_channel_packet(int $client_channel, string $data): void
@@ -623,9 +625,9 @@ final class SFTPUnitTest extends PhpseclibTestCase
 
                 // what logging in and starting the SFTP subsystem would have set up
                 $this->bitmap = SSH2::MASK_LOGIN;
-                (new \ReflectionProperty(SFTP::class, 'pwd'))->setValue($this, '/home/test');
-                (new \ReflectionProperty(SFTP::class, 'version'))->setValue($this, $version);
-                (new \ReflectionProperty(SFTP::class, 'use_request_id'))->setValue($this, true);
+                (new ReflectionProperty(SFTP::class, 'pwd'))->setValue($this, '/home/test');
+                (new ReflectionProperty(SFTP::class, 'version'))->setValue($this, $version);
+                (new ReflectionProperty(SFTP::class, 'use_request_id'))->setValue($this, true);
             }
 
             protected function send_channel_packet(int $client_channel, string $data): void
@@ -670,9 +672,9 @@ final class SFTPUnitTest extends PhpseclibTestCase
 
                 // what logging in and starting the SFTP subsystem would have set up
                 $this->bitmap = SSH2::MASK_LOGIN;
-                (new \ReflectionProperty(SFTP::class, 'pwd'))->setValue($this, '/home/test');
-                (new \ReflectionProperty(SFTP::class, 'version'))->setValue($this, 3);
-                (new \ReflectionProperty(SFTP::class, 'use_request_id'))->setValue($this, true);
+                (new ReflectionProperty(SFTP::class, 'pwd'))->setValue($this, '/home/test');
+                (new ReflectionProperty(SFTP::class, 'version'))->setValue($this, 3);
+                (new ReflectionProperty(SFTP::class, 'use_request_id'))->setValue($this, true);
             }
 
             protected function send_channel_packet(int $client_channel, string $data): void

@@ -20,61 +20,67 @@ declare(strict_types=1);
 
 namespace phpseclib4\File;
 
+use ArrayAccess;
+use Countable;
+use Iterator;
+use SensitiveParameter;
+use Stringable;
 use phpseclib4\Common\Functions\{Arrays, Strings};
 use phpseclib4\Crypt\Common\{PrivateKey, PublicKey};
 use phpseclib4\Crypt\{PublicKeyLoader, RSA};
 use phpseclib4\Exception\{InvalidStateException, NoKeyLoadedException, UnexpectedValueException};
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
-use phpseclib4\File\ASN1\Types\{BaseType, BaseString, BitString, PrintableString, UTF8String};
+use phpseclib4\File\ASN1\Types\{BaseType, BaseString, BitString, OID, PrintableString, UTF8String};
 use phpseclib4\File\Common\Signable;
+use phpseclib4\File\Common\Traits\{ASN1Signature, DN, Extension};
 
 /**
  * Pure-PHP CSR Parser
  *
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements \ArrayAccess<string, mixed>
- * @implements \Iterator<string, mixed>
+ * @implements ArrayAccess<string, mixed>
+ * @implements Iterator<string, mixed>
  */
-class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
+class CSR implements ArrayAccess, Countable, Iterator, Signable, Stringable
 {
-    use \phpseclib4\File\Common\Traits\Extension;
-    use \phpseclib4\File\Common\Traits\DN;
-    use \phpseclib4\File\Common\Traits\ASN1Signature;
+    use Extension;
+    use DN;
+    use ASN1Signature;
 
     /**
      * Return internal array representation
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_ARRAY = 0;
     /**
      * Return string
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_STRING = 1;
     /**
      * Return ASN.1 name string
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_ASN1 = 2;
     /**
      * Return OpenSSL compatible array
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_OPENSSL = 3;
     /**
      * Return canonical ASN.1 RDNs string
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_CANON = 4;
     /**
      * Return name hash for file indexing
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_HASH = 5;
 
@@ -202,7 +208,7 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     }
 
     /**
-     * @param array<int, array{type: ASN1\Types\OID|string, value: mixed}|Constructed|Element>|Constructed|Element $attributes
+     * @param array<int, array{type: OID|string, value: mixed}|Constructed|Element>|Constructed|Element $attributes
      */
     private static function mapOutAttributesHelper(array|Constructed|Element &$attributes): void
     {
@@ -451,7 +457,7 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     /**
      * Identify signature algorithm from private key
      */
-    public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
+    public function identifySignatureAlgorithm(#[SensitiveParameter] PrivateKey $key): void
     {
         $algorithm = self::identifySignatureAlgorithmHelper($key);
         $this->csr['certificationRequestInfo']['signature'] = $algorithm;
@@ -830,7 +836,7 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      * challenge password you may be asked to provide said challenge password as an extra layer of
      * authentication
      */
-    public function setChallengePassword(#[\SensitiveParameter] string|UTF8String|PrintableString $password): void
+    public function setChallengePassword(#[SensitiveParameter] string|UTF8String|PrintableString $password): void
     {
         $value = is_string($password) || $password instanceof UTF8String ?
             ['utf8String' => $password] :

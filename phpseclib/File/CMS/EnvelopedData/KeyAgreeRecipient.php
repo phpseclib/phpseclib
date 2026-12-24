@@ -19,6 +19,7 @@ namespace phpseclib4\File\CMS\EnvelopedData;
 
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Constructed, Maps};
+use phpseclib4\File\CMS\EnvelopedData\KeyAgreeRecipient\EncryptedKey;
 
 class KeyAgreeRecipient extends Recipient
 {
@@ -50,7 +51,7 @@ class KeyAgreeRecipient extends Recipient
         ASN1::disableCacheInvalidation();
         try {
             foreach ($keys as $i => $key) {
-                $keys[$i] = new KeyAgreeRecipient\EncryptedKey($key);
+                $keys[$i] = new EncryptedKey($key);
                 $keys[$i]->parent = $keys;
                 $keys[$i]->key = $i;
                 $keys[$i]->depth = $keys->depth + 1;

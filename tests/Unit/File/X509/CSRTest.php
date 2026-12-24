@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File\X509;
 
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\Crypt\RSA\PrivateKey;
@@ -153,7 +154,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
         CSR::disableBinaryOutput();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1675')]
+    #[Group('github1675')]
     public function testPKCS1CSR(): void
     {
         $csr = CSR::load('-----BEGIN CERTIFICATE REQUEST-----
@@ -178,7 +179,7 @@ fUQvcGEA9FSQ8Y0nfF9vzzcCjLtOI6xJluYL9XCk8WVEBEawA2zmHWTzzuHFHHEM
         $this->assertFalse(boolval($publicKey->getPadding() & RSA::SIGNATURE_PSS));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1675')]
+    #[Group('github1675')]
     public function testPSSCSR(): void
     {
         $csr = CSR::load('-----BEGIN CERTIFICATE REQUEST-----

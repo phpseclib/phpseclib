@@ -26,6 +26,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
+use ReflectionClass;
+use SensitiveParameter;
 use phpseclib4\Crypt\Common\AsymmetricKey;
 use phpseclib4\Crypt\DH\{Parameters, PrivateKey, PublicKey};
 use phpseclib4\Exception\{
@@ -79,7 +81,7 @@ abstract class DH extends AsymmetricKey
      */
     public static function createParameters(BigInteger|int|string ...$args): Parameters
     {
-        $class = new \ReflectionClass(static::class);
+        $class = new ReflectionClass(static::class);
         if ($class->isFinal()) {
             throw new BadMethodCallException('createParameters() should not be called from final classes (' . static::class . ')');
         }
@@ -234,7 +236,7 @@ abstract class DH extends AsymmetricKey
      */
     public static function createKey(Parameters $params, int $length = 0): PrivateKey
     {
-        $class = new \ReflectionClass(static::class);
+        $class = new ReflectionClass(static::class);
         if ($class->isFinal()) {
             throw new BadMethodCallException('createKey() should not be called from final classes (' . static::class . ')');
         }
@@ -259,7 +261,7 @@ abstract class DH extends AsymmetricKey
      * Compute Shared Secret
      */
     public static function computeSecret(
-        #[\SensitiveParameter] PrivateKey|EC\PrivateKey $private,
+        #[SensitiveParameter] PrivateKey|EC\PrivateKey $private,
         PublicKey|EC\PublicKey|BigInteger|string $public
     ): BigInteger|string {
         if ($private instanceof EC\PrivateKey) {
@@ -366,7 +368,7 @@ abstract class DH extends AsymmetricKey
      *     ...
      * } $components
      */
-    protected static function onLoad(#[\SensitiveParameter] array $components): Parameters|PrivateKey|PublicKey
+    protected static function onLoad(#[SensitiveParameter] array $components): Parameters|PrivateKey|PublicKey
     {
         self::checkPrimeLength($components['prime']);
 

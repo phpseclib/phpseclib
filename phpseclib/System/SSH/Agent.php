@@ -34,6 +34,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\System\SSH;
 
+use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\{AsymmetricKey, PublicKey};
 use phpseclib4\Crypt\PublicKeyLoader;
@@ -45,17 +46,18 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Net\SSH2;
 use phpseclib4\System\SSH\Agent\Identity;
+use phpseclib4\System\SSH\Common\Traits\ReadBytes;
 
 /**
  * Pure-PHP ssh-agent client identity factory
  *
- * requestIdentities() method pumps out \phpseclib4\System\SSH\Agent\Identity objects
+ * requestIdentities() method pumps out Identity objects
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 class Agent
 {
-    use Common\Traits\ReadBytes;
+    use ReadBytes;
 
     // Message numbers
 
@@ -121,7 +123,7 @@ class Agent
      * Request Identities
      *
      * See "2.5.2 Requesting a list of protocol 2 keys"
-     * Returns an array containing zero or more \phpseclib4\System\SSH\Agent\Identity objects
+     * Returns an array containing zero or more Identity objects
      *
      * @return list<Identity>
      */
@@ -224,7 +226,7 @@ class Agent
     /**
      * Forward data to SSH Agent and return data reply
      */
-    public function forwardData(#[\SensitiveParameter] string $data): ?string
+    public function forwardData(#[SensitiveParameter] string $data): ?string
     {
         // the server decides how agent messages are split up into SSH_MSG_CHANNEL_DATA packets. a packet can hold part of
         // a message (even less than its length), the end of one message and the start of another or several messages

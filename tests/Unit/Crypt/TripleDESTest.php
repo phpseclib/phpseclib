@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\TripleDES;
 use phpseclib4\Exception\InvalidStateException;
 use phpseclib4\Tests\PhpseclibTestCase;
@@ -111,7 +112,7 @@ final class TripleDESTest extends PhpseclibTestCase
         return $result;
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('engineVectors')]
+    #[DataProvider('engineVectors')]
     public function testVectors(string $engine, string $key, string $plaintext, string $expected): void
     {
         $des = new TripleDES('cbc');
@@ -164,7 +165,7 @@ final class TripleDESTest extends PhpseclibTestCase
         return $result;
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('engineIVVectors')]
+    #[DataProvider('engineIVVectors')]
     public function testVectorsWithIV(string $engine, string $key, string $iv, string $plaintext, string $expected): void
     {
         $des = new TripleDES('cbc');
@@ -209,7 +210,7 @@ final class TripleDESTest extends PhpseclibTestCase
         $des->encrypt('zzz');
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('provideForCorrectSelfUseInLambda')]
+    #[DataProvider('provideForCorrectSelfUseInLambda')]
     public function testCorrectSelfUseInLambda(string $key, string $expectedCiphertext): void
     {
         $td = new TripleDES('ecb');

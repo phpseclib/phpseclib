@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File\X509;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\EC;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\File\CRL;
@@ -169,7 +170,7 @@ xbyT0osik+w=
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('newAndLoadedCRLs')]
+    #[DataProvider('newAndLoadedCRLs')]
     public function testUnrevoke(CRL $crl): void
     {
         $this->assertTrue($crl->unrevoke(new BigInteger(2)));
@@ -184,7 +185,7 @@ xbyT0osik+w=
         $this->assertTrue($crl->isRevoked(new BigInteger(3)));
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('newAndLoadedCRLs')]
+    #[DataProvider('newAndLoadedCRLs')]
     public function testUnrevokeAll(CRL $crl): void
     {
         $crl->unrevoke(new BigInteger(1));
@@ -218,7 +219,7 @@ xbyT0osik+w=
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('emptyCRLs')]
+    #[DataProvider('emptyCRLs')]
     public function testNoRevokedCertificates(CRL $crl): void
     {
         $encoded = $crl->toString(['binary' => true]);

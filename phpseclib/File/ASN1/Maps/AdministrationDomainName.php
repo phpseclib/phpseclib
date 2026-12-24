@@ -26,8 +26,8 @@ abstract class AdministrationDomainName
 {
     public const MAP = [
         'type' => ASN1::TYPE_CHOICE,
-        // if class isn't present it's assumed to be \phpseclib4\File\ASN1::CLASS_UNIVERSAL or
-        // (if constant is present) \phpseclib4\File\ASN1::CLASS_CONTEXT_SPECIFIC
+        // if class isn't present it's assumed to be ASN1::CLASS_UNIVERSAL or
+        // (if constant is present) ASN1::CLASS_CONTEXT_SPECIFIC
         'class' => ASN1::CLASS_APPLICATION,
         'cast' => 2,
         'children' => [

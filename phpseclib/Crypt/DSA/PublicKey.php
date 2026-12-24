@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\DSA;
 
+use Exception;
 use phpseclib4\Crypt\{Common, DSA};
 use phpseclib4\Crypt\DSA\Formats\Signature\ASN1 as ASN1Signature;
 use phpseclib4\Exception\{BadConfigurationException, UnexpectedValueException};
@@ -55,7 +56,7 @@ final class PublicKey extends DSA implements Common\PublicKey
 
         try {
             ['r' => $r, 's' => $s] = $format::load($signature);
-        } catch (\Exception) {
+        } catch (Exception) {
             return false;
         }
 

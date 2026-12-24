@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\AES;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\AES;
 use phpseclib4\Crypt\Common\SymmetricKey;
 use phpseclib4\Tests\PhpseclibTestCase;
@@ -53,7 +54,7 @@ final class OpenSSLEmulatedCTRTest extends PhpseclibTestCase
      *
      * @param list<int> $test
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('emulatedCTRCombos')]
+    #[DataProvider('emulatedCTRCombos')]
     public function testContinuousBuffer(string $op, array $test): void
     {
         $key = str_repeat('a', 16);
