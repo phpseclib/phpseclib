@@ -89,7 +89,7 @@ final class SFTPStreamTest extends SFTPTestCase
         $this->assertSame(str_repeat('a', 8192) . '0', file_get_contents($this->buildUrl('zero-tail.txt'), false, $context));
     }
 
-    protected function buildUrl($suffix): string
+    protected function buildUrl(string $suffix): string
     {
         return sprintf(
             'sftp://via-context/%s/%s',

@@ -200,7 +200,7 @@ final class RC4Test extends PhpseclibTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('engineVectors')]
-    public function testVectors($engine, $key, $offset, $expected): void
+    public function testVectors(string $engine, string $key, int $offset, string $expected): void
     {
         $rc4 = new RC4();
         $rc4->setPreferredEngine($engine);
@@ -209,7 +209,7 @@ final class RC4Test extends PhpseclibTestCase
             self::markTestSkipped('Unable to initialize ' . $engine . ' engine for ' . (strlen($key) * 8) . '-bit key');
         }
         $result = $rc4->encrypt(str_repeat("\0", $offset + 16));
-        $this->assertEquals(bin2hex(substr($result, -16)), $expected, "Failed asserting that key $key yielded expected output at offset $offset in $engine engine");
+        $this->assertSame(bin2hex(substr($result, -16)), $expected, "Failed asserting that key $key yielded expected output at offset $offset in $engine engine");
     }
 
     public function testKeySizes(): void

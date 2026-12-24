@@ -150,7 +150,7 @@ final class SSH2Test extends PhpseclibFunctionalTestCase
     {
         $callbackObject = new class {
             public int $callCount = 0;
-            public function callbackMethod($data): bool
+            public function callbackMethod(string $data): bool
             {
                 $this->callCount++;
                 return true;
@@ -612,12 +612,8 @@ final class SSH2Test extends PhpseclibFunctionalTestCase
         $ssh->exec('ls -latr');
     }
 
-    /**
-     * @param string $type
-     * @param string $algorithm
-     */
     #[\PHPUnit\Framework\Attributes\DataProvider('getCryptoAlgorithms')]
-    public function testCryptoAlgorithms($type, $algorithm): void
+    public function testCryptoAlgorithms(string $type, string $algorithm): void
     {
         $ssh = $this->getSSH2();
         try {

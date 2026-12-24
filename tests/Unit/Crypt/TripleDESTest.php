@@ -16,7 +16,7 @@ use phpseclib4\Tests\PhpseclibTestCase;
 
 final class TripleDESTest extends PhpseclibTestCase
 {
-    public static $engines = [
+    public static array $engines = [
         'PHP',
         'Eval',
         'OpenSSL',
@@ -106,7 +106,7 @@ final class TripleDESTest extends PhpseclibTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('engineVectors')]
-    public function testVectors($engine, $key, $plaintext, $expected): void
+    public function testVectors(string $engine, string $key, string $plaintext, string $expected): void
     {
         $des = new TripleDES('cbc');
         if (!$des->isValidEngine($engine)) {
@@ -118,7 +118,7 @@ final class TripleDESTest extends PhpseclibTestCase
         $des->disablePadding();
         $result = $des->encrypt($plaintext);
         $plaintext = bin2hex($plaintext);
-        $this->assertEquals($result, $expected, "Failed asserting that $plaintext yielded expected output in $engine engine");
+        $this->assertSame($result, $expected, "Failed asserting that $plaintext yielded expected output in $engine engine");
     }
 
     public static function engineIVVectors(): array
@@ -156,7 +156,7 @@ final class TripleDESTest extends PhpseclibTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('engineIVVectors')]
-    public function testVectorsWithIV($engine, $key, $iv, $plaintext, $expected): void
+    public function testVectorsWithIV(string $engine, string $key, string $iv, string $plaintext, string $expected): void
     {
         $des = new TripleDES('cbc');
         if (!$des->isValidEngine($engine)) {
@@ -168,7 +168,7 @@ final class TripleDESTest extends PhpseclibTestCase
         $des->disablePadding();
         $result = $des->encrypt($plaintext);
         $plaintext = bin2hex($plaintext);
-        $this->assertEquals($result, $expected, "Failed asserting that $plaintext yielded expected output in $engine engine");
+        $this->assertSame($result, $expected, "Failed asserting that $plaintext yielded expected output in $engine engine");
     }
 
     public function testInnerChaining(): void
