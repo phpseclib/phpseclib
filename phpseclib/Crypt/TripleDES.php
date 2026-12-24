@@ -38,6 +38,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
+use SensitiveParameter;
 use phpseclib4\Exception\LengthException;
 
 /**
@@ -57,14 +58,14 @@ class TripleDES extends DES
     /**
      * Encrypt / decrypt using outer chaining
      *
-     * Outer chaining is used by SSH-2 and when the mode is set to \phpseclib4\Crypt\Common\BlockCipher::MODE_CBC.
+     * Outer chaining is used by SSH-2 and when the mode is set to Common\BlockCipher::MODE_CBC.
      */
     public const MODE_CBC3 = self::MODE_CBC;
 
     /**
      * Key Length (in bytes)
      *
-     * @see \phpseclib4\Crypt\TripleDES::setKeyLength()
+     * @see self::setKeyLength()
      */
     protected int $key_length = 24;
 
@@ -82,7 +83,7 @@ class TripleDES extends DES
     private bool $mode_3cbc = false;
 
     /**
-     * The \phpseclib4\Crypt\DES objects
+     * The DES objects
      *
      * Used only if $mode_3cbc === true
      *
@@ -128,7 +129,7 @@ class TripleDES extends DES
                     new DES('cbc'),
                 ];
 
-                // we're going to be doing the padding, ourselves, so disable it in the \phpseclib4\Crypt\DES objects
+                // we're going to be doing the padding, ourselves, so disable it in the DES objects
                 $this->des[0]->disablePadding();
                 $this->des[1]->disablePadding();
                 $this->des[2]->disablePadding();
@@ -145,7 +146,7 @@ class TripleDES extends DES
     /**
      * Test for engine validity
      *
-     * This is mainly just a wrapper to set things up for \phpseclib4\Crypt\Common\SymmetricKey::isValidEngine()
+     * This is mainly just a wrapper to set things up for Common\SymmetricKey::isValidEngine()
      *
      * @see Common\SymmetricKey::__construct()
      */
@@ -163,7 +164,7 @@ class TripleDES extends DES
     /**
      * Sets the initialization vector.
      *
-     * SetIV is not required when \phpseclib4\Crypt\Common\SymmetricKey::MODE_ECB is being used.
+     * SetIV is not required when Common\SymmetricKey::MODE_ECB is being used.
      *
      * @see Common\SymmetricKey::setIV()
      */
@@ -209,7 +210,7 @@ class TripleDES extends DES
      * @see DES::setKey()
      * @see Common\SymmetricKey::setKey()
      */
-    public function setKey(#[\SensitiveParameter] string $key): void
+    public function setKey(#[SensitiveParameter] string $key): void
     {
         if ($this->explicit_key_length !== null && strlen($key) !== $this->explicit_key_length) {
             throw new LengthException('Key length has already been set to ' . $this->explicit_key_length . ' bytes and this key is ' . strlen($key) . ' bytes');
@@ -243,7 +244,7 @@ class TripleDES extends DES
      *
      * @see Common\SymmetricKey::encrypt()
      */
-    public function encrypt(#[\SensitiveParameter] string $plaintext): string
+    public function encrypt(#[SensitiveParameter] string $plaintext): string
     {
         // parent::en/decrypt() is able to do all the work for all modes and keylengths,
         // except for: self::MODE_3CBC (inner chaining CBC) with a key > 64bits
@@ -313,7 +314,7 @@ class TripleDES extends DES
      * outputs.  The reason is due to the fact that the initialization vector's change after every encryption /
      * decryption round when the continuous buffer is enabled.  When it's disabled, they remain constant.
      *
-     * Put another way, when the continuous buffer is enabled, the state of the \phpseclib4\Crypt\DES() object changes after each
+     * Put another way, when the continuous buffer is enabled, the state of the DES() object changes after each
      * encryption / decryption round, whereas otherwise, it'd remain constant.  For this reason, it's recommended that
      * continuous buffers not be used.  They do offer better security and are, in fact, sometimes required (SSH uses them),
      * however, they are also less intuitive and more likely to cause you problems.

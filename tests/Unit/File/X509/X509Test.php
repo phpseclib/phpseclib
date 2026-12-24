@@ -10,11 +10,15 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File\X509;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use ReflectionMethod;
 use phpseclib4\Crypt\Common\PrivateKey;
 use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\Crypt\DSA;
 use phpseclib4\Crypt\EC;
+use phpseclib4\Exception\BadMethodCallException;
 use phpseclib4\File\ASN1\ExcessivelyDeepData;
 use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Exception\UnexpectedValueException;
@@ -249,7 +253,7 @@ IOkKcGQRCMha8X2e7GmlpdWC1ycenlbN0nbVeSv3JUMcafC4+Q==
         //$this->assertCount(4, $x509['tbsCertificate']['extensions']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github705')]
+    #[Group('github705')]
     public function testSaveNullRSAParam(): void
     {
         $privKey = PublicKeyLoader::load('-----BEGIN RSA PRIVATE KEY-----
@@ -297,7 +301,7 @@ aBtsWpliLSex/HHhtRW9AkBGcq67zKmEpJ9kXcYLEjJii3flFS+Ct/rNm+Hhm1l7
         $this->assertSame('sha256', $publicKey->getMGFHash()->getHash());
 
         $ec = new X509(EC::createKey('ed25519')->getPublicKey());
-        $this->expectException(\phpseclib4\Exception\BadMethodCallException::class);
+        $this->expectException(BadMethodCallException::class);
         $ec->setMGFHash('sha1');
     }
 
@@ -608,7 +612,7 @@ C47x9g==
         $this->assertTrue($x509->validateURL('https://www.google.com'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1213')]
+    #[Group('github1213')]
     public function testValidateSignatureWithoutKeyIdentifier(): void
     {
         $x509 = X509::load('-----BEGIN CERTIFICATE-----
@@ -659,7 +663,7 @@ HI8pYRZmT7tKW3HxlZLJGGVo5CgBawdiWngK5v+LwWiNRTqxJA==
         $this->assertTrue($x509->validateSignature());
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1213')]
+    #[Group('github1213')]
     public function testValidateSignatureSelfSignedWithoutKeyIdentifier(): void
     {
         $x509 = X509::load('-----BEGIN CERTIFICATE-----
@@ -690,7 +694,7 @@ HI8pYRZmT7tKW3HxlZLJGGVo5CgBawdiWngK5v+LwWiNRTqxJA==
         $this->assertTrue($x509->validateSignature(false));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1243')]
+    #[Group('github1243')]
     public function testExtensionRemoval(): void
     {
         // Load the CA and its private key.
@@ -901,7 +905,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         $this->assertTrue($cert->isIssuerOf($cert));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2605')]
+    #[Group('github2605')]
     public function testIsIssuerOfSubjectKeyIdentifier(): void
     {
         $cert = new X509();
@@ -1525,7 +1529,7 @@ ulvKGQSy068Bsn5fFNum21K5mvMSf3yinDtvmX3qUA12IxL/92ZzKbeVCq3Yi7Le
 IOkKcGQRCMha8X2e7GmlpdWC1ycenlbN0nbVeSv3JUMcafC4+Q==
 -----END CERTIFICATE-----');
 
-        $validateDate = new \ReflectionMethod($x509, 'validateDate');
+        $validateDate = new ReflectionMethod($x509, 'validateDate');
 
         $this->assertFalse($validateDate->invoke($x509, 'Nov 22, 2018'));
         $this->assertTrue($validateDate->invoke($x509, 'Nov 22, 2012'));
@@ -1835,7 +1839,7 @@ A9bhRA0cVk7bAEU2c44CYg==
         ASN1::disableBlobsOnBadDecodes();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1387')]
+    #[Group('github1387')]
     public function testNameConstraintIP(): void
     {
         $x509 = X509::load('-----BEGIN CERTIFICATE-----
@@ -1874,7 +1878,7 @@ ut3+b2Xvzq8yzmHMFtLIJ6Afu1jJpqD82BUAFcvi5vhnP8M7b974R18WCOpgNQvXDI+2/8ZINeU=
         $this->assertSame(['0.0.0.0', '0.0.0.0'], $x509->getExtension('id-ce-nameConstraints')['extnValue']['excludedSubtrees'][1]['base']['iPAddress']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1456')]
+    #[Group('github1456')]
     public function testRandomString(): void
     {
         $a = 'da7e705569d4196cd49cf3b3d92cd435ca34ccbe';
@@ -1884,7 +1888,7 @@ ut3+b2Xvzq8yzmHMFtLIJ6Afu1jJpqD82BUAFcvi5vhnP8M7b974R18WCOpgNQvXDI+2/8ZINeU=
         X509::load($a)->toArray();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1542')]
+    #[Group('github1542')]
     public function testMultiCertPEM(): void
     {
         $a = '-----BEGIN CERTIFICATE-----
@@ -1997,7 +2001,7 @@ qzFkAKWjJj4KjfrbZX4C0Spfxw==
         $this->assertSame('LinkedIn Corporation', (string) $x509->getSubjectDNProps('id-at-organizationName')[0]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1586')]
+    #[Group('github1586')]
     public function testComputeKeyIdentifier(): void
     {
         $key = RSA::createKey(512);
@@ -2009,7 +2013,7 @@ qzFkAKWjJj4KjfrbZX4C0Spfxw==
         $this->assertInstanceOf(OctetString::class, $x509->getExtension('id-ce-subjectKeyIdentifier')['extnValue']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1665')]
+    #[Group('github1665')]
     public function testImplicitV1(): void
     {
         $x509 = X509::load('-----BEGIN CERTIFICATE-----
@@ -2036,7 +2040,7 @@ itRo91vT68U=
         $this->assertEquals('v1', $x509['tbsCertificate']['version']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1657')]
+    #[Group('github1657')]
     public function testSignWithEncryptedPSS(): void
     {
         $private = PublicKeyLoader::load('-----BEGIN ENCRYPTED PRIVATE KEY-----
@@ -2068,7 +2072,7 @@ qL1996ArZnIyIcn+OeOgEriypYL9GUkFdJX1jhEHJuZY
         $this->assertIsString("$subject");
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1676')]
+    #[Group('github1676')]
     public function testMalformedExt(): void
     {
         $a = '-----BEGIN CERTIFICATE-----
@@ -2169,7 +2173,7 @@ dzXhMVAQYlpu27381/Ts2SuDx6v/cZ8lV8D5o/xTtCpWAnLxM2bxSyVnYbk=
         $this->assertFalse($x509->validateURL('https://asdf.cnn2.com/'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1943')]
+    #[Group('github1943')]
     public function testWeirdCharsCert(): void
     {
         $cert = '-----BEGIN CERTIFICATE-----
@@ -2225,7 +2229,7 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
         ASN1::disableBlobsOnBadDecodes();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2051')]
+    #[Group('github2051')]
     public function testRSACertWithECSDASig(): void
     {
         // a secp256r1 key
@@ -2287,7 +2291,7 @@ ek+8xhvMsVmSs20JhR0WWUxNxZblKCJOMTzDnNxTajl8OeGfHLJER20aubB08/Fh
         $this->assertFalse(isset($cert['tbsCertificate']['signature']['parameters']));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1027')]
+    #[Group('github1027')]
     public function testInfiniteLoop(): void
     {
         $cert = '-----BEGIN CERTIFICATE-----
@@ -2446,7 +2450,7 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
             return isset($CRLCache[$url][$serial->toHex()]);
         });
 
-        $validateNonRevokedStatus = new \ReflectionMethod($x509, 'validateNonRevokedStatus');
+        $validateNonRevokedStatus = new ReflectionMethod($x509, 'validateNonRevokedStatus');
 
         $this->assertTrue($validateNonRevokedStatus->invoke($x509));
         $this->assertSame(['hits' => 0, 'misses' => 1], ['hits' => $cacheHits, 'misses' => $cacheMisses]);
@@ -2553,7 +2557,7 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
         $this->assertFalse($x509->validateURL('https://bank.internal.test/'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2289')]
+    #[Group('github2289')]
     public function testRSASignatureWithSHA512t(): void
     {
         $private = RSA::createKey(1024)
@@ -2654,7 +2658,7 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
         $this->assertLessThan(1, microtime(true) - $start);
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('wildcardProvider')]
+    #[DataProvider('wildcardProvider')]
     public function testWildcardMatching(string $name, string $host, bool $expected): void
     {
         // RFC 9525 section 6.3: only one wildcard, as the entire left-most label, matching exactly one label

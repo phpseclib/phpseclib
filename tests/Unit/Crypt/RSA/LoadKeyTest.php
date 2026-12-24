@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\RSA;
 
+use Exception;
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Crypt\RC2;
 use phpseclib4\Crypt\RSA;
@@ -83,7 +85,7 @@ final class LoadKeyTest extends PhpseclibTestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('getGarbageStrings')]
+    #[DataProvider('getGarbageStrings')]
     public function testBadKey(string $key): void
     {
         $this->expectException(NoKeyLoadedException::class);
@@ -439,7 +441,7 @@ Ao8eayMp6FcvNucIpUndo1X8dKMv3Y26ZQIDAQAB
      * make phpseclib generated XML keys be unsigned. this may need to be reverted
      * if it is later learned that XML keys are, in fact, supposed to be signed
      */
-    #[\PHPUnit\Framework\Attributes\Group('github468')]
+    #[Group('github468')]
     public function testUnsignedXML(): void
     {
         $key = '<RSAKeyValue>
@@ -453,7 +455,7 @@ Ao8eayMp6FcvNucIpUndo1X8dKMv3Y26ZQIDAQAB
         $this->assertSame(strtolower(preg_replace('#\s#', '', $key)), strtolower(preg_replace('#\s#', '', $newkey)));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github468')]
+    #[Group('github468')]
     public function testSignedPKCS1(): void
     {
         $key = '-----BEGIN PUBLIC KEY-----
@@ -469,7 +471,7 @@ JWrQdxx/WNN+ABG426rgYYbeGcIlWLZCw6Bx/1HtN5ef6nVEoiGNChYKIRB4QFOi
         $this->assertSame(preg_replace('#\s#', '', $key), preg_replace('#\s#', '', $newkey));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github861')]
+    #[Group('github861')]
     public function testPKCS8Only(): void
     {
         $key = '-----BEGIN PRIVATE KEY-----
@@ -617,7 +619,7 @@ ILaEujU=
         $this->assertGreaterThanOrEqual(1, strlen("$rsa"));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github980')]
+    #[Group('github980')]
     public function testZeroComponents(): void
     {
         $key = '-----BEGIN RSA PRIVATE KEY-----
@@ -1230,7 +1232,7 @@ n9dyFZYXxil/cgFG/PDMnuXy1Wcl8hb8iwQag4Y7ohiLXVTJa/0BAgMBAAE=
         $this->assertIsString($result);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1579')]
+    #[Group('github1579')]
     public function testNakedPKCS1PublicKey(): void
     {
         $key = '3082020a0282020100d595c09fbc635612b3ef6a0067d74cb76fa9af62a9272400c2a896f1335b920b88a9accaffe915e38542d296c1a559a586223521da8977030888a8d076910f59489a3a4a10bf950bf2b83278810e4c3bfc027b6b6cb75736cfaabaa83de15c619b8e9f65a60f4cfeba11fb5bf5e93abff68468695948b1843e2e09504281651475f7eff1c30fcb17026f13f04109fc930e489c14a1ef80ec51be6bb73f1679d258c2db535b04f4be82790ac01b4b0e9cb68a9bb5afab4363b5f33ff143ef13d1b2a292a72881d68d765a6c1fc981da0a2644ed284607d19f39802b3967bf9308da1f6515b59a2b0a1c57c14d661a62672f3b9453f931b62c446267d912c0987b7fb4c4fe085e3573ddfd9761ec2c035fa560c6c98343e9d448667b724a919780be2fd8666115d8a75b29e6c1e216cd73a693192f551f72fdf9eac0bb5bda83b11b5159151419249915e6006e6018bc1cda20960d4f1c7df7d401afd322656b4f0810348b8d20d506b08dd8752a0a721efa750b785fb2cb40930d33dd70bd8ad83883470851bd664c648da3f102545f1c54fa803cea5ba3edb51c3b894bd8fbd48d4ed97c251b3eed1d4e636d487a711d3859946acc14f808d777bcc3c5594ac2cd7dcf278ef4e7d3badea740f757a0669f213dadf46e9ff0eeb10720af086ce29e27e0ca2a639f4f3c5825ea5e2774bb3e722ce40e7cf6e2075857797c13d2d50203010001';
@@ -1238,7 +1240,7 @@ n9dyFZYXxil/cgFG/PDMnuXy1Wcl8hb8iwQag4Y7ohiLXVTJa/0BAgMBAAE=
         $this->assertInstanceOf(PublicKey::class, $key);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1711')]
+    #[Group('github1711')]
     public function testRawPrivateKey(): void
     {
         $key = RSA::createKey(512);
@@ -1511,7 +1513,7 @@ Er4yAw==
         $this->assertTrue($key->verify($plaintext, $sig));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1958')]
+    #[Group('github1958')]
     public function testPKCS8RC2MD5CBC(): void
     {
         // openssl pkcs8 -in private.pem -topk8 -v1 PBE-MD5-RC2-64 -out enckey.pem
@@ -1537,7 +1539,7 @@ NIRifWY=
         $this->pkcs8tester($key, $pass);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1958')]
+    #[Group('github1958')]
     public function testPKCS8DES(): void
     {
         // openssl pkcs8 -in private.pem -topk8 -v2 des -out enckey.pem
@@ -1565,7 +1567,7 @@ vtpiPBM=
         $this->pkcs8tester($key, $pass);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2085')]
+    #[Group('github2085')]
     public function testNegativeModulo(): void
     {
         $key = pack('H*', '3082010902820100A5513062C4CCD2DF578E6C4A84448D4B09E6734113CB133EEFD1F92D427B5981E5824FC619898D414ED5D8D51497985731B5B9720F78802C03D90163D915EABC86437526B4ADCD39E619076B1679114BCEE8194636889620D0CCC1B311FC8D256271D06C2802F25F8F10073DAA046B6F0C7492D93029AB053E5A8E1D87C8D9736082460CAE8B235C2E9DB6CDD932EC4293B694763F8FF8DB8FA4221BDBF0E921E6D8D283728E270761D1D451EBE6A0AE72D2A5DDF3774E91B949EFDA35B6206A00391957520767876800580DF003A6102C993709EDD59AE3E46263BFA125E478950E4890801D51BDF6BA550845018A1C024F24056C064B6A774CF2FD573CDD510203010001');
@@ -1575,7 +1577,7 @@ vtpiPBM=
         $key->encrypt('123');
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2107')]
+    #[Group('github2107')]
     public function testPSSWithoutSaltLen(): void
     {
         $key = '-----BEGIN PRIVATE KEY-----
@@ -1612,7 +1614,7 @@ y8m/iELU++SxNcox
         $this->assertInstanceOf(PrivateKey::class, $key);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2116')]
+    #[Group('github2116')]
     public function testOpenSSHPubKeyWithMultipleSpaces(): void
     {
         $key = 'ssh-rsa      AAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4e' .
@@ -1624,7 +1626,7 @@ y8m/iELU++SxNcox
         $this->assertInstanceOf(PublicKey::class, $rsa);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2116')]
+    #[Group('github2116')]
     public function testOpenSSHPubKeyWithTabs(): void
     {
         $key = "ssh-rsa\tAAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4e" .
@@ -1636,7 +1638,7 @@ y8m/iELU++SxNcox
         $this->assertInstanceOf(PublicKey::class, $rsa);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2137')]
+    #[Group('github2137')]
     public function testOpenSSHPubKeyWithSpacesInComment(): void
     {
         $key = 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4e' .
@@ -1649,7 +1651,7 @@ y8m/iELU++SxNcox
         $this->assertSame('phpseclib generated key', $rsa->getComment());
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2148')]
+    #[Group('github2148')]
     public function testInvalidVersion(): void
     {
         $key = '-----BEGIN RSA PRIVATE KEY-----
@@ -1814,7 +1816,7 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
             $e = null;
             try {
                 PublicKeyLoader::load($encrypted);
-            } catch (\Exception $e) {
+            } catch (Exception $e) {
             }
             $this->assertInstanceOf(PasswordNeededException::class, $e, "The $format key was not encrypted");
         }
@@ -1829,13 +1831,13 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
     }
 
     /**
-     * Malformed PuTTY keys must be rejected with an \Exception (the type callers catch),
-     * never an uncaught \Error such as a TypeError or "Call to a member function on null".
+     * Malformed PuTTY keys must be rejected with an Exception (the type callers catch),
+     * never an uncaught Error such as a TypeError or "Call to a member function on null".
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('malformedPuTTYKeys')]
+    #[DataProvider('malformedPuTTYKeys')]
     public function testMalformedPuTTYKeysThrowException(string $key): void
     {
-        $this->expectException(\Exception::class);
+        $this->expectException(Exception::class);
         PublicKeyLoader::load($key);
     }
 

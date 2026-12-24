@@ -20,7 +20,9 @@ namespace phpseclib4\Crypt\EC\Formats\Signature;
 
 use phpseclib4\Crypt\EC\BaseCurves\Base as BaseCurve;
 use phpseclib4\File\ASN1 as Encoder;
+use phpseclib4\File\ASN1\MalformedData;
 use phpseclib4\File\ASN1\Maps\EcdsaSigValue;
+use phpseclib4\File\ASN1\Types\Integer;
 use phpseclib4\Math\BigInteger;
 
 /**
@@ -34,8 +36,8 @@ abstract class ASN1
      * Loads a signature
      *
      * @return array{
-     *     r?: \phpseclib4\File\ASN1\Types\Integer|\phpseclib4\File\ASN1\MalformedData,
-     *     s?: \phpseclib4\File\ASN1\Types\Integer|\phpseclib4\File\ASN1\MalformedData,
+     *     r?: Integer|MalformedData,
+     *     s?: Integer|MalformedData,
      * }
      */
     public static function load(string $sig, ?BaseCurve $curve = null): array

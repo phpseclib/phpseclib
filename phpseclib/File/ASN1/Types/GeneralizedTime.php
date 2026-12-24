@@ -15,12 +15,14 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\ASN1\Types;
 
+use DateTime;
+
 /**
  * ASN.1 Generalized Time
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
-class GeneralizedTime extends \DateTime implements BaseType
+class GeneralizedTime extends DateTime implements BaseType
 {
     use Common;
 

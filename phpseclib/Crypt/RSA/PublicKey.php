@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\RSA;
 
+use Exception;
+use SensitiveParameter;
 use phpseclib4\Crypt\{Common, RSA, RSA\PrivateKey};
 use phpseclib4\Exception\{
     KeyConstraintException,
@@ -71,7 +73,7 @@ final class PublicKey extends RSA implements Common\PublicKey
             $s = $this->os2ip($s);
             $m2 = $this->rsavp1($s);
             $em = $this->i2osp($m2, $this->k);
-        } catch (\Exception) {
+        } catch (Exception) {
             return false;
         }
 
@@ -174,7 +176,7 @@ final class PublicKey extends RSA implements Common\PublicKey
             $s2 = $this->os2ip($s);
             $m2 = $this->rsavp1($s2);
             $em = $this->i2osp($m2, $this->k);
-        } catch (\Exception) {
+        } catch (Exception) {
             return false;
         }
 
@@ -210,7 +212,7 @@ final class PublicKey extends RSA implements Common\PublicKey
      *
      * See {@link http://tools.ietf.org/html/rfc3447#section-7.2.1 RFC3447#section-7.2.1}.
      */
-    private function rsaes_pkcs1_v1_5_encrypt(#[\SensitiveParameter] string $m): string
+    private function rsaes_pkcs1_v1_5_encrypt(#[SensitiveParameter] string $m): string
     {
         $mLen = strlen($m);
 
@@ -247,7 +249,7 @@ final class PublicKey extends RSA implements Common\PublicKey
      * See {@link http://tools.ietf.org/html/rfc3447#section-7.1.1 RFC3447#section-7.1.1} and
      * {http://en.wikipedia.org/wiki/Optimal_Asymmetric_Encryption_Padding OAES}.
      */
-    private function rsaes_oaep_encrypt(#[\SensitiveParameter] string $m): string
+    private function rsaes_oaep_encrypt(#[SensitiveParameter] string $m): string
     {
         $mLen = strlen($m);
 
@@ -287,7 +289,7 @@ final class PublicKey extends RSA implements Common\PublicKey
      *
      * See {@link http://tools.ietf.org/html/rfc3447#section-5.1.1 RFC3447#section-5.1.1}.
      */
-    private function rsaep(#[\SensitiveParameter] BigInteger $m): BigInteger
+    private function rsaep(#[SensitiveParameter] BigInteger $m): BigInteger
     {
         if ($m->compare(self::$zero) < 0 || $m->compare($this->modulus) > 0) {
             throw new LengthException('Message representative out of range');
@@ -300,7 +302,7 @@ final class PublicKey extends RSA implements Common\PublicKey
      *
      * Doesn't use padding and is not recommended.
      */
-    private function raw_encrypt(#[\SensitiveParameter] string $m): string
+    private function raw_encrypt(#[SensitiveParameter] string $m): string
     {
         if (strlen($m) > $this->k) {
             throw new KeyConstraintException('Message too long');
@@ -320,7 +322,7 @@ final class PublicKey extends RSA implements Common\PublicKey
      *
      * @see self::decrypt()
      */
-    public function encrypt(#[\SensitiveParameter] string $plaintext): string
+    public function encrypt(#[SensitiveParameter] string $plaintext): string
     {
         $result = $this->handleOpenSSL('openssl_public_encrypt', $plaintext);
         if ($result !== null) {

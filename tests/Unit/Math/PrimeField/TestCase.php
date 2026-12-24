@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Math\PrimeField;
 
+use PHPUnit\Framework\Attributes\Group;
+use phpseclib4\Crypt\EC\Curves\secp192r1;
+use phpseclib4\Crypt\EC\Formats\Keys\PKCS1;
 use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\PrimeField;
@@ -50,21 +53,21 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertNull($num2->squareRoot());
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1929')]
+    #[Group('github1929')]
     public function testGarbageCollectedToBytes(): void
     {
         $blob = base64_decode('BFgsTFQeqKr0toyURbtT43INMDS7FTHjz3yn3MR1/Yv/pb2b9ZCYNQ/Tafe5hQpEJ4TpZOKfikP/hWZvFL8QCPgqbIGqw/KTfA==');
         $public = "\0" . substr($blob, 0, 49);
 
-        $point = \phpseclib4\Crypt\EC\Formats\Keys\PKCS1::extractPoint(
+        $point = PKCS1::extractPoint(
             $public,
-            new \phpseclib4\Crypt\EC\Curves\secp192r1()
+            new secp192r1()
         );
 
         $this->assertSame(substr($blob, 1, 24), $point[0]->toBytes());
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2087')]
+    #[Group('github2087')]
     public function testZero(): void
     {
         $factory = new PrimeField(new BigInteger('7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFED', 16));

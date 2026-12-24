@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
+use SensitiveParameter;
 use phpseclib4\Exception\{BadDecryptionException, InvalidStateException, LengthException};
 
 /**
@@ -32,9 +33,9 @@ class ChaCha20 extends Salsa20
     /**
      * Test for engine validity
      *
-     * This is mainly just a wrapper to set things up for \phpseclib4\Crypt\Common\SymmetricKey::isValidEngine()
+     * This is mainly just a wrapper to set things up for Common\SymmetricKey::isValidEngine()
      *
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::__construct()
+     * @see Common\SymmetricKey::__construct()
      */
     protected function isValidEngineHelper(int $engine): bool
     {
@@ -90,10 +91,10 @@ class ChaCha20 extends Salsa20
     /**
      * Encrypts a message.
      *
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::decrypt()
+     * @see Common\SymmetricKey::decrypt()
      * @see self::crypt()
      */
-    public function encrypt(#[\SensitiveParameter] string $plaintext): string
+    public function encrypt(#[SensitiveParameter] string $plaintext): string
     {
         $this->setup();
         return match ($this->engine) {
@@ -109,7 +110,7 @@ class ChaCha20 extends Salsa20
      * $this->decrypt($this->encrypt($plaintext)) == $this->encrypt($this->encrypt($plaintext)).
      * At least if the continuous buffer is disabled.
      *
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::encrypt()
+     * @see Common\SymmetricKey::encrypt()
      * @see self::crypt()
      */
     public function decrypt(string $ciphertext): string
@@ -127,7 +128,7 @@ class ChaCha20 extends Salsa20
      *
      * @see self::encrypt()
      */
-    private function encrypt_with_libsodium(#[\SensitiveParameter] string $plaintext): string
+    private function encrypt_with_libsodium(#[SensitiveParameter] string $plaintext): string
     {
         $params = [$plaintext, $this->aad, $this->nonce, $this->key];
         $ciphertext = strlen($this->nonce) === 8 ?
@@ -151,7 +152,7 @@ class ChaCha20 extends Salsa20
         return $newciphertext;
     }
 
-    private function encrypt_with_openssl_aead(#[\SensitiveParameter] string $plaintext): string
+    private function encrypt_with_openssl_aead(#[SensitiveParameter] string $plaintext): string
     {
         return openssl_encrypt($plaintext, 'chacha20-poly1305', $this->key, OPENSSL_RAW_DATA, $this->nonce, $this->newtag, $this->aad);
     }

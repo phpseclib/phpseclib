@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\DH\Formats\Keys;
 
+use SensitiveParameter;
 use phpseclib4\Crypt\Common\Formats\Keys\PKCS1 as Progenitor;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Maps;
@@ -45,8 +46,8 @@ abstract class PKCS1 extends Progenitor
      * }
      */
     public static function load(
-        #[\SensitiveParameter] string $key,
-        #[\SensitiveParameter] ?string $password = null
+        #[SensitiveParameter] string $key,
+        #[SensitiveParameter] ?string $password = null
     ): array {
         $key = parent::loadHelper($key, $password);
 

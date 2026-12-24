@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File\CMS;
 
+use LogicException;
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\{DH, EC, Hash};
 use phpseclib4\Crypt\Common\PublicKey;
 use phpseclib4\Crypt\EC\PublicKey as ECPublicKey;
@@ -237,7 +239,7 @@ FndAlFnyh782RoE6ORRHxKgaO1qomK0ewReUTrO6mEt1SdbQDAHJX8XU2ro43Xl9
 
             protected static function onLoad(array $components): static
             {
-                throw new \LogicException('unused');
+                throw new LogicException('unused');
             }
         };
 
@@ -424,7 +426,7 @@ FndAlFnyh782RoE6ORRHxKgaO1qomK0ewReUTrO6mEt1SdbQDAHJX8XU2ro43Xl9
         $this->assertSame("hello, world!\n", $decrypted);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2605')]
+    #[Group('github2605')]
     public function testFindKeyTransWithSubjectKeyID(): void
     {
         $private = RSA::createKey(1024);
@@ -585,7 +587,7 @@ HZ5LFXx7/Cul
         $this->assertSame(['algorithm' => 'rsaEncryption'], $recipient['keyEncryptionAlgorithm']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2289')]
+    #[Group('github2289')]
     public function testOAEPWithSHA512tAndSHA3(): void
     {
         $plaintext = 'hello, world!';

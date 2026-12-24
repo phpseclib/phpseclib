@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
+use Exception;
+use SensitiveParameter;
 use phpseclib4\Crypt\Common\{AsymmetricKey, PrivateKey, PublicKey};
 use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\File\{ASN1, X509};
@@ -33,8 +35,8 @@ abstract class PublicKeyLoader
      * @throws NoKeyLoadedException if key is not valid
      */
     public static function load(
-        #[\SensitiveParameter] string|array $key,
-        #[\SensitiveParameter] ?string $password = null
+        #[SensitiveParameter] string|array $key,
+        #[SensitiveParameter] ?string $password = null
     ): AsymmetricKey {
         // use ASN1::EXCEPTIONS_EVERY_TIME here because without it a valid RSAPublicKey
         // will be recognized as an invalid RSAPrivateKey
@@ -73,7 +75,7 @@ abstract class PublicKeyLoader
                 ASN1::enableBlobsOnBadDecodes();
             }
             return $key;
-        } catch (\Exception) {
+        } catch (Exception) {
         }
 
         if ($reenable) {
@@ -89,8 +91,8 @@ abstract class PublicKeyLoader
      * @param string|array<mixed> $key
      */
     public static function loadPrivateKey(
-        #[\SensitiveParameter] string|array $key,
-        #[\SensitiveParameter] ?string $password = null
+        #[SensitiveParameter] string|array $key,
+        #[SensitiveParameter] ?string $password = null
     ): PrivateKey {
         $key = self::load($key, $password);
         if (!$key instanceof PrivateKey) {

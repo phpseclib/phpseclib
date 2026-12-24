@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\RC2;
 use phpseclib4\Tests\PhpseclibTestCase;
 
@@ -108,7 +109,7 @@ final class RC2Test extends PhpseclibTestCase
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('engineVectors')]
+    #[DataProvider('engineVectors')]
     public function testVectors(string $engine, string $key, int $keyLen, string $plaintext, string $ciphertext): void
     {
         $rc2 = new RC2('cbc');

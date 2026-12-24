@@ -17,21 +17,28 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\CMS\EnvelopedData\KeyAgreeRecipient;
 
-use phpseclib4\Crypt\{EC, DH};
+use ArrayAccess;
+use Countable;
+use Iterator;
+use ReflectionClass;
+use SensitiveParameter;
+use Stringable;
+use phpseclib4\Crypt\{EC, DH, Hash};
 use phpseclib4\Exception\UnsupportedAlgorithmException;
 use phpseclib4\File\ASN1\{Constructed, Maps};
 use phpseclib4\File\{ASN1, X509};
 use phpseclib4\File\CMS\EncryptedData;
 use phpseclib4\File\CMS\EnvelopedData\{DerivableKey, KeyAgreeRecipient, SearchableKey};
+use phpseclib4\File\Common\Traits\KeyDerivation;
 
 /**
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements \ArrayAccess<string, mixed>
- * @implements \Iterator<string, mixed>
+ * @implements ArrayAccess<string, mixed>
+ * @implements Iterator<string, mixed>
  */
-class EncryptedKey implements DerivableKey, SearchableKey, \ArrayAccess, \Countable, \Iterator, \Stringable
+class EncryptedKey implements DerivableKey, SearchableKey, ArrayAccess, Countable, Iterator, Stringable
 {
-    use \phpseclib4\File\Common\Traits\KeyDerivation;
+    use KeyDerivation;
 
     /**
      * @var Constructed|array<string, mixed>
@@ -56,7 +63,7 @@ class EncryptedKey implements DerivableKey, SearchableKey, \ArrayAccess, \Counta
      */
     public static function load(string|array|Constructed $encoded): static
     {
-        $r = new \ReflectionClass(static::class);
+        $r = new ReflectionClass(static::class);
         $cms = $r->newInstanceWithoutConstructor();
         $cms->encryptedKey = is_string($encoded) ? static::loadString($encoded) : $encoded;
         return $cms;
@@ -68,7 +75,7 @@ class EncryptedKey implements DerivableKey, SearchableKey, \ArrayAccess, \Counta
         return ASN1::mapConstructed($decoded, Maps\RecipientEncryptedKey::MAP);
     }
 
-    public function withKey(#[\SensitiveParameter] EC\PrivateKey $key): self
+    public function withKey(#[SensitiveParameter] EC\PrivateKey $key): self
     {
         $private = &$key;
 
@@ -127,7 +134,7 @@ class EncryptedKey implements DerivableKey, SearchableKey, \ArrayAccess, \Counta
         if (!preg_match('#DH-(sha\d+)kdf-scheme$#', (string) $this->recipient['keyEncryptionAlgorithm']['algorithm'], $matches)) {
             throw new UnsupportedAlgorithmException($this->recipient['keyEncryptionAlgorithm']['algorithm'] . ' is not a supported algorithm');
         }
-        $hash = new \phpseclib4\Crypt\Hash($matches[1]);
+        $hash = new Hash($matches[1]);
         $kek = EncryptedData::ANSIX963KDF($secret, $length, $sharedInfo, $hash);
 
         $encryptedKey = (string) $this->encryptedKey['encryptedKey'];

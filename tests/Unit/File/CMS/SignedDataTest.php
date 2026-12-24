@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File\CMS;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\EC;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\File\ASN1;
@@ -122,7 +124,7 @@ M0OBYZe9ntgapIKsumKkfhOzo65F41fsyi2n6U8gLE0m6QYy+bMI0ElWXfjDA5eT
     /**
      * ESSCertIDv2's issuerSerial is OPTIONAL and OpenSSL's TSA never sets it
      */
-    #[\PHPUnit\Framework\Attributes\Group('github2178')]
+    #[Group('github2178')]
     public function testValidateSignatureESSCertIDv2WithoutIssuerSerial(): void
     {
         // openssl ts -reply -config tsa.cnf -section tsa_config -queryfile req.tsq -out resp.tsr
@@ -239,7 +241,7 @@ ybcPA9iklr0wAwYBAAMBAA==
         $this->assertEquals($expected, $cms->getSigners()[0]['sid']['subjectKeyIdentifier']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2605')]
+    #[Group('github2605')]
     public function testValidateSignatureWithSubjectKeyID(): void
     {
         $private = EC::createKey('nistp256');
@@ -612,7 +614,7 @@ ybcPA9iklr0wAwYBAAMBAA==
         $this->assertTrue($cms->hasEncoded());
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2178')]
+    #[Group('github2178')]
     public function testNoSignatureValidation(): void
     {
         $cms = new CMS\SignedData('');
@@ -637,7 +639,7 @@ ybcPA9iklr0wAwYBAAMBAA==
      * ContentInfo { contentType, [0] EXPLICIT INTEGER 5 }: the loaders read ->value of the
      * content, which only a raw Element has (a warning, then decodeBER(null): a TypeError)
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('contentTypes')]
+    #[DataProvider('contentTypes')]
     public function testPrimitiveContentIsRejected(string $oid): void
     {
         $body = "\x06" . chr(strlen($oid) / 2) . hex2bin($oid) . hex2bin('a003020105');
@@ -674,7 +676,7 @@ ybcPA9iklr0wAwYBAAMBAA==
         $this->assertTrue(ASN1::invalidateCache());
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2289')]
+    #[Group('github2289')]
     public function testRSASignerWithSHA512tAndSHA3(): void
     {
         $private = RSA::createKey(1024);

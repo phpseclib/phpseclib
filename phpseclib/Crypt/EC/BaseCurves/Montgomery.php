@@ -26,6 +26,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC\BaseCurves;
 
+use SensitiveParameter;
 use phpseclib4\Crypt\EC\Curves\Curve25519;
 use phpseclib4\Exception\{BadMethodCallException, InvalidStateException, UnsupportedValueException};
 use phpseclib4\Math\Common\FiniteField\Integer as FiniteFieldInteger;
@@ -205,7 +206,7 @@ class Montgomery extends Base
      * @param list<PrimeInteger> $p
      * @return list<PrimeInteger>
      */
-    public function multiplyPoint(array $p, #[\SensitiveParameter] BigInteger $d): array
+    public function multiplyPoint(array $p, #[SensitiveParameter] BigInteger $d): array
     {
         $p1 = [$this->one, $this->zero];
         $alreadyInternal = isset($p[1]);

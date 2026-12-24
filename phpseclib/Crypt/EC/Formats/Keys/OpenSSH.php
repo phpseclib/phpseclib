@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC\Formats\Keys;
 
+use ReflectionClass;
+use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\Formats\Keys\OpenSSH as Progenitor;
 use phpseclib4\Crypt\EC\BaseCurves\Base as BaseCurve;
@@ -29,7 +31,9 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\File\ASN1\OIDs\Curves;
 use phpseclib4\Math\BigInteger;
+use phpseclib4\Math\BinaryField\Integer as BinaryInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
+use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
 
 /**
  * OpenSSH Formatted EC Key Handler
@@ -73,8 +77,8 @@ abstract class OpenSSH extends Progenitor
      * }
      */
     public static function load(
-        #[\SensitiveParameter] string $key,
-        #[\SensitiveParameter] ?string $password = null
+        #[SensitiveParameter] string $key,
+        #[SensitiveParameter] ?string $password = null
     ): array {
         $parsed = parent::load($key, $password);
 
@@ -145,7 +149,7 @@ abstract class OpenSSH extends Progenitor
     {
         self::initialize_static_variables();
 
-        $reflect = new \ReflectionClass($curve);
+        $reflect = new ReflectionClass($curve);
         $name = $reflect->getShortName();
         if (!isset(Curves::OIDs[$name])) {
             throw new UnsupportedCurveException($name . ' is not a curve that the OpenSSH plugin supports');
@@ -171,7 +175,7 @@ abstract class OpenSSH extends Progenitor
     /**
      * Convert an EC public key to the appropriate format
      *
-     * @param array{0: \phpseclib4\Math\BinaryField\Integer|\phpseclib4\Math\PrimeField\Integer, 1?: \phpseclib4\Math\BinaryField\Integer|\phpseclib4\Math\PrimeField\Integer} $publicKey
+     * @param array{0: BinaryInteger|PrimeInteger, 1?: BinaryInteger|PrimeInteger} $publicKey
      * @param array{binary?: bool, comment?: string, ...} $options
      */
     public static function savePublicKey(BaseCurve $curve, array $publicKey, array $options = []): string
@@ -202,15 +206,15 @@ abstract class OpenSSH extends Progenitor
     /**
      * Convert a private key to the appropriate format.
      *
-     * @param array{0: \phpseclib4\Math\BinaryField\Integer|\phpseclib4\Math\PrimeField\Integer, 1?: \phpseclib4\Math\BinaryField\Integer|\phpseclib4\Math\PrimeField\Integer} $publicKey
+     * @param array{0: BinaryInteger|PrimeInteger, 1?: BinaryInteger|PrimeInteger} $publicKey
      * @param array{comment?: string, rounds?: int, ...} $options
      */
     public static function savePrivateKey(
-        #[\SensitiveParameter] BigInteger $privateKey,
+        #[SensitiveParameter] BigInteger $privateKey,
         BaseCurve $curve,
         array $publicKey,
-        #[\SensitiveParameter] ?string $secret = null,
-        #[\SensitiveParameter] ?string $password = null,
+        #[SensitiveParameter] ?string $secret = null,
+        #[SensitiveParameter] ?string $password = null,
         array $options = []
     ): string {
         if ($curve instanceof Ed25519) {

@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC\Formats\Keys;
 
+use SensitiveParameter;
 use phpseclib4\Crypt\EC\BaseCurves\Montgomery as MontgomeryCurve;
 use phpseclib4\Crypt\EC\Curves\{Curve25519, Curve448};
 use phpseclib4\Exception\{InvalidArgumentException, UnexpectedValueException};
@@ -52,8 +53,8 @@ abstract class MontgomeryPrivate
      * }
      */
     public static function load(
-        #[\SensitiveParameter] string $key,
-        #[\SensitiveParameter] ?string $password = null
+        #[SensitiveParameter] string $key,
+        #[SensitiveParameter] ?string $password = null
     ): array {
         $curve = match (strlen($key)) {
             32 => new Curve25519(),
@@ -88,11 +89,11 @@ abstract class MontgomeryPrivate
      * @param array<string, mixed> $options
      */
     public static function savePrivateKey(
-        #[\SensitiveParameter] BigInteger $privateKey,
+        #[SensitiveParameter] BigInteger $privateKey,
         MontgomeryCurve $curve,
         array $publicKey,
-        #[\SensitiveParameter] ?string $secret = null,
-        #[\SensitiveParameter] ?string $password = null,
+        #[SensitiveParameter] ?string $secret = null,
+        #[SensitiveParameter] ?string $password = null,
         array $options = []
     ): string {
         if (isset($password)) {

@@ -15,7 +15,9 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\Common\Formats\Keys;
 
+use SensitiveParameter;
 use phpseclib4\Exception\{UnexpectedValueException, UnsupportedValueException};
+use stdClass;
 
 /**
  * JSON Web Key Formatted Key Handler
@@ -27,7 +29,7 @@ abstract class JWK
     /**
      * Break a public or private key down into its constituent components
      */
-    protected static function loadHelper(#[\SensitiveParameter] string $key): \stdClass
+    protected static function loadHelper(#[SensitiveParameter] string $key): stdClass
     {
         $key = preg_replace('#\s#', '', $key); // remove whitespace
 
@@ -54,7 +56,7 @@ abstract class JWK
      * @param array<string, string> $key
      * @param array<string, mixed> $options
      */
-    protected static function wrapKey(#[\SensitiveParameter] array $key, array $options): string
+    protected static function wrapKey(#[SensitiveParameter] array $key, array $options): string
     {
         return json_encode(['keys' => [$key + $options]]);
     }

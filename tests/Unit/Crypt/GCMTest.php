@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\AES;
 use phpseclib4\Exception\BadDecryptionException;
 use phpseclib4\Tests\PhpseclibTestCase;
@@ -106,7 +107,7 @@ final class GCMTest extends PhpseclibTestCase
         return $vectors;
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('engine128Vectors')]
+    #[DataProvider('engine128Vectors')]
     public function test128Vectors(string $engine, string $key, string $plaintext, string $nonce, string $aad, string $ciphertext, string $tag): void
     {
         $aes = new AES('gcm');
@@ -216,7 +217,7 @@ final class GCMTest extends PhpseclibTestCase
         return $vectors;
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('engine256Vectors')]
+    #[DataProvider('engine256Vectors')]
     public function test256Vectors(string $engine, string $key, string $plaintext, string $nonce, string $aad, string $ciphertext, string $tag): void
     {
         $aes = new AES('gcm');

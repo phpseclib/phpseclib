@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\Common\Formats\Keys;
 
+use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\AES;
 use phpseclib4\Exception\{
@@ -65,8 +66,8 @@ abstract class OpenSSH
      * @return array<string, mixed>
      */
     public static function load(
-        #[\SensitiveParameter] string $key,
-        #[\SensitiveParameter] ?string $password = null
+        #[SensitiveParameter] string $key,
+        #[SensitiveParameter] ?string $password = null
     ): array {
         // key format is described here:
         // https://cvsweb.openbsd.org/cgi-bin/cvsweb/src/usr.bin/ssh/PROTOCOL.key?annotate=HEAD
@@ -185,8 +186,8 @@ abstract class OpenSSH
      */
     protected static function wrapPrivateKey(
         string $publicKey,
-        #[\SensitiveParameter] string $privateKey,
-        #[\SensitiveParameter] ?string $password,
+        #[SensitiveParameter] string $privateKey,
+        #[SensitiveParameter] ?string $password,
         array $options
     ): string {
         [, $checkint] = unpack('N', random_bytes(4));

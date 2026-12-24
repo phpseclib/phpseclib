@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\Salsa20;
 use phpseclib4\Exception\BadDecryptionException;
 use phpseclib4\Exception\LengthException;
@@ -151,7 +152,7 @@ final class Salsa20Test extends PhpseclibTestCase
         return $result;
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('engineVectors')]
+    #[DataProvider('engineVectors')]
     public function testVectors(string $engine, string $key, string $iv, string $expected): void
     {
         $cipher = new Salsa20();

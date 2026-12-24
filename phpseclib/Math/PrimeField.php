@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Math;
 
+use Closure;
+use ReflectionFunction;
 use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Math\Common\FiniteField;
 use phpseclib4\Math\PrimeField\Integer;
@@ -59,9 +61,9 @@ class PrimeField extends FiniteField
      * $func has to be a static closure: it's stored in a static property, so a bound $this (this
      * PrimeField, or whatever object the closure was created in) would never be freed.
      */
-    public function setReduction(\Closure $func): void
+    public function setReduction(Closure $func): void
     {
-        if ((new \ReflectionFunction($func))->getClosureThis() !== null) {
+        if ((new ReflectionFunction($func))->getClosureThis() !== null) {
             throw new InvalidArgumentException('The reduction function must be a static closure');
         }
         Integer::setRecurringModuloFunction($this->instanceID, $func);

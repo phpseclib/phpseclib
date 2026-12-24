@@ -10,7 +10,10 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Net;
 
+use Exception;
 use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionClass;
+use RuntimeException;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\TripleDES;
 use phpseclib4\Exception\ConnectionClosedException;
@@ -57,7 +60,7 @@ final class SSH2UnitTest extends PhpseclibTestCase
     {
         self::requireInternals(SSH2::class);
 
-        $reflection = new \ReflectionClass(SSH2::class);
+        $reflection = new ReflectionClass(SSH2::class);
         $masks = array_filter($reflection->getConstants(), fn (string $k): bool => str_starts_with($k, 'MASK_'), ARRAY_FILTER_USE_KEY);
         $bitmap = 0;
         foreach ($masks as $mask => $bit) {
@@ -534,7 +537,7 @@ final class SSH2UnitTest extends PhpseclibTestCase
     {
         self::requireInternals(SSH2::class);
 
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Data window was not adjusted');
 
         $ssh = $this->getMockBuilder(SSH2::class)
@@ -569,7 +572,7 @@ final class SSH2UnitTest extends PhpseclibTestCase
             ->method('send_binary_packet')
             ->willReturnCallback(function () use ($ssh): never {
                 self::callFunc($ssh, 'disconnect_helper', [1]);
-                throw new \Exception('catch me');
+                throw new Exception('catch me');
             });
 
         $this->assertEquals(0, self::getVar($ssh, 'bitmap'));
@@ -811,7 +814,7 @@ final class SSH2UnitTest extends PhpseclibTestCase
             try {
                 self::callFunc($ssh, 'key_exchange');
                 $this->fail($class . ' should have been thrown');
-            } catch (\Exception $e) {
+            } catch (Exception $e) {
                 $this->assertInstanceOf($class, $e);
                 $this->assertSame($message, $e->getMessage());
             }
@@ -904,7 +907,7 @@ final class SSH2UnitTest extends PhpseclibTestCase
             try {
                 self::callFunc($ssh, 'key_exchange');
                 $this->fail('An exception should have been thrown');
-            } catch (\Exception $e) {
+            } catch (Exception $e) {
                 if ($valid) {
                     $this->assertNotSame('Invalid public DH value', $e->getMessage());
                 } else {

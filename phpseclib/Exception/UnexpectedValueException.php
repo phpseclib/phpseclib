@@ -15,11 +15,13 @@ declare(strict_types=1);
 
 namespace phpseclib4\Exception;
 
+use RuntimeException;
+
 /**
  * UnexpectedValueException
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
-class UnexpectedValueException extends \RuntimeException implements BaseException
+class UnexpectedValueException extends RuntimeException implements BaseException
 {
 }

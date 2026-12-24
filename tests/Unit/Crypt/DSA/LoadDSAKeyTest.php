@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\DSA;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\DSA;
 use phpseclib4\Crypt\DSA\Parameters;
 use phpseclib4\Crypt\DSA\PrivateKey;
@@ -309,7 +311,7 @@ dlN48qLbSmUgsO7gq/1vodebMSHcduV4JTq8ix5Ey87QAAABQhHEzWiduF4V0DestSnJ3q
         $this->assertTrue($key->verify('zzz', $sig));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2149')]
+    #[Group('github2149')]
     public function testInvalidVersion(): void
     {
         $key = '-----BEGIN DSA PRIVATE KEY-----
@@ -361,7 +363,7 @@ Mf7Jz8+drwf9tboRi44=
      * Parameters and keys out of range used to load, and p = 0 or q = 0 then made toString()
      * or sign() fail with a DivisionByZeroError
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('outOfRangeKeys')]
+    #[DataProvider('outOfRangeKeys')]
     public function testOutOfRangeKeysAreRejected(string $key): void
     {
         $this->expectException(NoKeyLoadedException::class);

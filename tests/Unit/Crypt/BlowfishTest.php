@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\Blowfish;
 use phpseclib4\Tests\PhpseclibTestCase;
 
@@ -76,7 +77,7 @@ final class BlowfishTest extends PhpseclibTestCase
         return $result;
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('engineVectors')]
+    #[DataProvider('engineVectors')]
     public function testVectors(string $engine, string $key, string $plaintext, string $expected): void
     {
         $bf = new Blowfish('cbc');

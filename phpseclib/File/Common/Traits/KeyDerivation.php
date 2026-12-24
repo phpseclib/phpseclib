@@ -17,17 +17,19 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\Common\Traits;
 
+use SensitiveParameter;
 use phpseclib4\Crypt\{AES, TripleDES};
+use phpseclib4\Crypt\Common\Traits\ASN1AlgorithmIdentifier;
 use phpseclib4\Exception\{InvalidStateException, LengthException, UnexpectedValueException};
 use phpseclib4\File\ASN1;
 use phpseclib4\File\CMS\EncryptedData;
 
 trait KeyDerivation
 {
-    use \phpseclib4\Crypt\Common\Traits\ASN1AlgorithmIdentifier;
+    use ASN1AlgorithmIdentifier;
 
     // used by both KEKRecipient and KeyAgreeRecipient
-    protected static function unwrapAES(#[\SensitiveParameter] string $key, #[\SensitiveParameter] string $iv, string $ciphertext): string
+    protected static function unwrapAES(#[SensitiveParameter] string $key, #[SensitiveParameter] string $iv, string $ciphertext): string
     {
         $c = str_split($ciphertext, 8);
         $n = count($c) - 1;
@@ -58,7 +60,7 @@ trait KeyDerivation
 
     // used by both KEKRecipient and KeyAgreeRecipient
     // from https://www.rfc-editor.org/rfc/rfc3217#section-3.2
-    protected static function unwrap3DES(#[\SensitiveParameter] string $kek, #[\SensitiveParameter] string $wrapped): string
+    protected static function unwrap3DES(#[SensitiveParameter] string $kek, #[SensitiveParameter] string $wrapped): string
     {
         if (strlen($wrapped) !== 40) {
             throw new LengthException('Wrapped key should be 40 octets in length');

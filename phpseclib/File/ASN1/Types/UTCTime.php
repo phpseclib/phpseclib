@@ -15,12 +15,14 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\ASN1\Types;
 
+use DateTime;
+
 /**
  * ASN.1 UTC Time
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
-class UTCTime extends \DateTime implements BaseType
+class UTCTime extends DateTime implements BaseType
 {
     use Common;
 
