@@ -15,12 +15,15 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC\Formats\Keys;
 
+use ReflectionClass;
+use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\Formats\Keys\JWK as Progenitor;
-use phpseclib4\Crypt\EC\BaseCurves\{Base as BaseCurve, TwistedEdwards as TwistedEdwardsCurve};
+use phpseclib4\Crypt\EC\BaseCurves\{Base as BaseCurve, Prime, TwistedEdwards as TwistedEdwardsCurve};
 use phpseclib4\Crypt\EC\Curves\{Ed25519, secp256k1, secp256r1, secp384r1, secp521r1};
 use phpseclib4\Exception\{InvalidArgumentException, UnexpectedValueException, UnsupportedCurveException};
 use phpseclib4\Math\BigInteger;
+use phpseclib4\Math\Common\FiniteField\Integer;
 
 /**
  * JWK Formatted EC Handler
@@ -36,24 +39,24 @@ abstract class JWK extends Progenitor
      *
      * @return array{
      *     curve: TwistedEdwardsCurve,
-     *     QA: list<\phpseclib4\Math\Common\FiniteField\Integer>,
+     *     QA: list<Integer>,
      * }|array{
      *     curve: TwistedEdwardsCurve,
-     *     QA: list<\phpseclib4\Math\Common\FiniteField\Integer>,
+     *     QA: list<Integer>,
      *     dA: BigInteger,
      *     secret: string,
      * }|array{
-     *     curve: \phpseclib4\Crypt\EC\BaseCurves\Prime,
-     *     QA: list<\phpseclib4\Math\Common\FiniteField\Integer>,
+     *     curve: Prime,
+     *     QA: list<Integer>,
      * }|array{
-     *     curve: \phpseclib4\Crypt\EC\BaseCurves\Prime,
-     *     QA: list<\phpseclib4\Math\Common\FiniteField\Integer>,
+     *     curve: Prime,
+     *     QA: list<Integer>,
      *     dA: BigInteger,
      * }
      */
     public static function load(
-        #[\SensitiveParameter] string $key,
-        #[\SensitiveParameter] ?string $password = null
+        #[SensitiveParameter] string $key,
+        #[SensitiveParameter] ?string $password = null
     ): array {
         $key = parent::loadHelper($key);
 
@@ -130,7 +133,7 @@ abstract class JWK extends Progenitor
                 return 'secp256k1';
         }
 
-        $reflect = new \ReflectionClass($curve);
+        $reflect = new ReflectionClass($curve);
         $curveName = $reflect->isFinal() ?
             $reflect->getParentClass()->getShortName() :
             $reflect->getShortName();
@@ -140,7 +143,7 @@ abstract class JWK extends Progenitor
     /**
      * Return the array superstructure for an EC public key
      *
-     * @param \phpseclib4\Math\Common\FiniteField\Integer[] $publicKey
+     * @param Integer[] $publicKey
      * @return array{kty: string, crv: string, x: string, y?: string}
      */
     private static function savePublicKeyHelper(BaseCurve $curve, array $publicKey): array
@@ -164,7 +167,7 @@ abstract class JWK extends Progenitor
     /**
      * Convert an EC public key to the appropriate format
      *
-     * @param \phpseclib4\Math\Common\FiniteField\Integer[] $publicKey
+     * @param Integer[] $publicKey
      * @param array<string, mixed> $options
      */
     public static function savePublicKey(BaseCurve $curve, array $publicKey, array $options = []): string
@@ -177,15 +180,15 @@ abstract class JWK extends Progenitor
     /**
      * Convert a private key to the appropriate format.
      *
-     * @param \phpseclib4\Math\Common\FiniteField\Integer[] $publicKey
+     * @param Integer[] $publicKey
      * @param array<string, mixed> $options
      */
     public static function savePrivateKey(
-        #[\SensitiveParameter] BigInteger $privateKey,
+        #[SensitiveParameter] BigInteger $privateKey,
         BaseCurve $curve,
         array $publicKey,
-        #[\SensitiveParameter] ?string $secret = null,
-        #[\SensitiveParameter] ?string $password = null,
+        #[SensitiveParameter] ?string $secret = null,
+        #[SensitiveParameter] ?string $password = null,
         array $options = []
     ): string {
         if (isset($password)) {

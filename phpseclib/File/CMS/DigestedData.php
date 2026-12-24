@@ -17,6 +17,11 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\CMS;
 
+use ArrayAccess;
+use Countable;
+use Iterator;
+use ReflectionClass;
+use Stringable;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Hash;
 use phpseclib4\Exception\UnexpectedValueException;
@@ -28,10 +33,10 @@ use phpseclib4\File\{ASN1, CMS};
  * Pure-PHP CMS / DigestedData Parser
  *
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements \ArrayAccess<string, mixed>
- * @implements \Iterator<string, mixed>
+ * @implements ArrayAccess<string, mixed>
+ * @implements Iterator<string, mixed>
  */
-class DigestedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
+class DigestedData implements ArrayAccess, Countable, Iterator, Stringable
 {
     /**
      * @var Constructed|array<string, mixed>
@@ -69,7 +74,7 @@ class DigestedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
      */
     public static function load(string|array|Constructed $encoded): self
     {
-        $r = new \ReflectionClass(self::class);
+        $r = new ReflectionClass(self::class);
         $cms = $r->newInstanceWithoutConstructor();
         $cms->cms = is_string($encoded) ? self::loadString($encoded) : $encoded;
         return $cms;

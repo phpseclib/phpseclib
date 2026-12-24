@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Common\Functions;
 
+use ArrayAccess;
+use Closure;
 use phpseclib4\Exception\{InvalidStateException, UnexpectedValueException};
 
 /**
@@ -30,9 +32,9 @@ abstract class Arrays
      * This is kinda like Laravel's Arr::set() / Arr::get() method with their dot notation
      * except that / is used as the component separator instead
      *
-     * @param array<array-key, mixed>|\ArrayAccess<array-key, mixed>|null $root
+     * @param array<array-key, mixed>|ArrayAccess<array-key, mixed>|null $root
      */
-    public static function &subArray(array|\ArrayAccess|null &$root, string $path, bool $create = false): mixed
+    public static function &subArray(array|ArrayAccess|null &$root, string $path, bool $create = false): mixed
     {
         $false = null;
 
@@ -44,7 +46,7 @@ abstract class Arrays
 
         $node = &$root;
         foreach (explode('/', $path) as $i) {
-            if (!is_array($node) && !$node instanceof \ArrayAccess) {
+            if (!is_array($node) && !$node instanceof ArrayAccess) {
                 return $false;
             }
 
@@ -63,9 +65,9 @@ abstract class Arrays
     }
 
     /**
-     * @param array<array-key, mixed>|\ArrayAccess<array-key, mixed> $root
+     * @param array<array-key, mixed>|ArrayAccess<array-key, mixed> $root
      */
-    public static function &subArrayWithWildcards(array|\ArrayAccess &$root, string $path, bool $create = false): mixed
+    public static function &subArrayWithWildcards(array|ArrayAccess &$root, string $path, bool $create = false): mixed
     {
         $parts = explode('/', $path);
         $node = &$root;
@@ -76,7 +78,7 @@ abstract class Arrays
                 throw new UnexpectedValueException("Unable to find node for $loc");
             }
 
-            if (!is_array($node) && !$node instanceof \ArrayAccess) {
+            if (!is_array($node) && !$node instanceof ArrayAccess) {
                 $loc = implode('/', array_slice($parts, 0, $k));
                 throw new UnexpectedValueException("$loc isn't an array or an instance of ArrayAccess");
             }
@@ -111,14 +113,14 @@ abstract class Arrays
     }
 
     /**
-     * @param array<array-key, mixed>|\ArrayAccess<array-key, mixed> $root
+     * @param array<array-key, mixed>|ArrayAccess<array-key, mixed> $root
      */
-    public static function subArrayMapWithWildcards(array|\ArrayAccess &$root, string $path, \Closure $func): void
+    public static function subArrayMapWithWildcards(array|ArrayAccess &$root, string $path, Closure $func): void
     {
         $parts = explode('/', $path);
         $node = &$root;
         foreach ($parts as $k => $i) {
-            if (!is_array($node) && !$node instanceof \ArrayAccess) {
+            if (!is_array($node) && !$node instanceof ArrayAccess) {
                 return;
             }
 
@@ -127,7 +129,7 @@ abstract class Arrays
                 foreach ($node as $key => $val) {
                     if (empty($path)) {
                         $node[$key] = $func($val);
-                    } elseif (is_array($node[$key]) || $node[$key] instanceof \ArrayAccess) {
+                    } elseif (is_array($node[$key]) || $node[$key] instanceof ArrayAccess) {
                         self::subArrayMapWithWildcards($node[$key], $path, $func);
                     }
                 }

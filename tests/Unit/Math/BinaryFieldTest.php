@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Math;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Math\BinaryField;
 use phpseclib4\Exception\UnsupportedValueException;
 use phpseclib4\Tests\PhpseclibTestCase;
@@ -34,7 +35,7 @@ final class BinaryFieldTest extends PhpseclibTestCase
      *
      * @param list<int> $degrees
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('badBinaryFieldDegrees')]
+    #[DataProvider('badBinaryFieldDegrees')]
     public function testBinaryFieldDegreesAreChecked(array $degrees): void
     {
         $this->expectException(UnsupportedValueException::class);

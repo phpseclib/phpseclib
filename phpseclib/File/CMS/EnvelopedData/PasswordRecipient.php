@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\CMS\EnvelopedData;
 
+use SensitiveParameter;
 use phpseclib4\Exception\{UnexpectedValueException, UnsupportedAlgorithmException};
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Constructed, Maps};
@@ -52,7 +53,7 @@ class PasswordRecipient extends Recipient implements DerivableKey, SearchableKey
         }
     }
 
-    public function withPassword(#[\SensitiveParameter] string $password): self
+    public function withPassword(#[SensitiveParameter] string $password): self
     {
         if ($this->recipient['keyEncryptionAlgorithm']['algorithm'] != 'id-alg-PWRI-KEK') {
             throw new UnsupportedAlgorithmException(

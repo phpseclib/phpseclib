@@ -19,8 +19,15 @@ declare(strict_types=1);
 
 namespace phpseclib4\File;
 
+use ArrayAccess;
+use Countable;
+use Exception;
+use Iterator;
+use SensitiveParameter;
+use Stringable;
 use phpseclib4\Crypt\Common\PrivateKey;
 use phpseclib4\Crypt\{Hash, PublicKeyLoader};
+use phpseclib4\Crypt\Common\Traits\ASN1AlgorithmIdentifier;
 use phpseclib4\Exception\{
     BadDecryptionException,
     InvalidArgumentException,
@@ -29,19 +36,19 @@ use phpseclib4\Exception\{
     UnsupportedAlgorithmException
 };
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
-use phpseclib4\File\ASN1\Types\{BaseString, OctetString};
+use phpseclib4\File\ASN1\Types\{BaseString, BaseType, OctetString};
 use phpseclib4\File\Common\Signable;
 
 /**
  * Pure-PHP PFX (PKCS#12) Parser
  *
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements \ArrayAccess<string, mixed>
- * @implements \Iterator<string, mixed>
+ * @implements ArrayAccess<string, mixed>
+ * @implements Iterator<string, mixed>
  */
-class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
+class PFX implements ArrayAccess, Countable, Iterator, Stringable
 {
-    use \phpseclib4\Crypt\Common\Traits\ASN1AlgorithmIdentifier;
+    use ASN1AlgorithmIdentifier;
 
     /**
      * @var Constructed|array<string, mixed>
@@ -74,8 +81,8 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
      * @param string|array<string, mixed>|Constructed $pfx
      */
     public static function load(
-        #[\SensitiveParameter] string|array|Constructed $pfx,
-        #[\SensitiveParameter] ?string $password = null
+        #[SensitiveParameter] string|array|Constructed $pfx,
+        #[SensitiveParameter] ?string $password = null
     ): self {
         $temp = new self();
         try {
@@ -91,13 +98,13 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
     }
 
     private static function loadString(
-        #[\SensitiveParameter] string $pfx,
-        #[\SensitiveParameter] ?string $password
+        #[SensitiveParameter] string $pfx,
+        #[SensitiveParameter] ?string $password
     ): Constructed {
         ASN1::disableCacheInvalidation();
         try {
             $decoded = ASN1::decodeBER($pfx);
-            $pfx = ASN1::mapConstructed($decoded, ASN1\Maps\PFX::MAP);
+            $pfx = ASN1::mapConstructed($decoded, Maps\PFX::MAP);
 
             if (isset($pfx['macData'])) {
                 if (!isset($password)) {
@@ -107,13 +114,13 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
             }
 
             $decoded = ASN1::decodeBER($pfx['authSafe']['content']->value);
-            $cms = ASN1::mapConstructed($decoded, ASN1\Maps\AuthenticatedSafe::MAP);
+            $cms = ASN1::mapConstructed($decoded, Maps\AuthenticatedSafe::MAP);
 
             foreach ($cms as $key => $content) {
                 switch ($content['contentType']) {
                     case 'id-data': // id-data from CMS specs
                         $decoded = ASN1::decodeBER((string) $content['content']);
-                        $cms[$key]['content'] = ASN1::mapConstructed($decoded, ASN1\Maps\SafeContents::MAP);
+                        $cms[$key]['content'] = ASN1::mapConstructed($decoded, Maps\SafeContents::MAP);
                         $cms[$key]['content']->parent = $cms[$key];
                         foreach ($cms[$key]['content'] as $subkey => $value) {
                             try {
@@ -123,7 +130,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
                                     'CertBag' => self::handleCertBag("$value[bagValue]"),
                                     default => $value['bagValue']
                                 };
-                            } catch (\Exception) {
+                            } catch (Exception) {
                             }
                         }
                         break;
@@ -132,11 +139,11 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
                             throw new PasswordNeededException('Encrypted data was found, however, no password has been provided');
                         }
                         $decoded = ASN1::decodeBER((string) $content['content']);
-                        $content = ASN1::mapConstructed($decoded, ASN1\Maps\CMSEncryptedData::MAP);
+                        $content = ASN1::mapConstructed($decoded, Maps\CMSEncryptedData::MAP);
                         $cipher = self::getCryptoObjectFromAlgorithmIdentifier($content['encryptedContentInfo']['contentEncryptionAlgorithm'], $password);
                         $content = $cipher->decrypt((string) $content['encryptedContentInfo']['encryptedContent']);
                         $decoded = ASN1::decodeBER($content);
-                        $contents = ASN1::mapConstructed($decoded, ASN1\Maps\SafeContents::MAP);
+                        $contents = ASN1::mapConstructed($decoded, Maps\SafeContents::MAP);
 
                         foreach ($contents as $content) {
                             if ($content['bagId'] == 'CertBag') {
@@ -166,15 +173,15 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
      */
     private static function verifyMAC(
         Constructed $macData,
-        #[\SensitiveParameter] string $authSafe,
-        #[\SensitiveParameter] string $password
+        #[SensitiveParameter] string $authSafe,
+        #[SensitiveParameter] string $password
     ): void {
         $algorithm = (string) $macData['mac']['digestAlgorithm']['algorithm'];
         // the OIDs are named id-sha256, id-sha3/256, etc, save for md2 and md5
         $hashAlgorithm = preg_replace('#^id-#', '', $algorithm);
         try {
             $hash = new Hash($hashAlgorithm);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             throw new UnsupportedAlgorithmException("$algorithm is not a supported MAC algorithm", previous: $e);
         }
         $iterations = isset($macData['iterations']) ? (int) (string) $macData['iterations'] : 1;
@@ -235,7 +242,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
 
     // PrivateKey objects are designed to be immutable hence their use of withPassword()
     // PFX is *not* designed to be immutable
-    public function setPassword(#[\SensitiveParameter] ?string $password = null): void
+    public function setPassword(#[SensitiveParameter] ?string $password = null): void
     {
         if (!isset($password)) {
             $this->removePassword();
@@ -359,7 +366,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
      * @param string|BaseString|list<string|BaseString>|null $localKeyID
      */
     public function add(
-        #[\SensitiveParameter] X509|PrivateKey $obj,
+        #[SensitiveParameter] X509|PrivateKey $obj,
         string|BaseString|array|null $friendlyName = null,
         string|BaseString|array|null $localKeyID = null
     ): void {
@@ -538,7 +545,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
     private static function handleCertBag(string $value): Constructed
     {
         $decoded = ASN1::decodeBER($value);
-        $result = ASN1::mapConstructed($decoded, ASN1\Maps\CertBag::MAP);
+        $result = ASN1::mapConstructed($decoded, Maps\CertBag::MAP);
         if ($result['certId'] == 'x509Certificate') {
             $result['certValue'] = X509::load((string) $result['certValue'], ASN1::FORMAT_DER);
         }
@@ -639,7 +646,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
     }
 
     /**
-     * @return list<string|ASN1\Types\BaseType|Element>
+     * @return list<string|BaseType|Element>
      */
     private function getNames(string $type): array
     {
@@ -665,7 +672,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
     }
 
     /**
-     * @return list<string|ASN1\Types\BaseType|Element>
+     * @return list<string|BaseType|Element>
      */
     public function getFriendlyNames(): array
     {
@@ -673,7 +680,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
     }
 
     /**
-     * @return list<string|ASN1\Types\BaseType|Element>
+     * @return list<string|BaseType|Element>
      */
     public function getLocalKeyIDs(): array
     {
@@ -681,7 +688,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
     }
 
     /**
-     * @return list<PrivateKey|X509|ASN1\Types\BaseType|Element>
+     * @return list<PrivateKey|X509|BaseType|Element>
      */
     private function pluck(?string $type = null, string|BaseString|null $search = null): array
     {
@@ -731,7 +738,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
     }
 
     /**
-     * @return list<PrivateKey|X509|ASN1\Types\BaseType|Element>
+     * @return list<PrivateKey|X509|BaseType|Element>
      */
     public function getAll(): array
     {
@@ -769,7 +776,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
     }
 
     /**
-     * @return list<PrivateKey|X509|ASN1\Types\BaseType|Element>
+     * @return list<PrivateKey|X509|BaseType|Element>
      */
     public function pluckByFriendlyName(string|BaseString $value): array
     {
@@ -777,7 +784,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
     }
 
     /**
-     * @return list<PrivateKey|X509|ASN1\Types\BaseType|Element>
+     * @return list<PrivateKey|X509|BaseType|Element>
      */
     public function pluckByLocalKeyID(string|BaseString $value): array
     {

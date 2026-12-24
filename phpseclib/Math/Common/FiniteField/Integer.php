@@ -14,12 +14,14 @@ declare(strict_types=1);
 
 namespace phpseclib4\Math\Common\FiniteField;
 
+use JsonSerializable;
+
 /**
  * Finite Field Integer
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
-abstract class Integer implements \JsonSerializable
+abstract class Integer implements JsonSerializable
 {
     /**
      * JSON Serialize

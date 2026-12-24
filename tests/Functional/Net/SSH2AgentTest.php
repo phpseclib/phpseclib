@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Functional\Net;
 
+use PHPUnit\Framework\Attributes\Depends;
 use phpseclib4\Net\SSH2;
 use phpseclib4\System\SSH\Agent;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
@@ -46,7 +47,7 @@ final class SSH2AgentTest extends PhpseclibFunctionalTestCase
      * @param array{ssh: SSH2, ssh-agent: Agent} $args
      * @return array{ssh: SSH2, ssh-agent: Agent}
      */
-    #[\PHPUnit\Framework\Attributes\Depends('testAgentLogin')]
+    #[Depends('testAgentLogin')]
     public function testAgentForward(array $args): array
     {
         $ssh = $args['ssh'];

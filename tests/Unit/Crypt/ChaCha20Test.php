@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt;
 
+use ReflectionClass;
 use phpseclib4\Crypt\ChaCha20;
 use phpseclib4\Exception\BadDecryptionException;
 use phpseclib4\Tests\PhpseclibTestCase;
@@ -101,7 +102,7 @@ final class ChaCha20Test extends PhpseclibTestCase
 
         $c = new ChaCha20();
         $c->setPoly1305Key($key);
-        $r = new \ReflectionClass($c::class);
+        $r = new ReflectionClass($c::class);
         // this unit test is testing Poly1305 independent of ChaCha20, which phpseclib doesn't
         // really support, hence this hackish approach
         $m = $r->getMethod('poly1305');
@@ -128,7 +129,7 @@ final class ChaCha20Test extends PhpseclibTestCase
         $c->setKey($key);
         $c->setNonce($nonce);
 
-        $r = new \ReflectionClass($c::class);
+        $r = new ReflectionClass($c::class);
         $m = $r->getMethod('createPoly1305Key');
 
         $m->invoke($c);

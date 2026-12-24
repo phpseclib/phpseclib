@@ -13,7 +13,9 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\Common;
 
+use SensitiveParameter;
 use phpseclib4\File\Common\Signable;
+use phpseclib4\Math\BigInteger;
 
 /**
  * PrivateKey interface
@@ -23,7 +25,7 @@ use phpseclib4\File\Common\Signable;
 interface PrivateKey
 {
     /**
-     * @return string|array{r: \phpseclib4\Math\BigInteger, s: \phpseclib4\Math\BigInteger}
+     * @return string|array{r: BigInteger, s: BigInteger}
      */
     public function sign(string|Signable $source): string|array;
     public function getPublicKey(): PublicKey;
@@ -35,7 +37,7 @@ interface PrivateKey
     /**
      * @return static
      */
-    public function withPassword(#[\SensitiveParameter] ?string $password = null): PrivateKey;
+    public function withPassword(#[SensitiveParameter] ?string $password = null): PrivateKey;
     /**
      * @return static
      */

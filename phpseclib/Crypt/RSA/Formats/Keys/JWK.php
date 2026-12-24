@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\RSA\Formats\Keys;
 
+use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\Formats\Keys\JWK as Progenitor;
 use phpseclib4\Exception\{InvalidArgumentException, UnexpectedValueException};
@@ -45,8 +46,8 @@ abstract class JWK extends Progenitor
      * }
      */
     public static function load(
-        #[\SensitiveParameter] string $key,
-        #[\SensitiveParameter] ?string $password = null
+        #[SensitiveParameter] string $key,
+        #[SensitiveParameter] ?string $password = null
     ): array {
         $key = parent::loadHelper($key);
 
@@ -115,11 +116,11 @@ abstract class JWK extends Progenitor
     public static function savePrivateKey(
         BigInteger $n,
         BigInteger $e,
-        #[\SensitiveParameter] BigInteger $d,
-        #[\SensitiveParameter] array $primes,
-        #[\SensitiveParameter] array $exponents,
-        #[\SensitiveParameter] array $coefficients,
-        #[\SensitiveParameter] ?string $password = null,
+        #[SensitiveParameter] BigInteger $d,
+        #[SensitiveParameter] array $primes,
+        #[SensitiveParameter] array $exponents,
+        #[SensitiveParameter] array $coefficients,
+        #[SensitiveParameter] ?string $password = null,
         array $options = []
     ): string {
         if (isset($password)) {

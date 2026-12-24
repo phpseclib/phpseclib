@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\RSA;
 
+use PHPUnit\Framework\Attributes\Depends;
 use phpseclib4\Crypt\RSA\Formats\Keys\OpenSSH;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\Crypt\RSA\Formats\Keys\PKCS1;
@@ -41,7 +42,7 @@ final class CreateKeyTest extends PhpseclibTestCase
     /**
      * @param array{PublicKey, PrivateKey} $args
      */
-    #[\PHPUnit\Framework\Attributes\Depends('testCreateKey')]
+    #[Depends('testCreateKey')]
     public function testCreatedKeyHasNoComment(array $args): void
     {
         [$publickey, $privatekey] = $args;
@@ -52,7 +53,7 @@ final class CreateKeyTest extends PhpseclibTestCase
     /**
      * @param array{PublicKey, PrivateKey} $args
      */
-    #[\PHPUnit\Framework\Attributes\Depends('testCreateKey')]
+    #[Depends('testCreateKey')]
     public function testEncryptDecrypt(array $args): void
     {
         [$publickey, $privatekey] = $args;

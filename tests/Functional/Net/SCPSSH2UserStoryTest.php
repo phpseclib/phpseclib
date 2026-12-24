@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Functional\Net;
 
+use PHPUnit\Framework\Attributes\Depends;
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Exception\FileSystemException;
 use phpseclib4\Net\SCP;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
@@ -40,7 +42,7 @@ final class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
         return $scp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testConstructor')]
+    #[Depends('testConstructor')]
     public function testPutGetString(SCP $scp): SCP
     {
         $scp->put(self::$remoteFile, self::$exampleData);
@@ -58,7 +60,7 @@ final class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
         return $scp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testPutGetString')]
+    #[Depends('testPutGetString')]
     public function testGetFile(SCP $scp): SCP
     {
         $localFilename = $this->createTempFile();
@@ -76,7 +78,7 @@ final class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
         return $scp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testGetFile')]
+    #[Depends('testGetFile')]
     public function testGetResource(SCP $scp): SCP
     {
         $fp = fopen('php://temp', 'w+');
@@ -89,8 +91,8 @@ final class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
         return $scp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testGetResource')]
-    #[\PHPUnit\Framework\Attributes\Group('github873')]
+    #[Depends('testGetResource')]
+    #[Group('github873')]
     public function testGetBadFilePutGet(SCP $scp): SCP
     {
         $scp->exec('rm ' . self::$remoteFile);

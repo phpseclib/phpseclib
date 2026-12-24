@@ -31,6 +31,8 @@
 
 namespace phpseclib4\Net;
 
+use Closure;
+use SensitiveParameter;
 use phpseclib4\Common\Functions\Files;
 use phpseclib4\Exception\{
     FileSystemException,
@@ -52,13 +54,13 @@ class SCP extends SSH2
     /**
      * Reads data from a local file.
      *
-     * @see \phpseclib4\Net\SCP::put()
+     * @see self::put()
      */
     public const SOURCE_LOCAL_FILE = 1;
     /**
      * Reads data from a string.
      *
-     * @see \phpseclib4\Net\SCP::put()
+     * @see self::put()
      */
     // this value isn't really used anymore but i'm keeping it reserved for historical reasons
     public const SOURCE_STRING = 2;
@@ -70,8 +72,8 @@ class SCP extends SSH2
     /**
      * Uploads a file to the SCP server.
      *
-     * By default, \phpseclib\Net\SCP::put() does not read from the local filesystem.  $data is dumped directly into $remote_file.
-     * So, for example, if you set $data to 'filename.ext' and then do \phpseclib\Net\SCP::get(), you will get a file, twelve bytes
+     * By default, SCP::put() does not read from the local filesystem.  $data is dumped directly into $remote_file.
+     * So, for example, if you set $data to 'filename.ext' and then do SCP::get(), you will get a file, twelve bytes
      * long, containing 'filename.ext' as its contents.
      *
      * Setting $mode to self::SOURCE_LOCAL_FILE will change the above behavior.  With self::SOURCE_LOCAL_FILE, $remote_file will
@@ -85,9 +87,9 @@ class SCP extends SSH2
      */
     public function put(
         string $remote_file,
-        #[\SensitiveParameter] mixed $data,
+        #[SensitiveParameter] mixed $data,
         int $mode = self::SOURCE_STRING,
-        ?\Closure $callback = null
+        ?Closure $callback = null
     ): void {
         if (!$this->isAuthenticated()) {
             throw new InvalidStateException('Unable to upload file. Not connected.');
@@ -169,7 +171,7 @@ class SCP extends SSH2
      *
      * @param string|resource|null $local_file
      */
-    public function get(string $remote_file, mixed $local_file = null, ?\Closure $progressCallback = null): ?string
+    public function get(string $remote_file, mixed $local_file = null, ?Closure $progressCallback = null): ?string
     {
         if (!$this->isAuthenticated()) {
             throw new InvalidStateException('Unable to download file. Not connected.');

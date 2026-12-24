@@ -15,11 +15,13 @@ declare(strict_types=1);
 
 namespace phpseclib4\Exception;
 
+use RuntimeException;
+
 /**
  * InvalidStateException
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
-class InvalidStateException extends \RuntimeException implements BaseException
+class InvalidStateException extends RuntimeException implements BaseException
 {
 }

@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\RSA\Formats\Keys;
 
+use SensitiveParameter;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Math\BigInteger;
 
@@ -50,8 +51,8 @@ abstract class Raw
      * }
      */
     public static function load(
-        #[\SensitiveParameter] array $key,
-        #[\SensitiveParameter] ?string $password = null
+        #[SensitiveParameter] array $key,
+        #[SensitiveParameter] ?string $password = null
     ): array {
         $key = array_change_key_case($key, CASE_LOWER);
 

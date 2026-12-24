@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Net;
 
+use ReflectionProperty;
+use WeakReference;
 use phpseclib4\Net\SFTP;
 use phpseclib4\Net\SFTP\Stream;
 use phpseclib4\Net\SSH2;
@@ -76,11 +78,11 @@ final class SFTPStreamUnitTest extends PhpseclibTestCase
             {
             }
         };
-        $connections = new \ReflectionProperty(SSH2::class, 'connections');
+        $connections = new ReflectionProperty(SSH2::class, 'connections');
         $previous = $connections->isInitialized() ? $connections->getValue() : [];
         $id = '{' . bin2hex(random_bytes(16)) . '}';
-        (new \ReflectionProperty(SSH2::class, 'resourceId'))->setValue($ssh2, $id);
-        $connections->setValue(null, [$id => \WeakReference::create($ssh2)]);
+        (new ReflectionProperty(SSH2::class, 'resourceId'))->setValue($ssh2, $id);
+        $connections->setValue(null, [$id => WeakReference::create($ssh2)]);
 
         try {
             $stream = new class extends Stream {

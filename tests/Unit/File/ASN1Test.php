@@ -10,11 +10,20 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File;
 
+use Closure;
+use DateTime;
+use DateTimeImmutable;
+use Exception;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use RuntimeException;
 use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Constructed;
 use phpseclib4\File\ASN1\MalformedData;
+use phpseclib4\File\ASN1\Maps\DSAPublicKey;
+use phpseclib4\File\ASN1\Maps\Name;
 use phpseclib4\File\ASN1\Types\BitString;
 use phpseclib4\File\ASN1\Types\Integer;
 use phpseclib4\File\ASN1\Maps;
@@ -44,8 +53,8 @@ final class ASN1Test extends PhpseclibTestCase
     {
         foreach (
             [
-                new \DateTime('2026-01-01T12:00:00+02:00'),
-                new \DateTimeImmutable('2026-01-01T12:00:00+02:00'),
+                new DateTime('2026-01-01T12:00:00+02:00'),
+                new DateTimeImmutable('2026-01-01T12:00:00+02:00'),
             ] as $date
         ) {
             $this->assertSame(
@@ -61,9 +70,9 @@ final class ASN1Test extends PhpseclibTestCase
     }
 
     /**
-     * on older versions of \phpseclib4\File\ASN1 this would yield a PHP Warning
+     * on older versions of ASN1 this would yield a PHP Warning
      */
-    #[\PHPUnit\Framework\Attributes\Group('github275')]
+    #[Group('github275')]
     public function testAnyString(): void
     {
         $KDC_REP = [
@@ -135,7 +144,7 @@ final class ASN1Test extends PhpseclibTestCase
     /**
      * on older versions of \phpseclib3\File\ASN1 this would produce a null instead of an array
      */
-    #[\PHPUnit\Framework\Attributes\Group('github275')]
+    #[Group('github275')]
     public function testIncorrectString(): void
     {
         $PA_DATA = [
@@ -172,7 +181,7 @@ final class ASN1Test extends PhpseclibTestCase
                     'min' => 0,
                     'max' => -1,
                     'type' => ASN1::TYPE_SEQUENCE,
-                    'children' => ['type' => ASN1::TYPE_IA5_STRING], // should be \phpseclib4\File\ASN1::TYPE_GENERAL_STRING
+                    'children' => ['type' => ASN1::TYPE_IA5_STRING], // should be ASN1::TYPE_GENERAL_STRING
                 ],
             ],
         ];
@@ -359,7 +368,7 @@ final class ASN1Test extends PhpseclibTestCase
         $this->assertEquals('v3', $arr['demo']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1367')]
+    #[Group('github1367')]
     public function testOIDs(): void
     {
         // from the example in 8.19.5 in the following:
@@ -379,12 +388,12 @@ final class ASN1Test extends PhpseclibTestCase
 
     public function testOIDWithANegativeArc(): void
     {
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(RuntimeException::class);
 
         ASN1::encodeOID('1.2.-5');
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1388')]
+    #[Group('github1388')]
     public function testExplicitImplicitDate(): void
     {
         $map = [
@@ -486,10 +495,10 @@ final class ASN1Test extends PhpseclibTestCase
      *
      * @param array<string, mixed> $map
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('badDecodes')]
+    #[DataProvider('badDecodes')]
     public function testExceptionsOnBadDecodes(string $data, array $map, ?string $path, ?string $key): void
     {
-        $this->expectException(\Exception::class);
+        $this->expectException(Exception::class);
         $decoded = ASN1::decodeBER(pack('H*', $data));
         ASN1::mapConstructed($decoded, $map)->toArray();
     }
@@ -499,7 +508,7 @@ final class ASN1Test extends PhpseclibTestCase
      *
      * @param array<string, mixed> $map
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('badDecodes')]
+    #[DataProvider('badDecodes')]
     public function testBlobsOnBadDecodes(string $data, array $map, ?string $path, ?string $key): void
     {
         ASN1::enableBlobsOnBadDecodes();
@@ -529,7 +538,7 @@ final class ASN1Test extends PhpseclibTestCase
     }
 
     /**
-     * @return array<string, array{\Closure}>
+     * @return array<string, array{Closure}>
      */
     public static function malformedSequenceLoaders(): array
     {
@@ -567,8 +576,8 @@ final class ASN1Test extends PhpseclibTestCase
     /**
      * Blobs are useful for malformed elements inside of otherwise valid structures but not for malformed structures
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('malformedSequenceLoaders')]
-    public function testBlobsOnBadDecodesMalformedSequence(\Closure $load): void
+    #[DataProvider('malformedSequenceLoaders')]
+    public function testBlobsOnBadDecodesMalformedSequence(Closure $load): void
     {
         ASN1::enableBlobsOnBadDecodes();
         $this->expectException(UnexpectedValueException::class);
@@ -590,7 +599,7 @@ final class ASN1Test extends PhpseclibTestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('nonChoiceMappings')]
+    #[DataProvider('nonChoiceMappings')]
     public function testEncodeChoiceWithoutChoiceMapping(int $type): void
     {
         $this->expectException(UnexpectedValueException::class);
@@ -607,7 +616,7 @@ final class ASN1Test extends PhpseclibTestCase
         ];
 
         ASN1::enableBlobsOnBadDecodes();
-        $this->expectException(\phpseclib4\Exception\UnexpectedValueException::class);
+        $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Unable to find a matching element for value in the SET');
 
         try {
@@ -664,7 +673,7 @@ final class ASN1Test extends PhpseclibTestCase
                 ['value' => ['nested' => []]]
             );
             $this->assertInstanceOf(Constructed::class, $constructed);
-            $this->expectException(\phpseclib4\Exception\UnexpectedValueException::class);
+            $this->expectException(UnexpectedValueException::class);
             $value = $constructed['value'];
         } finally {
             restore_error_handler();
@@ -708,7 +717,7 @@ final class ASN1Test extends PhpseclibTestCase
         ];
 
         ASN1::disableBlobsOnBadDecodes();
-        $this->expectException(\phpseclib4\Exception\UnexpectedValueException::class);
+        $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Unable to find a matching element for value in the SET');
 
         $result = ASN1::map(ASN1::decodeBER("\x31\x00"), $map);
@@ -716,21 +725,21 @@ final class ASN1Test extends PhpseclibTestCase
         $result->toArray();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2104')]
+    #[Group('github2104')]
     public function testBadBigInteger(): void
     {
-        $this->expectException(\Exception::class);
+        $this->expectException(Exception::class);
         $key = pack('H*', 'a309486df62e19383a7faecd02423d44fb28773f36403f8a5e3c45f62549c855');
         $decoded = ASN1::decodeBER($key);
         // the data is constructed, so even the INTEGER map gives a Constructed, and toArray() is what finds the mismatch
-        ASN1::mapConstructed($decoded, \phpseclib4\File\ASN1\Maps\DSAPublicKey::MAP)->toArray();
+        ASN1::mapConstructed($decoded, DSAPublicKey::MAP)->toArray();
     }
 
     public function testChoiceDecode(): void
     {
         $encoded = hex2bin('305d310c300a060355040b13037a7a7a310c300a060355040b0c03787878313f303d060355041030360c0d6a696d2077696767696e746f6e0c1333303031206573706572616e7a612078696e670c1061757374696e2c207478203738373538');
         $decoded = ASN1::decodeBER($encoded);
-        $this->assertIsArray(ASN1::map($decoded, \phpseclib4\File\ASN1\Maps\Name::MAP)['rdnSequence']->toArray());
+        $this->assertIsArray(ASN1::map($decoded, Name::MAP)['rdnSequence']->toArray());
     }
 
     private function encLen(int $n): string
@@ -798,7 +807,7 @@ cKVMm1WnOQd4aQgCvzv2r7/gsdX++496vRpBMTfwa1qLBjG6
      * (eg. issuerLogo [1] / subjectLogo [2] in RFC 9399's LogotypeExtn) can only be
      * told apart that way. previously the tag was ignored and the first child won.
      */
-    #[\PHPUnit\Framework\Attributes\Group('github2158')]
+    #[Group('github2158')]
     public function testTaggedChoiceUsesItsOwnTag(): void
     {
         $inner = [
@@ -845,7 +854,7 @@ cKVMm1WnOQd4aQgCvzv2r7/gsdX++496vRpBMTfwa1qLBjG6
      * this would previously yield a PHP Warning, as the CHOICE alternatives were
      * compared against a context tag that isn't there
      */
-    #[\PHPUnit\Framework\Attributes\Group('github2158')]
+    #[Group('github2158')]
     public function testTaggedChoiceWithUntaggedAlternative(): void
     {
         $map = [
@@ -888,7 +897,7 @@ cKVMm1WnOQd4aQgCvzv2r7/gsdX++496vRpBMTfwa1qLBjG6
         $this->assertSame("$der\n", ASN1::extractBER("$der\n"));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2178')]
+    #[Group('github2178')]
     public function testTSTInfo(): void
     {
         $sample = ASN1::extractBER('MIIBRwIBAQYKKoF6AVYFAQIBATAxMA0GCWCGSAFlAwQCAQUABCB5plhzVIW4WIGd
@@ -1032,7 +1041,7 @@ RVJUSU5PTUlTX1VOSVRFX0hPUk9EQVRBR0VfODE2MTBfMDA1MDAwMDQyMA==');
         return [['('], ['['], ['.'], ['*'], ['?'], ['\\'], ['|'], ['#'], ['{'], ['+']];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('regexMetacharacterLengths')]
+    #[DataProvider('regexMetacharacterLengths')]
     public function testConstructedOctetStringChunkLengthIsRegexMetacharacter(string $c): void
     {
         $n = ord($c);

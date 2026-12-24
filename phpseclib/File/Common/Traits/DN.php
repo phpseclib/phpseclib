@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\Common\Traits;
 
+use ReflectionClass;
+use Stringable;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Hash;
 use phpseclib4\Exception\{
@@ -109,7 +111,7 @@ trait DN
             } else {
                 foreach ($value as &$val) {
                     if ($val instanceof BaseType) {
-                        $class = (new \ReflectionClass($val::class))->getShortName();
+                        $class = (new ReflectionClass($val::class))->getShortName();
                         $key = match ($class) {
                             'TeletexString' => 'teletexString',
                             'PrintableString' => 'printableString',
@@ -515,7 +517,7 @@ trait DN
             $value = $field[0]['value'];
             // RFC 4514 2.4: a value of a type with no string form is written as '#' and the hex
             // of its BER encoding (eg. a BOOLEAN, which can't be converted to a string)
-            if ($value instanceof BaseType && !$value instanceof \Stringable && $value->hasEncoded()) {
+            if ($value instanceof BaseType && !$value instanceof Stringable && $value->hasEncoded()) {
                 $value = new Element($value->getEncoded());
             }
 

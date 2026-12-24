@@ -17,24 +17,30 @@ declare(strict_types=1);
 
 namespace phpseclib4\File;
 
+use ArrayAccess;
+use Countable;
+use Iterator;
+use SensitiveParameter;
+use Stringable;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\{PrivateKey, PublicKey};
 use phpseclib4\Crypt\{PublicKeyLoader, RSA};
-use phpseclib4\Exception\{NoKeyLoadedException, UnexpectedValueException};
+use phpseclib4\Exception\{NoKeyLoadedException, UnexpectedValueException, UnsupportedAlgorithmException};
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\ASN1\Types\BitString;
 use phpseclib4\File\Common\Signable;
+use phpseclib4\File\Common\Traits\ASN1Signature;
 
 /**
  * Pure-PHP SPKAC Parser
  *
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements \ArrayAccess<string, mixed>
- * @implements \Iterator<string, mixed>
+ * @implements ArrayAccess<string, mixed>
+ * @implements Iterator<string, mixed>
  */
-class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
+class SPKAC implements ArrayAccess, Countable, Iterator, Signable, Stringable
 {
-    use \phpseclib4\File\Common\Traits\ASN1Signature;
+    use ASN1Signature;
 
     /**
      * @var Constructed|array<string, mixed>
@@ -207,9 +213,9 @@ class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringabl
     /**
      * Identify signature algorithm from private key
      *
-     * @throws \phpseclib4\Exception\UnsupportedAlgorithmException if the algorithm is unsupported
+     * @throws UnsupportedAlgorithmException if the algorithm is unsupported
      */
-    public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
+    public function identifySignatureAlgorithm(#[SensitiveParameter] PrivateKey $key): void
     {
         $algorithm = self::identifySignatureAlgorithmHelper($key);
         $this->spkac['publicKeyAndChallenge']['signature'] = $algorithm;

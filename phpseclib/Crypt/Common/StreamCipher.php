@@ -35,7 +35,7 @@ abstract class StreamCipher extends SymmetricKey
     /**
      * Default Constructor.
      *
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::__construct()
+     * @see SymmetricKey::__construct()
      */
     public function __construct()
     {

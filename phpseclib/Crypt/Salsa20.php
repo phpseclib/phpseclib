@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
+use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\StreamCipher;
 use phpseclib4\Exception\{BadDecryptionException, InvalidStateException, LengthException};
@@ -42,12 +43,12 @@ class Salsa20 extends StreamCipher
     protected int $key_length = 32; // = 256 bits
 
     /**
-     * @see \phpseclib4\Crypt\Salsa20::crypt()
+     * @see self::crypt()
      */
     public const ENCRYPT = 0;
 
     /**
-     * @see \phpseclib4\Crypt\Salsa20::crypt()
+     * @see self::crypt()
      */
     public const DECRYPT = 1;
 
@@ -104,7 +105,7 @@ class Salsa20 extends StreamCipher
     /**
      * Sets the key.
      */
-    public function setKey(#[\SensitiveParameter] string $key): void
+    public function setKey(#[SensitiveParameter] string $key): void
     {
         switch (strlen($key)) {
             case 16:
@@ -240,10 +241,10 @@ class Salsa20 extends StreamCipher
      * Encrypts a message.
      *
      * @return string $ciphertext
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::decrypt()
+     * @see Common\SymmetricKey::decrypt()
      * @see self::crypt()
      */
-    public function encrypt(#[\SensitiveParameter] string $plaintext): string
+    public function encrypt(#[SensitiveParameter] string $plaintext): string
     {
         $this->setup();
         $ciphertext = $this->crypt($plaintext, self::ENCRYPT);
@@ -260,7 +261,7 @@ class Salsa20 extends StreamCipher
      * At least if the continuous buffer is disabled.
      *
      * @return string $plaintext
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::encrypt()
+     * @see Common\SymmetricKey::encrypt()
      * @see self::crypt()
      */
     public function decrypt(string $ciphertext): string
@@ -305,7 +306,7 @@ class Salsa20 extends StreamCipher
      * @see self::decrypt()
      * @see self::encrypt()
      */
-    private function crypt(#[\SensitiveParameter] string $text, int $mode): string
+    private function crypt(#[SensitiveParameter] string $text, int $mode): string
     {
         if (!$this->continuousBuffer) {
             if ($this->engine === self::ENGINE_OPENSSL) {

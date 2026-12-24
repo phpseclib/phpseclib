@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\ASN1\Types;
 
+use Stringable;
 use phpseclib4\Exception\{BadMethodCallException, CharacterConversionException};
 
 /**
@@ -22,7 +23,7 @@ use phpseclib4\Exception\{BadMethodCallException, CharacterConversionException};
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
-abstract class BaseString implements BaseType, \Stringable
+abstract class BaseString implements BaseType, Stringable
 {
     use Common;
 

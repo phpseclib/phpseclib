@@ -44,6 +44,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
+use SensitiveParameter;
 use phpseclib4\Crypt\Common\StreamCipher;
 use phpseclib4\Exception\LengthException;
 
@@ -55,19 +56,19 @@ use phpseclib4\Exception\LengthException;
 class RC4 extends StreamCipher
 {
     /**
-     * @see \phpseclib4\Crypt\RC4::_crypt()
+     * @see self::_crypt()
      */
     public const ENCRYPT = 0;
 
     /**
-     * @see \phpseclib4\Crypt\RC4::_crypt()
+     * @see self::_crypt()
      */
     public const DECRYPT = 1;
 
     /**
      * Key Length (in bytes)
      *
-     * @see \phpseclib4\Crypt\RC4::setKeyLength(
+     * @see self::setKeyLength(
      */
     protected int $key_length = 128; // = 1024 bits
 
@@ -82,7 +83,7 @@ class RC4 extends StreamCipher
     /**
      * Test for engine validity
      *
-     * This is mainly just a wrapper to set things up for \phpseclib4\Crypt\Common\SymmetricKey::isValidEngine()
+     * This is mainly just a wrapper to set things up for Common\SymmetricKey::isValidEngine()
      *
      * @see Common\SymmetricKey::__construct()
      */
@@ -127,7 +128,7 @@ class RC4 extends StreamCipher
      *
      * Keys can be between 1 and 256 bytes long.
      */
-    public function setKey(#[\SensitiveParameter] string $key): void
+    public function setKey(#[SensitiveParameter] string $key): void
     {
         $length = strlen($key);
         if ($length < 1 || $length > 256) {
@@ -144,7 +145,7 @@ class RC4 extends StreamCipher
      * @see Common\SymmetricKey::decrypt()
      * @see self::crypt()
      */
-    public function encrypt(#[\SensitiveParameter] string $plaintext): string
+    public function encrypt(#[SensitiveParameter] string $plaintext): string
     {
         if (!isset($this->engine) || $this->engine !== self::ENGINE_INTERNAL) {
             return parent::encrypt($plaintext);
@@ -221,7 +222,7 @@ class RC4 extends StreamCipher
      * @see self::decrypt()
      * @see self::encrypt()
      */
-    private function crypt(#[\SensitiveParameter] string $text, int $mode): string
+    private function crypt(#[SensitiveParameter] string $text, int $mode): string
     {
         if ($this->changed) {
             $this->setup();
