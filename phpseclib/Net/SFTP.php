@@ -2666,6 +2666,8 @@ class SFTP extends SSH2
 
         $start = $offset;
         $read = 0;
+        $sizes = array();
+        $failed = false;
         while (true) {
             $i = 0;
 
@@ -2682,6 +2684,7 @@ class SFTP extends SSH2
                     return false;
                 }
                 $packet = null;
+                $sizes[$i] = $packet_size;
                 $read+= $packet_size;
                 $i++;
             }
@@ -2695,33 +2698,64 @@ class SFTP extends SSH2
             $clear_responses = false;
             while ($i > 0) {
                 $i--;
+                $request_id = $packets_sent - $i;
 
                 if ($clear_responses) {
-                    $this->_get_sftp_packet($packets_sent - $i);
+                    $this->_get_sftp_packet($request_id);
                     continue;
                 } else {
-                    $response = $this->_get_sftp_packet($packets_sent - $i);
+                    $response = $this->_get_sftp_packet($request_id);
                 }
 
                 switch ($this->packet_type) {
                     case NET_SFTP_DATA:
-                        $temp = substr($response, 4);
-                        $offset+= strlen($temp);
+                        if (strlen($response) < 4) {
+                            if ($fclose_check) {
+                                fclose($fp);
+                            }
+                            return false;
+                        }
+                        // SFTPv6 lets the data be followed by an end-of-file flag
+                        $temp = unpack('Nlength', $this->_string_shift($response, 4));
+                        $temp = $this->_string_shift($response, $temp['length']);
+                        $received = strlen($temp);
+                        if (!$received) {
+                            $failed = $clear_responses = true;
+                            break;
+                        }
+                        $offset+= $received;
+                        $sizes[$request_id]-= $received;
                         if ($local_file === false) {
                             $content.= $temp;
                         } elseif ($is_callback) {
                             $local_file($temp);
-                        } else {
-                            fputs($fp, $temp);
+                        } elseif (fputs($fp, $temp) !== $received) {
+                            $failed = $clear_responses = true;
+                            break;
                         }
                         if (is_callable($progressCallback)) {
                             call_user_func($progressCallback, $offset);
                         }
+                        // a short reply is not the end of the file, and the replies still to come are for later offsets
+                        if ($sizes[$request_id] > 0) {
+                            $packet = pack('Na*N3', strlen($handle), $handle, (int) ($offset / 4294967296), $offset, $sizes[$request_id]);
+                            if (!$this->_send_sftp_packet(NET_SFTP_READ, $packet, $request_id)) {
+                                if ($fclose_check) {
+                                    fclose($fp);
+                                }
+                                return false;
+                            }
+                            $i++;
+                        }
                         $temp = null;
                         break;
                     case NET_SFTP_STATUS:
-                        // could, in theory, return false if !strlen($content) but we'll hold off for the time being
-                        $this->_logError($response);
+                        $failed = true;
+                        if (strlen($response) >= 4) {
+                            extract(unpack('Nstatus', $this->_string_shift($response, 4)));
+                            $this->_logError($response, $status);
+                            $failed = $status != NET_SFTP_STATUS_EOF;
+                        }
                         $clear_responses = true; // don't break out of the loop yet, so we can read the remaining responses
                         break;
                     default:
@@ -2748,13 +2782,13 @@ class SFTP extends SSH2
         if ($fclose_check) {
             fclose($fp);
 
-            if ($this->preserveTime) {
+            if ($this->preserveTime && !$failed) {
                 $stat = $this->stat($remote_file);
                 touch($local_file, $stat['mtime'], $stat['atime']);
             }
         }
 
-        if (!$this->_close_handle($handle)) {
+        if (!$this->_close_handle($handle) || $failed) {
             return false;
         }
 
