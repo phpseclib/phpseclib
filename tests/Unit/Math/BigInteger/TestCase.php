@@ -844,6 +844,41 @@ E252896950917476ECE5E8FC27D5F053D6018D91B502C4787558A002B9283DA7', 16);
         }
     }
 
+    public function testPowModMontgomery(): void
+    {
+        $class = static::getStaticClass();
+        if (!method_exists($class, 'setModExpEngine')) {
+            self::markTestSkipped('Modular exponentiation engines are selected per engine.');
+        }
+        try {
+            $class::setModExpEngine('Reductions\Montgomery');
+        } catch (BadConfigurationException) {
+            self::markTestSkipped('This engine has no Montgomery reduction.');
+        }
+
+        $vectors = [
+            // the result needs a final subtraction, or has to go without one
+            ['cddf', 'cf7d22f7', 'c853', '7286'],
+            ['c56314', '9112bba8711c0aa3', '83e213', '5f7f01'],
+            ['ac4f', 'ca434a4f', 'ebb1', '4cd1'],
+            ['a92456', '867d93592fd7fb37', 'e4d7f9', 'df2142'],
+            // the second modulus is a number that was reduced by the first one
+            ['02', '03', '65', '08'],
+            ['02', '09', '3b', '28'],
+            ['02', '07', '65', '1b'],
+            ['02', '09', '09', '08'],
+        ];
+
+        try {
+            foreach ($vectors as [$base, $exponent, $modulus, $expected]) {
+                $result = $this->getInstance($base, 16)->powMod($this->getInstance($exponent, 16), $this->getInstance($modulus, 16));
+                $this->assertSame($expected, $result->toHex());
+            }
+        } finally {
+            static::setUpBeforeClass();
+        }
+    }
+
     public function testDivideByZero(): void
     {
         $this->expectException(DivisionByZeroException::class);
