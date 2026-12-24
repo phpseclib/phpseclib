@@ -92,6 +92,8 @@ class Identity implements PrivateKey
 
     /**
      * Curve Aliases
+     *
+     * @var array<string, string>
      */
     private static array $curveAliases = [
         'secp256r1' => 'nistp256',
@@ -244,6 +246,7 @@ class Identity implements PrivateKey
      *
      * Returns a string if it's a named curve, an array if not
      *
+     * @return string|array{specifiedCurve: array<string, mixed>}
      */
     public function getCurve(): string|array
     {
@@ -346,6 +349,8 @@ class Identity implements PrivateKey
     }
     /**
      * Sets the comment
+     *
+     * @return Identity
      */
     public function withComment(?string $comment = null): PrivateKey
     {

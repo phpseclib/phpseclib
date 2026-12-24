@@ -177,6 +177,21 @@ final class SFTPUnitTest extends PhpseclibTestCase
         $this->assertTrue($sftp->is_link('link'));
     }
 
+    public function testRecursiveChmodWithNumericFileName(): void
+    {
+        $packet = fn (int $type, string $data): string => pack('NCNa*', strlen($data) + 5, $type, 1, $data);
+        $sftp = self::createScriptedSFTP(3, [
+            $packet(PacketType::HANDLE, Strings::packSSH2('s', 'handle')),
+            $packet(PacketType::NAME, Strings::packSSH2('NssNN', 1, '123', '123', Attribute::PERMISSIONS, 0100644)),
+            $packet(PacketType::STATUS, Strings::packSSH2('Nss', StatusCode::EOF, '', '')),
+            $packet(PacketType::STATUS, Strings::packSSH2('Nss', StatusCode::OK, '', '')),
+            $packet(PacketType::STATUS, Strings::packSSH2('Nss', StatusCode::PERMISSION_DENIED, 'denied', '')),
+            $packet(PacketType::STATUS, Strings::packSSH2('Nss', StatusCode::OK, '', '')),
+        ]);
+        $sftp->chmod('/home/test/dir', 0700, true);
+        $this->assertSame(['123 (SSH_FX_PERMISSION_DENIED): denied'], $sftp->getErrors());
+    }
+
     public function testTruncatedRequestIdPacketIsRejectedWithoutBuffering(): void
     {
         $sftp = self::createScriptedSFTP(3, [

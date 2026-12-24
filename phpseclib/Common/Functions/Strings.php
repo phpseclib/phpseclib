@@ -71,6 +71,8 @@ abstract class Strings
      * s = string
      * i = mpint
      * L = name-list
+     *
+     * @return ($format is 'N' ? array{int} : ($format is 'CN' ? array{int, int} : list<int|float|bool|string|BigInteger|list<string>>))
      */
     public static function unpackSSH2(string $format, string &$data): array
     {
@@ -145,6 +147,8 @@ abstract class Strings
 
     /**
      * Create SSH2-style string
+     *
+     * @param string|int|float|array<string>|bool|BigInteger|FiniteField\Integer ...$elements
      */
     public static function packSSH2(string $format, string|int|float|array|bool|BigInteger|FiniteField\Integer ...$elements): string
     {

@@ -33,6 +33,8 @@ class Stream
      * SFTP instances
      *
      * Rather than re-create the connection we re-use instances if possible
+     *
+     * @var array<array-key, array<int, array<array-key, array<array-key, SFTP>>>>
      */
     public static array $instances;
 
@@ -63,6 +65,8 @@ class Stream
 
     /**
      * Directory entries
+     *
+     * @var list<string>
      */
     private array $entries;
 
@@ -406,6 +410,9 @@ class Stream
     /**
      * Change stream options
      */
+    /**
+     * @param int|string|array<int, int> $var
+     */
     private function _stream_metadata(string $path, int $option, int|string|array $var): bool
     {
         $path = $this->parse_path($path);
@@ -647,6 +654,29 @@ class Stream
 
     /**
      * Retrieve information about a file resource
+     *
+     * @return array{
+     *     type: int,
+     *     size?: int|float,
+     *     uid?: int,
+     *     gid?: int,
+     *     mode?: int,
+     *     atime?: int|float,
+     *     atime-nseconds?: int,
+     *     createtime?: int|float,
+     *     createtime-nseconds?: int,
+     *     mtime?: int|float,
+     *     mtime-nseconds?: int,
+     *     owner?: string,
+     *     group?: string,
+     *     allocation-size?: int|float,
+     *     mime-type?: string,
+     *     link-count?: int,
+     *     untranslated-name?: string,
+     *     ctime?: int|float,
+     *     ctime-nseconds?: int,
+     *     ...
+     * }|false
      */
     private function _stream_stat(): array|bool
     {
@@ -687,6 +717,29 @@ class Stream
      * Ignores the STREAM_URL_STAT_QUIET flag because the entirety of \phpseclib4\Net\SFTP\Stream is quiet by default
      * might be worthwhile to reconstruct bits 12-16 (ie. the file type) if mode doesn't have them but we'll
      * cross that bridge when and if it's reached
+     *
+     * @return array{
+     *     type: int,
+     *     size?: int|float,
+     *     uid?: int,
+     *     gid?: int,
+     *     mode?: int,
+     *     atime?: int|float,
+     *     atime-nseconds?: int,
+     *     createtime?: int|float,
+     *     createtime-nseconds?: int,
+     *     mtime?: int|float,
+     *     mtime-nseconds?: int,
+     *     owner?: string,
+     *     group?: string,
+     *     allocation-size?: int|float,
+     *     mime-type?: string,
+     *     link-count?: int,
+     *     untranslated-name?: string,
+     *     ctime?: int|float,
+     *     ctime-nseconds?: int,
+     *     ...
+     * }|false
      */
     private function _url_stat(string $path, int $flags): array|bool
     {
@@ -750,6 +803,8 @@ class Stream
      *
      * If NET_SFTP_STREAM_LOGGING is defined all calls will be output on the screen and then (regardless of whether or not
      * NET_SFTP_STREAM_LOGGING is enabled) the parameters will be passed through to the appropriate method.
+     *
+     * @param array<mixed> $arguments
      */
     public function __call(string $name, array $arguments): mixed
     {
