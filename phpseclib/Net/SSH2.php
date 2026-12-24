@@ -3325,14 +3325,7 @@ class SSH2 implements \Stringable
     private function get_binary_packet(): string
     {
         do {
-            // don't filter if we're in the middle of a key exchange (since filter() might send out packets). packets that
-            // were buffered during a key exchange are filtered once it's over
-            $buffered = !$this->keyExchangeInProgress && count($this->kex_buffer);
-            $payload = $this->read_binary_packet();
-            if (!$buffered && $this->keyExchangeInProgress) {
-                return $payload;
-            }
-            $payload = $this->filter($payload);
+            $payload = $this->filter($this->read_binary_packet());
         } while ($payload === null);
 
         return $payload;
@@ -3668,7 +3661,8 @@ class SSH2 implements \Stringable
             $this->handleDisconnect($payload);
         }
 
-        if ($this->session_id === null && $this->keyExchangeInProgress) {
+        // the connection isn't considered to be established until the initial key exchange is done
+        if ($this->keyExchangeInProgress && ($this->session_id === null || !($this->bitmap & self::MASK_CONNECTED))) {
             return $payload;
         }
 
