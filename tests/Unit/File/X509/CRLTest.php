@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File\X509;
 
+use phpseclib4\Crypt\EC;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\File\CRL;
 use phpseclib4\File\X509;
@@ -67,6 +68,20 @@ final class CRLTest extends PhpseclibTestCase
         $this->assertArrayHasKey('parameters', $crl->toArray()['signatureAlgorithm']);
         $this->assertTrue($crl->validateSignature());
         X509::clearCAStore();
+    }
+
+    public function testCopySigningX509AttributesWithUndecodableKeyIdentifier(): void
+    {
+        $key = EC::createKey('Ed25519');
+        $ca = new X509($key->getPublicKey());
+        $ca->setDN('O=phpseclib CA');
+        $ca->setExtension('id-ce-subjectKeyIdentifier', new Element("\x04\x02\x05\x00"));
+        $key->sign($ca);
+
+        $crl = new CRL();
+        $crl->copySigningX509Attributes($ca);
+        $this->assertSame('O = phpseclib CA', $crl->getIssuerDN());
+        $this->assertFalse($crl->hasExtension('id-ce-authorityKeyIdentifier'));
     }
 
     public function testPSSSigWithPKCS1Cert(): void

@@ -567,9 +567,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     public function copySigningX509Attributes(X509 $x509): void
     {
         $this->setIssuerDN($x509->getSubjectDN(X509::DN_ARRAY));
-        $subjectKeyIdentifier = $x509->getExtension('id-ce-subjectKeyIdentifier');
-        if (isset($subjectKeyIdentifier)) {
-            $this->setAuthorityKeyIdentifier($subjectKeyIdentifier['extnValue']);
+        $subjectKeyIdentifier = $x509->getExtension('id-ce-subjectKeyIdentifier')['extnValue'] ?? null;
+        if ($subjectKeyIdentifier instanceof OctetString) {
+            $this->setAuthorityKeyIdentifier($subjectKeyIdentifier);
         }
     }
 

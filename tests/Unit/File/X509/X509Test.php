@@ -907,6 +907,75 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         $this->assertFalse($cert->isIssuerOf($sid, ['digitalSignature']));
     }
 
+    public function testUndecodableExtensions(): void
+    {
+        // an extension that can't be decoded is an Element
+        $undecodable = new Element("\x04\x02\x05\x00");
+        $caKey = EC::createKey('Ed25519');
+        $ca = new X509($caKey->getPublicKey());
+        $ca->setDN('O=phpseclib CA');
+        $ca->makeCA();
+        $caKey->sign($ca);
+        X509::addCA("$ca");
+
+        $cert = new X509(EC::createKey('Ed25519')->getPublicKey());
+        $cert->setSubjectDN('CN=example.com');
+        $cert->setIssuerDN('O=phpseclib CA');
+        $cert->setExtension('id-ce-subjectAltName', $undecodable);
+        $caKey->sign($cert);
+        $this->assertTrue($cert->validateSignature());
+        $this->assertFalse($cert->validateURL('https://example.com'));
+
+        foreach (['id-ce-cRLDistributionPoints', 'id-ce-authorityKeyIdentifier'] as $name) {
+            $cert->setExtension($name, $undecodable);
+            $caKey->sign($cert);
+            $this->assertFalse($cert->validateSignature());
+            $cert->removeExtension($name);
+        }
+
+        $ca->setExtension('id-ce-basicConstraints', $undecodable);
+        $caKey->sign($ca);
+        $this->assertFalse($ca->isIssuerOf($cert));
+        // the basic constraints of a CA that was added with addCA() are only used for the path length
+        X509::clearCAStore();
+        X509::addCA("$ca");
+        $caKey->sign($cert);
+        $this->assertFalse($cert->validateSignature());
+
+        X509::clearCAStore();
+        $cert->setExtension('id-pe-authorityInfoAccess', $undecodable);
+        $caKey->sign($cert);
+        $this->assertFalse($cert->validateSignature());
+
+        $ca->setExtension('id-ce-subjectKeyIdentifier', $undecodable);
+        $caKey->sign($ca);
+        $cert = new X509();
+        $cert->copySigningX509Attributes($ca);
+        $this->assertSame('O = phpseclib CA', $cert->getIssuerDN());
+        $this->assertFalse($cert->hasExtension('id-ce-authorityKeyIdentifier'));
+    }
+
+    public function testAuthorityInfoAccessIssuerWithUndecodableExtensions(): void
+    {
+        [$caKey, $ca] = $this->createNameConstraintsCA(null);
+        X509::addCA($ca);
+        X509::setURLFetchCallback(fn (): bool => true);
+
+        foreach (['id-ce-keyUsage', 'id-ce-basicConstraints'] as $name) {
+            $intKey = EC::createKey('Ed25519');
+            $int = new X509($intKey->getPublicKey());
+            $int->setSubjectDN('CN=Sub CA');
+            $int->setIssuerDN('O=Tenant A, CN=Tenant CA');
+            $int->makeCA();
+            $int->setExtension($name, new Element("\x04\x02\x05\x00"));
+            $int->removeExtension('id-ce-authorityKeyIdentifier');
+            $caKey->sign($int);
+
+            $url = $this->startURLFetchServer('body', $int->toString(['binary' => true]));
+            $this->assertFalse($this->createLeaf($intKey, 'CN=Sub CA', 'CN=svc', null, $url)->validateSignature());
+        }
+    }
+
     public function testAuthorityInfoAccessIssuerMustBeCA(): void
     {
         // a CA intermediate fetched through AIA can issue the leaf, but a non-CA one, keyCertSign

@@ -1316,9 +1316,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     public function copySigningX509Attributes(X509 $x509): void
     {
         $this->setIssuerDN($x509->getSubjectDN(X509::DN_ARRAY));
-        $subjectKeyIdentifier = $x509->getExtension('id-ce-subjectKeyIdentifier');
-        if (isset($subjectKeyIdentifier)) {
-            $this->setAuthorityKeyIdentifier($subjectKeyIdentifier['extnValue']);
+        $subjectKeyIdentifier = $x509->getExtension('id-ce-subjectKeyIdentifier')['extnValue'] ?? null;
+        if ($subjectKeyIdentifier instanceof OctetString) {
+            $this->setAuthorityKeyIdentifier($subjectKeyIdentifier);
         }
     }
 
@@ -1350,6 +1350,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $ip = inet_pton($host);
 
         if ($names = $this->getExtension('id-ce-subjectAltName')) {
+            if (!$names['extnValue'] instanceof Constructed) {
+                return false;
+            }
             foreach ($names['extnValue'] as $name) {
                 $key = $name->index;
                 $value = (string) $name->value;
@@ -1506,6 +1509,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                     return false;
                 }
                 $ext = $this->getExtension('id-ce-basicConstraints')['extnValue'];
+                if (!$ext instanceof Constructed) {
+                    return false;
+                }
                 switch (true) {
                     case $ext['cA'] instanceof Boolean && !$ext['cA']->value:
                     case is_bool($ext['cA']) && !$ext['cA']:
@@ -1533,6 +1539,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $format = self::$strictDNComparison ? self::DN_ASN1 : self::DN_CANON;
         if ($subject->getIssuerDN($format) === $this->getSubjectDN($format)) {
             $authorityKey = $subject->getExtension('id-ce-authorityKeyIdentifier');
+            if (isset($authorityKey) && !$authorityKey['extnValue'] instanceof Constructed) {
+                return false;
+            }
             $subjectKeyID = $this->getExtension('id-ce-subjectKeyIdentifier');
             switch (true) {
                 case !isset($authorityKey) || !isset($subjectKeyID):
@@ -1553,6 +1562,10 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     {
         $crl = $this->getExtension('id-ce-cRLDistributionPoints');
         if ($crl) {
+            // the CRL can't be checked if the extension that says where it is can't be decoded
+            if (!$crl['extnValue'] instanceof Constructed) {
+                return false;
+            }
             $key = '*/distributionPoint/fullName/*/uniformResourceIdentifier';
             try {
                 $url = (string) Arrays::subArrayWithWildcards($crl['extnValue'], $key);
@@ -1633,7 +1646,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     private function testForIntermediate(bool $caonly, int $count): bool
     {
         $opts = $this->getExtension('id-pe-authorityInfoAccess');
-        if (!isset($opts)) {
+        if (!isset($opts) || !$opts['extnValue'] instanceof Constructed) {
             return false;
         }
         foreach ($opts['extnValue'] as $opt) {
@@ -1675,14 +1688,14 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         // the fetched certificate is going to be used as an issuer so it has to be a CA
         if (self::$checkBasicConstraints) {
             $basicConstraints = $parent->getExtension('id-ce-basicConstraints')['extnValue'] ?? null;
-            $cA = $basicConstraints['cA'] ?? false;
+            $cA = $basicConstraints instanceof Constructed ? $basicConstraints['cA'] : false;
             if (!($cA instanceof Boolean ? $cA->value : $cA === true)) {
                 return false;
             }
         }
         if (self::$checkKeyUsage && $parent->hasExtension('id-ce-keyUsage')) {
             $keyUsage = $parent->getExtension('id-ce-keyUsage')['extnValue'];
-            if (!($keyUsage instanceof BitString ? $keyUsage->contains('keyCertSign') : in_array('keyCertSign', $keyUsage))) {
+            if (!$keyUsage instanceof BitString || !$keyUsage->contains('keyCertSign')) {
                 return false;
             }
         }
@@ -1744,6 +1757,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             $cert = $certs[$i];
             $issuer = $cert->issuer;
             $ext = $issuer->getExtension('id-ce-basicConstraints');
+            if (isset($ext) && !$ext['extnValue'] instanceof Constructed) {
+                return false;
+            }
             if (isset($ext['extnValue']['pathLenConstraint'])) {
                 $pathLenConstraint = (int) ((string) $ext['extnValue']['pathLenConstraint']);
                 if ($this->caSeq - $issuer->caSeq - 1 > $pathLenConstraint) {
