@@ -18,6 +18,10 @@ use phpseclib3\Math\BigInteger;
 
 class sect163k1 extends Binary
 {
+    const PARAMS = '3076020101302506072a8648ce3d0102301a020200a306092a8648ce3d010203033009020103020106020107300604010104' .
+        '0101042b0402fe13c0537bbc11acaa07d793de4e6d5e5c94eee80289070fb05d38ff58321f2e800536d538ccdaa3d9021504' .
+        '000000000000000000020108a2e0cc0d99f8a5ef';
+
     public function __construct()
     {
         $this->setModulo(163, 7, 6, 3, 0);

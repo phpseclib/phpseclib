@@ -15,6 +15,7 @@ use phpseclib3\Crypt\EC\Curves\Curve25519;
 use phpseclib3\Crypt\EC\Curves\Curve448;
 use phpseclib3\Crypt\EC\Curves\Ed25519;
 use phpseclib3\Crypt\EC\Curves\Ed448;
+use phpseclib3\Crypt\EC\Formats\Keys\PKCS8;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Crypt\Random;
 use phpseclib3\Exception\BadConfigurationException;
@@ -136,6 +137,24 @@ class CurveTest extends PhpseclibTestCase
                 self::markTestSkipped('Ed25519 / Ed448 OIDs are treated a little differently');
         }
         $this->assertNotSame(ASN1::getOID($name), $name);
+    }
+
+    /**
+     * Verify that PARAMS, which specified curves are identified by, matches the parameters of the curve
+     */
+    /** @dataProvider curvesWithOIDs */
+    public function testEncodedParameters($name)
+    {
+        $class = 'phpseclib3\Crypt\EC\Curves\\' . $name;
+        self::requireInternals($class);
+
+        $encodeParameters = new \ReflectionMethod(PKCS8::class, 'encodeParameters');
+        if (PHP_VERSION_ID < 80100) {
+            $encodeParameters->setAccessible(true);
+        }
+        $encoded = $encodeParameters->invoke(null, new $class(), false, ['namedCurve' => false]);
+
+        $this->assertSame(bin2hex($encoded), $class::PARAMS);
     }
 
     /**
