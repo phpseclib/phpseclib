@@ -159,4 +159,46 @@ kBniZHdFBAZBTE14YJUBkw==
         // reset
         DSA::forceEngine();
     }
+
+    public function testNonDERSignaturesAreRejected(): void
+    {
+        $dsa = PublicKeyLoader::load('-----BEGIN DSA PRIVATE KEY-----
+MIIBvAIBAAKBgQDsGAHAM16bsPlwl7jaec4QMynYa0YLiLiOZC4mvH4UW/tRJxTz
+aV7eH1EtnP9D9J78x/07wKYs8zJEWCXmuq0UluQfjA47+pb68b/ucQTNeZHboNN9
+5oEi+8BCSK0y8G3uf3Y89qHvqa9Si6rP374MinEMrbVFm+UpsGflFcd83wIVALtJ
+ANi+lYG7xMKQ/bE4+bS8gemNAoGBAORowvirD7AB9x2SpdiME41+O4jVR8rs6+GX
+Ml3Hif6Yt1kem0CeraX9SNoyBNAzjD5TVMGIdGlgRr6GNreHeXMGWlvdDkvCACER
+ZEEtMsKZicm+yl6kR8AGHTCA/PBltHfyrFQd4n9I//UDqI4RjqzvpCXGQcVEsSDY
+CCBGBQJRAoGBALnHTAZlpoLJZuSBVtnMuRM3cSX43IkE9w9FveDV1jX5mmfK7yBV
+pQFV8eVJfk91ERQ4Dn6ePLUv2dRIt4a0S0qHqadgzyoFyqkmmUi1kNLyixtRqh+m
+2gXx0t63HEpZDbEPppdpnlppZquVQh7TyrKSXW9MTzUkQjFI9UY7kZeKAhQXiJgI
+kBniZHdFBAZBTE14YJUBkw==
+-----END DSA PRIVATE KEY-----');
+        $this->assertInstanceOf(PrivateKey::class, $dsa);
+        $dsa = $dsa->withSignatureFormat('ASN1');
+        $public = $dsa->getPublicKey();
+        $sig = $dsa->sign('zzz');
+        $this->assertTrue($public->verify('zzz', $sig));
+        foreach (self::nonDERVariants($sig) as $name => $variant) {
+            $this->assertFalse($public->verify('zzz', $variant), $name);
+        }
+    }
+
+    /**
+     * Returns non-DER encodings of an ASN1 signature that BER decoders accept
+     *
+     * @return array<string, string>
+     */
+    private static function nonDERVariants(string $sig): array
+    {
+        // short form lengths are assumed
+        $rLength = ord($sig[3]);
+        $r = substr($sig, 4, $rLength);
+        $rest = substr($sig, 4 + $rLength);
+        return [
+            'long form length' => "\x30\x81" . substr($sig, 1),
+            'extra leading zero' => "\x30" . chr(ord($sig[1]) + 1) . "\x02" . chr($rLength + 1) . "\0" . $r . $rest,
+            'trailing data' => $sig . "\0",
+        ];
+    }
 }

@@ -51,6 +51,8 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         ]
     ];
     private ?string $password = '';
+    /** @var list<array{type: string, reason: string}> */
+    private array $skipped = [];
 
     // same as OpenSSL
     // setting this to null will mean that a MAC isn't included
@@ -73,27 +75,33 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
     ): self {
         $temp = new self();
         try {
-            $temp->pfx = is_string($pfx) ? self::loadString($pfx, $password) : $pfx;
+            $temp->pfx = is_string($pfx) ? self::loadString($pfx, $password, $temp->skipped) : $pfx;
         } catch (PasswordNeededException $e) {
             if (isset($password)) {
                 throw $e;
             }
-            $temp->pfx = self::loadString($pfx, $password = '');
+            $temp->skipped = [];
+            $temp->pfx = self::loadString($pfx, $password = '', $temp->skipped);
         }
         $temp->password = $password;
         return $temp;
     }
 
+    /**
+     * @param list<array{type: string, reason: string}> $skipped
+     */
     private static function loadString(
         #[\SensitiveParameter] string $pfx,
-        #[\SensitiveParameter] ?string $password
+        #[\SensitiveParameter] ?string $password,
+        array &$skipped
     ): Constructed {
         ASN1::disableCacheInvalidation();
         try {
             $decoded = ASN1::decodeBER($pfx);
             $pfx = ASN1::mapConstructed($decoded, ASN1\Maps\PFX::MAP);
 
-            if (isset($pfx['macData'])) {
+            $hasMAC = isset($pfx['macData']);
+            if ($hasMAC) {
                 if (!isset($password)) {
                     throw new PasswordNeededException('A MAC was found, however, no password has been provided');
                 }
@@ -103,44 +111,125 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
             $decoded = ASN1::decodeBER($pfx['authSafe']['content']->value);
             $cms = ASN1::mapConstructed($decoded, ASN1\Maps\AuthenticatedSafe::MAP);
 
+            // RFC 7292 lets each SafeContents be encrypted separately and each PKCS8ShroudedKeyBag have its own
+            // password. phpseclib only supports one password so, rather than failing outright, whatever can't be
+            // decrypted (or decoded) is skipped. getSkippedBags() can be used to see what was skipped.
+            //
+            // if a password was used, nothing could be decrypted with it and there's no MAC to say the password
+            // is correct then the password is almost certainly incorrect and an exception is thrown instead.
+            $passwordWorked = $passwordFailed = false;
+            $firstError = null;
+            $skip = function (string $type, \Throwable $e) use (&$skipped, &$firstError): void {
+                $skipped[] = ['type' => $type, 'reason' => $e->getMessage()];
+                $firstError ??= $e;
+            };
+
+            // entries are removed after the loops are done since removing them during iteration skips entries
+            $removeContentInfos = [];
             foreach ($cms as $key => $content) {
-                switch ($content['contentType']) {
+                switch ((string) $content['contentType']) {
                     case 'id-data': // id-data from CMS specs
                         $decoded = ASN1::decodeBER((string) $content['content']);
-                        $cms[$key]['content'] = ASN1::mapConstructed($decoded, ASN1\Maps\SafeContents::MAP);
-                        $cms[$key]['content']->parent = $cms[$key];
-                        foreach ($cms[$key]['content'] as $subkey => $value) {
-                            try {
-                                $cms[$key]['content'][$subkey]['bagValue'] = match ("$value[bagId]") {
-                                    'PKCS8ShroudedKeyBag' => PublicKeyLoader::load("$value[bagValue]", $password),
-                                    'KeyBag' => PublicKeyLoader::load("$value[bagValue]"),
-                                    'CertBag' => self::handleCertBag("$value[bagValue]"),
-                                    default => $value['bagValue']
-                                };
-                            } catch (\Exception) {
-                            }
-                        }
+                        $contents = ASN1::mapConstructed($decoded, ASN1\Maps\SafeContents::MAP);
                         break;
                     case 'id-encryptedData':
                         if (!isset($password)) {
                             throw new PasswordNeededException('Encrypted data was found, however, no password has been provided');
                         }
-                        $decoded = ASN1::decodeBER((string) $content['content']);
-                        $content = ASN1::mapConstructed($decoded, ASN1\Maps\CMSEncryptedData::MAP);
-                        $cipher = self::getCryptoObjectFromAlgorithmIdentifier($content['encryptedContentInfo']['contentEncryptionAlgorithm'], $password);
-                        $content = $cipher->decrypt((string) $content['encryptedContentInfo']['encryptedContent']);
-                        $decoded = ASN1::decodeBER($content);
-                        $contents = ASN1::mapConstructed($decoded, ASN1\Maps\SafeContents::MAP);
-
-                        foreach ($contents as $content) {
-                            if ($content['bagId'] == 'CertBag') {
-                                $content['bagValue'] = self::handleCertBag($content['bagValue']->value);
+                        try {
+                            $decoded = ASN1::decodeBER((string) $content['content']);
+                            $encrypted = ASN1::mapConstructed($decoded, ASN1\Maps\CMSEncryptedData::MAP);
+                            $cipher = self::getCryptoObjectFromAlgorithmIdentifier($encrypted['encryptedContentInfo']['contentEncryptionAlgorithm'], $password);
+                            $decrypted = $cipher->decrypt((string) $encrypted['encryptedContentInfo']['encryptedContent']);
+                            $decoded = ASN1::decodeBER($decrypted);
+                            $contents = ASN1::mapConstructed($decoded, ASN1\Maps\SafeContents::MAP);
+                            // decoding is done lazily. decrypting with the wrong password produces random data that
+                            // can make it past the padding check and the outer decoding. iterating over the bags
+                            // decodes each one's outer SEQUENCE (but not the certificates or keys in them) so that
+                            // errors are caught here
+                            foreach ($contents as $value) {
+                                if (!isset($value['bagId'])) {
+                                    throw new UnexpectedValueException('SafeBag does not have a bagId');
+                                }
                             }
+                        } catch (\Exception $e) {
+                            $passwordFailed = true;
+                            $skip('id-encryptedData', $e);
+                            $removeContentInfos[] = $key;
+                            continue 2;
                         }
-                        $cms[$key]['content'] = $contents;
+                        break;
+                    default:
+                        // eg. id-envelopedData (public-key privacy mode), which phpseclib doesn't support
+                        $skip((string) $content['contentType'], new UnsupportedAlgorithmException("$content[contentType] is not supported"));
+                        $removeContentInfos[] = $key;
+                        continue 2;
                 }
+
+                $encrypted = (string) $content['contentType'] === 'id-encryptedData';
+                $loadedBags = 0;
+                $removeBags = [];
+                foreach ($contents as $subkey => $value) {
+                    try {
+                        $bagId = (string) $value['bagId'];
+                    } catch (\Exception $e) {
+                        $skip('SafeBag', $e);
+                        $removeBags[] = $subkey;
+                        continue;
+                    }
+                    if ($bagId === 'PKCS8ShroudedKeyBag' && !isset($password)) {
+                        $skip($bagId, new PasswordNeededException('A PKCS8ShroudedKeyBag was found, however, no password has been provided'));
+                        $removeBags[] = $subkey;
+                        continue;
+                    }
+                    try {
+                        $contents[$subkey]['bagValue'] = match ($bagId) {
+                            'PKCS8ShroudedKeyBag' => PublicKeyLoader::load((string) $value['bagValue'], $password),
+                            'KeyBag' => PublicKeyLoader::load((string) $value['bagValue']),
+                            'CertBag' => self::handleCertBag((string) $value['bagValue']),
+                            // other bag types (CRLBag, SecretBag, SafeContentsBag, etc) are left as is
+                            default => $value['bagValue']
+                        };
+                        if ($bagId === 'PKCS8ShroudedKeyBag') {
+                            $passwordWorked = true;
+                        }
+                        $loadedBags++;
+                    } catch (\Exception $e) {
+                        if ($bagId === 'PKCS8ShroudedKeyBag') {
+                            $passwordFailed = true;
+                        }
+                        $skip($bagId, $e);
+                        $removeBags[] = $subkey;
+                    }
+                }
+                // the password is only known to have worked for encrypted SafeContents if something in it loaded
+                if ($encrypted && count($contents)) {
+                    if ($loadedBags) {
+                        $passwordWorked = true;
+                    } else {
+                        $passwordFailed = true;
+                    }
+                }
+                if (count($removeBags)) {
+                    foreach ($removeBags as $subkey) {
+                        unset($contents[$subkey]);
+                    }
+                    $contents->rekey();
+                }
+                $cms[$key]['content'] = $contents;
+                $cms[$key]['content']->parent = $cms[$key];
             }
 
+            if ($passwordFailed && !$passwordWorked && !$hasMAC) {
+                throw new BadDecryptionException('Unable to decrypt anything with the provided password', previous: $firstError);
+            }
+
+            if (count($removeContentInfos)) {
+                foreach ($removeContentInfos as $key) {
+                    unset($cms[$key]);
+                }
+                $cms->rekey();
+            }
             $pfx['authSafe']['content'] = $cms;
             $pfx['authSafe']['content']->parent = $pfx['authSafe'];
         } finally {
@@ -238,14 +327,12 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         if (isset($this->password)) { // there already is a password; simply changing the password is sufficient
             foreach ($this->pfx['authSafe']['content'] as $key => $value) {
                 $value = &$this->pfx['authSafe']['content'][$key];
-                if ($value['contentType'] == 'id-data') {
-                    foreach ($value['content'] as $subkey => $subvalue) {
-                        $subvalue = &$value['content'][$subkey];
-                        if ($subvalue['bagId'] == 'PKCS8ShroudedKeyBag') {
-                            $subvalue['bagValue'] = $subvalue['bagValue']->withPassword($password);
-                        }
-                        unset($subvalue);
+                foreach ($value['content'] as $subkey => $subvalue) {
+                    $subvalue = &$value['content'][$subkey];
+                    if ($subvalue['bagId'] == 'PKCS8ShroudedKeyBag') {
+                        $subvalue['bagValue'] = $subvalue['bagValue']->withPassword($password);
                     }
+                    unset($subvalue);
                 }
                 unset($value);
             }
@@ -329,19 +416,16 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
 
         foreach ($this->pfx['authSafe']['content'] as $key => $value) {
             $value = &$this->pfx['authSafe']['content'][$key];
-            switch ($value['contentType']) {
-                case 'id-data':
-                    foreach ($value['content'] as $subkey => $subvalue) {
-                        $subvalue = &$value['content'][$subkey];
-                        if ($subvalue['bagId'] == 'PKCS8ShroudedKeyBag') {
-                            $subvalue['bagId'] = 'KeyBag';
-                            $subvalue['bagValue'] = $subvalue['bagValue']->withoutPassword();
-                        }
-                        unset($subvalue);
-                    }
-                    break;
-                case 'id-encryptedData':
-                    $value['contentType'] = 'id-data';
+            foreach ($value['content'] as $subkey => $subvalue) {
+                $subvalue = &$value['content'][$subkey];
+                if ($subvalue['bagId'] == 'PKCS8ShroudedKeyBag') {
+                    $subvalue['bagId'] = 'KeyBag';
+                    $subvalue['bagValue'] = $subvalue['bagValue']->withoutPassword();
+                }
+                unset($subvalue);
+            }
+            if ($value['contentType'] == 'id-encryptedData') {
+                $value['contentType'] = 'id-data';
             }
             unset($value);
         }
@@ -437,16 +521,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
                 case 'id-data':
                     foreach ($value['content'] as $subkey => $subvalue) {
                         $subvalue = &$value['content'][$subkey];
-                        switch ($subvalue['bagId']) {
-                            case 'CertBag':
-                                $subvalue['bagValue']['certValue'] = new OctetString($subvalue['bagValue']['certValue']->getEncoded());
-                                $subvalue['bagValue'] = new Element(ASN1::encodeDER($subvalue['bagValue'], Maps\CertBag::MAP));
-                                break;
-                            case 'KeyBag':
-                            case 'PKCS8ShroudedKeyBag':
-                                $subvalue['bagValue'] = new Element($subvalue['bagValue']->toString('PKCS8', ['binary' => true]));
-                        }
-                        $subvalue = new Element(ASN1::encodeDER($subvalue, Maps\SafeBag::MAP));
+                        self::encodeBag($subvalue);
                         unset($subvalue);
                     }
                     $value['content'] = new OctetString(ASN1::encodeDER($value['content'], Maps\AuthenticatedSafe::MAP));
@@ -455,12 +530,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
                     $crypt = self::getCryptoObjectFromParams($this->password, $options);
                     foreach ($value['content'] as $subkey => $subvalue) {
                         $subvalue = &$value['content'][$subkey];
-                        if ($subvalue['bagId'] != 'CertBag') {
-                            break;
-                        }
-                        $subvalue['bagValue']['certValue'] = new OctetString($subvalue['bagValue']['certValue']->getEncoded());
-                        $subvalue['bagValue'] = new Element(ASN1::encodeDER($subvalue['bagValue'], Maps\CertBag::MAP));
-                        $subvalue = new Element(ASN1::encodeDER($subvalue, Maps\SafeBag::MAP));
+                        self::encodeBag($subvalue);
                         unset($subvalue);
                     }
                     $value['content'] = ASN1::encodeDER($value['content'], Maps\SafeContents::MAP);
@@ -507,6 +577,46 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         $this->pfx = $temp->pfx;
 
         return $output;
+    }
+
+    private static function encodeBag(mixed &$bag): void
+    {
+        switch ($bag['bagId']) {
+            case 'CertBag':
+                $bag['bagValue']['certValue'] = new OctetString($bag['bagValue']['certValue']->getEncoded());
+                $bag['bagValue'] = new Element(ASN1::encodeDER($bag['bagValue'], Maps\CertBag::MAP));
+                break;
+            case 'KeyBag':
+            case 'PKCS8ShroudedKeyBag':
+                $bag['bagValue'] = new Element($bag['bagValue']->toString('PKCS8', ['binary' => true]));
+        }
+        $bag = new Element(ASN1::encodeDER($bag, Maps\SafeBag::MAP));
+    }
+
+    /**
+     * Returns true if the PFX has a MAC
+     *
+     * The MAC is the only thing that protects the integrity of the bags that aren't encrypted (and the certificates
+     * are often not encrypted). When there's a MAC it's always verified but a PFX without one loads all the same.
+     * Best practices would dictate rejecting PFX files without one unless there's some other way to know that they
+     * haven't been tampered with.
+     */
+    public function hasMAC(): bool
+    {
+        return isset($this->pfx['macData']);
+    }
+
+    /**
+     * Returns the bags (or encrypted SafeContents) that couldn't be loaded
+     *
+     * eg. a PKCS8ShroudedKeyBag with a different password or a bag that's malformed. Skipped bags aren't returned
+     * by getAll(), etc, and aren't included when the PFX is saved.
+     *
+     * @return list<array{type: string, reason: string}>
+     */
+    public function getSkippedBags(): array
+    {
+        return $this->skipped;
     }
 
     public function toArray(): array

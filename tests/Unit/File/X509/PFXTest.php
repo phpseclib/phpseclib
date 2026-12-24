@@ -21,6 +21,7 @@ use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Maps;
+use phpseclib4\File\ASN1\Types\OctetString;
 use phpseclib4\File\PFX;
 use phpseclib4\File\X509;
 use phpseclib4\Math\BigInteger;
@@ -507,5 +508,120 @@ neIjrM9KA2z+glGqoA0CPw+lyCd8t0pkaJdDVNFb5SRckBJ+ZpyJ3p9XK9Gk9/Ay
             [$key->withoutPassword()->toString('PKCS8')],
             array_map(fn (PrivateKey $loaded): string => $loaded->withoutPassword()->toString('PKCS8'), $pfx->getPrivateKeys())
         );
+    }
+
+    public function testHasMAC(): void
+    {
+        $this->assertTrue(PFX::load(file_get_contents(__DIR__ . '/pfx6.der'), 'password')->hasMAC());
+        $this->assertFalse(PFX::load(file_get_contents(__DIR__ . '/pfx3.der'), 'password')->hasMAC());
+    }
+
+    /**
+     * RFC 7292 lets different bags be encrypted with different passwords. what can be loaded should be loaded.
+     */
+    public function testBagsWithDifferentPasswords(): void
+    {
+        [$keyA, $certA] = self::createKeyAndCert('CN=a');
+        [$keyB] = self::createKeyAndCert('CN=b');
+
+        PFX::setHashAlgorithm(null);
+        try {
+            $pfx = new PFX();
+            $pfx->setPassword('password a');
+            $pfx->add($keyA);
+            $pfx->add($certA);
+            $a = "$pfx";
+
+            $pfx = new PFX();
+            $pfx->setPassword('password b');
+            $pfx->add($keyB);
+            $b = "$pfx";
+        } finally {
+            PFX::setHashAlgorithm('sha256');
+        }
+        $combined = self::combine($a, $b);
+
+        $pfx = PFX::load($combined, 'password a');
+        $this->assertHolds($pfx, $keyA, $certA);
+        $this->assertSame(['PKCS8ShroudedKeyBag'], array_column($pfx->getSkippedBags(), 'type'));
+
+        $pfx = PFX::load($combined, 'password b');
+        $this->assertCount(1, $pfx->getPrivateKeys());
+        $this->assertCount(0, $pfx->getCertificates());
+        $this->assertSame(['PKCS8ShroudedKeyBag', 'id-encryptedData'], array_column($pfx->getSkippedBags(), 'type'));
+        $this->assertCount(1, $pfx->getAll());
+
+        // nothing could be decrypted and there's no MAC so the password is wrong
+        try {
+            PFX::load($combined, 'password c');
+            $this->fail('BadDecryptionException should have been thrown');
+        } catch (BadDecryptionException) {
+        }
+    }
+
+    public function testShroudedKeyWithoutPassword(): void
+    {
+        [$key] = self::createKeyAndCert('CN=a');
+        PFX::setHashAlgorithm(null);
+        try {
+            $pfx = new PFX();
+            $pfx->setPassword('password');
+            $pfx->add($key);
+            $str = "$pfx";
+        } finally {
+            PFX::setHashAlgorithm('sha256');
+        }
+
+        $pfx = PFX::load($str);
+        $this->assertSame([], $pfx->getAll());
+        $this->assertSame(['PKCS8ShroudedKeyBag'], array_column($pfx->getSkippedBags(), 'type'));
+
+        $this->assertCount(1, PFX::load($str, 'password')->getPrivateKeys());
+    }
+
+    public function testKeyBagInEncryptedData(): void
+    {
+        [$key, $x509] = self::createKeyAndCert('CN=a');
+        $pfx = new PFX();
+        $pfx->setPassword('password');
+        $pfx->add($x509);
+        // add() puts certificates in id-encryptedData; put the key there too
+        $pfx['authSafe']['content'][0]['content'][] = ['bagId' => 'KeyBag', 'bagValue' => $key->withoutPassword()];
+        $pfx = PFX::load("$pfx", 'password');
+        $this->assertHolds($pfx, $key, $x509);
+        $this->assertHolds(PFX::load("$pfx", 'password'), $key, $x509);
+        $this->assertSame([], $pfx->getSkippedBags());
+    }
+
+    private static function createKeyAndCert(string $dn): array
+    {
+        $key = EC::createKey('nistp256');
+        $x509 = new X509($key->getPublicKey());
+        $x509->setDN($dn);
+        $x509->makeCA();
+        $key->sign($x509);
+        return [$key, $x509];
+    }
+
+    /**
+     * Combines the SafeContents of several PFX files into one PFX file without a MAC
+     */
+    private static function combine(string ...$pfxs): string
+    {
+        $contents = [];
+        foreach ($pfxs as $pfx) {
+            $pfx = ASN1::mapConstructed(ASN1::decodeBER($pfx), Maps\PFX::MAP);
+            $authSafe = ASN1::mapConstructed(ASN1::decodeBER((string) $pfx['authSafe']['content']), Maps\AuthenticatedSafe::MAP);
+            foreach ($authSafe as $contentInfo) {
+                $contents[] = $contentInfo;
+            }
+        }
+        return ASN1::encodeDER([
+            'version' => 'v3',
+            'authSafe' => [
+                'contentType' => 'id-data',
+                'content' => new OctetString(ASN1::encodeDER($contents, Maps\AuthenticatedSafe::MAP)),
+            ],
+        ], Maps\PFX::MAP);
     }
 }

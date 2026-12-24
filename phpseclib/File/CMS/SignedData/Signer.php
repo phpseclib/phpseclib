@@ -22,7 +22,7 @@ use phpseclib4\Crypt\Common\{AsymmetricKey, PrivateKey, PublicKey};
 use phpseclib4\Crypt\Hash;
 use phpseclib4\Exception\{UnexpectedValueException, UnsupportedAlgorithmException};
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
-use phpseclib4\File\ASN1\Types\{BaseType, BitString, OctetString};
+use phpseclib4\File\ASN1\Types\{BaseType, BitString, ExplicitNull, OctetString, OID};
 use phpseclib4\File\{ASN1, X509};
 use phpseclib4\File\CMS\SignedData;
 use phpseclib4\File\Common\Signable;
@@ -469,6 +469,46 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
             if (!hash_equals($messageDigest, (string) $expectedDigest[0])) {
                 return false;
             }
+
+            // "The content-type attribute type MUST be present whenever signed attributes are present in signed-data"
+            // -- https://www.rfc-editor.org/rfc/rfc5652#section-11.1
+            //
+            // "If the SignedData signerInfo includes signedAttributes, then the content-type attribute value MUST match
+            //  the SignedData encapContentInfo eContentType value."
+            // -- https://www.rfc-editor.org/rfc/rfc5652#section-5.6
+            $contentType = $this->getSignedAttr('id-contentType');
+            if (!isset($contentType) || count($contentType) !== 1 || !$contentType[0] instanceof OID) {
+                return false;
+            }
+            $eContentType = $this->cms['content']['encapContentInfo']['eContentType'];
+            $eContentType = $eContentType instanceof OID ? $eContentType : new OID((string) $eContentType);
+            if ($contentType[0]->value !== $eContentType->value) {
+                return false;
+            }
+
+            // CMSAlgorithmProtection protects against algorithm substitution attacks. for SignedData,
+            // digestAlgorithm and signatureAlgorithm both need to match what's in the SignerInfo:
+            //
+            // "If the fields are not the same (modulo encoding), then signature validation MUST fail."
+            // -- https://www.rfc-editor.org/rfc/rfc6211#section-3.1
+            //
+            // macAlgorithm is only for AuthenticatedData and, per the ASN.1 in RFC 6211 section 2, must be absent
+            $protection = $this->getSignedAttr('id-aa-CMSAlgorithmProtection');
+            if (isset($protection)) {
+                if (count($protection) !== 1 || !$protection[0] instanceof Constructed) {
+                    return false;
+                }
+                $protection = $protection[0];
+                if (isset($protection['macAlgorithm']) || !isset($protection['signatureAlgorithm'])) {
+                    return false;
+                }
+                if (self::encodeAlgorithmIdentifier($protection['digestAlgorithm']) !== self::encodeAlgorithmIdentifier($this->signer['digestAlgorithm'])) {
+                    return false;
+                }
+                if (self::encodeAlgorithmIdentifier($protection['signatureAlgorithm']) !== self::encodeAlgorithmIdentifier($this->signer['signatureAlgorithm'])) {
+                    return false;
+                }
+            }
         }
 
         $signingCert = $this->getCertificate();
@@ -531,6 +571,25 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
             new BitString("\0" . $this->signer['signature']),
             $signatureSubject
         );
+    }
+
+    /**
+     * DER encodes an AlgorithmIdentifier so that two of them can be compared
+     *
+     * NULL parameters are treated the same as absent parameters. RFC 4055 section 2.1 says that both "MUST" be
+     * accepted "as legal and equivalent encodings" and implementations differ in which one they use.
+     */
+    private static function encodeAlgorithmIdentifier(Constructed|array $algorithm): string
+    {
+        $result = ['algorithm' => $algorithm['algorithm']];
+        if (isset($algorithm['parameters'])) {
+            $parameters = $algorithm['parameters'];
+            $isNull = $parameters instanceof ExplicitNull || ($parameters instanceof Element && $parameters->value === "\x05\x00");
+            if (!$isNull) {
+                $result['parameters'] = $parameters;
+            }
+        }
+        return ASN1::encodeDER($result, Maps\AlgorithmIdentifier::MAP);
     }
 
     public function getSignableSection(): string

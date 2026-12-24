@@ -676,4 +676,77 @@ ybcPA9iklr0wAwYBAAMBAA==
         $certificate = $cms->toArray(true)['content']['certificates'][0]['certificate'];
         $this->assertSame((string) $cms['content']['certificates'][0]['certificate'], $certificate);
     }
+
+    /**
+     * RFC 5652 requires the content-type attribute when there are signed attributes and requires it to match
+     * eContentType
+     */
+    public function testContentTypeAttribute(): void
+    {
+        [$private, $x509] = self::createSigningKey();
+
+        $cms = new SignedData('signed document');
+        $private->sign($cms->addSigner($x509));
+        $this->assertTrue(CMS::load("$cms")->validateSignature(false));
+
+        $cms = new SignedData('signed document');
+        $signer = $cms->addSigner($x509);
+        $signer->setSignedAttr('id-contentType', new OID('1.2.840.113549.1.7.2')); // id-signedData
+        $private->sign($signer);
+        $this->assertFalse(CMS::load("$cms")->validateSignature(false));
+
+        $cms = new SignedData('signed document');
+        $signer = $cms->addSigner($x509);
+        $attrs = [];
+        foreach ($signer['signedAttrs'] as $attr) {
+            if ((string) $attr['type'] !== 'id-contentType') {
+                $attrs[] = $attr;
+            }
+        }
+        $signer['signedAttrs'] = $attrs;
+        $private->sign($signer);
+        $this->assertFalse(CMS::load("$cms")->validateSignature(false));
+    }
+
+    /**
+     * RFC 6211 says that signature validation MUST fail if CMSAlgorithmProtection doesn't match the SignerInfo
+     */
+    public function testCMSAlgorithmProtection(): void
+    {
+        [$private, $x509] = self::createSigningKey();
+        $sign = function (array $protection) use ($private, $x509): string {
+            $cms = new SignedData('signed document');
+            $signer = $cms->addSigner($x509);
+            $signer->setSignedAttr('id-aa-CMSAlgorithmProtection', $protection);
+            $private->sign($signer);
+            return "$cms";
+        };
+
+        $cms = $sign(['digestAlgorithm' => ['algorithm' => 'id-sha256'], 'signatureAlgorithm' => ['algorithm' => 'ecdsa-with-SHA256']]);
+        $this->assertTrue(CMS::load($cms)->validateSignature(false));
+
+        $cms = $sign(['digestAlgorithm' => ['algorithm' => 'id-sha512'], 'signatureAlgorithm' => ['algorithm' => 'ecdsa-with-SHA256']]);
+        $this->assertFalse(CMS::load($cms)->validateSignature(false));
+
+        $cms = $sign(['digestAlgorithm' => ['algorithm' => 'id-sha256'], 'signatureAlgorithm' => ['algorithm' => 'ecdsa-with-SHA512']]);
+        $this->assertFalse(CMS::load($cms)->validateSignature(false));
+
+        // RFC 4055 says that absent parameters and NULL parameters are equivalent
+        $private = RSA::createKey(1024)->withPadding(RSA::SIGNATURE_PKCS1);
+        $x509 = new X509($private->getPublicKey());
+        $x509->setDN('O=phpseclib');
+        $x509->makeCA();
+        $private->sign($x509);
+        $sign = function (array $protection) use ($private, $x509): string {
+            $cms = new SignedData('signed document');
+            $signer = $cms->addSigner($x509);
+            $signer->setSignedAttr('id-aa-CMSAlgorithmProtection', $protection);
+            $private->sign($signer);
+            return "$cms";
+        };
+        $cms = $sign(['digestAlgorithm' => ['algorithm' => 'id-sha256'], 'signatureAlgorithm' => ['algorithm' => 'sha256WithRSAEncryption']]);
+        $this->assertTrue(CMS::load($cms)->validateSignature(false));
+        $cms = $sign(['digestAlgorithm' => ['algorithm' => 'id-sha256', 'parameters' => null], 'signatureAlgorithm' => ['algorithm' => 'sha256WithRSAEncryption', 'parameters' => null]]);
+        $this->assertTrue(CMS::load($cms)->validateSignature(false));
+    }
 }
