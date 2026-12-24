@@ -46,6 +46,13 @@ abstract class Raw
     /**
      * Break a public or private key down into its constituent components
      *
+     * @param array<string, mixed> $key
+     * @return array{
+     *     parameterSet: string,
+     *     seed?: string,
+     *     expandedKey?: string,
+     *     publicKey?: string,
+     * }
      * @psalm-suppress PossiblyUnusedParam
      */
     public static function load(
@@ -74,13 +81,13 @@ abstract class Raw
             if (!is_string($key[$index])) {
                 throw new UnexpectedValueException("$index should be a string");
             }
-            if (strlen($key[$index]) != $length) {
+            if (strlen($key[$index]) !== $length) {
                 throw new LengthException("$index should be $length bytes long (it's " . strlen($key[$index]) . ' bytes long)');
             }
-            $components[$index == 'seed' ? 'seed' : ($index == 'expandedkey' ? 'expandedKey' : 'publicKey')] = $key[$index];
+            $components[$index === 'seed' ? 'seed' : ($index === 'expandedkey' ? 'expandedKey' : 'publicKey')] = $key[$index];
         }
 
-        if (count($components) == 1) {
+        if (count($components) === 1) {
             throw new UnexpectedValueException('No key material present (seed, expandedKey or publicKey is needed)');
         }
 

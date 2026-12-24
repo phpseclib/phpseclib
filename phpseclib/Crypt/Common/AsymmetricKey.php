@@ -129,7 +129,7 @@ abstract class AsymmetricKey implements \Stringable
     /**
      * Load the key
      *
-     * @param string|array<BigInteger|array<int, BigInteger>> $key
+     * @param string|array<string|BigInteger|array<int, BigInteger>> $key
      */
     public static function load(
         #[\SensitiveParameter] string|array $key,
@@ -180,7 +180,7 @@ abstract class AsymmetricKey implements \Stringable
     }
 
     /**
-     * @param string|array<BigInteger|array<int, BigInteger>> $key
+     * @param string|array<string|BigInteger|array<int, BigInteger>> $key
      */
     public static function loadPrivateKey(
         #[\SensitiveParameter] string|array $key,
@@ -194,7 +194,7 @@ abstract class AsymmetricKey implements \Stringable
     }
 
     /**
-     * @param string|array<BigInteger|array<int, BigInteger>> $key
+     * @param string|array<string|BigInteger|array<int, BigInteger>> $key
      */
     public static function loadPublicKey(string|array $key): PublicKey
     {
@@ -225,7 +225,7 @@ abstract class AsymmetricKey implements \Stringable
     /**
      * Load the key, assuming a specific format
      *
-     * @param string|array<BigInteger|array<int, BigInteger>> $key
+     * @param string|array<string|BigInteger|array<int, BigInteger>> $key
      */
     public static function loadFormat(
         string $type,
@@ -262,7 +262,7 @@ abstract class AsymmetricKey implements \Stringable
     /**
      * Loads a private key
      *
-     * @param string|array<BigInteger|array<int, BigInteger>> $key
+     * @param string|array<string|BigInteger|array<int, BigInteger>> $key
      */
     public static function loadPrivateKeyFormat(
         string $type,

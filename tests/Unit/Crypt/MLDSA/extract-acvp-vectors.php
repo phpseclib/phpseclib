@@ -33,7 +33,8 @@
 
 declare(strict_types=1);
 
-if ($argc != 3) {
+$argv = $_SERVER['argv'];
+if (count($argv) !== 3) {
     fwrite(STDERR, "Usage: php extract-acvp-vectors.php <directory with the ACVP json files> <ACVP-Server commit>\n");
     exit(1);
 }
@@ -106,8 +107,7 @@ foreach ($vectors['keyGen']['prompt']['testGroups'] as $group) {
 }
 
 $expected = $index($vectors['sigGen']['expectedResults']);
-$noContext = [];
-$withContext = [];
+$shortest = ['noContext' => [], 'withContext' => []];
 foreach ($vectors['sigGen']['prompt']['testGroups'] as $group) {
     if ($group['signatureInterface'] != 'external' || $group['preHash'] != 'pure' || !$group['deterministic']) {
         continue;
@@ -126,13 +126,13 @@ foreach ($vectors['sigGen']['prompt']['testGroups'] as $group) {
             'opensslTestable' => $test['context'] == '',
         ];
         $bucket = $case['opensslTestable'] ? 'noContext' : 'withContext';
-        $current = $$bucket[$group['parameterSet']] ?? null;
+        $current = $shortest[$bucket][$group['parameterSet']] ?? null;
         if (!isset($current) || strlen($case['message']) < strlen($current['message'])) {
-            $$bucket[$group['parameterSet']] = $case;
+            $shortest[$bucket][$group['parameterSet']] = $case;
         }
     }
 }
-foreach ([$noContext, $withContext] as $cases) {
+foreach ($shortest as $cases) {
     foreach ($cases as $case) {
         $output['sigGen'][] = $case;
     }
@@ -140,8 +140,7 @@ foreach ([$noContext, $withContext] as $cases) {
 
 $expected = $index($vectors['sigVer']['expectedResults']);
 $projection = $index($vectors['sigVer']['internalProjection']);
-$withContext = [];
-$preHash = [];
+$shortest = ['withContext' => [], 'preHash' => []];
 foreach ($vectors['sigVer']['prompt']['testGroups'] as $group) {
     if ($group['signatureInterface'] != 'external') {
         continue;
@@ -168,13 +167,13 @@ foreach ($vectors['sigVer']['prompt']['testGroups'] as $group) {
             continue;
         }
         $bucket = $group['preHash'] == 'pure' ? 'withContext' : 'preHash';
-        $current = $$bucket[$group['parameterSet']] ?? null;
+        $current = $shortest[$bucket][$group['parameterSet']] ?? null;
         if (!isset($current) || strlen($case['message']) < strlen($current['message'])) {
-            $$bucket[$group['parameterSet']] = $case;
+            $shortest[$bucket][$group['parameterSet']] = $case;
         }
     }
 }
-foreach ([$withContext, $preHash] as $cases) {
+foreach ($shortest as $cases) {
     foreach ($cases as $case) {
         $output['sigVer'][] = $case;
     }

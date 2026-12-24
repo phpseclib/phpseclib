@@ -37,8 +37,11 @@ use function substr;
 /**
  * Key handling: everything here works without an ML-DSA engine
  */
-class KeyTest extends TestCase
+final class KeyTest extends TestCase
 {
+    /**
+     * @return array<string, array{array<string, mixed>}>
+     */
     public static function keyGenVectors(): array
     {
         return self::vectors('keyGen');
@@ -46,12 +49,17 @@ class KeyTest extends TestCase
 
     /**
      * The keyGen vectors that have the expanded private key (the first one of each parameter set)
+     *
+     * @return array<string, array{array<string, mixed>}>
      */
     public static function keyGenVectorsWithExpandedKey(): array
     {
-        return self::vectors('keyGen', fn (array $case) => isset($case['sk']));
+        return self::vectors('keyGen', fn (array $case): bool => isset($case['sk']));
     }
 
+    /**
+     * @param array<string, mixed> $case
+     */
     #[DataProvider('keyGenVectors')]
     public function testSeedOnlyPrivateKey(array $case): void
     {
@@ -78,6 +86,9 @@ class KeyTest extends TestCase
         $this->assertSame($der, $key->toString('PKCS8', ['binary' => true]));
     }
 
+    /**
+     * @param array<string, mixed> $case
+     */
     #[DataProvider('keyGenVectorsWithExpandedKey')]
     public function testExpandedKeyPrivateKey(array $case): void
     {
@@ -100,6 +111,9 @@ class KeyTest extends TestCase
         $this->assertArrayNotHasKey('seed', $components);
     }
 
+    /**
+     * @param array<string, mixed> $case
+     */
     #[DataProvider('keyGenVectorsWithExpandedKey')]
     public function testBothPrivateKey(array $case): void
     {
@@ -126,6 +140,9 @@ class KeyTest extends TestCase
         $this->assertSame($case['sk'], $components['expandedKey']);
     }
 
+    /**
+     * @param array<string, mixed> $case
+     */
     #[DataProvider('keyGenVectors')]
     public function testPublicKey(array $case): void
     {
@@ -151,10 +168,14 @@ class KeyTest extends TestCase
         $this->assertSame($der, $key->toString('PKCS8', ['binary' => true]));
     }
 
+    /**
+     * @param array<string, mixed> $case
+     */
     #[DataProvider('keyGenVectorsWithExpandedKey')]
     public function testEncryptedPrivateKey(array $case): void
     {
         $key = MLDSA::loadFormat('Raw', ['parameterSet' => $case['parameterSet'], 'seed' => $case['seed']]);
+        $this->assertInstanceOf(PrivateKey::class, $key);
         $plain = $key->toString('PKCS8');
 
         $encrypted = $key->withPassword('phpseclib')->toString('PKCS8');
@@ -298,6 +319,7 @@ class KeyTest extends TestCase
     public function testNoFingerprint(): void
     {
         $key = MLDSA::loadFormat('Raw', ['parameterSet' => 'ML-DSA-44', 'publicKey' => str_repeat("\0", 1312)]);
+        $this->assertInstanceOf(PublicKey::class, $key);
 
         $this->expectException(UnsupportedValueException::class);
         $key->getFingerprint('sha256');
@@ -306,6 +328,7 @@ class KeyTest extends TestCase
     public function testSignableNotSupportedYet(): void
     {
         $key = MLDSA::loadFormat('Raw', ['parameterSet' => 'ML-DSA-44', 'seed' => str_repeat("\0", 32)]);
+        $this->assertInstanceOf(PrivateKey::class, $key);
 
         $this->expectException(BadMethodCallException::class);
         $key->sign(new CSR());
@@ -318,6 +341,8 @@ class KeyTest extends TestCase
     {
         $private = MLDSA::loadFormat('Raw', ['parameterSet' => 'ML-DSA-44', 'seed' => str_repeat("\0", 32)]);
         $public = MLDSA::loadFormat('Raw', ['parameterSet' => 'ML-DSA-44', 'publicKey' => str_repeat("\0", 1312)]);
+        $this->assertInstanceOf(PrivateKey::class, $private);
+        $this->assertInstanceOf(PublicKey::class, $public);
 
         $property = new \ReflectionProperty(MLDSA::class, 'engineAvailable');
         $original = $property->getValue();
@@ -326,10 +351,10 @@ class KeyTest extends TestCase
             $this->assertFalse(MLDSA::isSupported());
 
             $operations = [
-                'createKey' => fn () => MLDSA::createKey('ML-DSA-44'),
-                'sign' => fn () => $private->sign('phpseclib'),
-                'getPublicKey' => fn () => $private->getPublicKey(),
-                'verify' => fn () => $public->verify('phpseclib', str_repeat("\0", 2420)),
+                'createKey' => fn (): PrivateKey => MLDSA::createKey('ML-DSA-44'),
+                'sign' => fn (): string|array => $private->sign('phpseclib'),
+                'getPublicKey' => fn (): PublicKey => $private->getPublicKey(),
+                'verify' => fn (): bool => $public->verify('phpseclib', str_repeat("\0", 2420)),
             ];
             foreach ($operations as $name => $operation) {
                 try {
@@ -353,6 +378,8 @@ class KeyTest extends TestCase
     {
         $private = MLDSA::loadFormat('Raw', ['parameterSet' => 'ML-DSA-44', 'seed' => str_repeat("\0", 32)]);
         $public = MLDSA::loadFormat('Raw', ['parameterSet' => 'ML-DSA-44', 'publicKey' => str_repeat("\0", 1312)]);
+        $this->assertInstanceOf(PrivateKey::class, $private);
+        $this->assertInstanceOf(PublicKey::class, $public);
 
         try {
             foreach (['PHP', 'libsodium'] as $engine) {
@@ -360,10 +387,10 @@ class KeyTest extends TestCase
                 $this->assertSame($engine, MLDSA::getForcedEngine());
 
                 $operations = [
-                    'createKey' => fn () => MLDSA::createKey('ML-DSA-44'),
-                    'sign' => fn () => $private->sign('phpseclib'),
-                    'getPublicKey' => fn () => $private->getPublicKey(),
-                    'verify' => fn () => $public->verify('phpseclib', str_repeat("\0", 2420)),
+                    'createKey' => fn (): PrivateKey => MLDSA::createKey('ML-DSA-44'),
+                    'sign' => fn (): string|array => $private->sign('phpseclib'),
+                    'getPublicKey' => fn (): PublicKey => $private->getPublicKey(),
+                    'verify' => fn (): bool => $public->verify('phpseclib', str_repeat("\0", 2420)),
                 ];
                 foreach ($operations as $name => $operation) {
                     try {

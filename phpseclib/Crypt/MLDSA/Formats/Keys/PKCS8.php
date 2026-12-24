@@ -31,7 +31,6 @@ use phpseclib4\Crypt\MLDSA;
 use phpseclib4\Exception\{LengthException, UnexpectedValueException};
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Constructed, Maps};
-use phpseclib4\File\ASN1\Types\Choice;
 
 use function array_search;
 use function strlen;
@@ -47,14 +46,14 @@ abstract class PKCS8 extends Progenitor
     /**
      * OID Name
      *
-     * @var array
+     * @var list<string>
      */
     public const OID_NAME = ['id-ml-dsa-44', 'id-ml-dsa-65', 'id-ml-dsa-87'];
 
     /**
      * OID Value
      *
-     * @var array
+     * @var list<string>
      */
     public const OID_VALUE = ['2.16.840.1.101.3.4.3.17', '2.16.840.1.101.3.4.3.18', '2.16.840.1.101.3.4.3.19'];
 
@@ -69,6 +68,13 @@ abstract class PKCS8 extends Progenitor
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     parameterSet: string,
+     *     seed?: string,
+     *     expandedKey?: string,
+     *     publicKey?: string,
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -88,16 +94,13 @@ abstract class PKCS8 extends Progenitor
         $components = ['parameterSet' => $parameterSet];
         $sizes = MLDSA::PARAMETER_SETS[$parameterSet];
 
-        if ($type == 'publicKey') {
+        if ($type === 'publicKey') {
             $components['publicKey'] = self::checkLength((string) $key['publicKey'], $sizes['publicKey'], 'public key');
             return $components;
         }
 
         $decoded = ASN1::decodeBER((string) $key['privateKey']);
         $choice = ASN1::map($decoded, Maps\MLDSAPrivateKey::MAP);
-        if (!$choice instanceof Choice) {
-            throw new UnexpectedValueException('Unable to decode the ML-DSA-PrivateKey CHOICE');
-        }
 
         switch ($choice->index) {
             case 'seed':
@@ -127,7 +130,7 @@ abstract class PKCS8 extends Progenitor
      */
     private static function checkLength(#[\SensitiveParameter] string $value, int $expected, string $what): string
     {
-        if (strlen($value) != $expected) {
+        if (strlen($value) !== $expected) {
             throw new LengthException("The $what should be $expected bytes long (it's " . strlen($value) . ' bytes long)');
         }
         return $value;
@@ -147,6 +150,8 @@ abstract class PKCS8 extends Progenitor
 
     /**
      * Convert a public key to the appropriate format
+     *
+     * @param array{binary?: bool, ...} $options
      */
     public static function savePublicKey(string $parameterSet, string $publicKey, array $options = []): string
     {
@@ -162,6 +167,15 @@ abstract class PKCS8 extends Progenitor
 
     /**
      * Convert a private key to the appropriate format.
+     *
+     * @param array{
+     *     binary?: bool,
+     *     encryptionAlgorithm?: string,
+     *     encryptionScheme?: string,
+     *     PRF?: string,
+     *     iterationCount?: int,
+     *     ...
+     * } $options
      */
     public static function savePrivateKey(
         string $parameterSet,
