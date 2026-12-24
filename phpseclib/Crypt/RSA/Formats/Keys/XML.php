@@ -23,7 +23,12 @@ declare(strict_types=1);
 namespace phpseclib4\Crypt\RSA\Formats\Keys;
 
 use phpseclib4\Common\Functions\Strings;
-use phpseclib4\Exception\{BadConfigurationException, InvalidArgumentException, UnexpectedValueException, UnsupportedValueException};
+use phpseclib4\Exception\{
+    BadConfigurationException,
+    InvalidArgumentException,
+    UnexpectedValueException,
+    UnsupportedValueException
+};
 use phpseclib4\Math\BigInteger;
 
 /**
