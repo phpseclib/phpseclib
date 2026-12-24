@@ -27,6 +27,19 @@ class SFTPUnitTest extends PhpseclibTestCase
         $this->assertSame(['.', 'leaf.txt'], array_keys($list['subdir']));
     }
 
+    public function testListingIgnoresInvalidNames(): void
+    {
+        // names a real server can't return. a malicious one could use them to get an application to build a path
+        // outside of the directory it thinks it's working in
+        $invalid = ['../../../tmp/evil.txt', "evil\0.txt", ''];
+
+        $sftp = self::createSFTP(null, $invalid);
+        $this->assertSame(['.', '..', 'subdir', 'file.txt'], array_keys($sftp->rawlist('.')));
+
+        $sftp = self::createSFTP(null, $invalid);
+        $this->assertSame(['.', '..', 'subdir/.', 'subdir/..', 'subdir/leaf.txt', 'file.txt'], $sftp->nlist('.', true));
+    }
+
     public function testRawlistAfterInterruptedRecursiveRawlist(): void
     {
         $sftp = self::createSFTP('/home/test/subdir');
@@ -125,12 +138,13 @@ class SFTPUnitTest extends PhpseclibTestCase
      * STAT and LSTAT return attributes without the file type
      *
      * @param ?string $interruptListingOf Directory whose listing fails because the connection is lost
+     * @param list<string> $extraEntries Additional names to include in the listing of /home/test
      */
-    private static function createSFTP(?string $interruptListingOf = null): SFTP
+    private static function createSFTP(?string $interruptListingOf = null, array $extraEntries = []): SFTP
     {
         self::requireInternals(SFTP::class);
 
-        return new class ($interruptListingOf) extends SFTP {
+        return new class ($interruptListingOf, $extraEntries) extends SFTP {
             /**
              * SFTP packets waiting to be read
              *
@@ -145,7 +159,10 @@ class SFTPUnitTest extends PhpseclibTestCase
              */
             private array $listed = [];
 
-            public function __construct(private readonly ?string $interruptListingOf)
+            /**
+             * @param list<string> $extraEntries
+             */
+            public function __construct(private readonly ?string $interruptListingOf, private readonly array $extraEntries)
             {
                 parent::__construct('localhost');
 
@@ -191,7 +208,7 @@ class SFTPUnitTest extends PhpseclibTestCase
                             break;
                         }
                         $this->listed[$dir] = true;
-                        $entries = $dir == '/home/test' ? ['.', '..', 'subdir', 'file.txt'] : ['.', '..', 'leaf.txt'];
+                        $entries = $dir == '/home/test' ? ['.', '..', 'subdir', 'file.txt', ...$this->extraEntries] : ['.', '..', 'leaf.txt'];
                         $names = pack('N', count($entries));
                         foreach ($entries as $entry) {
                             // filename, longname and attributes with just the permissions, which give the file type
