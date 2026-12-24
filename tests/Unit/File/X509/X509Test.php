@@ -2573,7 +2573,30 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
             ['**.example.com', 'www.example.com', false],
             ['*', 'localhost', false],
             ['*.', 'a.', false],
+            ['*.com', 'example.com', false],
+            ['*.example', 'www.example', false],
+            ['*.0.0.1', '127.0.0.1', false],
+            ['127.0.0.1', '127.0.0.1', false],
         ];
+    }
+
+    public function testValidateURLCommonName(): void
+    {
+        $key = EC::createKey('Ed25519');
+        $create = function (string $dn) use ($key): X509 {
+            $x509 = new X509($key->getPublicKey());
+            $x509->setDN($dn);
+            $key->sign($x509);
+            return X509::load("$x509");
+        };
+
+        // with more than one CN the last one, the most specific, is used
+        $x509 = $create('CN=evil.example, CN=good.example');
+        $this->assertTrue($x509->validateURL('https://good.example/'));
+        $this->assertFalse($x509->validateURL('https://evil.example/'));
+
+        // IP addresses have to be in the subjectAltName
+        $this->assertFalse($create('CN=127.0.0.1')->validateURL('https://127.0.0.1/'));
     }
 
     public function testValidateURLWithIPAddresses(): void
