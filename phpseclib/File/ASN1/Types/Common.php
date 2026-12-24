@@ -43,7 +43,7 @@ trait Common
 
     public function isCacheForced(): bool
     {
-        return isset($this->metadata['forcedCache']) && $this->metadata['forcedCache'];
+        return isset($this->metadata['forcedCache']);
     }
 
     public function setWrapping(string $wrapping): void

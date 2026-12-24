@@ -618,7 +618,7 @@ abstract class ASN1
             $decoded = ASN1::decodeBER($decoded['content']->getEncodedWithoutHeader());
         }
 
-        if (isset($decoded['content']) && $decoded['content'] instanceof Constructed) {
+        if ($decoded['content'] instanceof Constructed) {
             switch ($mapping['type']) {
                 case self::TYPE_CHOICE:
                     return self::mapChoice($decoded, $mapping, $rules);
@@ -657,7 +657,6 @@ abstract class ASN1
         // let it through
         switch (true) {
             case isset($decoded['constant']):
-            case isset($decoded['class']):
             case $decoded['type'] < 18: // self::TYPE_NUMERIC_STRING == 18
             case $decoded['type'] > 30: // self::TYPE_BMP_STRING == 30
             case $mapping['type'] < 18:

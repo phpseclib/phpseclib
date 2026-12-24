@@ -675,7 +675,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
                 $maymatch = $constant == $temp['constant'] && $childClass == $tempClass;
             } elseif (!isset($constant) && !isset($temp['constant'])) {
                 // Can only match if no constant expected and type matches or is generic.
-                $maymatch = !isset($child['constant']) && in_array($child['type'], [$temp['type'], ASN1::TYPE_ANY, ASN1::TYPE_CHOICE]);
+                $maymatch = in_array($child['type'], [$temp['type'], ASN1::TYPE_ANY, ASN1::TYPE_CHOICE]);
             } else {
                 $maymatch = false;
             }

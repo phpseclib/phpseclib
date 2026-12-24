@@ -208,10 +208,6 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             /* [extnValue] contains the DER encoding of an ASN.1 value
                corresponding to the extension type identified by extnID */
             $map = self::getAttrMapping("$id");
-            if ($map === true) {
-                $map = ['type' => ASN1::TYPE_ANY];
-            }
-
             if ($map === false) {
                 unset($attributes[$i]);
                 continue;

@@ -255,17 +255,18 @@ trait DN
     private static function addDNPropsInternal(array|Choice &$dn, string $propName, string|BaseString|array|Element|Constructed $value): void
     {
         $propName = self::translateDNProp($propName);
+        $rdn = &$dn['rdnSequence'];
         if ($propName === 'id-at-postalAddress' && is_string($value) && preg_match('/^#(?:[0-9A-Fa-f][0-9A-Fa-f])+$/', $value)) {
             $temp = [
                 'type' => $propName,
                 'value' => new Element(pack('H*', substr($value, 1)))
             ];
             self::mapInDNs($temp);
-            $dn['rdnSequence'][] = [$temp];
+            $rdn[] = [$temp];
             return;
         }
 
-        $dn['rdnSequence'][] = [
+        $rdn[] = [
             [
                 'type' => $propName,
                 'value' => $value

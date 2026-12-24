@@ -23,6 +23,7 @@ use phpseclib4\File\X509;
 use phpseclib4\File\ASN1\Element;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\File\ASN1\Types\ExplicitNull;
+use phpseclib4\File\ASN1\Types\GraphicString;
 use phpseclib4\File\ASN1\Types\UniversalString;
 use phpseclib4\File\ASN1\Types\UTF8String;
 use phpseclib4\File\ASN1\Types\GeneralizedTime;
@@ -1180,7 +1181,9 @@ RVJUSU5PTUlTX1VOSVRFX0hPUk9EQVRBR0VfODE2MTBfMDA1MDAwMDQyMA==');
 
     public function testGraphicStringTypeID(): void
     {
-        $this->assertSame(ASN1::TYPE_GRAPHIC_STRING, ASN1::decodeBER(hex2bin('190161'))['content']->getTypeID());
+        $content = ASN1::decodeBER(hex2bin('190161'))['content'];
+        $this->assertInstanceOf(GraphicString::class, $content);
+        $this->assertSame(ASN1::TYPE_GRAPHIC_STRING, $content->getTypeID());
     }
 
     public function testTaggedCurrencyCodeIsNotTakenForAnInteger(): void
