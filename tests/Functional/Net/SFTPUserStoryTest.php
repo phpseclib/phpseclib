@@ -113,10 +113,10 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     #[\PHPUnit\Framework\Attributes\Depends('testChDirScratch')]
     public function testStatOnDir(SFTP $sftp): SFTP
     {
-        $this->assertNotSame(
-            [],
-            $sftp->stat('.'),
-            'Failed asserting that the cwd has a non-empty stat.'
+        $this->assertSame(
+            FileType::DIRECTORY,
+            $sftp->stat('.')['type'],
+            'Failed asserting that the cwd is a directory.'
         );
 
         return $sftp;

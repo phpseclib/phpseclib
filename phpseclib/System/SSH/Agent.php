@@ -122,6 +122,8 @@ class Agent
      *
      * See "2.5.2 Requesting a list of protocol 2 keys"
      * Returns an array containing zero or more \phpseclib4\System\SSH\Agent\Identity objects
+     *
+     * @return list<Identity>
      */
     public function requestIdentities(): array
     {
@@ -172,9 +174,9 @@ class Agent
     public function findIdentityByPublicKey(PublicKey&AsymmetricKey $key): ?Identity
     {
         $identities = $this->requestIdentities();
-        $key = (string) $key;
+        $key = $key->toString('PKCS8');
         foreach ($identities as $identity) {
-            if (((string) $identity->getPublicKey()) == $key) {
+            if ($identity->getPublicKey()->toString('PKCS8') == $key) {
                 return $identity;
             }
         }
