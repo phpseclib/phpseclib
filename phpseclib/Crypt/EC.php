@@ -299,12 +299,12 @@ abstract class EC extends AsymmetricKey
     /**
      * OnLoad Handler
      */
-    protected static function onLoad(#[\SensitiveParameter] array $components): static
+    protected static function onLoad(#[\SensitiveParameter] array $components): self
     {
         if (!isset($components['dA']) && !isset($components['QA'])) {
             $new = new Parameters();
             $new->curve = $components['curve'];
-            return $new; // @phpstan-ignore return.type (CRYPT-002: the built-in parameter child is valid for EC; further user-defined facade subclasses are outside the supported loader contract.)
+            return $new;
         }
 
         // SEC1 3.2.2: a public key is not the point at infinity, which the encoding 00 stands for
@@ -324,10 +324,10 @@ abstract class EC extends AsymmetricKey
         $new->QA = $components['QA'];
 
         if ($new->curve instanceof TwistedEdwardsCurve) {
-            return $new->withHash($components['curve']::HASH); // @phpstan-ignore return.type (CRYPT-002: the built-in key child is valid for EC; further user-defined facade subclasses are outside the supported loader contract.)
+            return $new->withHash($components['curve']::HASH);
         }
 
-        return $new; // @phpstan-ignore return.type (CRYPT-002: the built-in key child is valid for EC; further user-defined facade subclasses are outside the supported loader contract.)
+        return $new;
     }
 
     /**
@@ -521,7 +521,7 @@ abstract class EC extends AsymmetricKey
      */
     public function getContext(): string
     {
-        if (!isset($this->context)) {
+        if ($this->context === null) {
             throw new BadMethodCallException('No context has been set');
         }
         return $this->context;

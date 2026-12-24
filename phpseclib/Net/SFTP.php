@@ -210,21 +210,21 @@ class SFTP extends SSH2
      *
      * @see self::_append_log()
      */
-    private ?int $realtime_log_size;
+    private ?int $realtime_log_size = null;
 
     /**
      * Real-time log file wrap boolean
      *
      * @see self::_append_log()
      */
-    private ?bool $realtime_log_wrap;
+    private ?bool $realtime_log_wrap = null;
 
     /**
      * Current log size
      *
      * Should never exceed self::LOG_MAX_SIZE
      */
-    private ?int $log_size;
+    private ?int $log_size = null;
 
     /**
      * Error information
@@ -375,7 +375,51 @@ class SFTP extends SSH2
      */
     private function partial_init_sftp_connection(): void
     {
-        $this->open_channel(self::CHANNEL, true);
+        // like exec(), this gets the full timeout, whatever logging in or an earlier call used up
+        $this->curTimeout = $this->timeout ?: false;
+        $this->is_timeout = false;
+
+        try {
+            $this->open_sftp_channel();
+        } catch (TimeoutException $e) {
+            if (!isset($this->server_channels[self::CHANNEL])) {
+                // the server can still open the channel, so the next call waits for that instead of opening another one
+                $this->channel_status[self::CHANNEL] = SSH2MessageType::CHANNEL_OPEN;
+            } elseif ($this->channel_status[self::CHANNEL] != SSH2MessageType::CHANNEL_CLOSE) {
+                $this->reset_sftp();
+                $this->send_channel_close(self::CHANNEL);
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Opens the SFTP channel and gets the server's SFTP version
+     */
+    private function open_sftp_channel(): void
+    {
+        // the channel already has a status if an earlier call timed out while starting SFTP
+        switch ($this->channel_status[self::CHANNEL] ?? null) {
+            case SSH2MessageType::CHANNEL_OPEN:
+                if (!isset($this->server_channels[self::CHANNEL])) {
+                    $this->get_channel_packet(self::CHANNEL, true);
+                    if (!isset($this->server_channels[self::CHANNEL])) {
+                        throw new TimeoutException('Timed out waiting for the server to open the channel');
+                    }
+                }
+                break;
+            case SSH2MessageType::CHANNEL_CLOSE:
+                // until the server closes the channel too, its late answers would be taken as answers for the new one
+                while (!is_bool($this->get_channel_packet(self::CHANNEL, true))) {
+                }
+                if ($this->isTimeout()) {
+                    throw new TimeoutException('Timed out waiting for the server to close the channel');
+                }
+                // no break
+            default:
+                unset($this->server_channels[self::CHANNEL]);
+                $this->open_channel(self::CHANNEL, true);
+        }
 
         $packet = Strings::packSSH2(
             'CNsbs',
@@ -650,8 +694,6 @@ class SFTP extends SSH2
     {
         $this->precheck();
 
-        $path = (string) $path;
-
         if (!$this->canonicalize_paths) {
             if ($this->pwd === true) {
                 return '.';
@@ -667,7 +709,7 @@ class SFTP extends SSH2
                     case '.':
                         break;
                     case '..':
-                        if (!empty($afterPWD)) {
+                        if ($afterPWD !== []) {
                             array_pop($afterPWD);
                         } else {
                             $beforePWD[] = '..';
@@ -722,8 +764,6 @@ class SFTP extends SSH2
     public function chdir(string $dir): void
     {
         $this->precheck();
-
-        $dir = (string) $dir;
 
         // assume current dir if $dir is empty
         if ($dir === '') {
@@ -931,7 +971,7 @@ class SFTP extends SSH2
                 // SFTPv6 has an optional boolean end-of-list field, but we'll ignore that, since the
                 // final SSH_FXP_STATUS packet should tell us that, already.
 
-                if ($onFile) {
+                if ($onFile !== null) {
                     $onFile($dir, $shortname, $attributes);
                 }
             }
@@ -1027,7 +1067,7 @@ class SFTP extends SSH2
     public function setListOrder(string|int ...$args): void
     {
         $this->sortOptions = [];
-        if (empty($args)) {
+        if ($args === []) {
             return;
         }
         $len = count($args) & 0x7FFFFFFE;
@@ -1431,7 +1471,7 @@ class SFTP extends SSH2
 
         // normally $entries would have at least . and .. but it might not if the directories
         // permissions didn't allow reading
-        if (empty($entries)) {
+        if ($entries === []) {
             throw new UnexpectedValueException('Directory has zero entries - it should have at least . and ..');
         }
 
@@ -1532,7 +1572,7 @@ class SFTP extends SSH2
                    uint32      id
                    string      targetpath
                    string      linkpath */
-            $packet = substr($this->server_identifier, 0, 15) === 'SSH-2.0-OpenSSH' ?
+            $packet = str_starts_with($this->server_identifier, 'SSH-2.0-OpenSSH') ?
                 Strings::packSSH2('ss', $target, $link) :
                 Strings::packSSH2('ss', $link, $target);
         }
@@ -1713,7 +1753,7 @@ class SFTP extends SSH2
                 // do nothing
                 break;
             case is_resource($data):
-                $mode = $mode & ~self::SOURCE_LOCAL_FILE;
+                $mode &= ~self::SOURCE_LOCAL_FILE;
                 $info = stream_get_meta_data($data);
                 // @phpstan-ignore isset.offset (Some stream wrappers omit wrapper_type; preserve the runtime guard.)
                 if (isset($info['wrapper_type']) && $info['wrapper_type'] === 'PHP' && $info['stream_type'] === 'Input') {
@@ -1780,7 +1820,7 @@ class SFTP extends SSH2
                 throw $e;
             }
             $sent += strlen($temp);
-            if ($progressCallback) {
+            if ($progressCallback !== null) {
                 $progressCallback($sent);
             }
 
@@ -1902,6 +1942,7 @@ class SFTP extends SSH2
 
         $start = $offset;
         $read = 0;
+        $sizes = [];
         while (true) {
             $i = 0;
 
@@ -1921,6 +1962,7 @@ class SFTP extends SSH2
                     throw $e;
                 }
                 unset($packet);
+                $sizes[$i] = $packet_size;
                 $read += $packet_size;
                 $i++;
             }
@@ -1934,13 +1976,14 @@ class SFTP extends SSH2
             $clear_responses = false;
             while ($i > 0) {
                 $i--;
+                $request_id = $packets_sent - $i;
 
                 if ($clear_responses) {
-                    $this->get_sftp_packet($packets_sent - $i);
+                    $this->get_sftp_packet($request_id);
                     continue;
                 } else {
                     try {
-                        $response = $this->get_sftp_packet($packets_sent - $i);
+                        $response = $this->get_sftp_packet($request_id);
                     } catch (SSHChannelExitSignalException $e) {
                         if (!isset($local_file)) {
                             $e->partialOutput = $content;
@@ -1951,24 +1994,52 @@ class SFTP extends SSH2
 
                 switch ($this->packet_type) {
                     case SFTPPacketType::DATA:
-                        $temp = substr($response, 4);
-                        $offset += strlen($temp);
+                        // SFTPv6 lets the data be followed by an end-of-file flag
+                        [$temp] = Strings::unpackSSH2('s', $response);
+                        $received = strlen($temp);
+                        if (!$received) {
+                            $error = new UnexpectedSFTPPacketException('Expected SSH_FXP_DATA to have data');
+                            $clear_responses = true;
+                            break;
+                        }
+                        $offset += $received;
+                        $sizes[$request_id] -= $received;
                         if (!isset($local_file)) {
                             $content .= $temp;
                         } elseif ($local_file instanceof \Closure) {
                             $local_file($temp);
                         } else {
                             // @phpstan-ignore variable.undefined (this else requires $local_file to be a string or resource per the documented domain, both of which assign $fp in the setup above.)
-                            fwrite($fp, $temp);
+                            if (fwrite($fp, $temp) !== $received) {
+                                $error = new FileSystemException('Unable to write the downloaded data to the local file');
+                                $clear_responses = true;
+                                break;
+                            }
                         }
-                        if ($progressCallback) {
+                        if ($progressCallback !== null) {
                             $progressCallback($offset);
+                        }
+                        // a short reply is not the end of the file, and the replies still to come are for later offsets
+                        if ($sizes[$request_id] > 0) {
+                            $packet = Strings::packSSH2('sN3', $handle, $offset / 4294967296, $offset, $sizes[$request_id]);
+                            try {
+                                $this->send_sftp_packet(SFTPPacketType::READ, $packet, $request_id);
+                            } catch (\Exception $e) {
+                                if ($fclose_check) {
+                                    // @phpstan-ignore variable.undefined ($fclose_check is only true for a string $local_file, whose setup branch assigns $fp via Files::open, which throws on failure.)
+                                    fclose($fp);
+                                }
+                                throw $e;
+                            }
+                            $i++;
                         }
                         unset($temp);
                         break;
                     case SFTPPacketType::STATUS:
-                        // could, in theory, return false if !strlen($content) but we'll hold off for the time being
-                        //$this->logError($response);
+                        [$status] = Strings::unpackSSH2('N', $response);
+                        if ($status != StatusCode::EOF) {
+                            $error = $this->throwStatusError($response, $status);
+                        }
                         $clear_responses = true; // don't break out of the loop yet, so we can read the remaining responses
                         break;
                     default:
@@ -2005,13 +2076,17 @@ class SFTP extends SSH2
             // @phpstan-ignore variable.undefined ($fclose_check is only true for a string $local_file, whose setup branch assigns $fp via Files::open, which throws on failure.)
             fclose($fp);
 
-            if ($this->preserveTime) {
+            if ($this->preserveTime && !isset($error)) {
                 $stat = $this->stat($remote_file);
                 touch($local_file, $stat['mtime'], $stat['atime']);
             }
         }
 
         $this->close_handle($handle);
+
+        if (isset($error)) {
+            throw $error;
+        }
 
         // if $content isn't set that means a file was written to
         return $content ?? null;
@@ -2340,12 +2415,12 @@ class SFTP extends SSH2
 
             $result = $this->query_stat_cache($path);
 
-            if (is_object($result) && isset($result->$type)) {
+            if (is_object($result) && isset($result->{$type})) {
                 return $result->{$type}[$prop];
             }
         }
 
-        $result = $this->$type($path);
+        $result = $this->{$type}($path);
 
         if (!isset($result[$prop])) {
             throw new UnsupportedValueException("Property $prop is not available for $path");

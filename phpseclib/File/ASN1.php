@@ -608,7 +608,7 @@ abstract class ASN1
      *
      * Provides an ASN.1 semantic mapping ($mapping) from a parsed BER-encoding to a human readable format.
      *
-     * @phpstan-return ($mapping is array{type: self::TYPE_CHOICE, ...} ? Choice : Element|BaseType)
+     * @return ($mapping is array{type: self::TYPE_CHOICE, ...} ? Choice : Element|BaseType)
      */
     public static function map(array $decoded, array $mapping, array $rules = []): Element|BaseType
     {
@@ -967,7 +967,7 @@ abstract class ASN1
                                 while ($constant > 0) {
                                     $subtagvalue = $constant & 0x7F;
                                     $subtag = (chr(0x80 | $subtagvalue)) . $subtag;
-                                    $constant = $constant >> 7;
+                                    $constant >>= 7;
                                 }
                                 $subtag[-1] = $subtag[-1] & chr(0x7F);
                                 $subtag = chr((self::CLASS_CONTEXT_SPECIFIC << 6) | 0x20 | 0x1F) . $subtag;

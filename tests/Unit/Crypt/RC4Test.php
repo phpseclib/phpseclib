@@ -13,7 +13,7 @@ namespace phpseclib4\Tests\Unit\Crypt;
 use phpseclib4\Crypt\RC4;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class RC4Test extends PhpseclibTestCase
+final class RC4Test extends PhpseclibTestCase
 {
     public static function engineVectors(): array
     {

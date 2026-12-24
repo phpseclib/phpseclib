@@ -69,14 +69,14 @@ abstract class AsymmetricKey implements \Stringable
     /**
      * Key Comment
      */
-    private ?string $comment;
+    private ?string $comment = null;
 
     /**
      * OpenSSL configuration file name.
      *
      * @see self::createKey()
      */
-    protected static ?string $configFile;
+    protected static ?string $configFile = null;
 
     /**
      * Algorithm Name
@@ -91,7 +91,7 @@ abstract class AsymmetricKey implements \Stringable
     protected static ?string $forcedEngine = null;
 
     abstract public function toString(string $type, array $options = []): string;
-    abstract protected static function onLoad(#[\SensitiveParameter] array $components): mixed;
+    abstract protected static function onLoad(#[\SensitiveParameter] array $components): self;
 
     /**
      * The constructor
@@ -160,6 +160,9 @@ abstract class AsymmetricKey implements \Stringable
             $new = static::onLoad($components);
         } catch (\Throwable $e) {
             throw new NoKeyLoadedException('Unable to read key', previous: $e);
+        }
+        if (!$new instanceof static) {
+            throw new NoKeyLoadedException('The key that was loaded was not an instance of ' . static::class);
         }
         // @phpstan-ignore variable.undefined ($format is the loop variable of the successful load iteration; the !isset($components) throw above is only passed after that iteration ran.)
         $new->format = $format;
@@ -240,7 +243,11 @@ abstract class AsymmetricKey implements \Stringable
         $components['secret'] ??= '';
 
         $new = static::onLoad($components);
+        if (!$new instanceof static) {
+            throw new NoKeyLoadedException('The key that was loaded was not an instance of ' . static::class);
+        }
         $new->format = $format;
+        $new->comment = $components['comment'] ?? null;
         return $new instanceof PrivateKey ?
             $new->withPassword($password) :
             $new;

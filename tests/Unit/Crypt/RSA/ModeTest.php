@@ -23,7 +23,7 @@ use phpseclib4\Exception\UnsupportedAlgorithmException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class ModeTest extends PhpseclibTestCase
+final class ModeTest extends PhpseclibTestCase
 {
     public function testEncryptionModeNone(): void
     {
@@ -114,7 +114,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
         $ciphertext = $publickey->encrypt($plaintext);
 
         RSA::forceEngine('OpenSSL');
-        set_error_handler(function ($errno, $errstr): never {
+        set_error_handler(function (int $errno, string $errstr): never {
             throw new \ErrorException($errstr, 0, $errno);
         });
 

@@ -83,7 +83,7 @@ final class PrivateKey extends RSA implements Common\PrivateKey
     /**
      * Exponentiate
      */
-    protected function exponentiate(BigInteger $x): BigInteger
+    private function exponentiate(BigInteger $x): BigInteger
     {
         switch (true) {
             case empty($this->primes):
@@ -97,7 +97,7 @@ final class PrivateKey extends RSA implements Common\PrivateKey
 
         $num_primes = count($this->primes);
 
-        if (!static::$enableBlinding) {
+        if (!self::$enableBlinding) {
             $m_i = [
                 1 => $x->modPow($this->exponents[1], $this->primes[1]),
                 2 => $x->modPow($this->exponents[2], $this->primes[2]),

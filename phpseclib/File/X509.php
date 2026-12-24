@@ -792,6 +792,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return $hash;
     }
 
+    /**
+     * @return list<string>
+     */
     public function listExtensions(): array
     {
         if (!isset($this->cert['tbsCertificate']['extensions'])) {
@@ -1711,6 +1714,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      */
     public function getValidationChain(): array
     {
+        // isset() instead of === null, as PHPStan does not see that validateSignature() sets $this->issuer
         if (!isset($this->issuer)) {
             $this->validateSignature();
             if (!isset($this->issuer)) {
@@ -1824,7 +1828,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                 if (!isset($names[$type])) {
                     continue;
                 }
-                if (!in_array($type, ['dNSName', 'rfc822Name', 'directoryName', 'iPAddress'])) {
+                if (!in_array($type, ['dNSName', 'rfc822Name', 'directoryName', 'iPAddress'], true)) {
                     return false;
                 }
                 foreach ($names[$type] as $name) {

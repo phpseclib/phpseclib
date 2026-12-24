@@ -251,7 +251,7 @@ class Montgomery extends Base
      */
     public function convertToInternal(array $p): array
     {
-        if (empty($p)) {
+        if ($p === []) {
             return [clone $this->zero, clone $this->one];
         }
 

@@ -143,11 +143,11 @@ class Salsa20 extends StreamCipher
      */
     protected function createPoly1305Key(): void
     {
-        if (!isset($this->nonce)) {
+        if ($this->nonce === null) {
             throw new InvalidStateException('No nonce has been defined - call setNonce() first');
         }
 
-        if (!isset($this->key)) {
+        if ($this->key === null) {
             throw new InvalidStateException('No key has been defined - call setKey() first');
         }
 
@@ -193,11 +193,11 @@ class Salsa20 extends StreamCipher
 
         $this->changed = $this->nonIVChanged = false;
 
-        if (!isset($this->nonce)) {
+        if ($this->nonce === null) {
             throw new InvalidStateException('No nonce has been defined - call setNonce() first');
         }
 
-        if (!isset($this->key)) {
+        if ($this->key === null) {
             throw new InvalidStateException('No key has been defined - call setKey() first');
         }
 
@@ -263,7 +263,7 @@ class Salsa20 extends StreamCipher
     {
         $this->setup();
         if (isset($this->poly1305Key)) {
-            if (!isset($this->oldtag)) {
+            if ($this->oldtag === null) {
                 throw new InvalidStateException('Authentication Tag has not been set - call setTag() first');
             }
             $newtag = $this->poly1305($ciphertext);

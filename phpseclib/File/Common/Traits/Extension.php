@@ -358,9 +358,6 @@ trait Extension
         if ($candidate->value == $search) {
             return true;
         }
-        if (isset($candidate->name) && $candidate->name == $search) {
-            return true;
-        }
-        return false;
+        return isset($candidate->name) && $candidate->name == $search;
     }
 }

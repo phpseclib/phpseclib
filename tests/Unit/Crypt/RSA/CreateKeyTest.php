@@ -21,8 +21,11 @@ use phpseclib4\Math\BigInteger;
 use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class CreateKeyTest extends PhpseclibTestCase
+final class CreateKeyTest extends PhpseclibTestCase
 {
+    /**
+     * @return array{PublicKey, PrivateKey}
+     */
     public function testCreateKey(): array
     {
         $privatekey = RSA::createKey(768);
@@ -33,6 +36,14 @@ class CreateKeyTest extends PhpseclibTestCase
         $this->assertSame(768, $publickey->getLength());
 
         return [$publickey, $privatekey];
+    }
+
+    #[\PHPUnit\Framework\Attributes\Depends('testCreateKey')]
+    public function testCreatedKeyHasNoComment(array $args): void
+    {
+        [$publickey, $privatekey] = $args;
+        $this->assertNull($privatekey->getComment());
+        $this->assertNull($publickey->getComment());
     }
 
     #[\PHPUnit\Framework\Attributes\Depends('testCreateKey')]

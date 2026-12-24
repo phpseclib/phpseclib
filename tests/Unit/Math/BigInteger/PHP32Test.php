@@ -12,7 +12,7 @@ namespace phpseclib4\Tests\Unit\Math\BigInteger;
 
 use phpseclib4\Math\BigInteger\Engines\PHP32;
 
-class PHP32Test extends TestCase
+final class PHP32Test extends TestCase
 {
     public static function setUpBeforeClass(): void
     {

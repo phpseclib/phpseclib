@@ -33,7 +33,7 @@ use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
-class LoadKeyTest extends PhpseclibTestCase
+final class LoadKeyTest extends PhpseclibTestCase
 {
     public static function setUpBeforeClass(): void
     {
@@ -1838,6 +1838,9 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
         ];
     }
 
+    /**
+     * @return array{n: BigInteger, e: BigInteger}
+     */
     private static function rawKey(int $nBits, int $eBits): array
     {
         return [
@@ -1932,6 +1935,14 @@ Ao8eayMp6FcvNucIpUndo1X8dKMv3Y26ZQIDAQAB
                 }
             }
         }
+    }
+
+    public function testLoadFormatOfAnotherKeyType(): void
+    {
+        $key = RSA::createKey(1024)->getPublicKey()->toString('PKCS8');
+
+        $this->expectException(NoKeyLoadedException::class);
+        PrivateKey::loadFormat('PKCS8', $key);
     }
 
     public function testOpenSSHPublicKeyCommentWithLineEnding(): void

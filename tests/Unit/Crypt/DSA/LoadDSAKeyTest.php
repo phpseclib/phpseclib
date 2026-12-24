@@ -20,7 +20,7 @@ use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class LoadDSAKeyTest extends PhpseclibTestCase
+final class LoadDSAKeyTest extends PhpseclibTestCase
 {
     public function testBadKey(): void
     {
@@ -304,13 +304,13 @@ Mf7Jz8+drwf9tboRi44=
         PublicKeyLoader::load($key);
     }
 
-    private static function derInteger($h): string
+    private static function derInteger(string $h): string
     {
         return '02' . sprintf('%02x', strlen($h) / 2) . $h;
     }
 
     // PKCS#8 DSA private key { 0, { id-dsa, { p, q, g } }, OCTET STRING { INTEGER x } }
-    private static function pkcs8Key($p, $q, $g, $x): string
+    private static function pkcs8Key(string $p, string $q, string $g, string $x): string
     {
         $params = self::derInteger($p) . self::derInteger($q) . self::derInteger($g);
         $alg = '06072a8648ce380401' . '30' . sprintf('%02x', strlen($params) / 2) . $params;
@@ -341,6 +341,9 @@ Mf7Jz8+drwf9tboRi44=
         PublicKeyLoader::load($key);
     }
 
+    /**
+     * @return array{p: BigInteger, q: BigInteger, g: BigInteger, y: BigInteger}
+     */
     private static function rawKey(int $pBits, int $qBits): array
     {
         return [
