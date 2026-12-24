@@ -78,6 +78,9 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      */
     public const DN_HASH = 5;
 
+    /**
+     * @var Constructed|array<string, mixed>
+     */
     private Constructed|array $csr = [
         'certificationRequestInfo' => [
             'version' => 'v1',
@@ -94,6 +97,22 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         'signature' => "\0",
     ];
 
+    /**
+     * @var array<string, array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * }>
+     */
     private static array $extensions = [];
 
     /**
@@ -120,6 +139,9 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         }
     }
 
+    /**
+     * @param string|array<string, mixed>|Constructed $csr
+     */
     public static function load(string|array|Constructed $csr, int $mode = ASN1::FORMAT_AUTO_DETECT): CSR
     {
         $new = new self();
@@ -161,6 +183,9 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return $this->csr->__debugInfo();
     }
 
+    /**
+     * @return list<string>
+     */
     public function keys(): array
     {
         return $this->csr instanceof Constructed ? $this->csr->keys() : array_keys($this->csr);
@@ -176,6 +201,9 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         self::mapOutAttributesHelper($attributes);
     }
 
+    /**
+     * @param array<int, array{type: ASN1\Types\OID|string, value: mixed}|Constructed|Element>|Constructed|Element $attributes
+     */
     private static function mapOutAttributesHelper(array|Constructed|Element &$attributes): void
     {
         if ($attributes instanceof Element) {
@@ -208,10 +236,6 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             /* [extnValue] contains the DER encoding of an ASN.1 value
                corresponding to the extension type identified by extnID */
             $map = self::getAttrMapping("$id");
-            if ($map === true) {
-                $map = ['type' => ASN1::TYPE_ANY];
-            }
-
             if ($map === false) {
                 unset($attributes[$i]);
                 continue;
@@ -265,6 +289,22 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         unset($this->csr[$offset]);
     }
 
+    /**
+     * @return array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * }|false
+     */
     private static function getAttrMapping(string $id): bool|array
     {
         return match ($id) {
@@ -331,6 +371,9 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         ];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toArray(bool $convertPrimitives = false): array
     {
         $this->compile();
@@ -363,6 +406,9 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         self::$binary = false;
     }
 
+    /**
+     * @param array{binary?: bool, ...} $options
+     */
     public function toString(array $options = []): string
     {
         $publicKey = $this->csr['certificationRequestInfo']['subjectPKInfo'] ;
@@ -439,6 +485,9 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $this->csr = $temp->csr;
     }
 
+    /**
+     * @param array<string, mixed>|string|Element $props
+     */
     public function setSubjectDN(array|string|Element $props): void
     {
         self::setDNInternal($this->csr['certificationRequestInfo']['subject'], $props);
@@ -465,12 +514,18 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         self::removeDNPropsInternal($this->csr['certificationRequestInfo']['subject'], $propName);
     }
 
+    /**
+     * @param string|BaseString|array<string|BaseType|Element|array<string, mixed>>|Element|Constructed $value
+     */
     public function addSubjectDNProp(string $propName, string|BaseString|array|Element|Constructed $value): void
     {
         $this->decodeElementDN('subject');
         self::addDNPropsInternal($this->csr['certificationRequestInfo']['subject'], $propName, $value);
     }
 
+    /**
+     * @param array<string|BaseString|array<string|BaseType|Element|array<string, mixed>>|Element|Constructed> $values
+     */
     public function addSubjectDNProps(string $propName, array $values): void
     {
         foreach ($values as $value) {
@@ -484,18 +539,29 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return self::hasDNPropsInternal($this->csr['certificationRequestInfo']['subject'], $propName);
     }
 
+    /**
+     * @return list<BaseType|Element|array<mixed>>
+     */
     public function getSubjectDNProps(string $propName): array
     {
         $this->decodeElementDN('subject');
         return self::retrieveDNProps($this->csr['certificationRequestInfo']['subject'], $propName);
     }
 
+    /**
+     * @return ($format is self::DN_ARRAY ? array{rdnSequence: array<int, mixed>} : (
+     *     $format is self::DN_OPENSSL ? array<string, string|BaseType|list<string|BaseType>> : string
+     * ))
+     */
     public function getSubjectDN(int $format = self::DN_STRING): array|string
     {
         $this->decodeElementDN('subject');
         return self::formatDN($this->csr['certificationRequestInfo']['subject'], $format);
     }
 
+    /**
+     * @param array<string, mixed>|string|Element $props
+     */
     public function setDN(array|string|Element $props): void
     {
         self::setSubjectDN($props);
@@ -511,11 +577,17 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         self::removeSubjectDNProps($propName);
     }
 
+    /**
+     * @param string|BaseString|array<string|BaseType|Element|array<string, mixed>>|Element|Constructed $value
+     */
     public function addDNProp(string $propName, string|BaseString|array|Element|Constructed $value): void
     {
         self::addSubjectDNProp($propName, $value);
     }
 
+    /**
+     * @param array<string|BaseString|array<string|BaseType|Element|array<string, mixed>>|Element|Constructed> $values
+     */
     public function addDNProps(string $propName, array $values): void
     {
         self::addSubjectDNProps($propName, $values);
@@ -526,11 +598,19 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return self::hasSubjectDNProp($propName);
     }
 
+    /**
+     * @return list<BaseType|Element|array<mixed>>
+     */
     public function getDNProps(string $propName): array
     {
         return self::getSubjectDNProps($propName);
     }
 
+    /**
+     * @return ($format is self::DN_ARRAY ? array{rdnSequence: array<int, mixed>} : (
+     *     $format is self::DN_OPENSSL ? array<string, string|BaseType|list<string|BaseType>> : string
+     * ))
+     */
     public function getDN(int $format = self::DN_STRING): array|string
     {
         return self::getSubjectDN($format);
@@ -766,10 +846,25 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     /**
      * Register the mapping for a custom/unsupported extension.
+     *
+     * @param array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * } $mapping
      */
     public static function registerExtension(string $id, array $mapping): void
     {
-        if (!is_bool(self::getMapping($id))) {
+        if (is_array(self::getMapping($id))) {
             throw new InvalidStateException(
                 "Extension $id has already been defined with a different mapping."
             );
@@ -780,6 +875,21 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     /**
      * Register the mapping for a custom/unsupported extension.
+     *
+     * @return array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * }|null
      */
     public static function getRegisteredExtension(string $id): ?array
     {

@@ -77,6 +77,13 @@ abstract class CMS
         throw new UnsupportedValueException("$contentType is not a supported OID");
     }
 
+    /**
+     * @return array{
+     *     issuerAndSerialNumber: array{issuer: ASN1\Types\Choice, serialNumber: ASN1\Types\Integer},
+     * }|array{
+     *     subjectKeyIdentifier: ASN1\Types\BaseType|ASN1\Element,
+     * }
+     */
     public static function createSIDRID(X509 $x509, int $type): array
     {
         switch ($type) {

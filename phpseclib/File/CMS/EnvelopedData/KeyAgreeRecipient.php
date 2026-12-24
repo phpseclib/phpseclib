@@ -84,6 +84,9 @@ class KeyAgreeRecipient extends Recipient
         }
     }
 
+    /**
+     * @return list<KeyAgreeRecipient\EncryptedKey>
+     */
     public function getEncryptedKeys(): array
     {
         $result = [];

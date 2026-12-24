@@ -43,6 +43,9 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
 {
     use \phpseclib4\Crypt\Common\Traits\ASN1AlgorithmIdentifier;
 
+    /**
+     * @var Constructed|array<string, mixed>
+     */
     public Constructed|array $pfx = [
         'version' => 'v3',
         'authSafe' => [
@@ -67,6 +70,9 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         ASN1::loadOIDs('PFX');
     }
 
+    /**
+     * @param string|array<string, mixed>|Constructed $pfx
+     */
     public static function load(
         #[\SensitiveParameter] string|array|Constructed $pfx,
         #[\SensitiveParameter] ?string $password = null
@@ -429,6 +435,17 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         }
     }
 
+    /**
+     * @param array{
+     *     encryptionAlgorithm?: string,
+     *     encryptionScheme?: string,
+     *     PRF?: string,
+     *     iterationCount?: int,
+     *     hashAlgorithm?: string,
+     *     saltLength?: int,
+     *     ...
+     * } $options
+     */
     public function toString(array $options = []): string
     {
         foreach ($this->pfx['authSafe']['content'] as $key => $value) {
@@ -509,6 +526,9 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return $output;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toArray(): array
     {
         $this->compile();
@@ -586,6 +606,9 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return $this->pfx->valid();
     }
 
+    /**
+     * @return list<string>
+     */
     public function keys(): array
     {
         return $this->pfx instanceof Constructed ? $this->pfx->keys() : array_keys($this->pfx);
@@ -615,6 +638,9 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         "$this";
     }
 
+    /**
+     * @return list<string|ASN1\Types\BaseType|Element>
+     */
     private function getNames(string $type): array
     {
         $names = [];
@@ -638,16 +664,25 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return array_values(array_unique($names));
     }
 
+    /**
+     * @return list<string|ASN1\Types\BaseType|Element>
+     */
     public function getFriendlyNames(): array
     {
         return $this->getNames('pkcs-9-at-friendlyName');
     }
 
+    /**
+     * @return list<string|ASN1\Types\BaseType|Element>
+     */
     public function getLocalKeyIDs(): array
     {
         return $this->getNames('pkcs-9-at-localKeyId');
     }
 
+    /**
+     * @return list<PrivateKey|X509|ASN1\Types\BaseType|Element>
+     */
     private function pluck(?string $type = null, string|BaseString|null $search = null): array
     {
         $objects = [];
@@ -695,11 +730,17 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return $objects;
     }
 
+    /**
+     * @return list<PrivateKey|X509|ASN1\Types\BaseType|Element>
+     */
     public function getAll(): array
     {
         return $this->pluck();
     }
 
+    /**
+     * @return list<X509>
+     */
     public function getCertificates(): array
     {
         $arr = $this->getAll();
@@ -712,6 +753,9 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return $x509;
     }
 
+    /**
+     * @return list<PrivateKey>
+     */
     public function getPrivateKeys(): array
     {
         $arr = $this->getAll();
@@ -724,11 +768,17 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return $keys;
     }
 
+    /**
+     * @return list<PrivateKey|X509|ASN1\Types\BaseType|Element>
+     */
     public function pluckByFriendlyName(string|BaseString $value): array
     {
         return $this->pluck('pkcs-9-at-friendlyName', $value);
     }
 
+    /**
+     * @return list<PrivateKey|X509|ASN1\Types\BaseType|Element>
+     */
     public function pluckByLocalKeyID(string|BaseString $value): array
     {
         return $this->pluck('pkcs-9-at-localKeyId', $value);

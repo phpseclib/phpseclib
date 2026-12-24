@@ -171,12 +171,15 @@ abstract class ASN1
     /**
      * ASN.1 object identifiers
      *
+     * @var array<string, string>
      * @link http://en.wikipedia.org/wiki/Object_identifier
      */
     private static array $oids = [];
 
     /**
      * ASN.1 object identifier reverse mapping
+     *
+     * @var array<string, string>
      */
     private static array $reverseOIDs = [];
 
@@ -190,6 +193,7 @@ abstract class ASN1
      *
      * Useful for debug purposes
      *
+     * @var list<int|string>
      * @see self::encode_der()
      */
     private static array $location;
@@ -334,6 +338,15 @@ abstract class ASN1
      *
      * - length: if the definitive length is used. if this is not present you know the indefinite length is being used
      * - constant: if a constant is being used
+     *
+     * @return array{
+     *     start: int,
+     *     headerlength: int,
+     *     length?: ?int,
+     *     type: int,
+     *     constant?: int,
+     *     content: Element|BaseType|string,
+     * }
      */
     public static function decodeBER(string $encoded, int $start = 0, int $encoded_pos = 0, ?int $end = null): array
     {
@@ -569,6 +582,31 @@ abstract class ASN1
 
     /**
      * ASN.1 Map for CHOICE type
+     *
+     * @param array{
+     *     start: int,
+     *     headerlength: int,
+     *     length?: ?int,
+     *     type: int,
+     *     constant?: int,
+     *     content: Element|BaseType|string,
+     *     actuallength?: int,
+     * } $decoded
+     * @param array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * } $mapping
+     * @param array<string, callable|array<string, mixed>> $rules
      */
     private static function mapChoice(array $decoded, array $mapping, array $rules = []): Choice
     {
@@ -588,6 +626,31 @@ abstract class ASN1
      *
      * With blobs on bad decodes enabled map() can return MalformedData for a malformed SEQUENCE or SET. That's
      * useful for elements nested inside an otherwise valid structure but not when the structure itself is malformed.
+     *
+     * @param array{
+     *     start: int,
+     *     headerlength: int,
+     *     length?: ?int,
+     *     type: int,
+     *     constant?: int,
+     *     content: Element|BaseType|string,
+     *     actuallength?: int,
+     * } $decoded
+     * @param array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * } $mapping
+     * @param array<string, callable|array<string, mixed>> $rules
      */
     public static function mapConstructed(array $decoded, array $mapping, array $rules = []): Constructed
     {
@@ -603,6 +666,30 @@ abstract class ASN1
      *
      * Provides an ASN.1 semantic mapping ($mapping) from a parsed BER-encoding to a human readable format.
      *
+     * @param array{
+     *     start: int,
+     *     headerlength: int,
+     *     length?: ?int,
+     *     type: int,
+     *     constant?: int,
+     *     content: Element|BaseType|string,
+     *     actuallength?: int,
+     * } $decoded
+     * @param array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * } $mapping
+     * @param array<string, callable|array<string, mixed>> $rules
      * @return ($mapping is array{type: self::TYPE_CHOICE, ...} ? Choice : Element|BaseType)
      */
     public static function map(array $decoded, array $mapping, array $rules = []): Element|BaseType
@@ -618,7 +705,7 @@ abstract class ASN1
             $decoded = ASN1::decodeBER($decoded['content']->getEncodedWithoutHeader());
         }
 
-        if (isset($decoded['content']) && $decoded['content'] instanceof Constructed) {
+        if ($decoded['content'] instanceof Constructed) {
             switch ($mapping['type']) {
                 case self::TYPE_CHOICE:
                     return self::mapChoice($decoded, $mapping, $rules);
@@ -657,7 +744,6 @@ abstract class ASN1
         // let it through
         switch (true) {
             case isset($decoded['constant']):
-            case isset($decoded['class']):
             case $decoded['type'] < 18: // self::TYPE_NUMERIC_STRING == 18
             case $decoded['type'] > 30: // self::TYPE_BMP_STRING == 30
             case $mapping['type'] < 18:
@@ -696,7 +782,10 @@ abstract class ASN1
         throw new UnexpectedValueException($message);
     }
 
-    private static function applyMap(Integer|BitString $content, array $mapping): Integer|BitString
+    /**
+     * @param array<int, string> $mapping
+     */
+    private static function applyMap(Element|BaseType $content, array $mapping): Element|BaseType
     {
         switch ($content::class) {
             case Integer::class:
@@ -821,6 +910,21 @@ abstract class ASN1
      *
      * $source can be Element|BaseType|BigInteger|string|array|int|float|bool|null
      * and by array that means any of the non-array types in any combination.
+     *
+     * @param array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * } $mapping
      */
     public static function encodeDER(mixed $source, array $mapping): string
     {
@@ -832,6 +936,21 @@ abstract class ASN1
      *
      * $source can be Element|BaseType|BigInteger|string|array|int|float|bool|null
      * and by array that means any of the non-array types in any combination.
+     *
+     * @param array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * } $mapping
      */
     private static function encode_der(mixed $source, array $mapping, string|int|null $idx = null): string
     {
@@ -1425,6 +1544,8 @@ abstract class ASN1
      *
      * Load the relevant OIDs for a particular ASN.1 semantic mapping.
      * Previously loaded OIDs are retained.
+     *
+     * @param array<string, string>|string $oids
      */
     public static function loadOIDs(array|string $oids): void
     {
@@ -1563,6 +1684,9 @@ abstract class ASN1
         return substr($encoded, $offset, $length);
     }
 
+    /**
+     * @return array{generalTime: GeneralizedTime}|array{utcTime: UTCTime}
+     */
     public static function formatTime(\DateTimeInterface|string $date): array
     {
         if ($date instanceof GeneralizedTime) {
