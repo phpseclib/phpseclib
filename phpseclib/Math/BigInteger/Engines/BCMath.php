@@ -616,7 +616,7 @@ class BCMath extends Engine
     /**
      * Tests if a bit is set
      */
-    public function testBit($x): bool
+    public function testBit(int $x): bool
     {
         $divisor = bcpow('2', (string) ($x + 1), 0);
         return bccomp(

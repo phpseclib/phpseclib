@@ -98,7 +98,7 @@ trait ASN1Signature
         throw new UnsupportedAlgorithmException('The only supported public key classes are: RSA, DSA, EC');
     }
 
-    private static function validateSignatureHelper(PublicKey $key, OID|string $signatureAlgorithm, BitString $signature, string $signatureSubject)
+    private static function validateSignatureHelper(PublicKey $key, OID|string $signatureAlgorithm, BitString $signature, string $signatureSubject): bool
     {
         $signatureAlgorithm = (string) $signatureAlgorithm;
         if ($key instanceof RSA) {

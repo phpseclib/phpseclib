@@ -22,7 +22,7 @@ use phpseclib4\Tests\PhpseclibTestCase;
 
 abstract class TestCase extends PhpseclibTestCase
 {
-    abstract public function getInstance($x = 0, $base = 10): BigInteger|GMP|BCMath|PHP32|PHP64;
+    abstract public function getInstance(int|string $x = 0, int $base = 10): BigInteger|GMP|BCMath|PHP32|PHP64;
 
     /**
      * @return class-string<BigInteger|GMP|BCMath|PHP32|PHP64>

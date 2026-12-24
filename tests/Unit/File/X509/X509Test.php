@@ -34,9 +34,12 @@ use phpseclib4\Tests\PhpseclibTestCase;
 
 final class X509Test extends PhpseclibTestCase
 {
+    /**
+     * @var resource|false|null
+     */
     private $server;
 
-    private $serverPipes;
+    private array $serverPipes = [];
 
     private array $urlFetches = [];
 

@@ -20,7 +20,7 @@ use phpseclib4\Tests\PhpseclibTestCase;
 
 abstract class TestCase extends PhpseclibTestCase
 {
-    protected $engine;
+    protected string $engine;
 
     private function _checkEngine(AES $aes): void
     {
@@ -73,7 +73,7 @@ abstract class TestCase extends PhpseclibTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('continuousBufferCombos')]
-    public function testEncryptDecryptWithContinuousBuffer($mode, $plaintext, $iv, $key): void
+    public function testEncryptDecryptWithContinuousBuffer(string $mode, string $plaintext, string $iv, string $key): void
     {
         $aes = new AES($mode);
         $aes->setPreferredEngine($this->engine);
@@ -88,7 +88,7 @@ abstract class TestCase extends PhpseclibTestCase
             $actual .= $aes->decrypt($aes->encrypt($plaintext[$i]));
         }
 
-        $this->assertEquals($plaintext, $actual);
+        $this->assertSame($plaintext, $actual);
     }
 
     public function testPoly1305Decrypt(): void
@@ -239,7 +239,7 @@ abstract class TestCase extends PhpseclibTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('continuousBufferBatteryCombos')]
-    public function testContinuousBufferBattery($op, $mode, $test): void
+    public function testContinuousBufferBattery(string $op, string $mode, array $test): void
     {
         $iv = str_repeat('x', 16);
         $key = str_repeat('a', 16);
@@ -283,7 +283,7 @@ abstract class TestCase extends PhpseclibTestCase
      * Pretty much the same as testContinuousBufferBattery with the caveat that continuous mode is not enabled.
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('continuousBufferBatteryCombosWithoutSingleCombos')]
-    public function testNonContinuousBufferBattery($op, $mode, $test): void
+    public function testNonContinuousBufferBattery(string $op, string $mode, array $test): void
     {
         $iv = str_repeat('x', 16);
         $key = str_repeat('a', 16);
@@ -639,7 +639,7 @@ abstract class TestCase extends PhpseclibTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('pkcs12PasswordCombos')]
-    public function testPKCS12Password($hash, $password, $salt, $expected): void
+    public function testPKCS12Password(string $hash, string $password, string $salt, string $expected): void
     {
         $aes = new AES('cbc');
         $aes->setPreferredEngine($this->engine);

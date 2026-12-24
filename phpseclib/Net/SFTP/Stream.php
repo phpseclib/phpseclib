@@ -561,7 +561,7 @@ class Stream
     /**
      * Read entry from directory handle
      */
-    private function _dir_readdir()
+    private function _dir_readdir(): string|false
     {
         if (isset($this->entries[$this->pos])) {
             return $this->entries[$this->pos++];
@@ -751,7 +751,7 @@ class Stream
      * If NET_SFTP_STREAM_LOGGING is defined all calls will be output on the screen and then (regardless of whether or not
      * NET_SFTP_STREAM_LOGGING is enabled) the parameters will be passed through to the appropriate method.
      */
-    public function __call(string $name, array $arguments)
+    public function __call(string $name, array $arguments): mixed
     {
         if (defined('NET_SFTP_STREAM_LOGGING')) {
             echo $name . '(';

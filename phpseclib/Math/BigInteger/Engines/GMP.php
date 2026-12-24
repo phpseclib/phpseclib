@@ -580,7 +580,7 @@ class GMP extends Engine
     /**
      * Tests if a bit is set
      */
-    public function testBit($x): bool
+    public function testBit(int $x): bool
     {
         return gmp_testbit($this->value, $x);
     }

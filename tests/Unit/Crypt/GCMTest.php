@@ -105,7 +105,7 @@ final class GCMTest extends PhpseclibTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('engine128Vectors')]
-    public function test128Vectors($engine, $key, $plaintext, $nonce, $aad, $ciphertext, $tag): void
+    public function test128Vectors(string $engine, string $key, string $plaintext, string $nonce, string $aad, string $ciphertext, string $tag): void
     {
         $aes = new AES('gcm');
         $aes->setKey($key);
@@ -118,10 +118,10 @@ final class GCMTest extends PhpseclibTestCase
         $aes->setPreferredEngine($engine);
 
         $ciphertext2 = $aes->encrypt($plaintext);
-        $this->assertEquals($ciphertext, $ciphertext2);
-        $this->assertEquals($tag, $aes->getTag());
+        $this->assertSame($ciphertext, $ciphertext2);
+        $this->assertSame($tag, $aes->getTag());
         $aes->setTag($tag);
-        $this->assertEquals($plaintext, $aes->decrypt($ciphertext));
+        $this->assertSame($plaintext, $aes->decrypt($ciphertext));
     }
 
     /**
@@ -213,7 +213,7 @@ final class GCMTest extends PhpseclibTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('engine256Vectors')]
-    public function test256Vectors($engine, $key, $plaintext, $nonce, $aad, $ciphertext, $tag): void
+    public function test256Vectors(string $engine, string $key, string $plaintext, string $nonce, string $aad, string $ciphertext, string $tag): void
     {
         $aes = new AES('gcm');
         $aes->setKey($key);
@@ -226,10 +226,10 @@ final class GCMTest extends PhpseclibTestCase
         $aes->setPreferredEngine($engine);
 
         $ciphertext2 = $aes->encrypt($plaintext);
-        $this->assertEquals($ciphertext, $ciphertext2);
-        $this->assertEquals($tag, $aes->getTag());
+        $this->assertSame($ciphertext, $ciphertext2);
+        $this->assertSame($tag, $aes->getTag());
         $aes->setTag($tag);
-        $this->assertEquals($plaintext, $aes->decrypt($ciphertext));
+        $this->assertSame($plaintext, $aes->decrypt($ciphertext));
     }
 
     public function testInvalidTagWithPHPEngine(): void

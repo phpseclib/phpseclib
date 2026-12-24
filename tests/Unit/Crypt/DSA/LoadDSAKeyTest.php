@@ -359,7 +359,7 @@ Mf7Jz8+drwf9tboRi44=
      * or sign() fail with a DivisionByZeroError
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('outOfRangeKeys')]
-    public function testOutOfRangeKeysAreRejected($key): void
+    public function testOutOfRangeKeysAreRejected(string $key): void
     {
         $this->expectException(NoKeyLoadedException::class);
         PublicKeyLoader::load($key);

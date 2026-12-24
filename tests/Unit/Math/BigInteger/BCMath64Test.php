@@ -22,7 +22,7 @@ final class BCMath64Test extends TestCase
         BCMath64::setModExpEngine('DefaultEngine');
     }
 
-    public function getInstance($x = 0, $base = 10): BCMath64
+    public function getInstance(int|string $x = 0, int $base = 10): BCMath64
     {
         return new BCMath64($x, $base);
     }

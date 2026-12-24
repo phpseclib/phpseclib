@@ -149,7 +149,7 @@ final class Salsa20Test extends PhpseclibTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('engineVectors')]
-    public function testVectors($engine, $key, $iv, $expected): void
+    public function testVectors(string $engine, string $key, string $iv, string $expected): void
     {
         $cipher = new Salsa20();
         $cipher->setPreferredEngine($engine);

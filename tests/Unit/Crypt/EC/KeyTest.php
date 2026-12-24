@@ -675,7 +675,7 @@ pomV7r6gmoMYteGVABfgAAAAD3ZhZ3JhbnRAdmFncmFudAECAwQFBg==
 </ECDSAKeyValue>';
     }
 
-    public function assertSameNL($expected, $actual, $message = ''): void
+    public function assertSameNL(string $expected, string $actual, string $message = ''): void
     {
         $expected = str_replace("\r\n", "\n", $expected);
         $actual = str_replace("\r\n", "\n", $actual);

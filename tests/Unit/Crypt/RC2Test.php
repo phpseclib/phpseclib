@@ -15,7 +15,7 @@ use phpseclib4\Tests\PhpseclibTestCase;
 
 final class RC2Test extends PhpseclibTestCase
 {
-    public static $engines = [
+    public static array $engines = [
         'PHP',
         'Eval',
         'OpenSSL',
@@ -103,7 +103,7 @@ final class RC2Test extends PhpseclibTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('engineVectors')]
-    public function testVectors($engine, $key, $keyLen, $plaintext, $ciphertext): void
+    public function testVectors(string $engine, string $key, int $keyLen, string $plaintext, string $ciphertext): void
     {
         $rc2 = new RC2('cbc');
         $rc2->disablePadding();
@@ -116,9 +116,9 @@ final class RC2Test extends PhpseclibTestCase
         $rc2->setPreferredEngine($engine);
 
         $result = bin2hex($rc2->encrypt(pack('H*', $plaintext)));
-        $this->assertEquals($result, $ciphertext, "Failed asserting that $plaintext yielded expected output in $engine engine");
+        $this->assertSame($result, $ciphertext, "Failed asserting that $plaintext yielded expected output in $engine engine");
 
         $result = bin2hex($rc2->decrypt(pack('H*', $ciphertext)));
-        $this->assertEquals($result, $plaintext, "Failed asserting that decrypted result yielded $plaintext as a result in $engine engine");
+        $this->assertSame($result, $plaintext, "Failed asserting that decrypted result yielded $plaintext as a result in $engine engine");
     }
 }

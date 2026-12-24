@@ -18,13 +18,10 @@ use phpseclib4\Tests\PhpseclibFunctionalTestCase;
 
 final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
 {
-    /**
-     * @var string
-     */
-    protected static $scratchDir;
-    protected static $exampleData;
-    protected static $exampleDataLength;
-    protected static $buffer;
+    protected static string $scratchDir;
+    protected static string $exampleData;
+    protected static int $exampleDataLength;
+    protected static string $buffer;
 
     public static function setUpBeforeClass(): void
     {
@@ -890,7 +887,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Depends('testChownChgrp')]
-    public function testHardlink($sftp): void
+    public function testHardlink(SFTP $sftp): void
     {
         $sftp->put('test3.txt', 'abcdefg');
 

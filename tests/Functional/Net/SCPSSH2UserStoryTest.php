@@ -16,9 +16,9 @@ use phpseclib4\Tests\PhpseclibFunctionalTestCase;
 
 final class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
 {
-    protected static $remoteFile;
-    protected static $exampleData;
-    protected static $exampleDataLength;
+    protected static string $remoteFile;
+    protected static string $exampleData;
+    protected static int $exampleDataLength;
 
     public static function setUpBeforeClass(): void
     {
@@ -41,7 +41,7 @@ final class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Depends('testConstructor')]
-    public function testPutGetString($scp): SCP
+    public function testPutGetString(SCP $scp): SCP
     {
         $scp->put(self::$remoteFile, self::$exampleData);
         $content = $scp->get(self::$remoteFile);
@@ -59,7 +59,7 @@ final class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Depends('testPutGetString')]
-    public function testGetFile($scp): SCP
+    public function testGetFile(SCP $scp): SCP
     {
         $localFilename = $this->createTempFile();
         $scp->get(self::$remoteFile, $localFilename);
