@@ -239,6 +239,25 @@ ybcPA9iklr0wAwYBAAMBAA==
         $this->assertEquals($expected, $cms->getSigners()[0]['sid']['subjectKeyIdentifier']);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('github2605')]
+    public function testValidateSignatureWithSubjectKeyID(): void
+    {
+        $private = EC::createKey('nistp256');
+        $x509 = new X509($private->getPublicKey());
+        $x509->setDN('O=phpseclib demo');
+        $x509->setSubjectKeyIdentifier('zzz');
+        $x509->setExtension('id-ce-keyUsage', ['digitalSignature']);
+        $private->sign($x509);
+
+        $cms = new SignedData('hello, world!');
+        $private->sign($cms->addSigner($x509, CMS::KEY_ID));
+
+        $cms = CMS::load("$cms");
+        $this->assertInstanceOf(SignedData::class, $cms);
+        $this->assertSame("$x509", (string) $cms->getSigners()[0]->getCertificate());
+        $this->assertTrue($cms->validateSignature(false));
+    }
+
     public function testUnknownSignedAttrAddition(): void
     {
         $cms = new SignedData('hello, world!');

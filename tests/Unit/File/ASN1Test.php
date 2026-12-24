@@ -763,9 +763,9 @@ A4GBAHkSnlJnlkwDEUcENKWFZpfNgZu9HUvEuLDVOnhvsdd2MDr8EbVbgMHYNWnV
 +ZOS/dqbuCd9Vd27JsBC2YHklaq9/V5zMbrEBiMLo5P5WL9qrz0qbmK/aruP+VX7
 cKVMm1WnOQd4aQgCvzv2r7/gsdX++496vRpBMTfwa1qLBjG6
 -----END CERTIFICATE-----');
-        $arr = $x509->getExtension('id-ce-keyUsage')['extnValue']->toArray();
-        $arr2 = ['cRLSign', 'keyCertSign'];
-        $this->assertSame($arr, $arr2);
+        $keyUsage = $x509->getExtension('id-ce-keyUsage')['extnValue'];
+        $this->assertInstanceOf(BitString::class, $keyUsage);
+        $this->assertSame(['cRLSign', 'keyCertSign'], $keyUsage->toArray());
     }
 
     /**
