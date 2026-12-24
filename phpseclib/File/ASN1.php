@@ -696,7 +696,7 @@ abstract class ASN1
         throw new UnexpectedValueException($message);
     }
 
-    private static function applyMap(Integer|BitString $content, array $mapping): Integer|BitString
+    private static function applyMap(Element|BaseType $content, array $mapping): Element|BaseType
     {
         switch ($content::class) {
             case Integer::class:

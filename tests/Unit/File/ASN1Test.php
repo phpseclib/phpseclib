@@ -508,6 +508,18 @@ final class ASN1Test extends PhpseclibTestCase
         $this->assertInstanceOf(MalformedData::class, $result);
     }
 
+    public function testBlobsOnBadDecodesIntegerWithNamedValues(): void
+    {
+        ASN1::enableBlobsOnBadDecodes();
+        try {
+            // an INTEGER with the constructed bit set
+            $result = ASN1::map(ASN1::decodeBER("\x22\x00"), ['type' => ASN1::TYPE_INTEGER, 'mapping' => ['v1', 'v2']]);
+        } finally {
+            ASN1::disableBlobsOnBadDecodes();
+        }
+        $this->assertInstanceOf(MalformedData::class, $result);
+    }
+
     public static function malformedSequenceLoaders(): array
     {
         // a SEQUENCE without the constructed bit set
