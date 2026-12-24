@@ -657,7 +657,7 @@ abstract class PHP extends Engine
     private static function divide_digit(array $dividend, int $divisor): array
     {
         $carry = 0;
-        $result = [];
+        $result = self::array_repeat(0, count($dividend));
 
         for ($i = count($dividend) - 1; $i >= 0; --$i) {
             $temp = static::BASE_FULL * $carry + (int) $dividend[$i];

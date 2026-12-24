@@ -139,6 +139,22 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame('1', (string) $r);
     }
 
+    public function testShiftAndSplitQuotient(): void
+    {
+        $x = $this->getInstance('123456789012345678901234567890123456789012345678901234567890');
+        [$q] = $x->divide($this->getInstance(7));
+
+        $this->assertSame(
+            '22357153241964268047649965636440496229929763908707262105156418139076687799640659612139520',
+            (string) $q->bitwise_leftShift(100)
+        );
+        $this->assertSame('16040470786375236704411634736986922402270120811', (string) $q->bitwise_rightShift(40));
+        $this->assertSame(
+            ['12653700304711164', '359351145846803537876', '1087172164640547415582'],
+            array_map(strval(...), $q->bitwise_split(70))
+        );
+    }
+
     public function testDivideNegativeExact(): void
     {
         // The second element of divide() is the "common residue" -- the first
