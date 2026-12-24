@@ -82,7 +82,6 @@ oUQDQgAEFuVcVb9iCUhg2cknHPE+BouHGhQ39ORjMaMI3T4RfRxr6dj5HAXdEqVZ
 -----END EC PRIVATE KEY-----');
         $this->assertInstanceOf(PrivateKey::class, $key);
         $this->assertSameNL('secp256k1', $key->getCurve());
-        //PKCS1::useNamedCurve();
         $this->assertSameNL($expected, $key->toString('PKCS1'));
     }
 
@@ -571,8 +570,6 @@ pomV7r6gmoMYteGVABfgAAAAD3ZhZ3JhbnRAdmFncmFudAECAwQFBg==
         $dom->loadXML($orig);
         $expected = $dom->C14N();
 
-        //$dom = new DOMDocument();
-        //$dom->preserveWhiteSpace = false;
         $dom->loadXML($key->toString('XML'));
         $actual = $dom->C14N();
 
@@ -1001,12 +998,6 @@ kbZNIHu+PaE0osExnxdlkiC+VYqhRANCAAS8yEueJvIAnCk++0rsD8X9dk3hAmyb
     public function testImplicitCurve(): void
     {
         PKCS1::setImplicitCurve(new secp384r1());
-
-        /*
-        $temp = ['implicitCurve' => new ExplicitNull()];
-        $output = ASN1::encodeDER($temp, Maps\ECParameters::MAP);
-        echo base64_encode($output);
-        */
 
         $key = '-----BEGIN EC PARAMETERS-----
 BQA=

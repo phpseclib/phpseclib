@@ -31,16 +31,6 @@ class Curve25519 extends Montgomery
         $this->p = [$this->factory->newInteger(new BigInteger(9))];
         // 2^252 + 0x14def9dea2f79cd65812631a5cf5d3ed
         $this->setOrder(new BigInteger('1000000000000000000000000000000014DEF9DEA2F79CD65812631A5CF5D3ED', 16));
-
-        /*
-        $this->setCoefficients(
-            new BigInteger('486662'), // a
-        );
-        $this->setBasePoint(
-            new BigInteger(9),
-            new BigInteger('14781619447589544791020593568409986887264606134616475288964881837755586237401')
-        );
-        */
     }
 
     /**
@@ -52,9 +42,6 @@ class Curve25519 extends Montgomery
     {
         $d = $d->toBytes();
         $d = str_pad($d, 32, "\0", STR_PAD_LEFT);
-
-        //$r = strrev(sodium_crypto_scalarmult($d, strrev($p[0]->toBytes())));
-        //return [$this->factory->newInteger(new BigInteger($r, 256))];
 
         $d &= "\xF8" . str_repeat("\xFF", 30) . "\x7F";
         $d = strrev($d);

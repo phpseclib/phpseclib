@@ -33,19 +33,16 @@ abstract class RSAES_OAEP_params
                 'constant' => 0,
                 'optional' => true,
                 'explicit' => true,
-                //'default'  => 'sha1'
             ] + HashAlgorithm::MAP,
             'maskGenAlgorithm' => [
                 'constant' => 1,
                 'optional' => true,
                 'explicit' => true,
-                //'default'  => 'mgf1SHA1'
             ] + MaskGenAlgorithm::MAP,
             'pSourceAlgorithm' => [
                 'constant' => 2,
                 'optional' => true,
                 'explicit' => true,
-                //'default' => 'pSpecifiedEmpty,
             ] + PSourceAlgorithm::MAP,
         ],
     ];

@@ -231,13 +231,7 @@ abstract class PKCS8 extends PKCS
         if (!in_array($oid, ['id-Ed25519', 'id-Ed448', 'id-X25519', 'id-X448'], true)) {
             $key['privateKeyAlgorithm']['parameters'] = $params;
         }
-        //if (!empty($attr)) {
-        //    $key['attributes'] = $attr;
-        //}
-        //if (!empty($publicKey)) {
-        //    $key['version'] = 'v2';
-        //    $key['publicKey'] = $publicKey;
-        //}
+        // TODO: support attributes and, with version v2, the public key
         $key = ASN1::encodeDER($key, Maps\OneAsymmetricKey::MAP);
         if (isset($password)) {
             $crypto = self::getCryptoObjectFromParams($password, $options);

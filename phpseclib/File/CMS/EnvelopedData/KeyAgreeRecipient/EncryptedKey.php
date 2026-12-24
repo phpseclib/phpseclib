@@ -129,9 +129,7 @@ class EncryptedKey implements DerivableKey, SearchableKey, \ArrayAccess, \Counta
             $cek = self::unwrapAES($kek, $iv, $encryptedKey);
         }
 
-        //if (!$this->cms instanceof Constructed) {
         $this->cms->cek = $cek;
-        //}
 
         return $this;
     }

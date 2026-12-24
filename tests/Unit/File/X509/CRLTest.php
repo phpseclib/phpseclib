@@ -102,7 +102,6 @@ A4GBACQPK28znZ0+OgOS3vLoFvulom5nHhjtQFY/eunA55ZeyaaHXP2mw0GD9r0m
 Hhx6hB0t2yoX8C2TdgaAgkLhfDbv3clqrSxFDk9PQ4fojvdUdeWn4/X6guhxON+6
 Sf6AuHojwnMy6vC++ADABcqhsHwOOqB+nbRvCc+xXg1bmxtY
 -----END CERTIFICATE-----');
-        //$ca->removeExtension('id-ce-subjectKeyIdentifier');
         X509::addCA("$ca");
         $crl = CRL::load('-----BEGIN X509 CRL-----
 MIIBVDCBiTBCBgkqhkiG9w0BAQowNaANMAsGCWCGSAFlAwQCAaEaMBgGCSqGSIb3

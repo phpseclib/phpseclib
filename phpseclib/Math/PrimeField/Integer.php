@@ -396,7 +396,6 @@ class Integer extends Base
 
         $mask = new BigInteger((1 << $w) - 1);
         $sub = new BigInteger(1 << $w);
-        //$sub = new BigInteger(1 << ($w - 1));
         $d = $this->toBigInteger();
         $d_i = [];
 
@@ -407,7 +406,6 @@ class Integer extends Base
 
                 $bigInteger = $d->testBit($w - 1) ?
                     $d->bitwise_and($mask)->subtract($sub) :
-                    //$sub->subtract($d->bitwise_and($mask)) :
                     $d->bitwise_and($mask);
                 // end mods
                 $d = $d->subtract($bigInteger);

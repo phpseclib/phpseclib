@@ -135,7 +135,6 @@ trait Common
                     // BinaryField rejects degrees larger than 571 so this is only needed for the order
                     $curve->setModulo(...$modulo);
                     self::checkCurveSize($modulo[0], $data['order']);
-                    //$len = ceil($modulo[0] / 8);
                     $curve->setCoefficients(
                         Strings::bin2hex((string) $data['curve']['a']),
                         Strings::bin2hex((string) $data['curve']['b'])
@@ -452,8 +451,6 @@ trait Common
         }
 
         if ($useLibsodium) {
-            //$r = pack('H*', '0900000000000000000000000000000000000000000000000000000000000000');
-            //$QA = sodium_crypto_scalarmult($dA->toBytes(), $r);
             $QA = sodium_crypto_box_publickey_from_secretkey(str_pad($dA->toBytes(), 32, chr(0), STR_PAD_LEFT));
             return [$components['curve']->convertInteger(new BigInteger(strrev($QA), 256))]; // @phpstan-ignore return.type (fixed callers use Curve25519/Curve448; Base::convertInteger() exposes only the common integer type)
         }

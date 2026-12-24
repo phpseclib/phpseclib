@@ -36,7 +36,6 @@ class OID implements BaseType, \Stringable
      */
     public function __construct(public string|Element $value)
     {
-        //$this->tryToSetName();
     }
 
     public function __debugInfo(): array

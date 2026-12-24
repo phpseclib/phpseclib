@@ -346,9 +346,6 @@ class Hash implements \Stringable
         };
 
         if (in_array(substr($hash, 0, 5), ['shake', 'kecca'], true)) {
-            //preg_match('#(\d+)$#', $hash, $matches);
-            //$this->parameters['capacity'] = 2 * $matches[1]; // 1600 - $this->blockSize
-            //$this->parameters['rate'] = 1600 - $this->parameters['capacity']; // == $this->blockSize
             if (!$this->paddingType) {
                 $this->paddingType = self::PADDING_SHA3;
             }
@@ -453,7 +450,6 @@ class Hash implements \Stringable
         // Define total key needed for all iterations using KDF.
         // L1Key reuses most key material between iterations.
         //
-        //$L1Key  = $this->kdf(1, 1024 + ($iters - 1) * 16);
         $L1Key  = $this->kdf(1, (1024 + ($iters - 1)) * 16);
         $L2Key  = $this->kdf(2, $iters * 24);
         $L3Key1 = $this->kdf(3, $iters * 64);
@@ -1100,7 +1096,6 @@ class Hash implements \Stringable
                 $temp = chr(0x1F) . str_repeat("\0", $padLength - 1);
                 $temp[$padLength - 1] = $temp[$padLength - 1] | chr(0x80);
                 return $temp;
-            //case self::PADDING_SHA3:
             default:
                 // from https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.202.pdf#page=36
                 return $padLength === 1 ? chr(0x86) : chr(0x06) . str_repeat("\0", $padLength - 2) . chr(0x80);
