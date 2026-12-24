@@ -38,11 +38,7 @@ class Unit_Net_SFTPUnitTest extends PhpseclibTestCase
 
     public function testGetWithShortReads()
     {
-<<<<<<< HEAD
         self::requireInternals('phpseclib\Net\SFTP');
-=======
-        self::requireInternals('Net_SFTP');
->>>>>>> 1.0
 
         $contents = implode(',', range(1, 20000));
 
@@ -61,11 +57,7 @@ class Unit_Net_SFTPUnitTest extends PhpseclibTestCase
 
     public function testGetWithFailedRead()
     {
-<<<<<<< HEAD
         self::requireInternals('phpseclib\Net\SFTP');
-=======
-        self::requireInternals('Net_SFTP');
->>>>>>> 1.0
 
         $contents = implode(',', range(1, 20000));
 
@@ -85,11 +77,7 @@ class Unit_Net_SFTPUnitTest extends PhpseclibTestCase
 
     public function testGetWithFailedLocalWrite()
     {
-<<<<<<< HEAD
         self::requireInternals('phpseclib\Net\SFTP');
-=======
-        self::requireInternals('Net_SFTP');
->>>>>>> 1.0
 
         $contents = implode(',', range(1, 20000));
         $sftp = new SFTPUnitTest_FileSFTP($contents);
@@ -108,11 +96,7 @@ class Unit_Net_SFTPUnitTest extends PhpseclibTestCase
 
     public function testGetWithEndOfFileFlag()
     {
-<<<<<<< HEAD
         self::requireInternals('phpseclib\Net\SFTP');
-=======
-        self::requireInternals('Net_SFTP');
->>>>>>> 1.0
 
         $sftp = new SFTPUnitTest_ReplySFTP(6);
         // the reply to OPEN, then the reply to READ, which has the data and, as SFTPv6 allows, an end-of-file flag,
@@ -134,11 +118,7 @@ class SFTPUnitTest_ListingInterrupted extends Exception
 /**
  * Reads the SFTP packets in $responses from memory instead of from a server
  */
-<<<<<<< HEAD
 class SFTPUnitTest_ReplySFTP extends SFTP
-=======
-class SFTPUnitTest_ReplySFTP extends Net_SFTP
->>>>>>> 1.0
 {
     /**
      * SFTP packets waiting to be read
@@ -153,11 +133,7 @@ class SFTPUnitTest_ReplySFTP extends Net_SFTP
         parent::__construct('localhost');
 
         // what logging in and starting the SFTP subsystem would have set up
-<<<<<<< HEAD
         $this->bitmap = self::MASK_LOGIN;
-=======
-        $this->bitmap = NET_SSH2_MASK_LOGIN;
->>>>>>> 1.0
         $this->pwd = '/home/test';
         $this->version = $version;
         $this->use_request_id = true;
@@ -221,11 +197,7 @@ class SFTPUnitTest_FakeSFTP extends SFTP
 /**
  * Serves one file from memory instead of a server, by answering SFTP requests on the SSH channel
  */
-<<<<<<< HEAD
 class SFTPUnitTest_FileSFTP extends SFTP
-=======
-class SFTPUnitTest_FileSFTP extends Net_SFTP
->>>>>>> 1.0
 {
     var $contents;
 
@@ -250,11 +222,7 @@ class SFTPUnitTest_FileSFTP extends Net_SFTP
         $this->contents = $contents;
 
         // what logging in and starting the SFTP subsystem would have set up
-<<<<<<< HEAD
         $this->bitmap = self::MASK_LOGIN;
-=======
-        $this->bitmap = NET_SSH2_MASK_LOGIN;
->>>>>>> 1.0
         $this->pwd = '/home/test';
         $this->version = 3;
         $this->use_request_id = true;
