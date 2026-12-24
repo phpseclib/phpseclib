@@ -769,7 +769,7 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      */
     public static function registerExtension(string $id, array $mapping): void
     {
-        if (!is_bool(self::getMapping($id))) {
+        if (is_array(self::getMapping($id))) {
             throw new InvalidStateException(
                 "Extension $id has already been defined with a different mapping."
             );
