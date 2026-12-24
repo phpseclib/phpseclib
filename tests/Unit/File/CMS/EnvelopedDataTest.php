@@ -425,6 +425,29 @@ FndAlFnyh782RoE6ORRHxKgaO1qomK0ewReUTrO6mEt1SdbQDAHJX8XU2ro43Xl9
         $this->assertSame("hello, world!\n", $decrypted);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('github2605')]
+    public function testFindKeyTransWithSubjectKeyID(): void
+    {
+        $private = RSA::createKey(1024);
+        $x509 = new X509($private->getPublicKey());
+        $x509->setDN('O=phpseclib demo');
+        $x509->setSubjectKeyIdentifier('zzz');
+        $x509->setExtension('id-ce-keyUsage', ['keyEncipherment']);
+        $private->sign($x509);
+
+        $cms = new CMS\EncryptedData('hello, world!');
+        $cms->createNewRecipientFromX509($x509, CMS::KEY_ID);
+
+        $cms = CMS::load("$cms");
+        $this->assertInstanceOf(CMS\EncryptedData::class, $cms);
+        $recipient = $cms->findRecipient($x509);
+        $this->assertInstanceOf(KeyTransRecipient::class, $recipient);
+        $this->assertSame('hello, world!', $recipient->withKey($private)->decrypt());
+
+        $x509->setSubjectKeyIdentifier('yyy');
+        $this->assertNull($cms->findRecipient($x509));
+    }
+
     public function testFindKeyAgreementWithX509(): void
     {
         $cms = CMS::load('-----BEGIN CMS-----

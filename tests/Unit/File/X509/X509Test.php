@@ -25,6 +25,7 @@ use phpseclib4\File\ASN1\Types\Boolean;
 use phpseclib4\File\ASN1\Types\OctetString;
 use phpseclib4\File\ASN1\Types\PrintableString;
 use phpseclib4\File\ASN1\Types\UTF8String;
+use phpseclib4\File\CMS;
 use phpseclib4\File\CRL;
 use phpseclib4\File\X509;
 use phpseclib4\Math\BigInteger;
@@ -887,6 +888,23 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
 
         $cert->setExtension('id-ce-basicConstraints', ['cA' => true]);
         $this->assertTrue($cert->isIssuerOf($cert));
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('github2605')]
+    public function testIsIssuerOfSubjectKeyIdentifier(): void
+    {
+        $cert = new X509();
+        $cert->setSubjectKeyIdentifier('zzz');
+        $cert->setExtension('id-ce-keyUsage', ['digitalSignature']);
+        $sid = CMS::createSIDRID($cert, CMS::KEY_ID);
+        $this->assertTrue($cert->isIssuerOf($sid, ['digitalSignature']));
+        $this->assertFalse($cert->isIssuerOf($sid, ['keyEncipherment']));
+
+        $cert->setSubjectKeyIdentifier('yyy');
+        $this->assertFalse($cert->isIssuerOf($sid, ['digitalSignature']));
+
+        $cert->removeExtension('id-ce-subjectKeyIdentifier');
+        $this->assertFalse($cert->isIssuerOf($sid, ['digitalSignature']));
     }
 
     public function testAuthorityInfoAccessIssuerMustBeCA(): void
