@@ -37,6 +37,10 @@ abstract class EvalBarrett extends Base
      *
      * This calls a dynamically generated loop unrolled function that's specific to a given modulo.
      * Array lookups are avoided as are if statements testing for how many bits the host OS supports, etc.
+     *
+     * @param list<int> $n
+     * @param list<int> $m
+     * @return list<int>
      */
     protected static function reduce(array $n, array $m, string $class): array
     {
@@ -174,6 +178,8 @@ abstract class EvalBarrett extends Base
 
     /**
      * Inline Multiply (unknown, known)
+     *
+     * @param list<int> $arr
      */
     private static function generateInlineMultiply(string $input, array $arr, string $output, string $class): string
     {
@@ -336,6 +342,8 @@ abstract class EvalBarrett extends Base
      * Inline Subtraction 1
      *
      * For when $unknown is more digits than $known. This is the easier use case to optimize for.
+     *
+     * @param list<int> $known
      */
     private static function generateInlineSubtract1(string $unknown, array $known, string $result, string $class): string
     {
@@ -394,6 +402,8 @@ abstract class EvalBarrett extends Base
      * Inline Comparison
      *
      * If $unknown >= $known then loop
+     *
+     * @param list<int> $known
      */
     private static function generateInlineCompare(array $known, string $unknown, string $subcode): string
     {
