@@ -47,6 +47,38 @@ use function substr;
 
 final class SFTPUnitTest extends PhpseclibTestCase
 {
+    private static function createSortableSFTP(): SFTP
+    {
+        $names = pack('N', 3);
+        $names .= Strings::packSSH2('sNCss', 'b', Attribute::OWNERGROUP, FileType::REGULAR, 'bob', 'staff');
+        $names .= Strings::packSSH2('sNCss', 'a', Attribute::OWNERGROUP, FileType::REGULAR, 'alice', 'users');
+        $names .= Strings::packSSH2('sNCss', 'dir', Attribute::OWNERGROUP, FileType::DIRECTORY, 'root', 'root');
+        return self::createScriptedSFTP(4, [
+            pack('NCN', 15, PacketType::HANDLE, 1) . Strings::packSSH2('s', 'handle'),
+            pack('NCN', 5 + strlen($names), PacketType::NAME, 1) . $names,
+            pack('NCN4', 17, PacketType::STATUS, 1, StatusCode::EOF, 0, 0),
+            pack('NCN4', 17, PacketType::STATUS, 1, StatusCode::OK, 0, 0),
+        ]);
+    }
+
+    public function testListOrderByOwnerAndGroup(): void
+    {
+        $sftp = self::createSortableSFTP();
+        $sftp->setListOrder('owner', SORT_ASC);
+        $this->assertSame(['dir', 'a', 'b'], $sftp->nlist());
+
+        $sftp = self::createSortableSFTP();
+        $sftp->setListOrder('group', SORT_DESC);
+        $this->assertSame(['dir', 'a', 'b'], array_keys($sftp->rawlist()));
+    }
+
+    public function testListDirectoriesFirstWithoutSortingFiles(): void
+    {
+        $sftp = self::createSortableSFTP();
+        $sftp->setListOrder(true);
+        $this->assertSame(['dir', 'b', 'a'], $sftp->nlist());
+    }
+
     public function testRecursiveRawlist(): void
     {
         $sftp = self::createSFTP();
