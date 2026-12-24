@@ -15,6 +15,17 @@ declare(strict_types=1);
 
 namespace phpseclib4\Math\BigInteger\Engines;
 
+use function array_pop;
+use function count;
+use function end;
+use function floor;
+use function fmod;
+use function reset;
+use function str_pad;
+use function strlen;
+use function substr;
+use function unpack;
+
 /**
  * Pure-PHP 32-bit Engine.
  *

@@ -33,8 +33,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
-use SensitiveParameter;
-use Stringable;
 use phpseclib4\Crypt\Common\Traits\PKCS12Helper;
 use phpseclib4\Exception\{
     BadMethodCallException,
@@ -47,11 +45,43 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Math\{BigInteger, PrimeField};
 
+use function abs;
+use function array_values;
+use function ceil;
+use function chr;
+use function chunk_split;
+use function count;
+use function fmod;
+use function fseek;
+use function ftell;
+use function hash;
+use function hash_final;
+use function hash_hmac;
+use function hash_init;
+use function hash_update_stream;
+use function in_array;
+use function intval;
+use function is_array;
+use function is_resource;
+use function is_string;
+use function max;
+use function pack;
+use function preg_match;
+use function rewind;
+use function str_pad;
+use function str_repeat;
+use function str_replace;
+use function str_split;
+use function strlen;
+use function strtolower;
+use function substr;
+use function unpack;
+
 /**
  * @author  Jim Wigginton <terrafrost@php.net>
  * @author  Andreas Fischer <bantu@phpbb.com>
  */
-class Hash implements Stringable
+class Hash implements \Stringable
 {
     use PKCS12Helper;
 
@@ -200,7 +230,7 @@ class Hash implements Stringable
      *
      * Keys can be of any length.
      */
-    public function setKey(#[SensitiveParameter] ?string $key = null): void
+    public function setKey(#[\SensitiveParameter] ?string $key = null): void
     {
         $this->key = $key;
         $this->computeKey();
@@ -1477,7 +1507,7 @@ class Hash implements Stringable
     // from https://www.rfc-editor.org/rfc/rfc7292#appendix-B.2
     // this is mostly the same as SymmetricKey::setPassword()'s implementation of pkcs12
     public function setPassword(
-        #[SensitiveParameter] string $password,
+        #[\SensitiveParameter] string $password,
         string $salt,
         int $iterationCount
     ): void {

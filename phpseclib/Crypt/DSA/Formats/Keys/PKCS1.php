@@ -29,14 +29,14 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\DSA\Formats\Keys;
 
-use Exception;
-use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\Formats\Keys\PKCS1 as Progenitor;
 use phpseclib4\Exception\{UnexpectedValueException, UnsupportedValueException};
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Maps;
 use phpseclib4\Math\BigInteger;
+
+use function chunk_split;
 
 /**
  * PKCS#1 Formatted DSA Key Handler
@@ -62,8 +62,8 @@ abstract class PKCS1 extends Progenitor
      * }
      */
     public static function load(
-        #[SensitiveParameter] string $key,
-        #[SensitiveParameter] ?string $password = null
+        #[\SensitiveParameter] string $key,
+        #[\SensitiveParameter] ?string $password = null
     ): array {
         $key = parent::loadHelper($key, $password);
 
@@ -71,7 +71,7 @@ abstract class PKCS1 extends Progenitor
 
         try {
             return ASN1::map($decoded, Maps\DSAParams::MAP)->toArray(); // @phpstan-ignore method.notFound
-        } catch (Exception) {
+        } catch (\Exception) {
         }
 
         try {
@@ -80,7 +80,7 @@ abstract class PKCS1 extends Progenitor
                 throw new UnsupportedValueException('DSA Private Keys only work when the version number is 0');
             }
             return $key;
-        } catch (Exception) {
+        } catch (\Exception) {
         }
 
         // PKCS1 DSA public keys are not supported by phpseclib since they can't be used to do
@@ -106,7 +106,7 @@ abstract class PKCS1 extends Progenitor
             if (ASN1::map($decoded, Maps\DSAPublicKey::MAP) instanceof BigInteger) {
                 throw new UnsupportedValueException('Key appears to be a DSAPublicKey, which is unsupported');
             }
-        } catch (Exception) {
+        } catch (\Exception) {
         }
 
         throw new UnexpectedValueException('Unable to perform ASN1 mapping');
@@ -140,8 +140,8 @@ abstract class PKCS1 extends Progenitor
         BigInteger $q,
         BigInteger $g,
         BigInteger $y,
-        #[SensitiveParameter] BigInteger $x,
-        #[SensitiveParameter] ?string $password = null,
+        #[\SensitiveParameter] BigInteger $x,
+        #[\SensitiveParameter] ?string $password = null,
         array $options = []
     ): string {
         $key = [

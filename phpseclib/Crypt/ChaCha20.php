@@ -15,8 +15,20 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
-use SensitiveParameter;
 use phpseclib4\Exception\{BadDecryptionException, InvalidStateException, LengthException};
+
+use function extension_loaded;
+use function function_exists;
+use function hash_equals;
+use function openssl_decrypt;
+use function openssl_encrypt;
+use function pack;
+use function sodium_crypto_aead_chacha20poly1305_encrypt;
+use function sodium_crypto_aead_chacha20poly1305_ietf_decrypt;
+use function sodium_crypto_aead_chacha20poly1305_ietf_encrypt;
+use function strlen;
+use function substr;
+use function unpack;
 
 /**
  * Pure-PHP implementation of ChaCha20.
@@ -94,7 +106,7 @@ class ChaCha20 extends Salsa20
      * @see Common\SymmetricKey::decrypt()
      * @see self::crypt()
      */
-    public function encrypt(#[SensitiveParameter] string $plaintext): string
+    public function encrypt(#[\SensitiveParameter] string $plaintext): string
     {
         $this->setup();
         return match ($this->engine) {
@@ -128,7 +140,7 @@ class ChaCha20 extends Salsa20
      *
      * @see self::encrypt()
      */
-    private function encrypt_with_libsodium(#[SensitiveParameter] string $plaintext): string
+    private function encrypt_with_libsodium(#[\SensitiveParameter] string $plaintext): string
     {
         $params = [$plaintext, $this->aad, $this->nonce, $this->key];
         $ciphertext = strlen($this->nonce) === 8 ?
@@ -152,7 +164,7 @@ class ChaCha20 extends Salsa20
         return $newciphertext;
     }
 
-    private function encrypt_with_openssl_aead(#[SensitiveParameter] string $plaintext): string
+    private function encrypt_with_openssl_aead(#[\SensitiveParameter] string $plaintext): string
     {
         return openssl_encrypt($plaintext, 'chacha20-poly1305', $this->key, OPENSSL_RAW_DATA, $this->nonce, $this->newtag, $this->aad);
     }

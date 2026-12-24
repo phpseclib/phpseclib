@@ -28,6 +28,11 @@ use phpseclib4\Exception\{InvalidStateException, UnexpectedValueException, Unsup
 use phpseclib4\Math\{BigInteger, PrimeField};
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
 
+use function array_fill;
+use function count;
+use function max;
+use function ord;
+
 /**
  * Curves over y^2 = x^3 + a*x + b
  *

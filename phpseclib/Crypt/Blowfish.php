@@ -114,9 +114,20 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
-use SensitiveParameter;
 use phpseclib4\Crypt\Common\BlockCipher;
 use phpseclib4\Exception\{BadConfigurationException, LengthException};
+
+use function array_map;
+use function array_values;
+use function count;
+use function defined;
+use function hash;
+use function intval;
+use function is_float;
+use function pack;
+use function sprintf;
+use function substr;
+use function unpack;
 
 /**
  * Pure-PHP implementation of Blowfish.
@@ -419,7 +430,7 @@ class Blowfish extends BlockCipher
     /**
      * bcrypt
      */
-    private static function bcrypt_hash(#[SensitiveParameter] string $sha2pass, string $sha2salt): string
+    private static function bcrypt_hash(#[\SensitiveParameter] string $sha2pass, string $sha2salt): string
     {
         $p = self::$parray;
         $sbox = self::$sbox;
@@ -447,7 +458,7 @@ class Blowfish extends BlockCipher
      * Performs OpenSSH-style bcrypt
      */
     public static function bcrypt_pbkdf(
-        #[SensitiveParameter] string $pass,
+        #[\SensitiveParameter] string $pass,
         string $salt,
         int $keylen,
         int $rounds

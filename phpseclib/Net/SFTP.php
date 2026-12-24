@@ -35,9 +35,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Net;
 
-use Closure;
-use Exception;
-use SensitiveParameter;
 use phpseclib4\Common\Functions\{Files, Strings};
 use phpseclib4\Exception\{
     ConnectionClosedException,
@@ -61,7 +58,55 @@ use phpseclib4\Net\SFTP\{
     StatusCode
 };
 use phpseclib4\Net\SSH2\MessageType as SSH2MessageType;
-use stdClass;
+
+use function array_diff;
+use function array_keys;
+use function array_map;
+use function array_merge;
+use function array_pop;
+use function array_shift;
+use function array_slice;
+use function array_unshift;
+use function count;
+use function defined;
+use function explode;
+use function fclose;
+use function feof;
+use function fopen;
+use function fread;
+use function fseek;
+use function fstat;
+use function fwrite;
+use function hrtime;
+use function implode;
+use function in_array;
+use function is_array;
+use function is_bool;
+use function is_file;
+use function is_null;
+use function is_object;
+use function is_resource;
+use function is_string;
+use function min;
+use function ord;
+use function pack;
+use function preg_match;
+use function preg_replace;
+use function rewind;
+use function round;
+use function stat;
+use function str_contains;
+use function str_starts_with;
+use function strcasecmp;
+use function stream_copy_to_stream;
+use function stream_get_meta_data;
+use function strlen;
+use function strval;
+use function substr;
+use function time;
+use function touch;
+use function uasort;
+use function unpack;
 
 /**
  * Pure-PHP implementations of SFTP.
@@ -248,7 +293,7 @@ class SFTP extends SSH2
      * Rather than always having to open a directory and close it immediately there after to see if a file is a directory
      * we'll cache the results.
      *
-     * @var array<array-key, array<mixed>|stdClass>
+     * @var array<array-key, array<mixed>|\stdClass>
      * @see self::_update_stat_cache()
      * @see self::_remove_from_stat_cache()
      * @see self::_query_stat_cache()
@@ -869,10 +914,10 @@ class SFTP extends SSH2
     /**
      * Returns a detailed list of files in the given directory
      *
-     * @param ?Closure(string, string, array<array-key, int|float|string>):void $onFile Callback invoked for each file found. The parameters are: directory, filename, attributes.
-     * @return ($recursive is true ? array<array-key, array<mixed>|stdClass> : array<array-key, array<array-key, int|float|string>>)
+     * @param ?\Closure(string, string, array<array-key, int|float|string>):void $onFile Callback invoked for each file found. The parameters are: directory, filename, attributes.
+     * @return ($recursive is true ? array<array-key, array<mixed>|\stdClass> : array<array-key, array<array-key, int|float|string>>)
      */
-    public function rawlist(string $dir = '.', bool $recursive = false, ?Closure $onFile = null): array
+    public function rawlist(string $dir = '.', bool $recursive = false, ?\Closure $onFile = null): array
     {
         return $this->rawlist_helper($dir, $recursive, $onFile, 0);
     }
@@ -880,10 +925,10 @@ class SFTP extends SSH2
     /**
      * Helper method for rawlist
      *
-     * @param ?Closure(string, string, array<array-key, int|float|string>):void $onFile Callback invoked for each file found. The parameters are: directory, filename, attributes.
-     * @return ($recursive is true ? array<array-key, array<mixed>|stdClass> : array<array-key, array<array-key, int|float|string>>)
+     * @param ?\Closure(string, string, array<array-key, int|float|string>):void $onFile Callback invoked for each file found. The parameters are: directory, filename, attributes.
+     * @return ($recursive is true ? array<array-key, array<mixed>|\stdClass> : array<array-key, array<array-key, int|float|string>>)
      */
-    private function rawlist_helper(string $dir, bool $recursive, ?Closure $onFile, int $depth): array
+    private function rawlist_helper(string $dir, bool $recursive, ?\Closure $onFile, int $depth): array
     {
         try {
             $files = $this->readlist($dir, true, $onFile);
@@ -926,10 +971,10 @@ class SFTP extends SSH2
     /**
      * Reads a list, be it detailed or not, of files in the given directory
      *
-     * @param null|Closure(string, string, array<array-key, int|float|string>):void $onFile Callback invoked for each file found. The parameters are: directory, filename, attributes.
+     * @param null|\Closure(string, string, array<array-key, int|float|string>):void $onFile Callback invoked for each file found. The parameters are: directory, filename, attributes.
      * @return ($raw is true ? array<array-key, array<array-key, int|float|string>> : list<string>)
      */
-    private function readlist(string $dir, bool $raw = true, ?Closure $onFile = null): array
+    private function readlist(string $dir, bool $raw = true, ?\Closure $onFile = null): array
     {
         $this->precheck();
 
@@ -1102,7 +1147,7 @@ class SFTP extends SSH2
     /**
      * Save files / directories to cache
      *
-     * @param stdClass|array<mixed> $value
+     * @param \stdClass|array<mixed> $value
      */
     private function update_stat_cache(string $path, object|array $value): void
     {
@@ -1168,7 +1213,7 @@ class SFTP extends SSH2
      *
      * Returns object for files, array for directories and null if it's neither
      *
-     * @return stdClass|array<array-key, array<mixed>|stdClass>|null
+     * @return \stdClass|array<array-key, array<mixed>|\stdClass>|null
      */
     private function query_stat_cache(string $path): object|array|null
     {
@@ -1233,7 +1278,7 @@ class SFTP extends SSH2
 
         try {
             $stat = $this->stat_helper($filename, SFTPPacketType::STAT);
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             $this->remove_from_stat_cache($filename);
             throw $e;
         }
@@ -1300,7 +1345,7 @@ class SFTP extends SSH2
 
         try {
             $lstat = $this->stat_helper($filename, SFTPPacketType::LSTAT);
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             $this->remove_from_stat_cache($filename);
             throw $e;
         }
@@ -1700,7 +1745,7 @@ class SFTP extends SSH2
                 $temp = implode('/', $temp);
                 try {
                     $this->mkdir_helper($temp, $mode);
-                } catch (Exception $e) {
+                } catch (\Exception $e) {
                     // if we're trying to create /home/user/path/to/whatever and /home/user already exists,
                     // exceptions will be thrown, but that doesn't mean we can't try successive directories
                     // until we succeed
@@ -1786,15 +1831,15 @@ class SFTP extends SSH2
      *
      * {@internal ASCII mode for SFTPv4/5/6 can be supported by adding a new function - SFTP::setMode().}
      *
-     * @param  resource|string|Closure $data
+     * @param  resource|string|\Closure $data
      */
     public function put(
         string $remote_file,
-        #[SensitiveParameter] mixed $data,
+        #[\SensitiveParameter] mixed $data,
         int $mode = self::SOURCE_STRING,
         int $start = -1,
         int $local_start = -1,
-        ?Closure $progressCallback = null
+        ?\Closure $progressCallback = null
     ): void {
         $this->precheck();
 
@@ -1840,7 +1885,7 @@ class SFTP extends SSH2
         $dataCallback = false;
         switch (true) {
             case $mode & self::SOURCE_CALLBACK:
-                if (!$data instanceof Closure) {
+                if (!$data instanceof \Closure) {
                     throw new InvalidArgumentException("\$data should be a Closure if you specify SOURCE_CALLBACK flag");
                 }
                 $dataCallback = $data;
@@ -1908,7 +1953,7 @@ class SFTP extends SSH2
             $packet = pack('Na*N3a*', strlen($handle), $handle, (int) ($subtemp / 4294967296), $subtemp, strlen($temp), $temp);
             try {
                 $this->send_sftp_packet(SFTPPacketType::WRITE, $packet, $j);
-            } catch (Exception $e) {
+            } catch (\Exception $e) {
                 if ($mode & self::SOURCE_LOCAL_FILE) {
                     // @phpstan-ignore variable.undefined (SOURCE_CALLBACK and SOURCE_LOCAL_FILE select mutually exclusive input sources.)
                     fclose($fp);
@@ -1929,7 +1974,7 @@ class SFTP extends SSH2
 
         try {
             $this->read_put_responses_count($i);
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             throw $e;
         } finally {
             if (($mode & self::SOURCE_LOCAL_FILE) && isset($fp) && is_resource($fp)) {
@@ -2014,13 +2059,13 @@ class SFTP extends SSH2
      *
      * $offset and $length can be used to download files in chunks.
      *
-     * $local_file can be a file name, a resource or a Closure. Strings are always treated as file names, even if they're
+     * $local_file can be a file name, a resource or a \Closure. Strings are always treated as file names, even if they're
      * the name of a function.
      *
-     * @param string|null|resource|Closure $local_file
+     * @param string|null|resource|\Closure $local_file
      * @return ($local_file is null ? string : null)
      */
-    public function get(string $remote_file, mixed $local_file = null, int $offset = 0, int $length = -1, ?Closure $progressCallback = null): ?string
+    public function get(string $remote_file, mixed $local_file = null, int $offset = 0, int $length = -1, ?\Closure $progressCallback = null): ?string
     {
         $this->precheck();
 
@@ -2043,7 +2088,7 @@ class SFTP extends SSH2
             $fp = Files::open($local_file, 'wb');
         }
 
-        $fclose_check = isset($local_file) && (!$local_file instanceof Closure) && !is_resource($local_file);
+        $fclose_check = isset($local_file) && (!$local_file instanceof \Closure) && !is_resource($local_file);
 
         $start = $offset;
         $read = 0;
@@ -2059,7 +2104,7 @@ class SFTP extends SSH2
                 $packet = Strings::packSSH2('sN3', $handle, $tempoffset / 4294967296, $tempoffset, $packet_size);
                 try {
                     $this->send_sftp_packet(SFTPPacketType::READ, $packet, $i);
-                } catch (Exception $e) {
+                } catch (\Exception $e) {
                     if ($fclose_check) {
                         // @phpstan-ignore variable.undefined ($fclose_check is only true for a string $local_file, whose setup branch assigns $fp via Files::open, which throws on failure.)
                         fclose($fp);
@@ -2111,7 +2156,7 @@ class SFTP extends SSH2
                         $sizes[$request_id] -= $received;
                         if (!isset($local_file)) {
                             $content .= $temp;
-                        } elseif ($local_file instanceof Closure) {
+                        } elseif ($local_file instanceof \Closure) {
                             $local_file($temp);
                         } else {
                             // @phpstan-ignore variable.undefined (this else requires $local_file to be a string or resource per the documented domain, both of which assign $fp in the setup above.)
@@ -2129,7 +2174,7 @@ class SFTP extends SSH2
                             $packet = Strings::packSSH2('sN3', $handle, $offset / 4294967296, $offset, $sizes[$request_id]);
                             try {
                                 $this->send_sftp_packet(SFTPPacketType::READ, $packet, $request_id);
-                            } catch (Exception $e) {
+                            } catch (\Exception $e) {
                                 if ($fclose_check) {
                                     // @phpstan-ignore variable.undefined ($fclose_check is only true for a string $local_file, whose setup branch assigns $fp via Files::open, which throws on failure.)
                                     fclose($fp);
@@ -2444,7 +2489,7 @@ class SFTP extends SSH2
     /**
      * Recursively go through rawlist() output to get the total filesize
      *
-     * @param array<array-key, array<mixed>|stdClass> $files
+     * @param array<array-key, array<mixed>|\stdClass> $files
      */
     private static function recursiveFilesize(array $files): int|float
     {
@@ -2825,7 +2870,7 @@ class SFTP extends SSH2
      * @see self::_get_sftp_packet()
      * @see self::send_channel_packet()
      */
-    private function send_sftp_packet(int $type, #[SensitiveParameter] string $data, int $request_id = 1): void
+    private function send_sftp_packet(int $type, #[\SensitiveParameter] string $data, int $request_id = 1): void
     {
         // in SSH2.php the timeout is cumulative per function call. eg. exec() will
         // timeout after 10s. but for SFTP.php it's cumulative per packet

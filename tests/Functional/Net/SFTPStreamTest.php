@@ -14,6 +14,23 @@ use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Net\SFTP\Stream;
 use phpseclib4\Net\SSH2;
 
+use function array_slice;
+use function count;
+use function fclose;
+use function feof;
+use function file_get_contents;
+use function filesize;
+use function fopen;
+use function fread;
+use function fwrite;
+use function scandir;
+use function sprintf;
+use function str_repeat;
+use function stream_context_create;
+use function stream_select;
+use function stream_wrapper_unregister;
+use function touch;
+
 final class SFTPStreamTest extends SFTPTestCase
 {
     public static function setUpBeforeClass(): void

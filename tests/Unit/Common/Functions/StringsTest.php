@@ -14,6 +14,16 @@ use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function deflate_add;
+use function deflate_init;
+use function gzcompress;
+use function gzencode;
+use function inflate_init;
+use function random_bytes;
+use function str_repeat;
+use function strlen;
+use function substr;
+
 final class StringsTest extends PhpseclibTestCase
 {
     public function testDecompress(): void

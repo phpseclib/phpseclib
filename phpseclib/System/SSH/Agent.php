@@ -34,7 +34,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\System\SSH;
 
-use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\{AsymmetricKey, PublicKey};
 use phpseclib4\Crypt\PublicKeyLoader;
@@ -47,6 +46,21 @@ use phpseclib4\Exception\{
 use phpseclib4\Net\SSH2;
 use phpseclib4\System\SSH\Agent\Identity;
 use phpseclib4\System\SSH\Common\Traits\ReadBytes;
+
+use function base64_encode;
+use function current;
+use function fopen;
+use function fsockopen;
+use function fwrite;
+use function in_array;
+use function ord;
+use function pack;
+use function str_contains;
+use function str_starts_with;
+use function stream_get_transports;
+use function strlen;
+use function substr;
+use function unpack;
 
 /**
  * Pure-PHP ssh-agent client identity factory
@@ -226,7 +240,7 @@ class Agent
     /**
      * Forward data to SSH Agent and return data reply
      */
-    public function forwardData(#[SensitiveParameter] string $data): ?string
+    public function forwardData(#[\SensitiveParameter] string $data): ?string
     {
         // the server decides how agent messages are split up into SSH_MSG_CHANNEL_DATA packets. a packet can hold part of
         // a message (even less than its length), the end of one message and the start of another or several messages

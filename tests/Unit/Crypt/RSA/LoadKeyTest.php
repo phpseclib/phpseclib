@@ -10,7 +10,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\RSA;
 
-use Exception;
 use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Crypt\RC2;
@@ -34,6 +33,22 @@ use phpseclib4\File\ASN1\Maps;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+
+use function base64_decode;
+use function base64_encode;
+use function chunk_split;
+use function function_exists;
+use function hex2bin;
+use function intdiv;
+use function mb_convert_encoding;
+use function microtime;
+use function pack;
+use function preg_replace;
+use function random_bytes;
+use function str_repeat;
+use function str_replace;
+use function strlen;
+use function strtolower;
 
 final class LoadKeyTest extends PhpseclibTestCase
 {
@@ -1816,7 +1831,7 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
             $e = null;
             try {
                 PublicKeyLoader::load($encrypted);
-            } catch (Exception $e) {
+            } catch (\Exception $e) {
             }
             $this->assertInstanceOf(PasswordNeededException::class, $e, "The $format key was not encrypted");
         }
@@ -1831,13 +1846,13 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
     }
 
     /**
-     * Malformed PuTTY keys must be rejected with an Exception (the type callers catch),
-     * never an uncaught Error such as a TypeError or "Call to a member function on null".
+     * Malformed PuTTY keys must be rejected with an \Exception (the type callers catch),
+     * never an uncaught \Error such as a TypeError or "Call to a member function on null".
      */
     #[DataProvider('malformedPuTTYKeys')]
     public function testMalformedPuTTYKeysThrowException(string $key): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(\Exception::class);
         PublicKeyLoader::load($key);
     }
 

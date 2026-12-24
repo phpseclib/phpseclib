@@ -12,6 +12,9 @@ use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\PrimeField;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function base64_decode;
+use function substr;
+
 abstract class TestCase extends PhpseclibTestCase
 {
     public function testPrimeFieldWithCompositeNumbers(): void

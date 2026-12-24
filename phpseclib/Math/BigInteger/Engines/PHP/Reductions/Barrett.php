@@ -18,6 +18,13 @@ namespace phpseclib4\Math\BigInteger\Engines\PHP\Reductions;
 use phpseclib4\Math\BigInteger\Engines\PHP;
 use phpseclib4\Math\BigInteger\Engines\PHP\Base;
 
+use function array_search;
+use function array_shift;
+use function array_slice;
+use function array_unshift;
+use function count;
+use function intval;
+
 /**
  * PHP Barrett Modular Exponentiation Engine
  *

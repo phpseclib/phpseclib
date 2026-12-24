@@ -17,6 +17,8 @@ namespace phpseclib4\Math\BigInteger\Engines\BCMath;
 
 use phpseclib4\Math\BigInteger\Engines\BCMath;
 
+use function bcmul;
+
 /**
  * Sliding Window Exponentiation Engine
  *

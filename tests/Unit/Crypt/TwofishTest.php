@@ -13,6 +13,11 @@ namespace phpseclib4\Tests\Unit\Crypt;
 use phpseclib4\Crypt\Twofish;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function bin2hex;
+use function pack;
+use function str_repeat;
+use function strtolower;
+
 final class TwofishTest extends PhpseclibTestCase
 {
     public function testVectors(): void

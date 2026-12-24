@@ -15,16 +15,17 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\ASN1\Types;
 
-use Stringable;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Element;
+
+use function preg_match;
 
 /**
  * OID (Object Identifier)
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
-class OID implements BaseType, Stringable
+class OID implements BaseType, \Stringable
 {
     use Common;
 

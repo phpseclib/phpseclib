@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC;
 
-use Exception;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\{Common, EC, Hash};
 use phpseclib4\Crypt\EC\BaseCurves\{Montgomery as MontgomeryCurve, TwistedEdwards as TwistedEdwardsCurve};
@@ -22,6 +21,20 @@ use phpseclib4\Crypt\EC\Formats\Keys\PKCS1;
 use phpseclib4\Crypt\EC\Formats\Signature\ASN1 as ASN1Signature;
 use phpseclib4\Exception\{BadConfigurationException, BadMethodCallException, UnexpectedValueException};
 use phpseclib4\Math\BigInteger;
+
+use function chr;
+use function defined;
+use function function_exists;
+use function in_array;
+use function is_array;
+use function is_string;
+use function openssl_error_string;
+use function openssl_get_md_methods;
+use function openssl_verify;
+use function sodium_crypto_sign_verify_detached;
+use function strlen;
+use function strrev;
+use function substr;
 
 /**
  * EC Public Key
@@ -136,7 +149,7 @@ final class PublicKey extends EC implements Common\PublicKey
             try {
                 $R = PKCS1::extractPoint($R, $curve);
                 $R = $this->curve->convertToInternal($R);
-            } catch (Exception) {
+            } catch (\Exception) {
                 return false;
             }
 
@@ -175,7 +188,7 @@ final class PublicKey extends EC implements Common\PublicKey
 
         try {
             ['r' => $r, 's' => $s] = $format::load($signature, $this->curve);
-        } catch (Exception) {
+        } catch (\Exception) {
             return false;
         }
 

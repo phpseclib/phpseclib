@@ -25,7 +25,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC\Formats\Keys;
 
-use SensitiveParameter;
 use phpseclib4\Crypt\Common\Formats\Keys\PKCS8 as Progenitor;
 use phpseclib4\Crypt\EC\BaseCurves\{
     Base as BaseCurve,
@@ -38,6 +37,14 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Maps;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
+
+use function bin2hex;
+use function chr;
+use function str_contains;
+use function str_pad;
+use function strlen;
+use function strrev;
+use function substr;
 
 /**
  * PKCS#8 Formatted EC Key Handler
@@ -73,8 +80,8 @@ abstract class PKCS8 extends Progenitor
      * }
      */
     public static function load(
-        #[SensitiveParameter] string $key,
-        #[SensitiveParameter] ?string $password = null
+        #[\SensitiveParameter] string $key,
+        #[\SensitiveParameter] ?string $password = null
     ): array {
         // initialize_static_variables() is defined in both the trait and the parent class
         // when it's defined in two places it's the traits one that's called
@@ -158,7 +165,7 @@ abstract class PKCS8 extends Progenitor
      *     secret?: string,
      * }
      */
-    private static function loadEdDSA(#[SensitiveParameter] array $key): array
+    private static function loadEdDSA(#[\SensitiveParameter] array $key): array
     {
         $components = [];
 
@@ -205,7 +212,7 @@ abstract class PKCS8 extends Progenitor
      *     dA?: BigInteger,
      * }
      */
-    private static function loadECDH(#[SensitiveParameter] array $key): array
+    private static function loadECDH(#[\SensitiveParameter] array $key): array
     {
         $components = [];
 
@@ -288,11 +295,11 @@ abstract class PKCS8 extends Progenitor
      * } $options
      */
     public static function savePrivateKey(
-        #[SensitiveParameter] BigInteger $privateKey,
+        #[\SensitiveParameter] BigInteger $privateKey,
         BaseCurve $curve,
         array $publicKey,
-        #[SensitiveParameter] ?string $secret = null,
-        #[SensitiveParameter] ?string $password = null,
+        #[\SensitiveParameter] ?string $secret = null,
+        #[\SensitiveParameter] ?string $password = null,
         array $options = []
     ): string {
         self::initialize_static_variables();

@@ -17,6 +17,9 @@ use phpseclib4\File\CMS;
 use phpseclib4\File\X509;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function hex2bin;
+use function str_repeat;
+
 final class EncryptedDataTest extends PhpseclibTestCase
 {
     public function testDecrypt(): void

@@ -21,6 +21,22 @@ declare(strict_types=1);
 
 namespace phpseclib4\Math\BigInteger\Engines;
 
+use function abs;
+use function bcadd;
+use function bccomp;
+use function bcdiv;
+use function bcmul;
+use function bcsub;
+use function chr;
+use function extension_loaded;
+use function ltrim;
+use function pack;
+use function sprintf;
+use function str_pad;
+use function strlen;
+use function substr;
+use function unpack;
+
 /**
  * BCMath64 Engine.
  *

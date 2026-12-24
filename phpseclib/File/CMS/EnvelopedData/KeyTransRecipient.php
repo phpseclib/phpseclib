@@ -17,12 +17,13 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\CMS\EnvelopedData;
 
-use SensitiveParameter;
 use phpseclib4\Common\Functions\Arrays;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\Exception\UnsupportedAlgorithmException;
 use phpseclib4\File\ASN1\{Constructed, Maps};
 use phpseclib4\File\{ASN1, X509};
+
+use function preg_replace;
 
 class KeyTransRecipient extends Recipient implements DerivableKey, SearchableKey
 {
@@ -60,7 +61,7 @@ class KeyTransRecipient extends Recipient implements DerivableKey, SearchableKey
         }
     }
 
-    public function withKey(#[SensitiveParameter] RSA\PrivateKey $key): self
+    public function withKey(#[\SensitiveParameter] RSA\PrivateKey $key): self
     {
         $kek = &$key;
 

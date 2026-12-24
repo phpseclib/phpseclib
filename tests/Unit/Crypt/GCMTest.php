@@ -15,6 +15,11 @@ use phpseclib4\Crypt\AES;
 use phpseclib4\Exception\BadDecryptionException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function array_unshift;
+use function count;
+use function pack;
+use function str_repeat;
+
 final class GCMTest extends PhpseclibTestCase
 {
     /**

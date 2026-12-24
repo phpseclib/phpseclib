@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Net\SFTP;
 
-use ReflectionClass;
-
 /**
  * http://tools.ietf.org/html/draft-ietf-secsh-filexfer-13#section-7.1
  * the order, in this case, matters quite a lot - see \phpseclib4\Net\SFTP::_parseAttributes() to understand why
@@ -41,7 +39,7 @@ abstract class Attribute
      */
     public static function getConstants(): array
     {
-        $reflectionClass = new ReflectionClass(static::class);
+        $reflectionClass = new \ReflectionClass(static::class);
         return $reflectionClass->getConstants();
     }
 }

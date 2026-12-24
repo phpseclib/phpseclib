@@ -24,6 +24,18 @@ use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function base64_encode;
+use function bin2hex;
+use function chunk_split;
+use function hex2bin;
+use function pack;
+use function sprintf;
+use function str_repeat;
+use function str_replace;
+use function strlen;
+use function substr;
+use function trim;
+
 final class DHTest extends PhpseclibTestCase
 {
     public function testParametersWithString(): void

@@ -21,6 +21,10 @@ use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Exception\{LengthException, UnexpectedValueException};
 use phpseclib4\Math\BigInteger;
 
+use function str_pad;
+use function strlen;
+use function substr;
+
 /**
  * SSH2 Signature Handler
  *

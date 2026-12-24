@@ -13,6 +13,11 @@ namespace phpseclib4\Tests\Unit\Crypt\AES;
 use phpseclib4\Crypt\AES;
 use phpseclib4\Crypt\Rijndael;
 
+use function array_filter;
+use function array_values;
+use function in_array;
+use function str_repeat;
+
 final class OpenSSLTest extends TestCase
 {
     protected function setUp(): void

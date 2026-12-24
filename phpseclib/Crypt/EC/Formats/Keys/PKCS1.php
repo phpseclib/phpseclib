@@ -27,8 +27,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC\Formats\Keys;
 
-use Exception;
-use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\Formats\Keys\PKCS1 as Progenitor;
 use phpseclib4\Crypt\EC\BaseCurves\{
@@ -41,6 +39,14 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Maps;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
+
+use function chunk_split;
+use function is_array;
+use function str_contains;
+use function strlen;
+use function strpos;
+use function strspn;
+use function substr;
 
 /**
  * "PKCS1" (RFC5915) Formatted EC Key Handler
@@ -63,8 +69,8 @@ abstract class PKCS1 extends Progenitor
      * }
      */
     public static function load(
-        #[SensitiveParameter] string $key,
-        #[SensitiveParameter] ?string $password = null
+        #[\SensitiveParameter] string $key,
+        #[\SensitiveParameter] ?string $password = null
     ): array {
         self::initialize_static_variables();
 
@@ -106,7 +112,7 @@ abstract class PKCS1 extends Progenitor
 
         try {
             $key = ASN1::map($decoded, Maps\ECParameters::MAP)->toArray();
-        } catch (Exception) {
+        } catch (\Exception) {
             $key = null;
         }
 
@@ -135,7 +141,7 @@ abstract class PKCS1 extends Progenitor
      *
      * This used to be done with a regex but certain inputs made the regex take quadratic time
      */
-    private static function extractPEM(#[SensitiveParameter] string $key, string $label): string
+    private static function extractPEM(#[\SensitiveParameter] string $key, string $label): string
     {
         $start = strpos($key, "BEGIN $label");
         if ($start === false) {
@@ -180,11 +186,11 @@ abstract class PKCS1 extends Progenitor
      * @param array{encryptionAlgorithm?: string, ...} $options
      */
     public static function savePrivateKey(
-        #[SensitiveParameter] BigInteger $privateKey,
+        #[\SensitiveParameter] BigInteger $privateKey,
         BaseCurve $curve,
         array $publicKey,
-        #[SensitiveParameter] ?string $secret = null,
-        #[SensitiveParameter] ?string $password = null,
+        #[\SensitiveParameter] ?string $secret = null,
+        #[\SensitiveParameter] ?string $password = null,
         array $options = []
     ): string {
         self::initialize_static_variables();

@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\System\SSH;
 
+use function pack;
+use function strlen;
+use function substr;
+
 /**
  * Accepts any request and answers with the reply that its URL holds in hex
  */

@@ -31,8 +31,6 @@
 
 namespace phpseclib4\Net;
 
-use Closure;
-use SensitiveParameter;
 use phpseclib4\Common\Functions\Files;
 use phpseclib4\Exception\{
     FileSystemException,
@@ -43,6 +41,27 @@ use phpseclib4\Exception\{
     UnexpectedSSHMessageException,
     UnexpectedValueException
 };
+
+use function basename;
+use function chr;
+use function escapeshellarg;
+use function fclose;
+use function fopen;
+use function fputs;
+use function fread;
+use function fstat;
+use function in_array;
+use function is_bool;
+use function is_file;
+use function is_null;
+use function is_resource;
+use function preg_match;
+use function rewind;
+use function rtrim;
+use function stream_copy_to_stream;
+use function stream_get_meta_data;
+use function strlen;
+use function substr;
 
 /**
  * Pure-PHP implementations of SCP.
@@ -87,9 +106,9 @@ class SCP extends SSH2
      */
     public function put(
         string $remote_file,
-        #[SensitiveParameter] mixed $data,
+        #[\SensitiveParameter] mixed $data,
         int $mode = self::SOURCE_STRING,
-        ?Closure $callback = null
+        ?\Closure $callback = null
     ): void {
         if (!$this->isAuthenticated()) {
             throw new InvalidStateException('Unable to upload file. Not connected.');
@@ -171,7 +190,7 @@ class SCP extends SSH2
      *
      * @param string|resource|null $local_file
      */
-    public function get(string $remote_file, mixed $local_file = null, ?Closure $progressCallback = null): ?string
+    public function get(string $remote_file, mixed $local_file = null, ?\Closure $progressCallback = null): ?string
     {
         if (!$this->isAuthenticated()) {
             throw new InvalidStateException('Unable to download file. Not connected.');

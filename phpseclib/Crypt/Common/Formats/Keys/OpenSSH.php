@@ -17,7 +17,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\Common\Formats\Keys;
 
-use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\AES;
 use phpseclib4\Exception\{
@@ -27,6 +26,19 @@ use phpseclib4\Exception\{
     UnsupportedAlgorithmException,
     UnsupportedValueException
 };
+
+use function chr;
+use function chunk_split;
+use function implode;
+use function in_array;
+use function preg_replace;
+use function preg_split;
+use function random_bytes;
+use function str_contains;
+use function str_replace;
+use function strlen;
+use function trim;
+use function unpack;
 
 /**
  * OpenSSH Formatted RSA Key Handler
@@ -66,8 +78,8 @@ abstract class OpenSSH
      * @return array<string, mixed>
      */
     public static function load(
-        #[SensitiveParameter] string $key,
-        #[SensitiveParameter] ?string $password = null
+        #[\SensitiveParameter] string $key,
+        #[\SensitiveParameter] ?string $password = null
     ): array {
         // key format is described here:
         // https://cvsweb.openbsd.org/cgi-bin/cvsweb/src/usr.bin/ssh/PROTOCOL.key?annotate=HEAD
@@ -186,8 +198,8 @@ abstract class OpenSSH
      */
     protected static function wrapPrivateKey(
         string $publicKey,
-        #[SensitiveParameter] string $privateKey,
-        #[SensitiveParameter] ?string $password,
+        #[\SensitiveParameter] string $privateKey,
+        #[\SensitiveParameter] ?string $password,
         array $options
     ): string {
         [, $checkint] = unpack('N', random_bytes(4));

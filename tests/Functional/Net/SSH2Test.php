@@ -13,11 +13,19 @@ namespace phpseclib4\Tests\Functional\Net;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Group;
-use RuntimeException;
 use phpseclib4\Exception\NoSupportedAlgorithmsException;
 use phpseclib4\Net\SFTP;
 use phpseclib4\Net\SSH2;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
+
+use function array_filter;
+use function fsockopen;
+use function preg_match;
+use function sleep;
+use function str_repeat;
+use function substr;
+use function trim;
+use function version_compare;
 
 final class SSH2Test extends PhpseclibFunctionalTestCase
 {
@@ -409,7 +417,7 @@ final class SSH2Test extends PhpseclibFunctionalTestCase
 
     public function testMultipleExecPty(): void
     {
-        $this->expectException(RuntimeException::class);
+        $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Please close the channel (1) before trying to open it again');
 
         $ssh = $this->getSSH2Login();

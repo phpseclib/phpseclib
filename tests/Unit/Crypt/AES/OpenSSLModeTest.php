@@ -11,6 +11,13 @@ namespace phpseclib4\Tests\Unit\Crypt\AES;
 use phpseclib4\Crypt\AES;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function hex2bin;
+use function restore_error_handler;
+use function set_error_handler;
+use function str_contains;
+use function str_repeat;
+use function substr;
+
 final class OpenSSLModeTest extends PhpseclibTestCase
 {
     public function testEmulatedCTRKnownAnswer(): void
