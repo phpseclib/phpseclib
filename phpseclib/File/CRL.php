@@ -25,7 +25,7 @@ use phpseclib4\Crypt\Common\PrivateKey;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\ASN1\Maps\CRLReason;
-use phpseclib4\File\ASN1\Types\{BitString, Choice, OctetString};
+use phpseclib4\File\ASN1\Types\{BaseType, BitString, Choice, OctetString};
 use phpseclib4\File\Common\Signable;
 use phpseclib4\Math\BigInteger;
 
@@ -567,9 +567,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     public function copySigningX509Attributes(X509 $x509): void
     {
         $this->setIssuerDN($x509->getSubjectDN(X509::DN_ARRAY));
-        $subjectKeyIdentifier = $x509->getExtension('id-ce-subjectKeyIdentifier');
-        if (isset($subjectKeyIdentifier)) {
-            $this->setAuthorityKeyIdentifier($subjectKeyIdentifier['extnValue']);
+        $subjectKeyIdentifier = $x509->getExtension('id-ce-subjectKeyIdentifier')['extnValue'] ?? null;
+        if ($subjectKeyIdentifier instanceof OctetString) {
+            $this->setAuthorityKeyIdentifier($subjectKeyIdentifier);
         }
     }
 
@@ -620,8 +620,12 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return $exts;
     }
 
-    // returns the first instance of an extension even if there are multiple instances
-    // or null if said extension isn't present
+    /**
+     * Returns the first instance of an extension even if there are multiple instances
+     * or null if said extension isn't present
+     *
+     * @return array{extnId: string, extnValue: BaseType|Element, critical: bool}|null
+     */
     public function getExtension(string $name): ?array
     {
         $this->compile();

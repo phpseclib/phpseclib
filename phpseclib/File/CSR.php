@@ -593,8 +593,12 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return null;
     }
 
-    // returns the first instance of an extension even if there are multiple instances
-    // or null if said attribute isn't present
+    /**
+     * Returns the first instance of an extension even if there are multiple instances
+     * or null if said extension isn't present
+     *
+     * @return array{extnId: string, extnValue: BaseType|Element, critical: bool}|null
+     */
     public function getExtension(string $name): ?array
     {
         $this->compile();
