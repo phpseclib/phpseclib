@@ -18,9 +18,9 @@ abstract class PhpseclibTestCase extends TestCase
 
     public function tearDown(): void
     {
-        foreach ($this->tempFilesToUnlinkOnTearDown as $filename) {
+        foreach ($this->tempFilesToUnlinkOnTearDown as $key => $filename) {
             if (!file_exists($filename) || unlink($filename)) {
-                unset($this->tempFilesToUnlinkOnTearDown[$filename]);
+                unset($this->tempFilesToUnlinkOnTearDown[$key]);
             }
         }
         parent::tearDown();

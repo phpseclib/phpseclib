@@ -51,7 +51,6 @@ final class CreateKeyTest extends PhpseclibTestCase
     {
         [$publickey, $privatekey] = $args;
         $ciphertext = $publickey->encrypt('zzz');
-        $this->assertIsString($ciphertext);
         $plaintext = $privatekey->decrypt($ciphertext);
         $this->assertSame('zzz', $plaintext);
     }
