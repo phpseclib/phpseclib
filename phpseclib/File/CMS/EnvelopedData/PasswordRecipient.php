@@ -83,9 +83,7 @@ class PasswordRecipient extends Recipient implements DerivableKey, SearchableKey
             throw new UnexpectedValueException('keyCheck failed');
         }
 
-        //if (!$this->cms instanceof Constructed) {
         $this->cms->cek = $cek;
-        //}
 
         return $this;
     }

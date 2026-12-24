@@ -1497,7 +1497,6 @@ class SSH2 implements \Stringable
             $this->compression_algorithms_server_to_client,
             $this->languages_client_to_server,
             $this->languages_server_to_client,
-            //$first_kex_packet_follows
         ] = Strings::unpackSSH2('L10C', $response);
         if (in_array('kex-strict-s-v00@openssh.com', $this->kex_algorithms)) {
             if ($this->session_id === null) {
@@ -1883,7 +1882,6 @@ class SSH2 implements \Stringable
         } else {
             $this->hmac_create = new \stdClass();
             $this->hmac_create_name = $mac_algorithm_out;
-            //$mac_algorithm_out = 'none';
             $createKeyLength = 0;
         }
 
@@ -1903,7 +1901,6 @@ class SSH2 implements \Stringable
         } else {
             $this->hmac_check = new \stdClass();
             $this->hmac_check_name = $mac_algorithm_in;
-            //$mac_algorithm_in = 'none';
             $checkKeyLength = 0;
             $this->hmac_size = 0;
         }
@@ -2438,7 +2435,6 @@ class SSH2 implements \Stringable
                     $hash = 'sha256';
                     $signatureType = 'rsa-sha2-256';
                     break;
-                //case 'ssh-rsa':
                 default:
                     $hash = 'sha1';
                     $signatureType = 'ssh-rsa';
@@ -2541,7 +2537,6 @@ class SSH2 implements \Stringable
             case MessageType::USERAUTH_SUCCESS:
                 $this->bitmap |= self::MASK_LOGIN;
                 return true;
-            //case MessageType::USERAUTH_FAILURE:
             default:
                 // either the login is bad or the server employs multi-factor authentication
                 [$auth_methods] = Strings::unpackSSH2('L', $response);
@@ -2594,10 +2589,6 @@ class SSH2 implements \Stringable
         $this->is_timeout = false;
         $this->stdErrorLog = '';
         $this->exit_status = null;
-
-        //if ($this->isPTYOpen()) {
-        //    throw new InvalidStateException('If you want to run multiple exec()\'s you will need to disable (and re-enable if appropriate) a PTY for each one.');
-        //}
 
         $this->open_channel(self::CHANNEL_EXEC);
 
@@ -3510,16 +3501,12 @@ class SSH2 implements \Stringable
                     if ($cinfo > 7) {
                         throw new UnexpectedValueException("CINFO above 7 is not allowed ($cinfo)");
                     }
-                    //$windowSize = 1 << ($cinfo + 8);
 
                     $flg = ord($payload[1]);
-                    //$fcheck = $flg & 0x0F;
 
                     if ((($cmf << 8) | $flg) % 31) {
                         throw new UnexpectedValueException('fcheck failed');
                     }
-                    //$fdict = boolval($flg & 0x20);
-                    //$flevel = ($flg & 0xC0) >> 6;
 
                     $this->decompress_context = inflate_init(ZLIB_ENCODING_RAW, ['window' => $cinfo + 8]);
                     $payload = substr($payload, 2);
@@ -3949,11 +3936,6 @@ class SSH2 implements \Stringable
 
                         continue 2;
                     case MessageType::CHANNEL_EXTENDED_DATA:
-                        /*
-                        if ($client_channel == self::CHANNEL_EXEC) {
-                            $this->send_channel_packet($client_channel, chr(0));
-                        }
-                        */
                         // currently, there's only one possible value for $data_type_code: NET_SSH2_EXTENDED_DATA_STDERR
                         [$data_type_code, $data] = Strings::unpackSSH2('Ns', $response);
                         unset($data_type_code); // suppress static analysis error
@@ -4340,7 +4322,6 @@ class SSH2 implements \Stringable
                 $message_number_log[] = $message_number;
                 break;
             case self::LOG_SIMPLE_REALTIME:
-                //case self::LOG_REALTIME_SIMPLE:
                 echo $message_number;
                 echo PHP_SAPI === 'cli' ? "\r\n" : '<br>';
                 @flush();
@@ -4741,8 +4722,6 @@ class SSH2 implements \Stringable
             // from <http://tools.ietf.org/html/rfc4345#section-4>:
             'arcfour256',
             'arcfour128',
-
-            //'arcfour',      // OPTIONAL          the ARCFOUR stream cipher with a 128-bit key
 
             // CTR modes from <http://tools.ietf.org/html/rfc4344#section-4>:
             'aes128-ctr',     // RECOMMENDED       AES (Rijndael) in SDCTR mode, with 128-bit key

@@ -90,30 +90,6 @@ abstract class Curves
         'sect193r2' => '1.3.132.0.25',
         'sect239k1' => '1.3.132.0.3',
 
-        // from http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.202.2977&rep=rep1&type=pdf#page=36
-        /*
-        'c2pnb163v1' => '1.2.840.10045.3.0.1', // J.4.1, example 1
-        'c2pnb163v2' => '1.2.840.10045.3.0.2', // J.4.1, example 2
-        'c2pnb163v3' => '1.2.840.10045.3.0.3', // J.4.1, example 3
-        'c2pnb172w1' => '1.2.840.10045.3.0.4', // J.4.2, example 1
-        'c2tnb191v1' => '1.2.840.10045.3.0.5', // J.4.3, example 1
-        'c2tnb191v2' => '1.2.840.10045.3.0.6', // J.4.3, example 2
-        'c2tnb191v3' => '1.2.840.10045.3.0.7', // J.4.3, example 3
-        'c2onb191v4' => '1.2.840.10045.3.0.8', // J.4.3, example 4
-        'c2onb191v5' => '1.2.840.10045.3.0.9', // J.4.3, example 5
-        'c2pnb208w1' => '1.2.840.10045.3.0.10', // J.4.4, example 1
-        'c2tnb239v1' => '1.2.840.10045.3.0.11', // J.4.5, example 1
-        'c2tnb239v2' => '1.2.840.10045.3.0.12', // J.4.5, example 2
-        'c2tnb239v3' => '1.2.840.10045.3.0.13', // J.4.5, example 3
-        'c2onb239v4' => '1.2.840.10045.3.0.14', // J.4.5, example 4
-        'c2onb239v5' => '1.2.840.10045.3.0.15', // J.4.5, example 5
-        'c2pnb272w1' => '1.2.840.10045.3.0.16', // J.4.6, example 1
-        'c2pnb304w1' => '1.2.840.10045.3.0.17', // J.4.7, example 1
-        'c2tnb359v1' => '1.2.840.10045.3.0.18', // J.4.8, example 1
-        'c2pnb368w1' => '1.2.840.10045.3.0.19', // J.4.9, example 1
-        'c2tnb431r1' => '1.2.840.10045.3.0.20', // J.4.10, example 1
-        */
-
         // http://www.ecc-brainpool.org/download/Domain-parameters.pdf
         // https://tools.ietf.org/html/rfc5639
         'brainpoolP160r1' => '1.3.36.3.3.2.8.1.1.1',

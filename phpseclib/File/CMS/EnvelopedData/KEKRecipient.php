@@ -48,9 +48,7 @@ class KEKRecipient extends Recipient implements DerivableKey, SearchableKey
                 throw new UnsupportedAlgorithmException($this->recipient['keyEncryptionAlgorithm']['algorithm'] . ' is not a supported algorithm');
         }
 
-        //if (!$this->cms instanceof Constructed) {
         $this->cms->cek = $cek;
-        //}
 
         return $this;
     }

@@ -257,7 +257,6 @@ abstract class PHP extends Engine
 
         $carry = 0;
         for ($i = 0, $j = 1; $j < $size; $i += 2, $j += 2) {
-            //$sum = $x_value[$j] * static::BASE_FULL + $x_value[$i] + $y_value[$j] * static::BASE_FULL + $y_value[$i] + $carry;
             $sum = ($x_value[$j] + $y_value[$j]) * static::BASE_FULL + $x_value[$i] + $y_value[$i] + $carry;
             $carry = $sum >= static::MAX_DIGIT2; // eg. floor($sum / 2**52); only possible values (in any base) are 0 and 1
             $sum = $carry ? $sum - static::MAX_DIGIT2 : $sum;
@@ -333,7 +332,6 @@ abstract class PHP extends Engine
 
             $x_negative = !$x_negative;
 
-            //$x_size = count($x_value);
             $y_size = count($y_value);
         }
 
@@ -377,13 +375,6 @@ abstract class PHP extends Engine
      */
     protected static function multiplyHelper(array $x_value, bool $x_negative, array $y_value, bool $y_negative): array
     {
-        //if ( $x_value == $y_value ) {
-        //    return [
-        //        self::VALUE => self::square($x_value),
-        //        self::SIGN => $x_sign != $y_value
-        //    ];
-        //}
-
         $x_length = count($x_value);
         $y_length = count($y_value);
 
@@ -641,8 +632,6 @@ abstract class PHP extends Engine
 
                 --$quotient_value[$q_index];
             }
-
-            //$x_max = count($x_value) - 1;
         }
 
         // unnormalize the remainder

@@ -71,7 +71,6 @@ trait KeyDerivation
         $temp2 = strrev($temp3);
         $iv = substr($temp2, 0, 8);
         $temp1 = substr($temp2, 8);
-        //$cipher->setKey($kek);
         $cipher->setIV($iv);
         $cekicv = $cipher->decrypt($temp1);
         $cek = substr($cekicv, 0, 24);

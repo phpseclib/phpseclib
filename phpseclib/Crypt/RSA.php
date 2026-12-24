@@ -380,15 +380,6 @@ abstract class RSA extends AsymmetricKey
         $privatekey->exponents = $exponents;
         $privatekey->coefficients = $coefficients;
 
-        /*
-        $publickey = new PublicKey;
-        $publickey->modulus = $n;
-        $publickey->k = $bits >> 3;
-        $publickey->exponent = $e;
-        $publickey->publicExponent = $e;
-        $publickey->isPublic = true;
-        */
-
         return $privatekey;
     }
 
@@ -1009,7 +1000,6 @@ abstract class RSA extends AsymmetricKey
                             $padding = $this->encryptionPadding === self::ENCRYPTION_NONE ? OPENSSL_NO_PADDING : OPENSSL_PKCS1_PADDING;
                             $result = $func($message, $output, $key, $padding);
                             break;
-                        //case self::ENCRYPTION_OAEP:
                         default:
                             $result = $func($message, $output, $key, OPENSSL_PKCS1_OAEP_PADDING, $hash); // @phpstan-ignore arguments.count (PHPStan targets PHP 8.1; this call is gated to PHP 8.5+, when digest_algo was added to public_encrypt/private_decrypt.)
                     }

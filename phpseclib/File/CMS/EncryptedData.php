@@ -109,7 +109,7 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
                         'kari' => KeyAgreeRecipient::load($encoded),
                         'kekri' => KEKRecipient::load($encoded),
                         'pwri' => PasswordRecipient::load($encoded),
-                        //'ori' => OtherRecipient::load($recipient),
+                        // TODO: add a class for 'ori' (OtherRecipientInfo)
                         default => $recipient->value,
                     };
                     if (!$recipient[$key] instanceof Constructed) {
@@ -762,7 +762,7 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         foreach ($this->cms['content']['originatorInfo']['certs'] as $cert) {
             switch (true) {
                 // standard X509 cert
-                case isset($cert['certificate']): // && $cert['certificate'] instanceof X509:
+                case isset($cert['certificate']):
                     $certs[] = $cert['certificate'];
                 //    break;
                 // extended certificates are basically wrappers around regular X509 certs with unsigned attributes

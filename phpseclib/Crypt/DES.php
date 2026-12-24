@@ -1225,8 +1225,7 @@ class DES extends BlockCipher
                     ),
                 ];
                 break;
-            // case 1: // DES keys
-            default:
+            default: // DES keys
                 $this->keys = [
                     self::ENCRYPT => $keys[0][self::ENCRYPT],
                     self::DECRYPT => $keys[0][self::DECRYPT],

@@ -379,7 +379,7 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
         foreach ($this->cms['content']['certificates'] as $cert) {
             switch (true) {
                 // standard X509 cert
-                case isset($cert['certificate']): // && $cert['certificate'] instanceof X509:
+                case isset($cert['certificate']):
                     $cert = $cert['certificate'];
                     break;
                 // extended certificates are basically wrappers around regular X509 certs with unsigned attributes
@@ -719,7 +719,6 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
 
     public function hasEncoded(): bool
     {
-        //$this->compile();
         return $this->signer->hasEncoded();
     }
 }

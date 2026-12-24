@@ -52,9 +52,6 @@ abstract class BaseString implements BaseType, \Stringable
         if (!$this->isConvertable()) {
             throw new BadMethodCallException('Unable to convert - ' . static::class . " doesn't have a size constant associated with it");
         }
-        //if (!defined("$class::SIZE")) {
-        //    throw new BadMethodCallException("Unable to convert - $class doesn't have a size constant associated with it");
-        //}
 
         $insize = static::SIZE;
         $outsize = $class::SIZE;

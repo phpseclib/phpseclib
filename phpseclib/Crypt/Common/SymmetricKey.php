@@ -2045,7 +2045,6 @@ abstract class SymmetricKey
         }
 
         $this->enbuffer = $this->debuffer = ['ciphertext' => '', 'xor' => '', 'pos' => 0];
-        //$this->newtag = $this->oldtag = false;
 
         if ($this->usesNonce()) {
             if ($this->nonce === null) {
@@ -2693,8 +2692,7 @@ abstract class SymmetricKey
                     return $_plaintext;
                     ';
                 break;
-            // case self::MODE_CBC:
-            default:
+            default: // self::MODE_CBC
                 $encrypt = $init_encrypt . '
                     $_ciphertext = "";
                     $_plaintext_len = strlen($_text);

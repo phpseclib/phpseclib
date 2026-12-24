@@ -237,9 +237,6 @@ abstract class DSA extends AsymmetricKey
         $private->x = BigInteger::randomRange(self::$one, $private->q->subtract(self::$one));
         $private->y = $private->g->powMod($private->x, $private->p);
 
-        //$public = clone $private;
-        //unset($public->x);
-
         return $private
             ->withHash($params->hash->getHash())
             ->withSignatureFormat($params->shortFormat);

@@ -272,9 +272,7 @@ class ANSI
                                             $attr_cell->foreground = $temp;
                                             break;
                                         default: // set colors
-                                            //$front = $attr_cell->reverse ? &$attr_cell->background : &$attr_cell->foreground;
                                             $front = &$attr_cell->{ $attr_cell->reverse ? 'background' : 'foreground' };
-                                            //$back = $attr_cell->reverse ? &$attr_cell->foreground : &$attr_cell->background;
                                             $back = &$attr_cell->{ $attr_cell->reverse ? 'foreground' : 'background' };
                                             switch ($mod) {
                                                 // phpcs:disable
@@ -298,15 +296,12 @@ class ANSI
                                                 // phpcs:enable
 
                                                 default:
-                                                    //user_error('Unsupported attribute: ' . $mod);
                                                     $this->ansi = '';
                                                     break 2;
                                             }
                                     }
                                 }
                                 break;
-                            default:
-                                //user_error("{$this->ansi} is unsupported\r\n");
                         }
                 }
                 $this->ansi = '';
@@ -337,9 +332,6 @@ class ANSI
                     break;
                 case "\x1B": // start ANSI escape code
                     $this->tokenization[count($this->tokenization) - 1] = substr($this->tokenization[count($this->tokenization) - 1], 0, -1);
-                    //if (!strlen($this->tokenization[count($this->tokenization) - 1])) {
-                    //    array_pop($this->tokenization);
-                    //}
                     $this->ansi .= "\x1B";
                     break;
                 default:
@@ -371,10 +363,6 @@ class ANSI
      */
     private function newLine(): void
     {
-        //if ($this->y < $this->max_y) {
-        //    $this->y++;
-        //}
-
         while ($this->y >= $this->max_y) {
             $this->history[] = array_shift($this->screen);
             $this->screen[] = '';

@@ -121,13 +121,9 @@ abstract class ASN1
     public const TYPE_OCTET_STRING      = 4;
     public const TYPE_NULL              = 5;
     public const TYPE_OBJECT_IDENTIFIER = 6;
-    //const TYPE_OBJECT_DESCRIPTOR = 7;
-    //const TYPE_INSTANCE_OF       = 8; // EXTERNAL
     public const TYPE_REAL              = 9;
     public const TYPE_ENUMERATED        = 10;
-    //const TYPE_EMBEDDED          = 11;
     public const TYPE_UTF8_STRING       = 12;
-    //const TYPE_RELATIVE_OID      = 13;
     public const TYPE_SEQUENCE          = 16; // SEQUENCE OF
     public const TYPE_SET               = 17; // SET OF
 
@@ -144,7 +140,6 @@ abstract class ASN1
     public const TYPE_VISIBLE_STRING   = 26; // ISO646String
     public const TYPE_GENERAL_STRING   = 27;
     public const TYPE_UNIVERSAL_STRING = 28;
-    //const TYPE_CHARACTER_STRING = 29;
     public const TYPE_BMP_STRING       = 30;
 
     // Tag Aliases
