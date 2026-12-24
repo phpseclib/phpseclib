@@ -36,6 +36,9 @@ class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringabl
 {
     use \phpseclib4\File\Common\Traits\ASN1Signature;
 
+    /**
+     * @var Constructed|array<string, mixed>
+     */
     private Constructed|array $spkac = [
         'publicKeyAndChallenge' => [
             'spki' => [
@@ -103,6 +106,9 @@ class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringabl
         ];
     }
 
+    /**
+     * @param string|array<string, mixed>|Constructed $spkac
+     */
     public static function load(string|array|Constructed $spkac, int $mode = ASN1::FORMAT_AUTO_DETECT): SPKAC
     {
         $new = new self();
@@ -159,6 +165,9 @@ class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringabl
         return $this->spkac['publicKeyAndChallenge']['challenge']->value;
     }
 
+    /**
+     * @param array{binary?: bool, ...} $options
+     */
     public function toString(array $options = []): string
     {
         $publicKey = $this->spkac['publicKeyAndChallenge']['spki'] ;
@@ -239,6 +248,9 @@ class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringabl
         return $this->spkac['publicKeyAndChallenge']['spki'];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toArray(bool $convertPrimitives = false): array
     {
         $this->compile();
@@ -318,6 +330,9 @@ class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringabl
         unset($this->spkac[$offset]);
     }
 
+    /**
+     * @return list<string>
+     */
     public function keys(): array
     {
         return $this->spkac instanceof Constructed ? $this->spkac->keys() : array_keys($this->spkac);

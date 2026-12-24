@@ -38,6 +38,9 @@ use phpseclib4\File\CMS\SignedData\Signer;
  */
 class Choice implements \ArrayAccess, \Countable, \Iterator, BaseType, \Stringable
 {
+    /**
+     * @var array<string, callable|array<string, mixed>>
+     */
     public array $rules = [];
     public Choice|Constructed|null $parent = null;
     public int $depth = 0;
@@ -185,6 +188,9 @@ class Choice implements \ArrayAccess, \Countable, \Iterator, BaseType, \Stringab
         return 1;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toArray(bool $convertPrimitives = false): array
     {
         if ($this->value instanceof Constructed || $this->value instanceof Choice) {

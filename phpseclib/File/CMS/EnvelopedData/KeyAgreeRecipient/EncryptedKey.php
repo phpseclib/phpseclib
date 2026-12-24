@@ -33,6 +33,9 @@ class EncryptedKey implements DerivableKey, SearchableKey, \ArrayAccess, \Counta
 {
     use \phpseclib4\File\Common\Traits\KeyDerivation;
 
+    /**
+     * @var Constructed|array<string, mixed>
+     */
     public Constructed|array $encryptedKey;
     public EncryptedData $cms;
     public KeyAgreeRecipient $recipient;
@@ -40,11 +43,17 @@ class EncryptedKey implements DerivableKey, SearchableKey, \ArrayAccess, \Counta
     public int $depth = 0;
     public int|string $key;
 
+    /**
+     * @param Constructed|array<string, mixed> $key
+     */
     public function __construct(Constructed|array $key)
     {
         $this->encryptedKey = $key;
     }
 
+    /**
+     * @param string|array<string, mixed>|Constructed $encoded
+     */
     public static function load(string|array|Constructed $encoded): static
     {
         $r = new \ReflectionClass(static::class);
@@ -217,6 +226,9 @@ class EncryptedKey implements DerivableKey, SearchableKey, \ArrayAccess, \Counta
         return $this->encryptedKey->valid();
     }
 
+    /**
+     * @return list<string>
+     */
     public function keys(): array
     {
         return $this->encryptedKey instanceof Constructed ? $this->encryptedKey->keys() : array_keys($this->encryptedKey);
@@ -238,6 +250,9 @@ class EncryptedKey implements DerivableKey, SearchableKey, \ArrayAccess, \Counta
         return $this->encryptedKey->__debugInfo();
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toArray(bool $convertPrimitives = false): array
     {
         $this->compile();

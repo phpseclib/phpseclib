@@ -44,11 +44,15 @@ class ANSI
 
     /**
      * History
+     *
+     * @var list<string>
      */
     private array $history;
 
     /**
      * History Attributes
+     *
+     * @var list<list<\stdClass>>
      */
     private array $history_attrs;
 
@@ -84,6 +88,8 @@ class ANSI
 
     /**
      * An empty attribute row
+     *
+     * @var list<\stdClass>
      */
     private array $attr_row;
 
@@ -96,6 +102,8 @@ class ANSI
 
     /**
      * The current screen attributes
+     *
+     * @var list<list<\stdClass>>
      */
     private array $attrs;
 
@@ -106,6 +114,8 @@ class ANSI
 
     /**
      * Tokenization
+     *
+     * @var list<string>
      */
     private array $tokenization;
 
