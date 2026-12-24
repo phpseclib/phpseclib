@@ -33,6 +33,7 @@ namespace phpseclib4\Crypt;
 
 use phpseclib4\Crypt\Common\AsymmetricKey;
 use phpseclib4\Crypt\EC\BaseCurves\{
+    Base as BaseCurve,
     Binary as BinaryCurve,
     Montgomery as MontgomeryCurve,
     TwistedEdwards as TwistedEdwardsCurve
@@ -75,7 +76,7 @@ abstract class EC extends AsymmetricKey
     /**
      * Curve
      */
-    protected $curve;
+    protected BaseCurve $curve;
 
     /**
      * Signature Format (Short)

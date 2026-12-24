@@ -112,7 +112,7 @@ final class PrivateKey extends EC implements Common\PrivateKey
         if ($this->curve instanceof TwistedEdwardsCurve) {
             return $this->curve->encodePoint($point); // @phpstan-ignore method.notFound (Built-in Ed25519 and Ed448 curves provide encodePoint().)
         }
-        if (empty($point)) {
+        if ($point === []) {
             throw new UnexpectedValueException('The infinity point is invalid');
         }
         return "\4" . $point[0]->toBytes(true) . $point[1]->toBytes(true);

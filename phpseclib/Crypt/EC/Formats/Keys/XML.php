@@ -121,6 +121,8 @@ abstract class XML
 
     /**
      * Case-insensitive xpath query
+     *
+     * @return ($error is null ? \DOMNodeList<\DOMNode> : string)
      */
     private static function query(
         \DOMXPath $xpath,
