@@ -19,6 +19,7 @@ use phpseclib4\File\ASN1\ExcessivelyDeepData;
 use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\File\ASN1;
+use phpseclib4\File\ASN1\Constructed;
 use phpseclib4\File\ASN1\Element;
 use phpseclib4\File\ASN1\MalformedData;
 use phpseclib4\File\ASN1\Types\Boolean;
@@ -99,7 +100,7 @@ k6m17mi63YW/+iPCGOWZ2qXmY5HPEyyF2L4L4IDryFJ+8xLyw3pH9/yp5aHZDtp6
         $cert = X509::load($test);
 
         $this->assertIsArray($cert->toArray()['tbsCertificate']['extensions'][3]['extnValue']);
-        $this->assertIsArray($cert->getExtension('id-pe-authorityInfoAccess')['extnValue']->toArray());
+        $this->assertInstanceOf(Constructed::class, $cert->getExtension('id-pe-authorityInfoAccess')['extnValue']);
         $this->assertFalse($cert->getExtension('id-pe-authorityInfoAccess')['critical']);
         $this->assertInstanceOf(Boolean::class, $cert['tbsCertificate']['extensions'][3]['critical']);
 
@@ -494,10 +495,9 @@ MCowBQYDK2VwAyEAYs0HIKbQTHBdj22aDVfgbfrnrPwVZTp6H8VkRwotYS0=
 
         $x509 = X509::load("$x509");
         $this->assertSame('CN = example.com', $x509->getSubjectDN());
-        $this->assertSame(
-            [['dNSName' => 'example.com'], ['dNSName' => 'example.net']],
-            $x509->getExtension('id-ce-subjectAltName')['extnValue']->toArray(true)
-        );
+        $san = $x509->getExtension('id-ce-subjectAltName')['extnValue'];
+        $this->assertInstanceOf(Constructed::class, $san);
+        $this->assertSame([['dNSName' => 'example.com'], ['dNSName' => 'example.net']], $san->toArray(true));
     }
 
     public function testRepeatedSubjectAltNameAdditions(): void
@@ -515,8 +515,10 @@ MCowBQYDK2VwAyEAYs0HIKbQTHBdj22aDVfgbfrnrPwVZTp6H8VkRwotYS0=
         $x509->addIPAddresses('192.0.2.2');
         $key->sign($x509);
 
+        $san = X509::load("$x509")->getExtension('id-ce-subjectAltName')['extnValue'];
+        $this->assertInstanceOf(Constructed::class, $san);
         $names = [];
-        foreach (X509::load("$x509")->getExtension('id-ce-subjectAltName')['extnValue'] as $name) {
+        foreach ($san as $name) {
             $names[] = isset($name['dNSName']) ? (string) $name['dNSName'] : (string) $name['iPAddress'];
         }
         $this->assertSame(['a.example.com', 'b.example.com', 'c.example.com', '192.0.2.1', 'd.example.com', '192.0.2.2'], $names);
@@ -1176,6 +1178,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
             X509::setURLFetchCallback(fn (): bool => true);
             // the authority key identifier is what tells the self-issued intermediate apart from the CA
             $keyID = $int->getExtension('id-ce-subjectKeyIdentifier')['extnValue'];
+            $this->assertInstanceOf(OctetString::class, $keyID);
             $leaf = $this->createLeaf($intKey, $dn, 'O=Tenant A, CN=svc', [['dNSName' => 'svc.allowed.example']], $url, $keyID);
             $this->assertSame($expected, $leaf->validateSignature());
 
@@ -1270,6 +1273,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         $san = $cert->getExtension('id-ce-subjectAltName')['extnValue'];
         $san[1]['iPAddress'] = '10.0.0.2';
         $reloaded = X509::load("$cert")->getExtension('id-ce-subjectAltName')['extnValue'];
+        $this->assertInstanceOf(Constructed::class, $reloaded);
 
         $this->assertSame(str_replace("\x87\x04\x0a\x00\x00\x01", "\x87\x04\x0a\x00\x00\x02", $original), $reloaded->getEncoded());
         $names = [];
@@ -1980,8 +1984,7 @@ qzFkAKWjJj4KjfrbZX4C0Spfxw==
 
         // @phpstan-ignore method.alreadyNarrowedType (Preserve the key-identifier test assertion.)
         $this->assertIsString($id);
-        // @phpstan-ignore method.alreadyNarrowedType (Preserve the certificate-extension test assertion.)
-        $this->assertIsString((string) $x509->getExtension('id-ce-subjectKeyIdentifier')['extnValue']);
+        $this->assertInstanceOf(OctetString::class, $x509->getExtension('id-ce-subjectKeyIdentifier')['extnValue']);
     }
 
     #[\PHPUnit\Framework\Attributes\Group('github1665')]
@@ -2559,10 +2562,12 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
             . 'GGjpHd8NcFvIVgIyjms='
         );
         $x = X509::load($der, ASN1::FORMAT_DER);
-        $san = $x->getExtension('id-ce-subjectAltName')['extnValue']->toArray(true);
-        $this->assertSame('c0a8000101', bin2hex($san[0]['iPAddress']));
-        $nc = $x->getExtension('id-ce-nameConstraints')['extnValue']->toArray(true);
-        $this->assertSame('0a000000ff00000001', bin2hex($nc['permittedSubtrees'][0]['base']['iPAddress']));
+        $san = $x->getExtension('id-ce-subjectAltName')['extnValue'];
+        $this->assertInstanceOf(Constructed::class, $san);
+        $this->assertSame('c0a8000101', bin2hex($san->toArray(true)[0]['iPAddress']));
+        $nc = $x->getExtension('id-ce-nameConstraints')['extnValue'];
+        $this->assertInstanceOf(Constructed::class, $nc);
+        $this->assertSame('0a000000ff00000001', bin2hex($nc->toArray(true)['permittedSubtrees'][0]['base']['iPAddress']));
         $this->assertSame($der, $x->toString(['binary' => true]));
     }
 

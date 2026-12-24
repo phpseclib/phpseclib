@@ -15,6 +15,7 @@ use phpseclib4\Crypt\RSA;
 use phpseclib4\File\CRL;
 use phpseclib4\File\X509;
 use phpseclib4\File\ASN1\Element;
+use phpseclib4\File\ASN1\Types\OctetString;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
@@ -59,7 +60,9 @@ final class CRLTest extends PhpseclibTestCase
         $crl = new CRL();
         $crl->revoke(new BigInteger('zzz', 256), date: '+1 year');
         $crl->setDN($CA->getDN());
-        $crl->setAuthorityKeyIdentifier($CA->getExtension('id-ce-subjectKeyIdentifier')['extnValue']);
+        $keyID = $CA->getExtension('id-ce-subjectKeyIdentifier')['extnValue'];
+        $this->assertInstanceOf(OctetString::class, $keyID);
+        $crl->setAuthorityKeyIdentifier($keyID);
         $CAPrivKey->sign($crl);
 
         X509::addCA("$CA");

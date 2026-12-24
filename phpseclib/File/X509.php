@@ -807,8 +807,12 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return $exts;
     }
 
-    // returns the first instance of an extension even if there are multiple instances
-    // or null if said extension isn't present
+    /**
+     * Returns the first instance of an extension even if there are multiple instances
+     * or null if said extension isn't present
+     *
+     * @return array{extnId: string, extnValue: BaseType|Element, critical: bool}|null
+     */
     public function getExtension(string $name): ?array
     {
         $this->compile();
@@ -1494,10 +1498,8 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             $ext = $this->getExtension('id-ce-keyUsage')['extnValue'];
             $found = false;
             foreach ($expected as $search) {
-                switch (true) {
-                    case $ext instanceof BitString && $ext->contains($search):
-                    case is_array($ext) && in_array($search, $ext):
-                        $found = true;
+                if ($ext instanceof BitString && $ext->contains($search)) {
+                    $found = true;
                 }
             }
             if (!$found) {
