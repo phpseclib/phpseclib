@@ -16,10 +16,6 @@ parameters:
     checkMissingOverrideMethodAttribute: false
 
     ignoreErrors:
-        # Most arrays don't say what they hold yet.
-        -
-            identifier: missingType.iterableValue
-
         # One ANSI option field is written but never read.
         -
             identifier: property.onlyWritten

@@ -567,6 +567,9 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame($expected, (string) $this->getInstance($value)->root($degree));
     }
 
+    /**
+     * @return list<array{string, int, string}>
+     */
     public static function rootRoundingProvider(): array
     {
         return [

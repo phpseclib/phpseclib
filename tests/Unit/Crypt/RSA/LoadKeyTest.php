@@ -51,6 +51,9 @@ final class LoadKeyTest extends PhpseclibTestCase
         parent::tearDown();
     }
 
+    /**
+     * @return list<array{string}>
+     */
     public static function getGarbageStrings(): array
     {
         return [
@@ -1836,6 +1839,9 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
         PublicKeyLoader::load($key);
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function malformedPuTTYKeys(): array
     {
         $public = pack('N', 7) . 'ssh-rsa' .

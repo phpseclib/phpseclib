@@ -15,6 +15,9 @@ use phpseclib4\Tests\PhpseclibTestCase;
 
 final class BlowfishTest extends PhpseclibTestCase
 {
+    /**
+     * @return list<array{string, string, string, string}>
+     */
     public static function engineVectors(): array
     {
         $engines = [

@@ -506,6 +506,9 @@ ybcPA9iklr0wAwYBAAMBAA==
         $this->assertFalse($other->validateSignature(false));
     }
 
+    /**
+     * @return array{EC\PrivateKey, X509}
+     */
     private static function createSigningKey(): array
     {
         $private = EC::createKey('nistp256');
@@ -616,6 +619,9 @@ ybcPA9iklr0wAwYBAAMBAA==
         $this->assertFalse($cms->validateSignature(false));
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function contentTypes(): array
     {
         return [
