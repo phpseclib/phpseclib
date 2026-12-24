@@ -68,6 +68,7 @@ class Rijndael extends BlockCipher
     /**
      * The Key Schedule
      *
+     * @var list<int>
      * @see self::setup()
      */
     private array $w;
@@ -75,6 +76,7 @@ class Rijndael extends BlockCipher
     /**
      * The Inverse Key Schedule
      *
+     * @var list<int>
      * @see self::setup()
      */
     private array $dw;
@@ -122,11 +124,15 @@ class Rijndael extends BlockCipher
 
     /**
      * Shift offsets
+     *
+     * @var array{int, int, int, int}
      */
     private array $c;
 
     /**
      * Holds the last used key- and block_size information
+     *
+     * @var array{key: string, key_length: int, block_size: int}
      */
     private array $kl;
 
@@ -568,6 +574,7 @@ class Rijndael extends BlockCipher
     /**
      * Provides the mixColumns and sboxes tables
      *
+     * @return array{list<int>, list<int>, list<int>, list<int>, list<int>}
      * @see self::encryptBlock()
      * @see self::setupInlineCrypt()
      * @see self::subWord()
@@ -658,7 +665,7 @@ class Rijndael extends BlockCipher
      * @see self::decryptBlock()
      * @see self::setupInlineCrypt()
      * @see self::setupKey()
-     * @return array &$tables
+     * @return array{list<int>, list<int>, list<int>, list<int>, list<int>} &$tables
      */
     protected function &getInvTables(): array
     {

@@ -42,6 +42,8 @@ abstract class OpenSSH extends Progenitor
 
     /**
      * Supported Key Types
+     *
+     * @var list<string>
      */
     protected static array $types = [
         'ecdsa-sha2-nistp256',
@@ -169,7 +171,8 @@ abstract class OpenSSH extends Progenitor
     /**
      * Convert an EC public key to the appropriate format
      *
-     * @param Integer[] $publicKey
+     * @param array{0: \phpseclib4\Math\BinaryField\Integer|\phpseclib4\Math\PrimeField\Integer, 1?: \phpseclib4\Math\BinaryField\Integer|\phpseclib4\Math\PrimeField\Integer} $publicKey
+     * @param array{binary?: bool, comment?: string, ...} $options
      */
     public static function savePublicKey(BaseCurve $curve, array $publicKey, array $options = []): string
     {
@@ -199,7 +202,8 @@ abstract class OpenSSH extends Progenitor
     /**
      * Convert a private key to the appropriate format.
      *
-     * @param Integer[] $publicKey
+     * @param array{0: \phpseclib4\Math\BinaryField\Integer|\phpseclib4\Math\PrimeField\Integer, 1?: \phpseclib4\Math\BinaryField\Integer|\phpseclib4\Math\PrimeField\Integer} $publicKey
+     * @param array{comment?: string, rounds?: int, ...} $options
      */
     public static function savePrivateKey(
         #[\SensitiveParameter] BigInteger $privateKey,

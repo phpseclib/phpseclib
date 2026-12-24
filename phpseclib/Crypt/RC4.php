@@ -74,6 +74,7 @@ class RC4 extends StreamCipher
     /**
      * The Key Stream for decryption and encryption
      *
+     * @var array{array{int, int, list<int>}, array{int, int, list<int>}}
      * @see self::setKey()
      */
     private array $stream;

@@ -403,6 +403,7 @@ abstract class XML
      * Convert a public key to the appropriate format
      *
      * @param Integer[] $publicKey
+     * @param array{namedCurve?: bool, ...} $options
      */
     public static function savePublicKey(BaseCurve $curve, array $publicKey, array $options = []): string
     {
@@ -444,6 +445,8 @@ abstract class XML
 
     /**
      * Encode Parameters
+     *
+     * @param array{namedCurve?: bool, ...} $options
      */
     private static function encodeXMLParameters(BaseCurve $curve, string $pre, array $options = []): string
     {

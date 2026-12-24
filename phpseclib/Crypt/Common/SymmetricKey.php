@@ -254,6 +254,7 @@ abstract class SymmetricKey
     /**
      * Encryption buffer for CTR, OFB and CFB modes
      *
+     * @var array{ciphertext: string, xor: string, pos: int}|array{ciphertext: string, counter: int}
      * @see self::encrypt()
      * @see self::clearBuffers()
      */
@@ -262,6 +263,7 @@ abstract class SymmetricKey
     /**
      * Decryption buffer for CTR, OFB and CFB modes
      *
+     * @var array{ciphertext: string, xor: string, pos: int}|array{ciphertext: string, counter: int}
      * @see self::decrypt()
      * @see self::clearBuffers()
      */
@@ -457,6 +459,9 @@ abstract class SymmetricKey
      */
     protected ?string $nonce = null;
 
+    /**
+     * @var array<string, mixed>
+     */
     private array $metadata = [];
 
     /**
@@ -1591,6 +1596,7 @@ abstract class SymmetricKey
      * and SymmetricKey::decrypt(). Also, OpenSSL doesn't implement CTR for all of it's symmetric ciphers so this
      * function will emulate CTR with ECB when necessary.
      *
+     * @param array{ciphertext: string, xor: string, pos: int} $buffer
      * @see self::encrypt()
      * @see self::decrypt()
      */
@@ -1667,6 +1673,7 @@ abstract class SymmetricKey
      * for OFB is the same for both encrypting and decrypting this function is re-used by both SymmetricKey::encrypt()
      * and SymmetricKey::decrypt().
      *
+     * @param array{ciphertext: string, xor: string, pos: int} $buffer
      * @see self::encrypt()
      * @see self::decrypt()
      */
@@ -2300,6 +2307,13 @@ abstract class SymmetricKey
      *    ];
      *    </code>
      *
+     * @param array{
+     *     init_crypt?: string,
+     *     init_encrypt?: string,
+     *     init_decrypt?: string,
+     *     encrypt_block: string,
+     *     decrypt_block: string,
+     * } $cipher_code
      * @see self::decrypt()
      * @see self::setupInlineCrypt()
      * @see self::encrypt()

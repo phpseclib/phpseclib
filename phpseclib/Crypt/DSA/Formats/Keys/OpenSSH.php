@@ -31,6 +31,8 @@ abstract class OpenSSH extends Progenitor
 {
     /**
      * Supported Key Types
+     *
+     * @var list<string>
      */
     protected static array $types = ['ssh-dss'];
 
@@ -82,6 +84,8 @@ abstract class OpenSSH extends Progenitor
 
     /**
      * Convert a public key to the appropriate format
+     *
+     * @param array{binary?: bool, comment?: string, ...} $options
      */
     public static function savePublicKey(
         BigInteger $p,
@@ -113,6 +117,8 @@ abstract class OpenSSH extends Progenitor
 
     /**
      * Convert a private key to the appropriate format.
+     *
+     * @param array{comment?: string, rounds?: int, ...} $options
      */
     public static function savePrivateKey(
         BigInteger $p,

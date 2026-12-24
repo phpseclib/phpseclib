@@ -289,6 +289,14 @@ abstract class EC extends AsymmetricKey
 
     /**
      * OnLoad Handler
+     *
+     * @param array{
+     *     curve: BaseCurve,
+     *     QA?: list<\phpseclib4\Math\Common\FiniteField\Integer>,
+     *     dA?: BigInteger,
+     *     secret: string,
+     *     ...
+     * } $components
      */
     protected static function onLoad(#[\SensitiveParameter] array $components): self
     {
@@ -337,6 +345,8 @@ abstract class EC extends AsymmetricKey
      * Returns the curve
      *
      * Returns a string if it's a named curve, an array if not
+     *
+     * @return string|array{specifiedCurve: array<string, mixed>}
      */
     public function getCurve(): string|array
     {

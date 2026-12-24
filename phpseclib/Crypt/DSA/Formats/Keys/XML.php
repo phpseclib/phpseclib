@@ -34,6 +34,8 @@ abstract class XML
 {
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{y: BigInteger, p?: BigInteger, q?: BigInteger, g?: BigInteger}
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -114,6 +116,8 @@ abstract class XML
      * Convert a public key to the appropriate format
      *
      * See https://www.w3.org/TR/xmldsig-core/#sec-DSAKeyValue
+     *
+     * @param array<string, mixed> $options
      */
     public static function savePublicKey(
         BigInteger $p,

@@ -91,6 +91,7 @@ class Hash implements \Stringable
     /**
      * Hash Algorithm
      *
+     * @var string|array{class-string<self>, string}
      * @see self::setHash()
      */
     private string|array $algo;
@@ -111,6 +112,8 @@ class Hash implements \Stringable
 
     /**
      * Hash Parameters
+     *
+     * @var array{}|array{capacity: int, rate: int, length: int, padding: int}
      */
     private array $parameters = [];
 
@@ -1173,6 +1176,8 @@ class Hash implements \Stringable
 
     /**
      * 32-bit block processing method for SHA3
+     *
+     * @param list<list<array{int, int}>> $s
      */
     private static function processSHA3Block32(array &$s): void
     {
@@ -1278,6 +1283,9 @@ class Hash implements \Stringable
 
     /**
      * Rotate 32-bit int
+     *
+     * @param array{int, int} $x
+     * @return array{int, int}
      */
     private static function rotateLeft32(array $x, int $shift): array
     {
@@ -1347,6 +1355,8 @@ class Hash implements \Stringable
 
     /**
      * 64-bit block processing method for SHA3
+     *
+     * @param list<list<int>> $s
      */
     private static function processSHA3Block64(array &$s): void
     {

@@ -29,6 +29,7 @@ abstract class Raw
     /**
      * Loads a signature
      *
+     * @param array<string, mixed> $sig
      * @return array{}|array{
      *     r: BigInteger,
      *     s: BigInteger,

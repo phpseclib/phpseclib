@@ -141,6 +141,7 @@ abstract class JWK extends Progenitor
      * Return the array superstructure for an EC public key
      *
      * @param \phpseclib4\Math\Common\FiniteField\Integer[] $publicKey
+     * @return array{kty: string, crv: string, x: string, y?: string}
      */
     private static function savePublicKeyHelper(BaseCurve $curve, array $publicKey): array
     {
@@ -164,6 +165,7 @@ abstract class JWK extends Progenitor
      * Convert an EC public key to the appropriate format
      *
      * @param \phpseclib4\Math\Common\FiniteField\Integer[] $publicKey
+     * @param array<string, mixed> $options
      */
     public static function savePublicKey(BaseCurve $curve, array $publicKey, array $options = []): string
     {
@@ -176,6 +178,7 @@ abstract class JWK extends Progenitor
      * Convert a private key to the appropriate format.
      *
      * @param \phpseclib4\Math\Common\FiniteField\Integer[] $publicKey
+     * @param array<string, mixed> $options
      */
     public static function savePrivateKey(
         #[\SensitiveParameter] BigInteger $privateKey,

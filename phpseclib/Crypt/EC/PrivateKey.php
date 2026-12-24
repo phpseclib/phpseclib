@@ -320,7 +320,7 @@ final class PrivateKey extends EC implements Common\PrivateKey
     /**
      * Returns the private key
      *
-     * @param array $options optional
+     * @param array<string, mixed> $options optional
      */
     public function toString(string $type, array $options = []): string
     {
@@ -360,6 +360,8 @@ final class PrivateKey extends EC implements Common\PrivateKey
 
     /**
      * Returns a signature in the appropriate format
+     *
+     * @return string|array{r: BigInteger, s: BigInteger}
      */
     private function formatSignature(BigInteger $r, BigInteger $s): string|array
     {

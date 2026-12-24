@@ -92,6 +92,7 @@ class RC2 extends BlockCipher
     /**
      * The Key Schedule
      *
+     * @var list<int>
      * @see self::setupKey()
      */
     private array $keys;
