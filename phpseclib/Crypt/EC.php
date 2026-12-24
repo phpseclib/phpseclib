@@ -36,7 +36,6 @@ use phpseclib3\Crypt\EC\Curves\Curve25519;
 use phpseclib3\Crypt\EC\Curves\Curve448;
 use phpseclib3\Crypt\EC\Curves\Ed25519;
 use phpseclib3\Crypt\EC\Curves\Ed448;
-use phpseclib3\Crypt\EC\Formats\Keys\PKCS1;
 use phpseclib3\Crypt\EC\Formats\Keys\PKCS8;
 use phpseclib3\Crypt\EC\Parameters;
 use phpseclib3\Crypt\EC\PrivateKey;
@@ -430,20 +429,18 @@ abstract class EC extends AsymmetricKey
             return $this->curveName;
         }
 
-        $params = $this->getParameters()->toString('PKCS8', ['namedCurve' => true]);
+        $reflect = new \ReflectionClass($this->curve);
+        if ($reflect->getNamespaceName() == __NAMESPACE__ . '\EC\Curves') {
+            $this->curveName = $reflect->isFinal() ?
+                $reflect->getParentClass()->getShortName() :
+                $reflect->getShortName();
+            return $this->curveName;
+        }
+
+        $params = $this->getParameters()->toString('PKCS8');
         $decoded = ASN1::extractBER($params);
         $decoded = ASN1::decodeBER($decoded);
-        $decoded = ASN1::asn1map($decoded[0], ECParameters::MAP);
-        if (isset($decoded['namedCurve'])) {
-            $this->curveName = $decoded['namedCurve'];
-            return $decoded['namedCurve'];
-        }
-
-        if (!$namedCurves) {
-            PKCS1::useSpecifiedCurve();
-        }
-
-        return $decoded;
+        return ASN1::asn1map($decoded[0], ECParameters::MAP);
     }
 
     /**
