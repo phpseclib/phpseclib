@@ -298,7 +298,6 @@ abstract class ASN1
         }
 
         $type = ord($encoded[$encoded_pos++]);
-        $offset = 1;
         $maxTag = PHP_INT_MAX >> 7;
 
         $constructed = ($type >> 5) & 1;
@@ -312,14 +311,13 @@ abstract class ASN1
                     throw new UnexpectedValueException('Not enough bytes to decode tag 2');
                 }
                 $temp = ord($encoded[$encoded_pos++]);
-                $offset++;
                 $loop = $temp >> 7;
                 if ($tag > $maxTag) {
                     throw new UnexpectedValueException('Tag number is too large');
                 }
                 $tag <<= 7;
                 $temp &= 0x7F;
-                if ($offset === 2 && $temp === 0) {
+                if ($tag === 0 && $temp === 0) {
                     throw new UnexpectedValueException('Bits 7 to 1 of the first subsequent octet shall not be all zero');
                 }
                 $tag |= $temp;
