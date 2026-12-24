@@ -31,6 +31,8 @@ abstract class TestCase extends PhpseclibTestCase
 
     /**
      * Produces all combinations of test values.
+     *
+     * @return list<array{string, string, string, string}>
      */
     public static function continuousBufferCombos(): array
     {
@@ -187,7 +189,7 @@ abstract class TestCase extends PhpseclibTestCase
     /**
      * Produces all combinations of test values.
      *
-     * @return list<array{string, string, array}>
+     * @return list<array{string, string, list<int>}>
      */
     public static function continuousBufferBatteryCombos(): array
     {
@@ -231,13 +233,16 @@ abstract class TestCase extends PhpseclibTestCase
     }
 
     /**
-     * @return array<array{string, string, array}>
+     * @return array<int, array{string, string, list<int>}>
      */
     public static function continuousBufferBatteryCombosWithoutSingleCombos(): array
     {
         return array_filter(self::continuousBufferBatteryCombos(), fn (array $continuousBufferBatteryCombo): bool => count($continuousBufferBatteryCombo[2]) > 1);
     }
 
+    /**
+     * @param list<int> $test
+     */
     #[\PHPUnit\Framework\Attributes\DataProvider('continuousBufferBatteryCombos')]
     public function testContinuousBufferBattery(string $op, string $mode, array $test): void
     {
@@ -281,6 +286,8 @@ abstract class TestCase extends PhpseclibTestCase
 
     /**
      * Pretty much the same as testContinuousBufferBattery with the caveat that continuous mode is not enabled.
+     *
+     * @param list<int> $test
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('continuousBufferBatteryCombosWithoutSingleCombos')]
     public function testNonContinuousBufferBattery(string $op, string $mode, array $test): void
@@ -625,6 +632,8 @@ abstract class TestCase extends PhpseclibTestCase
      * openssl kdf -keylen 16 -kdfopt digest:SHA1 -kdfopt hexpass:<BMPString password> -kdfopt hexsalt:<salt>
      *     -kdfopt iter:1000 -kdfopt id:1 PKCS12KDF (id:2 for the IV)
      * printf 'attack at dawn' | openssl enc -aes-128-cbc -K <key> -iv <iv>
+     *
+     * @return list<array{string, string, string, string}>
      */
     public static function pkcs12PasswordCombos(): array
     {

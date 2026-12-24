@@ -27,6 +27,9 @@ final class IdentityTest extends PhpseclibTestCase
         }
     }
 
+    /**
+     * @return array<string, array{DSA\PrivateKey|EC\PrivateKey|RSA\PrivateKey, ?string, string}>
+     */
     public static function keys(): array
     {
         return [

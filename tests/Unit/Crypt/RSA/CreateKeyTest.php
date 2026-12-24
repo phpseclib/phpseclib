@@ -38,6 +38,9 @@ final class CreateKeyTest extends PhpseclibTestCase
         return [$publickey, $privatekey];
     }
 
+    /**
+     * @param array{PublicKey, PrivateKey} $args
+     */
     #[\PHPUnit\Framework\Attributes\Depends('testCreateKey')]
     public function testCreatedKeyHasNoComment(array $args): void
     {
@@ -46,6 +49,9 @@ final class CreateKeyTest extends PhpseclibTestCase
         $this->assertNull($publickey->getComment());
     }
 
+    /**
+     * @param array{PublicKey, PrivateKey} $args
+     */
     #[\PHPUnit\Framework\Attributes\Depends('testCreateKey')]
     public function testEncryptDecrypt(array $args): void
     {

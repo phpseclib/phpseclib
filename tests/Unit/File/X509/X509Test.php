@@ -39,8 +39,14 @@ final class X509Test extends PhpseclibTestCase
      */
     private $server;
 
+    /**
+     * @var array<int, resource>
+     */
     private array $serverPipes = [];
 
+    /**
+     * @var list<string>
+     */
     private array $urlFetches = [];
 
     public function tearDown(): void
@@ -992,8 +998,13 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         $this->assertFalse($this->validateWithAIAIssuer(null, null));
     }
 
-    // validates a leaf whose issuer, issued by a CA in the CA store, has the given basicConstraints
-    // and keyUsage and is only available through the leaf's AIA extension
+    /**
+     * validates a leaf whose issuer, issued by a CA in the CA store, has the given basicConstraints
+     * and keyUsage and is only available through the leaf's AIA extension
+     *
+     * @param array{cA: bool}|null $basicConstraints
+     * @param list<string>|null $keyUsage
+     */
     private function validateWithAIAIssuer(?array $basicConstraints, ?array $keyUsage): bool
     {
         X509::clearCAStore();
@@ -1286,7 +1297,12 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         $this->assertSame(['directoryName', 'iPAddress', 'dNSName', 'rfc822Name', 'uniformResourceIdentifier'], $names);
     }
 
-    // returns the key and the PEM of a CA, with the given name constraints if any
+    /**
+     * returns the key and the PEM of a CA, with the given name constraints if any
+     *
+     * @param array<string, list<array{base: array<string, mixed>}>>|Element|null $nameConstraints
+     * @return array{EC\PrivateKey, string}
+     */
     private function createNameConstraintsCA(array|Element|null $nameConstraints, string $dn = 'O=Tenant A, CN=Tenant CA'): array
     {
         $key = EC::createKey('Ed25519');
@@ -1300,6 +1316,9 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         return [$key, "$ca"];
     }
 
+    /**
+     * @param list<array<string, string>>|null $subjectAltName
+     */
     private function createLeaf(PrivateKey $issuerKey, string $issuerDN, string $subjectDN, ?array $subjectAltName = null, ?string $caIssuers = null, ?OctetString $authorityKeyID = null): X509
     {
         $leaf = new X509(EC::createKey('Ed25519')->getPublicKey());

@@ -18,6 +18,8 @@ final class GCMTest extends PhpseclibTestCase
 {
     /**
      * Produces all combinations of test values.
+     *
+     * @return list<array{string, string, string, string, string, string, string}>
      */
     public static function engine128Vectors(): array
     {
@@ -126,6 +128,8 @@ final class GCMTest extends PhpseclibTestCase
 
     /**
      * Produces all combinations of test values.
+     *
+     * @return list<array{string, string, string, string, string, string, string}>
      */
     public static function engine256Vectors(): array
     {

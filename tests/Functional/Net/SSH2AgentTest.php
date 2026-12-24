@@ -26,6 +26,9 @@ final class SSH2AgentTest extends PhpseclibFunctionalTestCase
         parent::setUpBeforeClass();
     }
 
+    /**
+     * @return array{ssh: SSH2, ssh-agent: Agent}
+     */
     public function testAgentLogin(): array
     {
         $ssh = new SSH2($this->getEnv('SSH_HOSTNAME'));
@@ -39,6 +42,10 @@ final class SSH2AgentTest extends PhpseclibFunctionalTestCase
         return ['ssh' => $ssh, 'ssh-agent' => $agent];
     }
 
+    /**
+     * @param array{ssh: SSH2, ssh-agent: Agent} $args
+     * @return array{ssh: SSH2, ssh-agent: Agent}
+     */
     #[\PHPUnit\Framework\Attributes\Depends('testAgentLogin')]
     public function testAgentForward(array $args): array
     {

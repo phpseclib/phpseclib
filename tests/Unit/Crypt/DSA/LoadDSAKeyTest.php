@@ -343,6 +343,9 @@ Mf7Jz8+drwf9tboRi44=
         return hex2bin('30' . sprintf('%02x', strlen($body) / 2) . $body);
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function outOfRangeKeys(): array
     {
         return [
