@@ -4885,6 +4885,24 @@ class SSH2
      */
     protected function close_channel($client_channel)
     {
+        $this->send_channel_close($client_channel);
+
+        $this->curTimeout = 5;
+        // the status stays set until the server's SSH_MSG_CHANNEL_CLOSE, which can arrive after this stops waiting for it
+        while (!is_bool($this->get_channel_packet($client_channel))) {
+        }
+
+        $this->close_channel_bitmap($client_channel);
+    }
+
+    /**
+     * Closes a channel without waiting for the server to close it too
+     *
+     * @param int $client_channel
+     * @return void
+     */
+    protected function send_channel_close($client_channel)
+    {
         // see http://tools.ietf.org/html/rfc4254#section-5.3
 
         if ($this->channel_status[$client_channel] != NET_SSH2_MSG_CHANNEL_EOF) {
@@ -4895,13 +4913,6 @@ class SSH2
         $this->channel_status[$client_channel] = NET_SSH2_MSG_CHANNEL_CLOSE;
 
         $this->channelCount--;
-
-        $this->curTimeout = 5;
-        // the status stays set until the server's SSH_MSG_CHANNEL_CLOSE, which can arrive after this stops waiting for it
-        while (!is_bool($this->get_channel_packet($client_channel))) {
-        }
-
-        $this->close_channel_bitmap($client_channel);
     }
 
     /**

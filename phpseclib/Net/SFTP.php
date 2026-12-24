@@ -569,7 +569,54 @@ class SFTP extends SSH2
      */
     private function partial_init_sftp_connection()
     {
-        $this->open_channel(self::CHANNEL, true);
+        // like exec(), this gets the full timeout, whatever logging in or an earlier call used up
+        $this->curTimeout = $this->timeout ?: false;
+        $this->is_timeout = false;
+
+        try {
+            return $this->open_sftp_channel();
+        } catch (TimeoutException $e) {
+            if (!isset($this->server_channels[self::CHANNEL])) {
+                // the server can still open the channel, so the next call waits for that instead of opening another one
+                $this->channel_status[self::CHANNEL] = NET_SSH2_MSG_CHANNEL_OPEN;
+            } elseif ($this->channel_status[self::CHANNEL] != NET_SSH2_MSG_CHANNEL_CLOSE) {
+                $this->reset_sftp();
+                $this->send_channel_close(self::CHANNEL);
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Opens the SFTP channel and gets the server's SFTP version
+     *
+     * @throws \UnexpectedValueException on receipt of unexpected packets
+     * @return bool
+     */
+    private function open_sftp_channel()
+    {
+        // the channel already has a status if an earlier call timed out while starting SFTP
+        switch (isset($this->channel_status[self::CHANNEL]) ? $this->channel_status[self::CHANNEL] : null) {
+            case NET_SSH2_MSG_CHANNEL_OPEN:
+                if (!isset($this->server_channels[self::CHANNEL])) {
+                    $this->get_channel_packet(self::CHANNEL, true);
+                    if (!isset($this->server_channels[self::CHANNEL])) {
+                        throw new TimeoutException('Timed out waiting for the server to open the channel');
+                    }
+                }
+                break;
+            case NET_SSH2_MSG_CHANNEL_CLOSE:
+                // until the server closes the channel too, its late answers would be taken as answers for the new one
+                while (!is_bool($this->get_channel_packet(self::CHANNEL, true))) {
+                }
+                if ($this->isTimeout()) {
+                    throw new TimeoutException('Timed out waiting for the server to close the channel');
+                }
+                // fall-through
+            default:
+                unset($this->server_channels[self::CHANNEL]);
+                $this->open_channel(self::CHANNEL, true);
+        }
 
         $packet = Strings::packSSH2(
             'CNsbs',
@@ -608,7 +655,7 @@ class SFTP extends SSH2
                 return false;
             }
         } elseif ($response === true && $this->isTimeout()) {
-            return false;
+            throw new TimeoutException('Timed out waiting for the server to start SFTP');
         }
 
         $this->channel_status[self::CHANNEL] = NET_SSH2_MSG_CHANNEL_DATA;
@@ -2515,6 +2562,8 @@ class SFTP extends SSH2
 
         $start = $offset;
         $read = 0;
+        $sizes = [];
+        $failed = false;
         while (true) {
             $i = 0;
 
@@ -2533,6 +2582,7 @@ class SFTP extends SSH2
                     throw $e;
                 }
                 $packet = null;
+                $sizes[$i] = $packet_size;
                 $read += $packet_size;
                 $i++;
             }
@@ -2546,33 +2596,56 @@ class SFTP extends SSH2
             $clear_responses = false;
             while ($i > 0) {
                 $i--;
+                $request_id = $packets_sent - $i;
 
                 if ($clear_responses) {
-                    $this->get_sftp_packet($packets_sent - $i);
+                    $this->get_sftp_packet($request_id);
                     continue;
                 } else {
-                    $response = $this->get_sftp_packet($packets_sent - $i);
+                    $response = $this->get_sftp_packet($request_id);
                 }
 
                 switch ($this->packet_type) {
                     case NET_SFTP_DATA:
-                        $temp = substr($response, 4);
-                        $offset += strlen($temp);
+                        // SFTPv6 lets the data be followed by an end-of-file flag
+                        list($temp) = Strings::unpackSSH2('s', $response);
+                        $received = strlen($temp);
+                        if (!$received) {
+                            $failed = $clear_responses = true;
+                            break;
+                        }
+                        $offset += $received;
+                        $sizes[$request_id] -= $received;
                         if ($local_file === false) {
                             $content .= $temp;
                         } elseif ($is_callback) {
                             $local_file($temp);
-                        } else {
-                            fputs($fp, $temp);
+                        } elseif (fputs($fp, $temp) !== $received) {
+                            $failed = $clear_responses = true;
+                            break;
                         }
                         if (is_callable($progressCallback)) {
                             call_user_func($progressCallback, $offset);
                         }
+                        // a short reply is not the end of the file, and the replies still to come are for later offsets
+                        if ($sizes[$request_id] > 0) {
+                            $packet = Strings::packSSH2('sN3', $handle, $offset / 4294967296, $offset, $sizes[$request_id]);
+                            try {
+                                $this->send_sftp_packet(NET_SFTP_READ, $packet, $request_id);
+                            } catch (\Exception $e) {
+                                if ($fclose_check) {
+                                    fclose($fp);
+                                }
+                                throw $e;
+                            }
+                            $i++;
+                        }
                         $temp = null;
                         break;
                     case NET_SFTP_STATUS:
-                        // could, in theory, return false if !strlen($content) but we'll hold off for the time being
-                        $this->logError($response);
+                        list($status) = Strings::unpackSSH2('N', $response);
+                        $this->logError($response, $status);
+                        $failed = $status != NET_SFTP_STATUS_EOF;
                         $clear_responses = true; // don't break out of the loop yet, so we can read the remaining responses
                         break;
                     default:
@@ -2601,13 +2674,13 @@ class SFTP extends SSH2
         if ($fclose_check) {
             fclose($fp);
 
-            if ($this->preserveTime) {
+            if ($this->preserveTime && !$failed) {
                 $stat = $this->stat($remote_file);
                 touch($local_file, $stat['mtime'], $stat['atime']);
             }
         }
 
-        if (!$this->close_handle($handle)) {
+        if (!$this->close_handle($handle) || $failed) {
             return false;
         }
 
