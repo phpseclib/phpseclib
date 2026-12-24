@@ -66,6 +66,11 @@ abstract class XML
             libxml_use_internal_errors($use_errors);
             throw new \UnexpectedValueException('Key does not appear to contain XML');
         }
+        // entities declared in a DOCTYPE are expanded, without limit, when a node's text is read
+        if ($dom->doctype) {
+            libxml_use_internal_errors($use_errors);
+            throw new \UnexpectedValueException('XML keys with a DOCTYPE are not supported');
+        }
         $xpath = new \DOMXPath($dom);
         $keys = ['modulus', 'exponent', 'p', 'q', 'dp', 'dq', 'inverseq', 'd'];
         foreach ($keys as $key) {

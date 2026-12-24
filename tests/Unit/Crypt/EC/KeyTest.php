@@ -536,6 +536,24 @@ pomV7r6gmoMYteGVABfgAAAAD3ZhZ3JhbnRAdmFncmFudAECAwQFBg==
         $this->assertSameNL($expected, $actual);
     }
 
+    public function testXMLDoctype()
+    {
+        $key = '<?xml version="1.0"?>
+<!DOCTYPE ECDSAKeyValue [<!ENTITY x "58511060653801744393249179046482833320204931884267326155134056258624064349885">]>
+<ECDSAKeyValue>
+<DomainParameters>
+  <NamedCurve URN="urn:oid:1.2.840.10045.3.1.7" />
+</DomainParameters>
+<PublicKey>
+  <X Value="&x;" />
+  <Y Value="102403352136827775240910267217779508359028642524881540878079119895764161434936" />
+</PublicKey>
+</ECDSAKeyValue>';
+
+        $this->expectException(NoKeyLoadedException::class);
+        PublicKeyLoader::load($key);
+    }
+
     public function testXMLRoundTrip()
     {
         $key = EC::loadFormat('XML', self::rfc4050Key());
