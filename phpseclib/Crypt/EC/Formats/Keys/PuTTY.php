@@ -15,7 +15,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC\Formats\Keys;
 
-use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\Formats\Keys\PuTTY as Progenitor;
 use phpseclib4\Crypt\EC\BaseCurves\{Base as BaseCurve, TwistedEdwards as TwistedEdwardsCurve};
@@ -24,6 +23,10 @@ use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\BinaryField\Integer as BinaryInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
+
+use function explode;
+use function strlen;
+use function unpack;
 
 /**
  * PuTTY Formatted EC Key Handler
@@ -65,8 +68,8 @@ abstract class PuTTY extends Progenitor
      * }
      */
     public static function load(
-        #[SensitiveParameter] string $key,
-        #[SensitiveParameter] ?string $password
+        #[\SensitiveParameter] string $key,
+        #[\SensitiveParameter] ?string $password
     ): array {
         $components = parent::load($key, $password);
         if (!isset($components['private'])) {
@@ -101,11 +104,11 @@ abstract class PuTTY extends Progenitor
      * @param array{comment?: string, version?: int, ...} $options
      */
     public static function savePrivateKey(
-        #[SensitiveParameter] BigInteger $privateKey,
+        #[\SensitiveParameter] BigInteger $privateKey,
         BaseCurve $curve,
         array $publicKey,
-        #[SensitiveParameter] ?string $secret = null,
-        #[SensitiveParameter] ?string $password = null,
+        #[\SensitiveParameter] ?string $secret = null,
+        #[\SensitiveParameter] ?string $password = null,
         array $options = []
     ): string {
         self::initialize_static_variables();

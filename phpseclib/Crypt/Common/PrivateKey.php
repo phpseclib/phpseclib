@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\Common;
 
-use SensitiveParameter;
 use phpseclib4\File\Common\Signable;
 use phpseclib4\Math\BigInteger;
 
@@ -37,7 +36,7 @@ interface PrivateKey
     /**
      * @return static
      */
-    public function withPassword(#[SensitiveParameter] ?string $password = null): PrivateKey;
+    public function withPassword(#[\SensitiveParameter] ?string $password = null): PrivateKey;
     /**
      * @return static
      */

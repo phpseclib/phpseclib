@@ -14,6 +14,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\Blowfish;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function bin2hex;
+use function count;
+use function pack;
+use function random_bytes;
+use function str_repeat;
+
 final class BlowfishTest extends PhpseclibTestCase
 {
     /**

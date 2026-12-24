@@ -22,9 +22,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\RSA\Formats\Keys;
 
-use DOMDocument;
-use DOMXPath;
-use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Exception\{
     BadConfigurationException,
@@ -33,6 +30,13 @@ use phpseclib4\Exception\{
     UnsupportedValueException
 };
 use phpseclib4\Math\BigInteger;
+
+use function class_exists;
+use function count;
+use function is_array;
+use function libxml_get_last_error;
+use function libxml_use_internal_errors;
+use function str_starts_with;
 
 /**
  * XML Formatted RSA Key Handler
@@ -55,8 +59,8 @@ abstract class XML
      * }
      */
     public static function load(
-        #[SensitiveParameter] string $key,
-        #[SensitiveParameter] ?string $password = null
+        #[\SensitiveParameter] string $key,
+        #[\SensitiveParameter] ?string $password = null
     ): array {
         if (!class_exists('DOMDocument')) {
             throw new BadConfigurationException('The dom extension is not setup correctly on this system');
@@ -71,7 +75,7 @@ abstract class XML
 
         $use_errors = libxml_use_internal_errors(true);
 
-        $dom = new DOMDocument();
+        $dom = new \DOMDocument();
         if (!str_starts_with($key, '<?xml')) {
             $key = '<xml>' . $key . '</xml>';
         }
@@ -86,7 +90,7 @@ abstract class XML
             libxml_use_internal_errors($use_errors);
             throw new UnsupportedValueException('XML keys with a DOCTYPE are not supported');
         }
-        $xpath = new DOMXPath($dom);
+        $xpath = new \DOMXPath($dom);
         $keys = ['modulus', 'exponent', 'p', 'q', 'dp', 'dq', 'inverseq', 'd'];
         foreach ($keys as $key) {
             // $dom->getElementsByTagName($key) is case-sensitive
@@ -151,11 +155,11 @@ abstract class XML
     public static function savePrivateKey(
         BigInteger $n,
         BigInteger $e,
-        #[SensitiveParameter] BigInteger $d,
-        #[SensitiveParameter] array $primes,
-        #[SensitiveParameter] array $exponents,
-        #[SensitiveParameter] array $coefficients,
-        #[SensitiveParameter] ?string $password = null,
+        #[\SensitiveParameter] BigInteger $d,
+        #[\SensitiveParameter] array $primes,
+        #[\SensitiveParameter] array $exponents,
+        #[\SensitiveParameter] array $coefficients,
+        #[\SensitiveParameter] ?string $password = null,
         array $options = []
     ): string {
         if (count($primes) !== 2) {

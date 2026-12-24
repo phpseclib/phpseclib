@@ -15,22 +15,27 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\ASN1\Types;
 
-use ArrayAccess;
-use Countable;
-use Iterator;
 use phpseclib4\Exception\InvalidStateException;
+
+use function bin2hex;
+use function count;
+use function current;
+use function in_array;
+use function key;
+use function next;
+use function reset;
 
 /**
  * ASN.1 Bit String
  *
- * The use of the ArrayAccess, Countable and Iterator interfaces is due to stuff like
+ * The use of the \ArrayAccess, \Countable and \Iterator interfaces is due to stuff like
  * \phpseclib4\File\ASN1\Maps\KeyUsage
  *
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements ArrayAccess<int, mixed>
- * @implements Iterator<int, mixed>
+ * @implements \ArrayAccess<int, mixed>
+ * @implements \Iterator<int, mixed>
  */
-class BitString extends BaseString implements ArrayAccess, Countable, Iterator
+class BitString extends BaseString implements \ArrayAccess, \Countable, \Iterator
 {
     /**
      * @var array<int, string>

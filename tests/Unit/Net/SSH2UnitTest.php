@@ -10,10 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Net;
 
-use Exception;
 use PHPUnit\Framework\Attributes\DataProvider;
-use ReflectionClass;
-use RuntimeException;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\TripleDES;
 use phpseclib4\Exception\ConnectionClosedException;
@@ -30,6 +27,31 @@ use phpseclib4\Net\SSH2;
 use phpseclib4\Net\SSH2\DisconnectReason;
 use phpseclib4\Net\SSH2\MessageType;
 use phpseclib4\Tests\PhpseclibTestCase;
+
+use function array_fill_keys;
+use function array_filter;
+use function array_flip;
+use function chr;
+use function count;
+use function deflate_add;
+use function deflate_init;
+use function extension_loaded;
+use function fopen;
+use function function_exists;
+use function fwrite;
+use function hrtime;
+use function ini_get;
+use function ini_set;
+use function microtime;
+use function pack;
+use function rewind;
+use function str_repeat;
+use function str_starts_with;
+use function stream_socket_pair;
+use function stream_socket_shutdown;
+use function strlen;
+use function strtoupper;
+use function substr;
 
 final class SSH2UnitTest extends PhpseclibTestCase
 {
@@ -60,7 +82,7 @@ final class SSH2UnitTest extends PhpseclibTestCase
     {
         self::requireInternals(SSH2::class);
 
-        $reflection = new ReflectionClass(SSH2::class);
+        $reflection = new \ReflectionClass(SSH2::class);
         $masks = array_filter($reflection->getConstants(), fn (string $k): bool => str_starts_with($k, 'MASK_'), ARRAY_FILTER_USE_KEY);
         $bitmap = 0;
         foreach ($masks as $mask => $bit) {
@@ -537,7 +559,7 @@ final class SSH2UnitTest extends PhpseclibTestCase
     {
         self::requireInternals(SSH2::class);
 
-        $this->expectException(RuntimeException::class);
+        $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Data window was not adjusted');
 
         $ssh = $this->getMockBuilder(SSH2::class)
@@ -572,7 +594,7 @@ final class SSH2UnitTest extends PhpseclibTestCase
             ->method('send_binary_packet')
             ->willReturnCallback(function () use ($ssh): never {
                 self::callFunc($ssh, 'disconnect_helper', [1]);
-                throw new Exception('catch me');
+                throw new \Exception('catch me');
             });
 
         $this->assertEquals(0, self::getVar($ssh, 'bitmap'));
@@ -814,7 +836,7 @@ final class SSH2UnitTest extends PhpseclibTestCase
             try {
                 self::callFunc($ssh, 'key_exchange');
                 $this->fail($class . ' should have been thrown');
-            } catch (Exception $e) {
+            } catch (\Exception $e) {
                 $this->assertInstanceOf($class, $e);
                 $this->assertSame($message, $e->getMessage());
             }
@@ -907,7 +929,7 @@ final class SSH2UnitTest extends PhpseclibTestCase
             try {
                 self::callFunc($ssh, 'key_exchange');
                 $this->fail('An exception should have been thrown');
-            } catch (Exception $e) {
+            } catch (\Exception $e) {
                 if ($valid) {
                     $this->assertNotSame('Invalid public DH value', $e->getMessage());
                 } else {

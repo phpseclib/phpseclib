@@ -10,6 +10,9 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests;
 
+use function getenv;
+use function sprintf;
+
 abstract class PhpseclibFunctionalTestCase extends PhpseclibTestCase
 {
     protected function requireEnv(string $variable, ?string $message = null): void

@@ -22,6 +22,8 @@ use phpseclib4\Math\BigInteger;
 use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function array_slice;
+
 final class CreateKeyTest extends PhpseclibTestCase
 {
     /**

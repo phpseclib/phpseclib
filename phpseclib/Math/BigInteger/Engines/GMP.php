@@ -15,12 +15,37 @@ declare(strict_types=1);
 
 namespace phpseclib4\Math\BigInteger\Engines;
 
-use Closure;
 use phpseclib4\Exception\{
     BadConfigurationException,
     DivisionByZeroException,
     InvalidArgumentException
 };
+
+use function abs;
+use function chr;
+use function extension_loaded;
+use function gmp_abs;
+use function gmp_cmp;
+use function gmp_div_qr;
+use function gmp_export;
+use function gmp_gcd;
+use function gmp_gcdext;
+use function gmp_import;
+use function gmp_init;
+use function gmp_invert;
+use function gmp_nextprime;
+use function gmp_prob_prime;
+use function gmp_root;
+use function gmp_scan1;
+use function gmp_setbit;
+use function gmp_sign;
+use function gmp_strval;
+use function gmp_testbit;
+use function ltrim;
+use function str_pad;
+use function str_repeat;
+use function strlen;
+use function substr;
 
 /**
  * GMP Engine.
@@ -548,7 +573,7 @@ class GMP extends Engine
      * Sometimes it may be desirable to do repeated modulos with the same number outside of
      * modular exponentiation
      */
-    public function createRecurringModuloFunction(): Closure
+    public function createRecurringModuloFunction(): \Closure
     {
         $temp = $this->value;
         return fn (GMP $x): GMP => new GMP($x->value % $temp);

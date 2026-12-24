@@ -13,6 +13,10 @@ namespace phpseclib4\Tests\Unit\File;
 use phpseclib4\File\ANSI;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function explode;
+use function range;
+use function str_repeat;
+
 final class ANSITest extends PhpseclibTestCase
 {
     public function testCase1(): void

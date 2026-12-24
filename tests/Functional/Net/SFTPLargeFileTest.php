@@ -13,6 +13,8 @@ namespace phpseclib4\Tests\Functional\Net;
 use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Net\SFTP;
 
+use function extension_loaded;
+
 final class SFTPLargeFileTest extends SFTPTestCase
 {
     public static function setUpBeforeClass(): void

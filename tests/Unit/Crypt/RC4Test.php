@@ -14,6 +14,14 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\RC4;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function bin2hex;
+use function count;
+use function pack;
+use function random_bytes;
+use function str_repeat;
+use function strlen;
+use function substr;
+
 final class RC4Test extends PhpseclibTestCase
 {
     /**

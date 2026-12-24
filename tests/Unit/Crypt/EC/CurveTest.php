@@ -10,9 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\EC;
 
-use DirectoryIterator;
 use PHPUnit\Framework\Attributes\DataProvider;
-use ReflectionClass;
 use phpseclib4\Crypt\EC;
 use phpseclib4\Crypt\EC\BaseCurves\Montgomery;
 use phpseclib4\Crypt\EC\BaseCurves\TwistedEdwards;
@@ -32,6 +30,19 @@ use phpseclib4\File\ASN1\OIDs\Curves;
 use phpseclib4\Math\{BigInteger, PrimeField};
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function array_keys;
+use function array_map;
+use function base64_decode;
+use function bin2hex;
+use function chr;
+use function defined;
+use function hex2bin;
+use function ord;
+use function pack;
+use function preg_match;
+use function random_bytes;
+use function str_pad;
+
 final class CurveTest extends PhpseclibTestCase
 {
     /**
@@ -40,7 +51,7 @@ final class CurveTest extends PhpseclibTestCase
     public static function curves(): array
     {
         $curves = [];
-        foreach (new DirectoryIterator(__DIR__ . '/../../../../phpseclib/Crypt/EC/Curves/') as $file) {
+        foreach (new \DirectoryIterator(__DIR__ . '/../../../../phpseclib/Crypt/EC/Curves/') as $file) {
             if ($file->getExtension() !== 'php') {
                 continue;
             }
@@ -49,7 +60,7 @@ final class CurveTest extends PhpseclibTestCase
                 continue;
             }
             $class = 'phpseclib4\Crypt\EC\Curves\\' . $testName;
-            $reflect = new ReflectionClass($class);
+            $reflect = new \ReflectionClass($class);
             if ($reflect->isFinal()) {
                 continue;
             }
@@ -65,7 +76,7 @@ final class CurveTest extends PhpseclibTestCase
     public static function allCurves(): array
     {
         $curves = [];
-        foreach (new DirectoryIterator(__DIR__ . '/../../../../phpseclib/Crypt/EC/Curves/') as $file) {
+        foreach (new \DirectoryIterator(__DIR__ . '/../../../../phpseclib/Crypt/EC/Curves/') as $file) {
             if ($file->getExtension() !== 'php') {
                 continue;
             }

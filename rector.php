@@ -46,7 +46,7 @@ return RectorConfig::configure()
         __DIR__ . '/phpseclib',
         __DIR__ . '/tests',
     ])
-    ->withImportNames()
+    ->withImportNames(importShortClasses: false)
     ->withRules([
         CombinedAssignRector::class,
         RepeatedAndNotEqualToNotInArrayRector::class,

@@ -15,12 +15,14 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC\Formats\Keys;
 
-use SensitiveParameter;
 use phpseclib4\Crypt\EC\BaseCurves\Montgomery as MontgomeryCurve;
 use phpseclib4\Crypt\EC\Curves\{Curve25519, Curve448};
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
+
+use function strlen;
+use function strrev;
 
 /**
  * Montgomery Public Key Handler
@@ -43,8 +45,8 @@ abstract class MontgomeryPublic
      * }
      */
     public static function load(
-        #[SensitiveParameter] string $key,
-        #[SensitiveParameter] ?string $password = null
+        #[\SensitiveParameter] string $key,
+        #[\SensitiveParameter] ?string $password = null
     ): array {
         $curve = match (strlen($key)) {
             32 => new Curve25519(),

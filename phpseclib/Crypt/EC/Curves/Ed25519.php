@@ -14,12 +14,19 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC\Curves;
 
-use SensitiveParameter;
 use phpseclib4\Crypt\EC\BaseCurves\TwistedEdwards;
 use phpseclib4\Crypt\Hash;
 use phpseclib4\Exception\{InvalidStateException, UnexpectedValueException, UnsupportedValueException};
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
+
+use function chr;
+use function count;
+use function ord;
+use function random_bytes;
+use function strlen;
+use function strrev;
+use function substr;
 
 class Ed25519 extends TwistedEdwards
 {
@@ -116,7 +123,7 @@ class Ed25519 extends TwistedEdwards
      *
      * @return array{dA: BigInteger, secret: string}
      */
-    public function extractSecret(#[SensitiveParameter] string $str): array
+    public function extractSecret(#[\SensitiveParameter] string $str): array
     {
         if (strlen($str) !== 32) {
             throw new UnexpectedValueException('Private Key should be 32-bytes long');

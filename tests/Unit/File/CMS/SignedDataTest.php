@@ -26,6 +26,22 @@ use phpseclib4\File\X509;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function chr;
+use function count;
+use function file_get_contents;
+use function file_put_contents;
+use function fopen;
+use function function_exists;
+use function fwrite;
+use function hash;
+use function hex2bin;
+use function openssl_cms_verify;
+use function openssl_error_string;
+use function ord;
+use function rewind;
+use function strlen;
+use function strpos;
+
 final class SignedDataTest extends PhpseclibTestCase
 {
     public function testSMIMECapabilities(): void

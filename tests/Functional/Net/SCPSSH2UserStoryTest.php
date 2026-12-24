@@ -16,6 +16,17 @@ use phpseclib4\Exception\FileSystemException;
 use phpseclib4\Net\SCP;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
 
+use function fclose;
+use function file_get_contents;
+use function filesize;
+use function fopen;
+use function is_resource;
+use function rewind;
+use function str_repeat;
+use function stream_get_contents;
+use function strlen;
+use function uniqid;
+
 final class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
 {
     protected static string $remoteFile;

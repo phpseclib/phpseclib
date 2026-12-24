@@ -17,6 +17,10 @@ namespace phpseclib4\Common\Functions;
 
 use phpseclib4\Exception\FileSystemException;
 
+use function fopen;
+use function restore_error_handler;
+use function set_error_handler;
+
 /**
  * Common File Functions
  *

@@ -19,6 +19,11 @@ use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Math\BigInteger\Engines\{Engine, PHP};
 use phpseclib4\Math\BigInteger\Engines\PHP\Reductions\PowerOfTwo;
 
+use function count;
+use function decbin;
+use function strlen;
+use function strrpos;
+
 /**
  * PHP Montgomery Modular Exponentiation Engine
  *

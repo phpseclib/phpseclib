@@ -25,11 +25,13 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\RSA\Formats\Keys;
 
-use SensitiveParameter;
 use phpseclib4\Crypt\Common\Formats\Keys\PKCS8 as Progenitor;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Element, Maps};
 use phpseclib4\Math\BigInteger;
+
+use function str_contains;
+use function str_replace;
 
 /**
  * PKCS#8 Formatted RSA-PSS Key Handler
@@ -91,8 +93,8 @@ abstract class PSS extends Progenitor
      * }
      */
     public static function load(
-        #[SensitiveParameter] string $key,
-        #[SensitiveParameter] ?string $password = null
+        #[\SensitiveParameter] string $key,
+        #[\SensitiveParameter] ?string $password = null
     ): array {
         self::initialize_static_variables();
 
@@ -168,11 +170,11 @@ abstract class PSS extends Progenitor
     public static function savePrivateKey(
         BigInteger $n,
         BigInteger $e,
-        #[SensitiveParameter] BigInteger $d,
-        #[SensitiveParameter] array $primes,
-        #[SensitiveParameter] array $exponents,
-        #[SensitiveParameter] array $coefficients,
-        #[SensitiveParameter] ?string $password = null,
+        #[\SensitiveParameter] BigInteger $d,
+        #[\SensitiveParameter] array $primes,
+        #[\SensitiveParameter] array $exponents,
+        #[\SensitiveParameter] array $coefficients,
+        #[\SensitiveParameter] ?string $password = null,
         array $options = []
     ): string {
         self::initialize_static_variables();

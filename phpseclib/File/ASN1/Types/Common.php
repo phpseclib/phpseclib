@@ -15,9 +15,10 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\ASN1\Types;
 
-use Exception;
-use ReflectionClassConstant;
 use phpseclib4\Exception\BadMethodCallException;
+
+use function get_object_vars;
+use function strlen;
 
 /**
  * Generic ASN.1 Type Helper functions
@@ -133,14 +134,14 @@ trait Common
         try {
             $this->getTypeID();
             return true;
-        } catch (Exception) {
+        } catch (\Exception) {
             return false;
         }
     }
 
     public function getTypeID(): int
     {
-        $reflection = new ReflectionClassConstant(static::class, 'TYPE');
+        $reflection = new \ReflectionClassConstant(static::class, 'TYPE');
         return $reflection->getValue();
     }
 }

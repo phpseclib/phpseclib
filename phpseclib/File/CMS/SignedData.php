@@ -17,14 +17,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\CMS;
 
-use ArrayAccess;
-use Countable;
-use DateTimeImmutable;
-use DateTimeZone;
-use Iterator;
-use ReflectionClass;
-use SensitiveParameter;
-use Stringable;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\PrivateKey;
 use phpseclib4\Crypt\Hash;
@@ -36,14 +28,28 @@ use phpseclib4\File\CMS\SignedData\Signer;
 use phpseclib4\File\Common\Signable;
 use phpseclib4\File\Common\Traits\{ASN1Signature, Extension};
 
+use function array_column;
+use function array_keys;
+use function chunk_split;
+use function count;
+use function date_default_timezone_get;
+use function fseek;
+use function ftell;
+use function in_array;
+use function is_array;
+use function is_resource;
+use function is_string;
+use function rewind;
+use function stream_get_contents;
+
 /**
  * Pure-PHP CMS / SignedData Parser
  *
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements ArrayAccess<string, mixed>
- * @implements Iterator<string, mixed>
+ * @implements \ArrayAccess<string, mixed>
+ * @implements \Iterator<string, mixed>
  */
-class SignedData implements ArrayAccess, Countable, Iterator, Signable, Stringable
+class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 {
     use ASN1Signature;
     use Extension; // pretty much just for extensionMatch()
@@ -92,7 +98,7 @@ class SignedData implements ArrayAccess, Countable, Iterator, Signable, Stringab
      */
     public static function load(string|array|Constructed $encoded): self
     {
-        $r = new ReflectionClass(self::class);
+        $r = new \ReflectionClass(self::class);
         $cms = $r->newInstanceWithoutConstructor();
         $cms->cms = is_string($encoded) ? self::loadString($encoded) : $encoded;
         foreach ($cms['content']['signerInfos'] as $i => $signerInfo) {
@@ -261,7 +267,7 @@ class SignedData implements ArrayAccess, Countable, Iterator, Signable, Stringab
      *
      * @throws UnsupportedAlgorithmException if the algorithm is unsupported
      */
-    public function identifySignatureAlgorithm(#[SensitiveParameter] PrivateKey $key): void
+    public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
     {
         if (!isset($this->tempSigner)) {
             $x509 = new X509($key->getPublicKey());
@@ -356,7 +362,7 @@ class SignedData implements ArrayAccess, Countable, Iterator, Signable, Stringab
         // MUST be 3.
         $version = $type === CMS::ISSUER_AND_DN ? 'v1' : 'v3';
 
-        $signingTime = new DateTimeImmutable('now', new DateTimeZone(@date_default_timezone_get()));
+        $signingTime = new \DateTimeImmutable('now', new \DateTimeZone(@date_default_timezone_get()));
         $hash = $this->calculateFileHash('sha256');
         $contentType = (string) $this->cms['content']['encapContentInfo']['eContentType'];
         return [

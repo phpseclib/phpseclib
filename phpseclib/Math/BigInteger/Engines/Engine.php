@@ -15,10 +15,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Math\BigInteger\Engines;
 
-use Closure;
-use GMP;
-use JsonSerializable;
-use Stringable;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Exception\{
     BadConfigurationException,
@@ -26,6 +22,30 @@ use phpseclib4\Exception\{
     InvalidArgumentException,
     ResourceLimitException
 };
+
+use function abs;
+use function array_key_exists;
+use function array_reverse;
+use function basename;
+use function bindec;
+use function ceil;
+use function chr;
+use function class_exists;
+use function count;
+use function decbin;
+use function hexdec;
+use function is_int;
+use function ltrim;
+use function max;
+use function method_exists;
+use function ord;
+use function preg_replace;
+use function random_bytes;
+use function str_pad;
+use function str_repeat;
+use function strlen;
+use function strpos;
+use function substr;
 
 /**
  * Base Engine.
@@ -55,7 +75,7 @@ use phpseclib4\Exception\{
  * @method static int scan1divide(Engine $r)
  * @phpstan-consistent-constructor
  */
-abstract class Engine implements JsonSerializable, Stringable
+abstract class Engine implements \JsonSerializable, \Stringable
 {
     public const ENGINE_DIR = '';
     public const FAST_BITWISE = false;
@@ -133,11 +153,11 @@ abstract class Engine implements JsonSerializable, Stringable
     /**
      * Default constructor
      *
-     * $base is ignored if $x is an int or an instance of GMP
+     * $base is ignored if $x is an int or an instance of \GMP
      *
-     * @param int|string|GMP $x integer Base-10 number or base-$base number if $base set.
+     * @param int|string|\GMP $x integer Base-10 number or base-$base number if $base set.
      */
-    public function __construct(int|string|GMP $x = '0', int $base = 10)
+    public function __construct(int|string|\GMP $x = '0', int $base = 10)
     {
         if (!array_key_exists(static::class, static::$zero)) {
             static::$zero[static::class] = null; // Placeholder to prevent infinite loop.
@@ -146,7 +166,7 @@ abstract class Engine implements JsonSerializable, Stringable
             static::$two[static::class] = new static(2);
         }
 
-        if (is_int($x) || $x instanceof GMP) {
+        if (is_int($x) || $x instanceof \GMP) {
             $temp = new static("$x");
             $this->value = $temp->value;
             $this->is_negative = $temp->is_negative;
@@ -1091,7 +1111,7 @@ abstract class Engine implements JsonSerializable, Stringable
      * Sometimes it may be desirable to do repeated modulos with the same number outside of
      * modular exponentiation
      */
-    public function createRecurringModuloFunction(): Closure
+    public function createRecurringModuloFunction(): \Closure
     {
         $class = static::class;
 

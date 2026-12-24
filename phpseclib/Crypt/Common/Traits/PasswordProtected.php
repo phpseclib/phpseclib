@@ -15,8 +15,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\Common\Traits;
 
-use SensitiveParameter;
-
 /**
  * Password Protected Trait for Private Keys
  *
@@ -37,7 +35,7 @@ trait PasswordProtected
      *
      * @return static
      */
-    public function withPassword(#[SensitiveParameter] ?string $password = null): self
+    public function withPassword(#[\SensitiveParameter] ?string $password = null): self
     {
         $new = clone $this;
         $new->password = $password;

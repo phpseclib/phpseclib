@@ -17,7 +17,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\System\SSH\Agent;
 
-use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\{PrivateKey, PublicKey};
 use phpseclib4\Crypt\{DSA, EC, RSA};
@@ -35,6 +34,13 @@ use phpseclib4\File\Common\Signable;
 use phpseclib4\File\CSR;
 use phpseclib4\System\SSH\Agent;
 use phpseclib4\System\SSH\Common\Traits\ReadBytes;
+
+use function current;
+use function fwrite;
+use function is_array;
+use function strlen;
+use function strtolower;
+use function unpack;
 
 /**
  * Pure-PHP ssh-agent client identity object
@@ -339,7 +345,7 @@ class Identity implements PrivateKey
     /**
      * Sets the password
      */
-    public function withPassword(#[SensitiveParameter] ?string $password = null): PrivateKey
+    public function withPassword(#[\SensitiveParameter] ?string $password = null): PrivateKey
     {
         throw new BadMethodCallException('ssh-agent does not provide a mechanism to get the private key');
     }

@@ -21,6 +21,22 @@ use phpseclib4\Exception\{ResourceLimitException, UnsupportedValueException};
 use phpseclib4\Math\BinaryField\Integer;
 use phpseclib4\Math\Common\FiniteField;
 
+use function array_shift;
+use function ceil;
+use function chr;
+use function function_exists;
+use function gmp_import;
+use function gmp_strval;
+use function ltrim;
+use function ord;
+use function rtrim;
+use function str_pad;
+use function str_repeat;
+use function strlen;
+use function strrev;
+use function substr;
+use function substr_replace;
+
 /**
  * Binary Finite Fields
  *

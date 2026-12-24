@@ -23,12 +23,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\File;
 
-use DateTime;
-use DateTimeInterface;
-use DateTimeZone;
-use DirectoryIterator;
-use Exception;
-use Stringable;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\PublicKey;
 use phpseclib4\Exception\{
@@ -67,6 +61,55 @@ use phpseclib4\File\CMS\EnvelopedData\KeyAgreeRecipient\EncryptedKey;
 use phpseclib4\File\CMS\EnvelopedData\Recipient;
 use phpseclib4\File\CMS\SignedData\Signer;
 use phpseclib4\Math\BigInteger;
+
+use function array_fill;
+use function array_flip;
+use function array_key_exists;
+use function array_keys;
+use function array_map;
+use function array_merge;
+use function array_pad;
+use function array_pop;
+use function array_reverse;
+use function array_search;
+use function array_shift;
+use function array_slice;
+use function array_unshift;
+use function bindec;
+use function chr;
+use function chunk_split;
+use function class_exists;
+use function count;
+use function date_default_timezone_get;
+use function explode;
+use function floor;
+use function get_debug_type;
+use function implode;
+use function in_array;
+use function ini_get;
+use function is_array;
+use function is_bool;
+use function is_float;
+use function is_int;
+use function is_numeric;
+use function is_object;
+use function is_string;
+use function ltrim;
+use function min;
+use function ord;
+use function pack;
+use function preg_match;
+use function preg_replace;
+use function preg_split;
+use function rtrim;
+use function sort;
+use function str_contains;
+use function str_pad;
+use function str_replace;
+use function str_split;
+use function strlen;
+use function substr;
+use function unpack;
 
 /**
  * Pure-PHP ASN.1 Parser
@@ -249,7 +292,6 @@ abstract class ASN1
         }
 
         $type = ord($encoded[$encoded_pos++]);
-        $offset = 1;
         $maxTag = PHP_INT_MAX >> 7;
 
         $constructed = ($type >> 5) & 1;
@@ -263,14 +305,13 @@ abstract class ASN1
                     throw new UnexpectedValueException('Not enough bytes to decode tag 2');
                 }
                 $temp = ord($encoded[$encoded_pos++]);
-                $offset++;
                 $loop = $temp >> 7;
                 if ($tag > $maxTag) {
                     throw new UnexpectedValueException('Tag number is too large');
                 }
                 $tag <<= 7;
                 $temp &= 0x7F;
-                if ($offset === 2 && $temp === 0) {
+                if ($tag === 0 && $temp === 0) {
                     throw new UnexpectedValueException('Bits 7 to 1 of the first subsequent octet shall not be all zero');
                 }
                 $tag |= $temp;
@@ -512,7 +553,7 @@ abstract class ASN1
                         throw new ResourceLimitException('Object Identifier size is limited to 128 bytes');
                     }
                     self::checkOIDEncoding($content);
-                } catch (Exception $e) {
+                } catch (\Exception $e) {
                     if (!self::$blobsOnBadDecodes) {
                         throw $e;
                     }
@@ -1176,7 +1217,7 @@ abstract class ASN1
                 break;
             case self::TYPE_UTC_TIME:
             case self::TYPE_GENERALIZED_TIME:
-                if (!is_string($source) && !$source instanceof DateTimeInterface) {
+                if (!is_string($source) && !$source instanceof \DateTimeInterface) {
                     $type = get_debug_type($source);
                     throw new UnexpectedValueException(implode('/', self::$location) . " should be either a string or an instance of DateTimeInterface - $type given");
                 }
@@ -1192,9 +1233,9 @@ abstract class ASN1
                 $format = $tag === self::TYPE_UTC_TIME ? 'y' : 'Y';
                 $format .= 'mdHis';
                 // if $source does _not_ include timezone information within it then assume that the timezone is GMT
-                $date = is_string($source) ? new DateTime($source, new DateTimeZone('GMT')) : DateTime::createFromInterface($source);
+                $date = is_string($source) ? new \DateTime($source, new \DateTimeZone('GMT')) : \DateTime::createFromInterface($source);
                 // if $source _does_ include timezone information within it then convert the time to GMT
-                $date->setTimezone(new DateTimeZone('GMT'));
+                $date->setTimezone(new \DateTimeZone('GMT'));
                 $value = $date->format($format) . 'Z';
                 break;
             case self::TYPE_BIT_STRING:
@@ -1537,7 +1578,7 @@ abstract class ASN1
             UTCTime::createFromFormat($format, $content) :
             GeneralizedTime::createFromFormat($format, $content);
 
-        $errors = DateTime::getLastErrors();
+        $errors = \DateTime::getLastErrors();
         if ($result === false || ($errors !== false && ($errors['warning_count'] || $errors['error_count']))) {
             throw new UnexpectedValueException('Unable to parse date time');
         }
@@ -1576,7 +1617,7 @@ abstract class ASN1
         if (self::$allOIDsLoaded) {
             return;
         }
-        foreach (new DirectoryIterator(__DIR__ . '/ASN1/OIDs/') as $file) {
+        foreach (new \DirectoryIterator(__DIR__ . '/ASN1/OIDs/') as $file) {
             if ($file->getExtension() !== 'php') {
                 continue;
             }
@@ -1693,7 +1734,7 @@ abstract class ASN1
     /**
      * @return array{generalTime: GeneralizedTime}|array{utcTime: UTCTime}
      */
-    public static function formatTime(DateTimeInterface|string $date): array
+    public static function formatTime(\DateTimeInterface|string $date): array
     {
         if ($date instanceof GeneralizedTime) {
             return ['generalTime' => $date];
@@ -1701,10 +1742,10 @@ abstract class ASN1
         if ($date instanceof UTCTime) {
             return ['utcTime' => $date];
         }
-        if ($date instanceof DateTimeInterface) {
+        if ($date instanceof \DateTimeInterface) {
             return ['utcTime' => UTCTime::createFromInterface($date)];
         }
-        $date = new UTCTime($date, new DateTimeZone(@date_default_timezone_get()));
+        $date = new UTCTime($date, new \DateTimeZone(@date_default_timezone_get()));
         return ['utcTime' => $date];
     }
 
@@ -1760,7 +1801,7 @@ abstract class ASN1
         return match ($value::class) {
             ExplicitNull::class => null,
             Boolean::class, Element::class => $value->value,
-            /** @var Stringable $value */
+            /** @var \Stringable $value */
             default => (string) $value
         };
     }

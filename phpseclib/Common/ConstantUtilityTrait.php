@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace phpseclib4\Common;
 
-use ReflectionClass;
 use phpseclib4\Exception\InvalidArgumentException;
+
+use function array_flip;
+use function sprintf;
 
 /**
  * @internal
@@ -18,7 +20,7 @@ trait ConstantUtilityTrait
     public static function findConstantNameByValue(string|int $value): ?string
     {
         if (!self::$valueToConstantNameMap) {
-            $reflectionClass = new ReflectionClass(static::class);
+            $reflectionClass = new \ReflectionClass(static::class);
             $constantNameToValueMap = $reflectionClass->getConstants();
             self::$valueToConstantNameMap = array_flip($constantNameToValueMap);
         }

@@ -31,8 +31,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
-use ReflectionClass;
-use SensitiveParameter;
 use phpseclib4\Crypt\Common\AsymmetricKey;
 use phpseclib4\Crypt\EC\BaseCurves\{
     Base as BaseCurve,
@@ -54,6 +52,28 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Maps\ECParameters;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
+
+use function class_exists;
+use function count;
+use function defined;
+use function function_exists;
+use function in_array;
+use function openssl_error_string;
+use function openssl_get_curve_names;
+use function openssl_pkey_export;
+use function openssl_pkey_new;
+use function preg_match;
+use function random_bytes;
+use function sodium_crypto_box_publickey_from_secretkey;
+use function sodium_crypto_sign_keypair;
+use function sodium_crypto_sign_secretkey;
+use function str_pad;
+use function str_starts_with;
+use function strlen;
+use function strrev;
+use function strtolower;
+use function substr;
+use function ucfirst;
 
 /**
  * Pure-PHP implementation of EC.
@@ -115,7 +135,7 @@ abstract class EC extends AsymmetricKey
     {
         self::initialize_static_variables();
 
-        $class = new ReflectionClass(static::class);
+        $class = new \ReflectionClass(static::class);
         if ($class->isFinal()) {
             throw new BadMethodCallException('createKey() should not be called from final classes (' . static::class . ')');
         }
@@ -127,7 +147,7 @@ abstract class EC extends AsymmetricKey
             throw new UnsupportedCurveException('Named Curve of ' . $curveName . ' is not supported');
         }
 
-        $reflect = new ReflectionClass($curve);
+        $reflect = new \ReflectionClass($curve);
         $curveName = $reflect->isFinal() ?
             $reflect->getParentClass()->getShortName() :
             $reflect->getShortName();
@@ -301,7 +321,7 @@ abstract class EC extends AsymmetricKey
      *     ...
      * } $components
      */
-    protected static function onLoad(#[SensitiveParameter] array $components): self
+    protected static function onLoad(#[\SensitiveParameter] array $components): self
     {
         if (!isset($components['dA']) && !isset($components['QA'])) {
             $new = new Parameters();
@@ -423,7 +443,7 @@ abstract class EC extends AsymmetricKey
     // multiplication is concerned, neither value affects the resultant x value
     public static function convertPointToPublicKey(
         string $curveName,
-        #[SensitiveParameter] string $secret,
+        #[\SensitiveParameter] string $secret,
         bool $toPublicKey = true
     ): PublicKey|string {
         $curveName = self::getCurveCase($curveName);

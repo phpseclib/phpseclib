@@ -19,7 +19,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC\Formats\Keys;
 
-use SensitiveParameter;
 use phpseclib4\Crypt\EC\Curves\Ed25519;
 use phpseclib4\Exception\{
     InvalidArgumentException,
@@ -30,6 +29,9 @@ use phpseclib4\Exception\{
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
+
+use function strlen;
+use function substr;
 
 /**
  * libsodium Key Handler
@@ -56,8 +58,8 @@ abstract class libsodium
      * }
      */
     public static function load(
-        #[SensitiveParameter] string $key,
-        #[SensitiveParameter] ?string $password = null
+        #[\SensitiveParameter] string $key,
+        #[\SensitiveParameter] ?string $password = null
     ): array {
         switch (strlen($key)) {
             case 32:
@@ -108,11 +110,11 @@ abstract class libsodium
      * @param array<string, mixed> $options
      */
     public static function savePrivateKey(
-        #[SensitiveParameter] BigInteger $privateKey,
+        #[\SensitiveParameter] BigInteger $privateKey,
         Ed25519 $curve,
         array $publicKey,
-        #[SensitiveParameter] ?string $secret = null,
-        #[SensitiveParameter] ?string $password = null,
+        #[\SensitiveParameter] ?string $secret = null,
+        #[\SensitiveParameter] ?string $password = null,
         array $options = []
     ): string {
         if (!isset($secret)) {
