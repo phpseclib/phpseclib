@@ -22,7 +22,7 @@ final class GMPTest extends TestCase
         GMP::setModExpEngine('DefaultEngine');
     }
 
-    public function getInstance($x = 0, $base = 10): GMP
+    public function getInstance(int|string $x = 0, int $base = 10): GMP
     {
         return new GMP($x, $base);
     }

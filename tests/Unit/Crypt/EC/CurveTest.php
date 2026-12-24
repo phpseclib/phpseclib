@@ -79,7 +79,7 @@ final class CurveTest extends PhpseclibTestCase
      * Verify that the base points are correct and verify the finite field math
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('curves')]
-    public function testBasePoint($name): void
+    public function testBasePoint(string $name): void
     {
         $class = 'phpseclib4\Crypt\EC\Curves\\' . $name;
         $curve = new $class();
@@ -90,7 +90,7 @@ final class CurveTest extends PhpseclibTestCase
      * Verify the correctness of the point addition / doubling / multiplication algorithms
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('curves')]
-    public function testKeyGeneration($name): void
+    public function testKeyGeneration(string $name): void
     {
         $class = 'phpseclib4\Crypt\EC\Curves\\' . $name;
         $curve = new $class();
@@ -104,7 +104,7 @@ final class CurveTest extends PhpseclibTestCase
      * Verify that OIDs have corresponding curve class
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('curvesWithOIDs')]
-    public function testCurveExistance($name): void
+    public function testCurveExistance(string $name): void
     {
         $this->assertFileExists(__DIR__ . "/../../../../phpseclib/Crypt/EC/Curves/$name.php");
     }
@@ -113,7 +113,7 @@ final class CurveTest extends PhpseclibTestCase
      * Verify that all named curves have a corresponding OID
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('allCurves')]
-    public function testOIDExistance($name): void
+    public function testOIDExistance(string $name): void
     {
         switch ($name) {
             case 'Ed25519':
@@ -127,7 +127,7 @@ final class CurveTest extends PhpseclibTestCase
      * Sign with internal engine, verify with best engine
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('curves')]
-    public function testInternalSign($name): void
+    public function testInternalSign(string $name): void
     {
         self::skipSlowCurves($name);
 
@@ -175,7 +175,7 @@ final class CurveTest extends PhpseclibTestCase
      * Sign with best engine, verify with internal engine
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('curves')]
-    public function testInternalVerify($name): void
+    public function testInternalVerify(string $name): void
     {
         self::skipSlowCurves($name);
 

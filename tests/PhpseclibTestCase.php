@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 
 abstract class PhpseclibTestCase extends TestCase
 {
-    protected $tempFilesToUnlinkOnTearDown = [];
+    protected array $tempFilesToUnlinkOnTearDown = [];
 
     public function tearDown(): void
     {
@@ -49,7 +49,7 @@ abstract class PhpseclibTestCase extends TestCase
         return $filename;
     }
 
-    protected static function ensureConstant(string $constant, $expected): void
+    protected static function ensureConstant(string $constant, int $expected): void
     {
         if (defined($constant)) {
             $value = constant($constant);
@@ -77,7 +77,7 @@ abstract class PhpseclibTestCase extends TestCase
         }
     }
 
-    protected static function getVar($obj, $var): mixed
+    protected static function getVar(object $obj, string $var): mixed
     {
         $reflection = new \ReflectionClass($obj::class);
         // private variables are not inherited, climb hierarchy until located
@@ -95,7 +95,7 @@ abstract class PhpseclibTestCase extends TestCase
         return $prop->getValue($obj);
     }
 
-    protected static function setVar($obj, $var, $value): void
+    protected static function setVar(object $obj, string $var, mixed $value): void
     {
         $reflection = new \ReflectionClass($obj::class);
         // private variables are not inherited, climb hierarchy until located
@@ -113,7 +113,7 @@ abstract class PhpseclibTestCase extends TestCase
         $prop->setValue($obj, $value);
     }
 
-    public static function callFunc($obj, $func, $params = []): mixed
+    public static function callFunc(object $obj, string $func, array $params = []): mixed
     {
         $reflection = new \ReflectionClass($obj::class);
         $method = $reflection->getMethod($func);

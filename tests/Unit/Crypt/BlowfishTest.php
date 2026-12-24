@@ -74,7 +74,7 @@ final class BlowfishTest extends PhpseclibTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('engineVectors')]
-    public function testVectors($engine, $key, $plaintext, $expected): void
+    public function testVectors(string $engine, string $key, string $plaintext, string $expected): void
     {
         $bf = new Blowfish('cbc');
         $bf->setKey($key);
@@ -87,7 +87,7 @@ final class BlowfishTest extends PhpseclibTestCase
         $bf->disablePadding();
         $result = $bf->encrypt($plaintext);
         $plaintext = bin2hex($plaintext);
-        $this->assertEquals($result, $expected, "Failed asserting that $plaintext yielded expected output in $engine engine");
+        $this->assertSame($result, $expected, "Failed asserting that $plaintext yielded expected output in $engine engine");
     }
 
     public function testKeySizes(): void

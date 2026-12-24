@@ -41,7 +41,7 @@ final class CreateKeyTest extends PhpseclibTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Depends('testCreateParameters')]
-    public function testCreateKey($params): void
+    public function testCreateKey(Parameters $params): void
     {
         // libsodium doesn't support DSA but it still ought not result in any errors outside of the BadConfigurationException being thrown
         $engines = ['libsodium', 'OpenSSL', 'PHP'];
