@@ -166,6 +166,34 @@ class SFTPUnitTest extends PhpseclibTestCase
         $this->assertSame(['.'], $sftp->probes);
     }
 
+    public function testServerThatClosesTheChannelOnRealpath()
+    {
+        self::requireInternals(SFTP::class);
+
+        $sftp = new SFTPWithoutConnection('localhost');
+        $start = [
+            pack('CN4', NET_SSH2_MSG_CHANNEL_OPEN_CONFIRMATION, SFTP::CHANNEL, 0, 0x7FFFFFFF, 0x4000),
+            pack('CN', NET_SSH2_MSG_CHANNEL_SUCCESS, SFTP::CHANNEL),
+            pack('CN3CN', NET_SSH2_MSG_CHANNEL_DATA, SFTP::CHANNEL, 9, 5, NET_SFTP_VERSION, 3),
+        ];
+        self::setVar($sftp, 'bitmap', SSH2::MASK_LOGIN);
+        self::setVar($sftp, 'errorOnMultipleChannels', false);
+        self::setVar($sftp, 'fsock', fopen('php://memory', 'r'));
+        self::setVar($sftp, 'kex_buffer', array_merge(
+            $start,
+            [
+                pack('CN', NET_SSH2_MSG_CHANNEL_EOF, SFTP::CHANNEL),
+                pack('CN', NET_SSH2_MSG_CHANNEL_CLOSE, SFTP::CHANNEL),
+            ],
+            $start,
+            [pack('CN3CN5', NET_SSH2_MSG_CHANNEL_DATA, SFTP::CHANNEL, 25, 21, NET_SFTP_ATTRS, 1, NET_SFTP_ATTR_SIZE | NET_SFTP_ATTR_PERMISSIONS, 0, 5, 0100644)]
+        ));
+        $sftp->disableStatCache();
+
+        $this->assertSame(5, $sftp->stat('dir/file.txt')['size']);
+        $this->assertStringEndsWith(Strings::packSSH2('s', './dir/file.txt'), end($sftp->sent));
+    }
+
     /**
      * @return array
      */
@@ -301,6 +329,21 @@ class ReplySFTP extends SFTP
             throw new \UnexpectedValueException('No SFTP packet to read');
         }
         return array_shift($this->responses);
+    }
+}
+
+class SFTPWithoutConnection extends SFTP
+{
+    /**
+     * SSH packets that have been sent
+     *
+     * @var string[]
+     */
+    public $sent = [];
+
+    protected function send_binary_packet($data, $logged = null)
+    {
+        $this->sent[] = $data;
     }
 }
 
