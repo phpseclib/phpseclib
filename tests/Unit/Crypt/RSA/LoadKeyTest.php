@@ -1047,6 +1047,19 @@ OFLPBrLe4Hw=
         $this->assertInstanceOf(PrivateKey::class, $rsa);
     }
 
+    public function testXMLDoctype(): void
+    {
+        $key = '<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE RSAKeyValue [<!ENTITY n "AKoYq6Q7UN7vOFmPr4fSq2NORXHBMKm8p7h4JnQU+quLRxvYll9cn8OBhIXq9SnCYkbzBVBkqN4ZyMM4vlSWy66wWdwLNYFDtEo1RJ6yZBExIaRVvX/eP6yRnpS1b7m7T2Uc2yPq1DnWzVI+sIGR51s1/ROnQZswkPJHh71PThln">]>
+<RSAKeyValue>
+  <Modulus>&n;</Modulus>
+  <Exponent>AQAB</Exponent>
+</RSAKeyValue>';
+
+        $this->expectException(NoKeyLoadedException::class);
+        PublicKeyLoader::load($key);
+    }
+
     public function testPSS(): void
     {
         $key = '-----BEGIN PRIVATE KEY-----

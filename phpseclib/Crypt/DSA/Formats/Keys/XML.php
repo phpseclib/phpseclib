@@ -22,7 +22,7 @@ declare(strict_types=1);
 namespace phpseclib4\Crypt\DSA\Formats\Keys;
 
 use phpseclib4\Common\Functions\Strings;
-use phpseclib4\Exception\{BadConfigurationException, UnexpectedValueException};
+use phpseclib4\Exception\{BadConfigurationException, UnexpectedValueException, UnsupportedValueException};
 use phpseclib4\Math\BigInteger;
 
 /**
@@ -54,6 +54,11 @@ abstract class XML
             $message = 'Error loading XML - ' . $e->message;
             libxml_use_internal_errors($use_errors);
             throw new UnexpectedValueException($message, $e->code);
+        }
+        // entities declared in a DOCTYPE are expanded, without limit, when a node's text is read
+        if ($dom->doctype) {
+            libxml_use_internal_errors($use_errors);
+            throw new UnsupportedValueException('XML keys with a DOCTYPE are not supported');
         }
         $xpath = new \DOMXPath($dom);
         $keys = ['p', 'q', 'g', 'y', 'j', 'seed', 'pgencounter'];
