@@ -385,6 +385,8 @@ class File_ANSI
                                             }
                                     }
                                 }
+                                // clones share properties that are still references, so later colors would change earlier cells
+                                unset($front, $back);
                                 break;
                             default:
                                 //user_error("{$this->ansi} is unsupported\r\n");

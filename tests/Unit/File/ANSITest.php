@@ -21,6 +21,16 @@ class Unit_File_ANSITest extends PhpseclibTestCase
         $this->assertSame($expected, $ansi->getScreen());
     }
 
+    public function testColorChangesInOneStringPreserveEarlierCells()
+    {
+        $ansi = new File_ANSI();
+        $ansi->appendString("\x1B[31mred\x1B[38m\x1B[32mgreen");
+
+        $expected = '<pre width="80" style="color: white; background: black">';
+        $expected.= '<span style="color: red">red</span><span style="color: green">green</span></pre>';
+        $this->assertSame($expected, $ansi->getScreen());
+    }
+
     public function testCase1()
     {
         $str = "\x1B[07m"; // turn reverse video on
