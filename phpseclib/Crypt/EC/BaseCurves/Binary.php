@@ -23,7 +23,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC\BaseCurves;
 
-use Closure;
 use phpseclib4\Exception\{BadMethodCallException, InvalidStateException, UnsupportedValueException};
 use phpseclib4\Math\BinaryField;
 use phpseclib4\Math\BinaryField\Integer as BinaryInteger;
@@ -80,7 +79,7 @@ class Binary extends Base
      *
      * @throws BadMethodCallException anytime it's called
      */
-    public function setReduction(Closure $func): void
+    public function setReduction(\Closure $func): void
     {
         throw new BadMethodCallException('Custom reductions are not supported for binary curves');
     }

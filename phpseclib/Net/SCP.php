@@ -31,8 +31,6 @@
 
 namespace phpseclib4\Net;
 
-use Closure;
-use SensitiveParameter;
 use phpseclib4\Common\Functions\Files;
 use phpseclib4\Exception\{
     FileSystemException,
@@ -108,9 +106,9 @@ class SCP extends SSH2
      */
     public function put(
         string $remote_file,
-        #[SensitiveParameter] mixed $data,
+        #[\SensitiveParameter] mixed $data,
         int $mode = self::SOURCE_STRING,
-        ?Closure $callback = null
+        ?\Closure $callback = null
     ): void {
         if (!$this->isAuthenticated()) {
             throw new InvalidStateException('Unable to upload file. Not connected.');
@@ -192,7 +190,7 @@ class SCP extends SSH2
      *
      * @param string|resource|null $local_file
      */
-    public function get(string $remote_file, mixed $local_file = null, ?Closure $progressCallback = null): ?string
+    public function get(string $remote_file, mixed $local_file = null, ?\Closure $progressCallback = null): ?string
     {
         if (!$this->isAuthenticated()) {
             throw new InvalidStateException('Unable to download file. Not connected.');

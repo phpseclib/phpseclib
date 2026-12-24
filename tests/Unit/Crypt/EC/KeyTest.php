@@ -10,8 +10,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\EC;
 
-use DOMDocument;
-use Exception;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\EC;
@@ -589,7 +587,7 @@ pomV7r6gmoMYteGVABfgAAAAD3ZhZ3JhbnRAdmFncmFudAECAwQFBg==
 
         XML::enableRFC4050Syntax();
 
-        $dom = new DOMDocument();
+        $dom = new \DOMDocument();
         $dom->preserveWhiteSpace = false;
         $dom->loadXML($orig);
         $expected = $dom->C14N();
@@ -1186,7 +1184,7 @@ aMkYgqbX0GDi9J8M21Baumkt+KC+ipRcVVjLnWWSDVY=
             $e = null;
             try {
                 PublicKeyLoader::load($encrypted);
-            } catch (Exception $e) {
+            } catch (\Exception $e) {
             }
             $this->assertInstanceOf(PasswordNeededException::class, $e, "The $format key was not encrypted");
         }
@@ -1206,13 +1204,13 @@ aMkYgqbX0GDi9J8M21Baumkt+KC+ipRcVVjLnWWSDVY=
     }
 
     /**
-     * Malformed keys must be rejected with an Exception (the type callers catch),
-     * never an uncaught Error such as "Class not found" or "Cannot assign an empty string to a string offset".
+     * Malformed keys must be rejected with an \Exception (the type callers catch),
+     * never an uncaught \Error such as "Class not found" or "Cannot assign an empty string to a string offset".
      */
     #[DataProvider('malformedKeys')]
     public function testMalformedKeysThrowException(string $key): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(\Exception::class);
         PublicKeyLoader::load($key);
     }
 

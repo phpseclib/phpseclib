@@ -15,13 +15,11 @@ declare(strict_types=1);
 
 namespace phpseclib4\Exception;
 
-use RuntimeException;
-
 /**
  * BadConfigurationException
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
-class BadConfigurationException extends RuntimeException implements BaseException
+class BadConfigurationException extends \RuntimeException implements BaseException
 {
 }

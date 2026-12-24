@@ -12,7 +12,6 @@ namespace phpseclib4\Tests\Unit\File\X509;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
-use ReflectionMethod;
 use phpseclib4\Crypt\Common\PrivateKey;
 use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Crypt\RSA;
@@ -1553,7 +1552,7 @@ ulvKGQSy068Bsn5fFNum21K5mvMSf3yinDtvmX3qUA12IxL/92ZzKbeVCq3Yi7Le
 IOkKcGQRCMha8X2e7GmlpdWC1ycenlbN0nbVeSv3JUMcafC4+Q==
 -----END CERTIFICATE-----');
 
-        $validateDate = new ReflectionMethod($x509, 'validateDate');
+        $validateDate = new \ReflectionMethod($x509, 'validateDate');
 
         $this->assertFalse($validateDate->invoke($x509, 'Nov 22, 2018'));
         $this->assertTrue($validateDate->invoke($x509, 'Nov 22, 2012'));
@@ -2474,7 +2473,7 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
             return isset($CRLCache[$url][$serial->toHex()]);
         });
 
-        $validateNonRevokedStatus = new ReflectionMethod($x509, 'validateNonRevokedStatus');
+        $validateNonRevokedStatus = new \ReflectionMethod($x509, 'validateNonRevokedStatus');
 
         $this->assertTrue($validateNonRevokedStatus->invoke($x509));
         $this->assertSame(['hits' => 0, 'misses' => 1], ['hits' => $cacheHits, 'misses' => $cacheMisses]);

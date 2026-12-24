@@ -20,11 +20,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\File;
 
-use ArrayAccess;
-use Countable;
-use Iterator;
-use SensitiveParameter;
-use Stringable;
 use phpseclib4\Common\Functions\{Arrays, Strings};
 use phpseclib4\Crypt\Common\{PrivateKey, PublicKey};
 use phpseclib4\Crypt\{PublicKeyLoader, RSA};
@@ -49,10 +44,10 @@ use function is_string;
  * Pure-PHP CSR Parser
  *
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements ArrayAccess<string, mixed>
- * @implements Iterator<string, mixed>
+ * @implements \ArrayAccess<string, mixed>
+ * @implements \Iterator<string, mixed>
  */
-class CSR implements ArrayAccess, Countable, Iterator, Signable, Stringable
+class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 {
     use Extension;
     use DN;
@@ -468,7 +463,7 @@ class CSR implements ArrayAccess, Countable, Iterator, Signable, Stringable
     /**
      * Identify signature algorithm from private key
      */
-    public function identifySignatureAlgorithm(#[SensitiveParameter] PrivateKey $key): void
+    public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
     {
         $algorithm = self::identifySignatureAlgorithmHelper($key);
         $this->csr['certificationRequestInfo']['signature'] = $algorithm;
@@ -847,7 +842,7 @@ class CSR implements ArrayAccess, Countable, Iterator, Signable, Stringable
      * challenge password you may be asked to provide said challenge password as an extra layer of
      * authentication
      */
-    public function setChallengePassword(#[SensitiveParameter] string|UTF8String|PrintableString $password): void
+    public function setChallengePassword(#[\SensitiveParameter] string|UTF8String|PrintableString $password): void
     {
         $value = is_string($password) || $password instanceof UTF8String ?
             ['utf8String' => $password] :

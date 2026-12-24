@@ -17,8 +17,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC\Formats\Keys;
 
-use ReflectionClass;
-use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\Formats\Keys\OpenSSH as Progenitor;
 use phpseclib4\Crypt\EC\BaseCurves\Base as BaseCurve;
@@ -85,8 +83,8 @@ abstract class OpenSSH extends Progenitor
      * }
      */
     public static function load(
-        #[SensitiveParameter] string $key,
-        #[SensitiveParameter] ?string $password = null
+        #[\SensitiveParameter] string $key,
+        #[\SensitiveParameter] ?string $password = null
     ): array {
         $parsed = parent::load($key, $password);
 
@@ -157,7 +155,7 @@ abstract class OpenSSH extends Progenitor
     {
         self::initialize_static_variables();
 
-        $reflect = new ReflectionClass($curve);
+        $reflect = new \ReflectionClass($curve);
         $name = $reflect->getShortName();
         if (!isset(Curves::OIDs[$name])) {
             throw new UnsupportedCurveException($name . ' is not a curve that the OpenSSH plugin supports');
@@ -218,11 +216,11 @@ abstract class OpenSSH extends Progenitor
      * @param array{comment?: string, rounds?: int, ...} $options
      */
     public static function savePrivateKey(
-        #[SensitiveParameter] BigInteger $privateKey,
+        #[\SensitiveParameter] BigInteger $privateKey,
         BaseCurve $curve,
         array $publicKey,
-        #[SensitiveParameter] ?string $secret = null,
-        #[SensitiveParameter] ?string $password = null,
+        #[\SensitiveParameter] ?string $secret = null,
+        #[\SensitiveParameter] ?string $password = null,
         array $options = []
     ): string {
         if ($curve instanceof Ed25519) {

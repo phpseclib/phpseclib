@@ -15,9 +15,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Common\Functions;
 
-use InflateContext;
 use ParagonIE\ConstantTime\{Base64, Base64UrlSafe, Hex};
-use Stringable;
 use phpseclib4\Exception\{
     BadConfigurationException,
     InvalidArgumentException,
@@ -420,7 +418,7 @@ abstract class Strings
     /**
      * Find whether the type of a variable is string (or could be converted to one)
      *
-     * @phpstan-assert-if-true string|Stringable $var
+     * @phpstan-assert-if-true string|\Stringable $var
      */
     public static function is_stringable(mixed $var): bool
     {
@@ -525,7 +523,7 @@ abstract class Strings
      *
      * Returns null if the data can't be decompressed
      */
-    public static function inflate(InflateContext $context, string $data, int $maxLength): ?string
+    public static function inflate(\InflateContext $context, string $data, int $maxLength): ?string
     {
         $decompressed = '';
         for ($i = 0; $i < strlen($data); $i += 64) {

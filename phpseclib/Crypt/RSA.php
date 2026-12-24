@@ -55,8 +55,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
-use ReflectionClass;
-use SensitiveParameter;
 use phpseclib4\Crypt\Common\AsymmetricKey;
 use phpseclib4\Crypt\RSA\Formats\Keys\PSS;
 use phpseclib4\Crypt\RSA\{PrivateKey, PublicKey};
@@ -285,7 +283,7 @@ abstract class RSA extends AsymmetricKey
     {
         self::initialize_static_variables();
 
-        $class = new ReflectionClass(static::class);
+        $class = new \ReflectionClass(static::class);
         if ($class->isFinal()) {
             throw new BadMethodCallException('createKey() should not be called from final classes (' . static::class . ')');
         }
@@ -422,7 +420,7 @@ abstract class RSA extends AsymmetricKey
      *     ...
      * } $components
      */
-    protected static function onLoad(#[SensitiveParameter] array $components): self
+    protected static function onLoad(#[\SensitiveParameter] array $components): self
     {
         $key = $components['isPublicKey'] ?
             new PublicKey() :
@@ -871,7 +869,7 @@ abstract class RSA extends AsymmetricKey
      * @return (T is 'openssl_verify' ? bool|null : string|null)
      */
     protected function handleOpenSSL(
-        #[SensitiveParameter] string $func,
+        #[\SensitiveParameter] string $func,
         string $message,
         ?string $signature = null
     ): bool|null|string {

@@ -22,11 +22,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\ASN1;
 
-use ArrayAccess;
-use Countable;
-use Exception;
-use Iterator;
-use Stringable;
 use phpseclib4\Exception\{
     EOCException,
     EncodedDataUnavailableException,
@@ -67,10 +62,10 @@ use function substr;
  * ASN.1 Constructed Array Object
  *
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements ArrayAccess<int|string, mixed>
- * @implements Iterator<int|string, mixed>
+ * @implements \ArrayAccess<int|string, mixed>
+ * @implements \Iterator<int|string, mixed>
  */
-class Constructed implements ArrayAccess, Countable, Iterator, BaseType, Stringable
+class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Stringable
 {
     /**
      * @var array{
@@ -241,7 +236,7 @@ class Constructed implements ArrayAccess, Countable, Iterator, BaseType, Stringa
         if ($this->decoded[$offset] instanceof Constructed) {
             try {
                 $this->decoded[$offset]->decodeCurrent();
-            } catch (Exception $e) {
+            } catch (\Exception $e) {
                 if (ASN1::isBlobsOnBadDecodesEnabled()) {
                     $temp = new MalformedData($this->decoded[$offset]->encoded());
                     return $temp;
@@ -363,7 +358,7 @@ class Constructed implements ArrayAccess, Countable, Iterator, BaseType, Stringa
                     throw new UnexpectedValueException('End-of-contents in definite-length content', previous: $e);
                 }
                 break;
-            } catch (Exception $e) {
+            } catch (\Exception $e) {
                 $canHoldBlob = $this->tag === ASN1::TYPE_SEQUENCE || $this->tag === ASN1::TYPE_SET;
                 if (!$canHoldBlob || !ASN1::isBlobsOnBadDecodesEnabled() || $e instanceof ExcessivelyDeepDataException) {
                     throw $e;
@@ -986,7 +981,7 @@ class Constructed implements ArrayAccess, Countable, Iterator, BaseType, Stringa
                 // replace Constructed objects with OctetString or BitString objects
                 try {
                     $value->__debugInfo();
-                } catch (Exception $e) {
+                } catch (\Exception $e) {
                     if (ASN1::isBlobsOnBadDecodesEnabled()) {
                         $this->decoded[$key] = new MalformedData($value->encoded());
                     } else {
@@ -1170,7 +1165,7 @@ class Constructed implements ArrayAccess, Countable, Iterator, BaseType, Stringa
                     $value = ASN1::convertToPrimitive($value);
                 }
                 $result[$key] = $value;
-            } catch (Exception $e) {
+            } catch (\Exception $e) {
                 if (ASN1::isBlobsOnBadDecodesEnabled()) {
                     $value = match ($value::class) {
                         Choice::class => $value->value->encoded(),

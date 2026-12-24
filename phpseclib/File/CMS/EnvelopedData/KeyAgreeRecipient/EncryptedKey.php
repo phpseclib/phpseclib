@@ -17,12 +17,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\CMS\EnvelopedData\KeyAgreeRecipient;
 
-use ArrayAccess;
-use Countable;
-use Iterator;
-use ReflectionClass;
-use SensitiveParameter;
-use Stringable;
 use phpseclib4\Crypt\{EC, DH, Hash};
 use phpseclib4\Exception\UnsupportedAlgorithmException;
 use phpseclib4\File\ASN1\{Constructed, Maps};
@@ -41,10 +35,10 @@ use function str_starts_with;
 
 /**
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements ArrayAccess<string, mixed>
- * @implements Iterator<string, mixed>
+ * @implements \ArrayAccess<string, mixed>
+ * @implements \Iterator<string, mixed>
  */
-class EncryptedKey implements DerivableKey, SearchableKey, ArrayAccess, Countable, Iterator, Stringable
+class EncryptedKey implements DerivableKey, SearchableKey, \ArrayAccess, \Countable, \Iterator, \Stringable
 {
     use KeyDerivation;
 
@@ -71,7 +65,7 @@ class EncryptedKey implements DerivableKey, SearchableKey, ArrayAccess, Countabl
      */
     public static function load(string|array|Constructed $encoded): static
     {
-        $r = new ReflectionClass(static::class);
+        $r = new \ReflectionClass(static::class);
         $cms = $r->newInstanceWithoutConstructor();
         $cms->encryptedKey = is_string($encoded) ? static::loadString($encoded) : $encoded;
         return $cms;
@@ -83,7 +77,7 @@ class EncryptedKey implements DerivableKey, SearchableKey, ArrayAccess, Countabl
         return ASN1::mapConstructed($decoded, Maps\RecipientEncryptedKey::MAP);
     }
 
-    public function withKey(#[SensitiveParameter] EC\PrivateKey $key): self
+    public function withKey(#[\SensitiveParameter] EC\PrivateKey $key): self
     {
         $private = &$key;
 

@@ -17,7 +17,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\DSA\Formats\Keys;
 
-use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\Formats\Keys\OpenSSH as Progenitor;
 use phpseclib4\Exception\{LengthException, UnexpectedValueException};
@@ -59,8 +58,8 @@ abstract class OpenSSH extends Progenitor
      * }
      */
     public static function load(
-        #[SensitiveParameter] string $key,
-        #[SensitiveParameter] ?string $password = null
+        #[\SensitiveParameter] string $key,
+        #[\SensitiveParameter] ?string $password = null
     ): array {
         $parsed = parent::load($key, $password);
 
@@ -129,8 +128,8 @@ abstract class OpenSSH extends Progenitor
         BigInteger $q,
         BigInteger $g,
         BigInteger $y,
-        #[SensitiveParameter] BigInteger $x,
-        #[SensitiveParameter] ?string $password = null,
+        #[\SensitiveParameter] BigInteger $x,
+        #[\SensitiveParameter] ?string $password = null,
         array $options = []
     ): string {
         $publicKey = self::savePublicKey($p, $q, $g, $y, ['binary' => true]);

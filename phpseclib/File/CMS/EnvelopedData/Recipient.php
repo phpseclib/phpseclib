@@ -17,10 +17,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\CMS\EnvelopedData;
 
-use ArrayAccess;
-use Countable;
-use Iterator;
-use Stringable;
 use phpseclib4\File\ASN1\Constructed;
 use phpseclib4\File\ASN1\Types\Choice;
 use phpseclib4\File\CMS\EncryptedData;
@@ -33,11 +29,11 @@ use function is_string;
 
 /**
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements ArrayAccess<string, mixed>
- * @implements Iterator<string, mixed>
+ * @implements \ArrayAccess<string, mixed>
+ * @implements \Iterator<string, mixed>
  * @phpstan-consistent-constructor
  */
-abstract class Recipient implements ArrayAccess, Countable, Iterator, Stringable
+abstract class Recipient implements \ArrayAccess, \Countable, \Iterator, \Stringable
 {
     use KeyDerivation;
 

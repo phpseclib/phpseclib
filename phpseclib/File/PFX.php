@@ -19,12 +19,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\File;
 
-use ArrayAccess;
-use Countable;
-use Exception;
-use Iterator;
-use SensitiveParameter;
-use Stringable;
 use phpseclib4\Crypt\Common\PrivateKey;
 use phpseclib4\Crypt\{Hash, PublicKeyLoader};
 use phpseclib4\Crypt\Common\Traits\ASN1AlgorithmIdentifier;
@@ -54,10 +48,10 @@ use function strtolower;
  * Pure-PHP PFX (PKCS#12) Parser
  *
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements ArrayAccess<string, mixed>
- * @implements Iterator<string, mixed>
+ * @implements \ArrayAccess<string, mixed>
+ * @implements \Iterator<string, mixed>
  */
-class PFX implements ArrayAccess, Countable, Iterator, Stringable
+class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
 {
     use ASN1AlgorithmIdentifier;
 
@@ -92,8 +86,8 @@ class PFX implements ArrayAccess, Countable, Iterator, Stringable
      * @param string|array<string, mixed>|Constructed $pfx
      */
     public static function load(
-        #[SensitiveParameter] string|array|Constructed $pfx,
-        #[SensitiveParameter] ?string $password = null
+        #[\SensitiveParameter] string|array|Constructed $pfx,
+        #[\SensitiveParameter] ?string $password = null
     ): self {
         $temp = new self();
         try {
@@ -109,8 +103,8 @@ class PFX implements ArrayAccess, Countable, Iterator, Stringable
     }
 
     private static function loadString(
-        #[SensitiveParameter] string $pfx,
-        #[SensitiveParameter] ?string $password
+        #[\SensitiveParameter] string $pfx,
+        #[\SensitiveParameter] ?string $password
     ): Constructed {
         ASN1::disableCacheInvalidation();
         try {
@@ -141,7 +135,7 @@ class PFX implements ArrayAccess, Countable, Iterator, Stringable
                                     'CertBag' => self::handleCertBag("$value[bagValue]"),
                                     default => $value['bagValue']
                                 };
-                            } catch (Exception) {
+                            } catch (\Exception) {
                             }
                         }
                         break;
@@ -184,15 +178,15 @@ class PFX implements ArrayAccess, Countable, Iterator, Stringable
      */
     private static function verifyMAC(
         Constructed $macData,
-        #[SensitiveParameter] string $authSafe,
-        #[SensitiveParameter] string $password
+        #[\SensitiveParameter] string $authSafe,
+        #[\SensitiveParameter] string $password
     ): void {
         $algorithm = (string) $macData['mac']['digestAlgorithm']['algorithm'];
         // the OIDs are named id-sha256, id-sha3/256, etc, save for md2 and md5
         $hashAlgorithm = preg_replace('#^id-#', '', $algorithm);
         try {
             $hash = new Hash($hashAlgorithm);
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             throw new UnsupportedAlgorithmException("$algorithm is not a supported MAC algorithm", previous: $e);
         }
         $iterations = isset($macData['iterations']) ? (int) (string) $macData['iterations'] : 1;
@@ -253,7 +247,7 @@ class PFX implements ArrayAccess, Countable, Iterator, Stringable
 
     // PrivateKey objects are designed to be immutable hence their use of withPassword()
     // PFX is *not* designed to be immutable
-    public function setPassword(#[SensitiveParameter] ?string $password = null): void
+    public function setPassword(#[\SensitiveParameter] ?string $password = null): void
     {
         if (!isset($password)) {
             $this->removePassword();
@@ -377,7 +371,7 @@ class PFX implements ArrayAccess, Countable, Iterator, Stringable
      * @param string|BaseString|list<string|BaseString>|null $localKeyID
      */
     public function add(
-        #[SensitiveParameter] X509|PrivateKey $obj,
+        #[\SensitiveParameter] X509|PrivateKey $obj,
         string|BaseString|array|null $friendlyName = null,
         string|BaseString|array|null $localKeyID = null
     ): void {

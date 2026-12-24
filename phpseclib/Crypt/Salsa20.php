@@ -15,7 +15,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
-use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\StreamCipher;
 use phpseclib4\Exception\{BadDecryptionException, InvalidStateException, LengthException};
@@ -115,7 +114,7 @@ class Salsa20 extends StreamCipher
     /**
      * Sets the key.
      */
-    public function setKey(#[SensitiveParameter] string $key): void
+    public function setKey(#[\SensitiveParameter] string $key): void
     {
         switch (strlen($key)) {
             case 16:
@@ -254,7 +253,7 @@ class Salsa20 extends StreamCipher
      * @see Common\SymmetricKey::decrypt()
      * @see self::crypt()
      */
-    public function encrypt(#[SensitiveParameter] string $plaintext): string
+    public function encrypt(#[\SensitiveParameter] string $plaintext): string
     {
         $this->setup();
         $ciphertext = $this->crypt($plaintext, self::ENCRYPT);
@@ -316,7 +315,7 @@ class Salsa20 extends StreamCipher
      * @see self::decrypt()
      * @see self::encrypt()
      */
-    private function crypt(#[SensitiveParameter] string $text, int $mode): string
+    private function crypt(#[\SensitiveParameter] string $text, int $mode): string
     {
         if (!$this->continuousBuffer) {
             if ($this->engine === self::ENGINE_OPENSSL) {

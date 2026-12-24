@@ -26,15 +26,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\File;
 
-use ArrayAccess;
-use Closure;
-use Countable;
-use DateTimeImmutable;
-use DateTimeInterface;
-use DateTimeZone;
-use Iterator;
-use SensitiveParameter;
-use Stringable;
 use phpseclib4\Common\Functions\{Arrays, Strings};
 use phpseclib4\Crypt\Common\{AsymmetricKey, PublicKey, PrivateKey};
 use phpseclib4\Crypt\{EC, Hash, PublicKeyLoader, RSA};
@@ -113,10 +104,10 @@ use function substr_count;
  * Pure-PHP X.509 Parser
  *
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements ArrayAccess<string, mixed>
- * @implements Iterator<string, mixed>
+ * @implements \ArrayAccess<string, mixed>
+ * @implements \Iterator<string, mixed>
  */
-class X509 implements ArrayAccess, Countable, Iterator, Signable, Stringable
+class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 {
     use Extension;
     use DN;
@@ -173,7 +164,7 @@ class X509 implements ArrayAccess, Countable, Iterator, Signable, Stringable
     private Constructed|array $cert;
     private static bool $strictDNComparison = true;
     public ?self $issuer = null;
-    private static DateTimeInterface|string|null $targetValidationDate = 'now';
+    private static \DateTimeInterface|string|null $targetValidationDate = 'now';
     private static bool $checkKeyUsage = true;
     private static bool $checkBasicConstraints = true;
     private static bool $checkNameConstraints = true;
@@ -216,9 +207,9 @@ class X509 implements ArrayAccess, Countable, Iterator, Signable, Stringable
      */
     private static array $extensions = [];
 
-    private static Closure $inCRLFunction;
+    private static \Closure $inCRLFunction;
 
-    private static ?Closure $urlFetchCallback = null;
+    private static ?\Closure $urlFetchCallback = null;
 
     private static int|float $urlFetchConnectTimeout = 5;
 
@@ -246,8 +237,8 @@ class X509 implements ArrayAccess, Countable, Iterator, Signable, Stringable
 
         ASN1::loadOIDs('X509');
 
-        $startDate = new DateTimeImmutable('now', new DateTimeZone(@date_default_timezone_get()));
-        $endDate = new DateTimeImmutable('+1 year', new DateTimeZone(@date_default_timezone_get()));
+        $startDate = new \DateTimeImmutable('now', new \DateTimeZone(@date_default_timezone_get()));
+        $endDate = new \DateTimeImmutable('+1 year', new \DateTimeZone(@date_default_timezone_get()));
 
         /*
           "The serial number MUST be a positive integer"
@@ -733,7 +724,7 @@ class X509 implements ArrayAccess, Countable, Iterator, Signable, Stringable
     /**
      * Set certificate start date
      */
-    public function setStartDate(DateTimeInterface|string $date): void
+    public function setStartDate(\DateTimeInterface|string $date): void
     {
         $this->cert['tbsCertificate']['validity']['notBefore'] = ASN1::formatTime($date);
     }
@@ -744,7 +735,7 @@ class X509 implements ArrayAccess, Countable, Iterator, Signable, Stringable
      * The CA/Browser Forum recommends that the end date not be more than 25 years out for a CA:
      * https://cabforum.org/working-groups/server/baseline-requirements/requirements/#71211-root-ca-validity
      */
-    public function setEndDate(DateTimeInterface|string $date): void
+    public function setEndDate(\DateTimeInterface|string $date): void
     {
         /*
           To indicate that a certificate has no well-defined expiration date,
@@ -1484,12 +1475,12 @@ class X509 implements ArrayAccess, Countable, Iterator, Signable, Stringable
      * Setting $date to null for this function will mean that no date validation takes place.
      * This is in contrast to what null means in the validateDate() function
      */
-    public static function setTargetValidationDate(DateTimeInterface|string|null $date = null): void
+    public static function setTargetValidationDate(\DateTimeInterface|string|null $date = null): void
     {
         self::$targetValidationDate = $date;
     }
 
-    public static function getTargetValidationDate(): DateTimeInterface|string|null
+    public static function getTargetValidationDate(): \DateTimeInterface|string|null
     {
         return self::$targetValidationDate;
     }
@@ -1508,7 +1499,7 @@ class X509 implements ArrayAccess, Countable, Iterator, Signable, Stringable
     /**
      * Identify signature algorithm from private key
      */
-    public function identifySignatureAlgorithm(#[SensitiveParameter] PrivateKey $key): void
+    public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
     {
         $algorithm = self::identifySignatureAlgorithmHelper($key);
         $this->cert['tbsCertificate']['signature'] = $algorithm;
@@ -1641,10 +1632,10 @@ class X509 implements ArrayAccess, Countable, Iterator, Signable, Stringable
      *
      * If $date isn't defined it is assumed to be the current date.
      */
-    private function validateDate(DateTimeInterface|string|null $date = null): bool
+    private function validateDate(\DateTimeInterface|string|null $date = null): bool
     {
-        if (!$date instanceof DateTimeInterface) {
-            $date = new DateTimeImmutable($date ?? 'now', new DateTimeZone(@date_default_timezone_get()));
+        if (!$date instanceof \DateTimeInterface) {
+            $date = new \DateTimeImmutable($date ?? 'now', new \DateTimeZone(@date_default_timezone_get()));
         }
 
         $notBefore = $this->cert['tbsCertificate']['validity']['notBefore'];
@@ -1653,8 +1644,8 @@ class X509 implements ArrayAccess, Countable, Iterator, Signable, Stringable
         $notAfter = $this->cert['tbsCertificate']['validity']['notAfter'];
         $notAfter = $notAfter['generalTime'] ?? $notAfter['utcTime'];
 
-        $notBefore = new DateTimeImmutable("$notBefore", new DateTimeZone(@date_default_timezone_get()));
-        $notAfter = new DateTimeImmutable("$notAfter", new DateTimeZone(@date_default_timezone_get()));
+        $notBefore = new \DateTimeImmutable("$notBefore", new \DateTimeZone(@date_default_timezone_get()));
+        $notAfter = new \DateTimeImmutable("$notAfter", new \DateTimeZone(@date_default_timezone_get()));
 
         return $date >= $notBefore && $date <= $notAfter;
     }
@@ -2343,12 +2334,12 @@ class X509 implements ArrayAccess, Countable, Iterator, Signable, Stringable
         return $data;
     }
 
-    public static function setCRLLookupCallback(Closure $func): void
+    public static function setCRLLookupCallback(\Closure $func): void
     {
         self::$inCRLFunction = $func;
     }
 
-    public static function setURLFetchCallback(Closure $func): void
+    public static function setURLFetchCallback(\Closure $func): void
     {
         self::$urlFetchCallback = $func;
     }

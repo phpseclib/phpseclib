@@ -15,7 +15,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\Common\Traits;
 
-use SensitiveParameter;
 use phpseclib4\Crypt\Common\{AsymmetricKey, PrivateKey, PublicKey};
 use phpseclib4\Crypt\{DSA, EC, RSA};
 use phpseclib4\Crypt\RSA\Formats\Keys\PSS;
@@ -44,7 +43,7 @@ trait ASN1Signature
      * @return array{algorithm: string, parameters?: ExplicitNull|Element}
      * @throws UnsupportedAlgorithmException if the algorithm is unsupported
      */
-    private static function identifySignatureAlgorithmHelper(#[SensitiveParameter] PrivateKey $key): array
+    private static function identifySignatureAlgorithmHelper(#[\SensitiveParameter] PrivateKey $key): array
     {
         $key = $key->getPublicKey();
         /** @var AsymmetricKey&PublicKey $key standard keys expose an AsymmetricKey as public key; anything else is rejected below */

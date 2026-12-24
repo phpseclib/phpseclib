@@ -10,13 +10,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File;
 
-use Closure;
-use DateTime;
-use DateTimeImmutable;
-use Exception;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
-use RuntimeException;
 use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\File\ASN1;
@@ -72,8 +67,8 @@ final class ASN1Test extends PhpseclibTestCase
     {
         foreach (
             [
-                new DateTime('2026-01-01T12:00:00+02:00'),
-                new DateTimeImmutable('2026-01-01T12:00:00+02:00'),
+                new \DateTime('2026-01-01T12:00:00+02:00'),
+                new \DateTimeImmutable('2026-01-01T12:00:00+02:00'),
             ] as $date
         ) {
             $this->assertSame(
@@ -407,7 +402,7 @@ final class ASN1Test extends PhpseclibTestCase
 
     public function testOIDWithANegativeArc(): void
     {
-        $this->expectException(RuntimeException::class);
+        $this->expectException(\RuntimeException::class);
 
         ASN1::encodeOID('1.2.-5');
     }
@@ -517,7 +512,7 @@ final class ASN1Test extends PhpseclibTestCase
     #[DataProvider('badDecodes')]
     public function testExceptionsOnBadDecodes(string $data, array $map, ?string $path, ?string $key): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(\Exception::class);
         $decoded = ASN1::decodeBER(pack('H*', $data));
         ASN1::mapConstructed($decoded, $map)->toArray();
     }
@@ -557,7 +552,7 @@ final class ASN1Test extends PhpseclibTestCase
     }
 
     /**
-     * @return array<string, array{Closure}>
+     * @return array<string, array{\Closure}>
      */
     public static function malformedSequenceLoaders(): array
     {
@@ -596,7 +591,7 @@ final class ASN1Test extends PhpseclibTestCase
      * Blobs are useful for malformed elements inside of otherwise valid structures but not for malformed structures
      */
     #[DataProvider('malformedSequenceLoaders')]
-    public function testBlobsOnBadDecodesMalformedSequence(Closure $load): void
+    public function testBlobsOnBadDecodesMalformedSequence(\Closure $load): void
     {
         ASN1::enableBlobsOnBadDecodes();
         $this->expectException(UnexpectedValueException::class);
@@ -747,7 +742,7 @@ final class ASN1Test extends PhpseclibTestCase
     #[Group('github2104')]
     public function testBadBigInteger(): void
     {
-        $this->expectException(Exception::class);
+        $this->expectException(\Exception::class);
         $key = pack('H*', 'a309486df62e19383a7faecd02423d44fb28773f36403f8a5e3c45f62549c855');
         $decoded = ASN1::decodeBER($key);
         // the data is constructed, so even the INTEGER map gives a Constructed, and toArray() is what finds the mismatch

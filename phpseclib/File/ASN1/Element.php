@@ -15,8 +15,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\ASN1;
 
-use Stringable;
-
 use function bin2hex;
 
 /**
@@ -27,7 +25,7 @@ use function bin2hex;
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
-class Element implements Stringable
+class Element implements \Stringable
 {
     /**
      * @var array{}|array{

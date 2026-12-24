@@ -49,7 +49,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
-use SensitiveParameter;
 use phpseclib4\Exception\{BadMethodCallException, LengthException};
 
 use function strlen;
@@ -101,7 +100,7 @@ class AES extends Rijndael
      * @see Rijndael:setKey()
      * @see setKeyLength()
      */
-    public function setKey(#[SensitiveParameter] string $key): void
+    public function setKey(#[\SensitiveParameter] string $key): void
     {
         switch (strlen($key)) {
             case 16:

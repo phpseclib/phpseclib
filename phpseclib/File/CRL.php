@@ -20,14 +20,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\File;
 
-use ArrayAccess;
-use Countable;
-use DateTimeImmutable;
-use DateTimeInterface;
-use DateTimeZone;
-use Iterator;
-use SensitiveParameter;
-use Stringable;
 use phpseclib4\Common\Functions\{Arrays, Strings};
 use phpseclib4\Crypt\Common\PrivateKey;
 use phpseclib4\Exception\{UnexpectedValueException, UnsupportedAlgorithmException};
@@ -53,10 +45,10 @@ use function strtolower;
  * Pure-PHP CRL Parser
  *
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements ArrayAccess<string, mixed>
- * @implements Iterator<string, mixed>
+ * @implements \ArrayAccess<string, mixed>
+ * @implements \Iterator<string, mixed>
  */
-class CRL implements ArrayAccess, Countable, Iterator, Signable, Stringable
+class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 {
     use Extension;
     use DN;
@@ -114,7 +106,7 @@ class CRL implements ArrayAccess, Countable, Iterator, Signable, Stringable
     {
         ASN1::loadOIDs('X509');
 
-        $date = new DateTimeImmutable('now', new DateTimeZone(@date_default_timezone_get()));
+        $date = new \DateTimeImmutable('now', new \DateTimeZone(@date_default_timezone_get()));
 
         $this->crl = [
             'tbsCertList' => [
@@ -379,7 +371,7 @@ class CRL implements ArrayAccess, Countable, Iterator, Signable, Stringable
         return $this->crl['tbsCertList']['revokedCertificates'][$idx]->toArray();
     }
 
-    public function revoke(BigInteger|X509 $cert, ?string $reason = null, DateTimeInterface|string|null $date = null): void
+    public function revoke(BigInteger|X509 $cert, ?string $reason = null, \DateTimeInterface|string|null $date = null): void
     {
         static $validReasons;
         if (!isset($validReasons)) {
@@ -429,7 +421,7 @@ class CRL implements ArrayAccess, Countable, Iterator, Signable, Stringable
     /**
      * Alias for setThisDate
      */
-    public function setLastDate(DateTimeInterface|string $date): void
+    public function setLastDate(\DateTimeInterface|string $date): void
     {
         $this->setThisDate($date);
     }
@@ -437,7 +429,7 @@ class CRL implements ArrayAccess, Countable, Iterator, Signable, Stringable
     /**
      * Set this date
      */
-    public function setThisDate(DateTimeInterface|string $date): void
+    public function setThisDate(\DateTimeInterface|string $date): void
     {
         $this->crl['tbsCertList']['thisUpdate'] = ASN1::formatTime($date);
     }
@@ -445,7 +437,7 @@ class CRL implements ArrayAccess, Countable, Iterator, Signable, Stringable
     /**
      * Set next date
      */
-    public function setNextDate(DateTimeInterface|string $date): void
+    public function setNextDate(\DateTimeInterface|string $date): void
     {
         $this->crl['tbsCertList']['nextUpdate'] = ASN1::formatTime($date);
     }
@@ -626,7 +618,7 @@ class CRL implements ArrayAccess, Countable, Iterator, Signable, Stringable
      *
      * @throws UnsupportedAlgorithmException if the algorithm is unsupported
      */
-    public function identifySignatureAlgorithm(#[SensitiveParameter] PrivateKey $key): void
+    public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
     {
         $algorithm = self::identifySignatureAlgorithmHelper($key);
         $this->crl['tbsCertList']['signature'] = $algorithm;

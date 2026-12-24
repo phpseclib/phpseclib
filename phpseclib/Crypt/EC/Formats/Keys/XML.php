@@ -20,11 +20,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC\Formats\Keys;
 
-use DOMDocument;
-use DOMNode;
-use DOMNodeList;
-use DOMXPath;
-use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\EC\BaseCurves\{
     Base as BaseCurve,
@@ -82,8 +77,8 @@ abstract class XML
      * }
      */
     public static function load(
-        #[SensitiveParameter] string $key,
-        #[SensitiveParameter] ?string $password = null
+        #[\SensitiveParameter] string $key,
+        #[\SensitiveParameter] ?string $password = null
     ): array {
         self::initialize_static_variables();
 
@@ -107,7 +102,7 @@ abstract class XML
             $key = $temp;
         }
 
-        $dom = new DOMDocument();
+        $dom = new \DOMDocument();
 
         if (!$dom->loadXML($key)) {
             $e = libxml_get_last_error();
@@ -120,7 +115,7 @@ abstract class XML
             libxml_use_internal_errors($use_errors);
             throw new UnsupportedValueException('XML keys with a DOCTYPE are not supported');
         }
-        $xpath = new DOMXPath($dom);
+        $xpath = new \DOMXPath($dom);
         libxml_use_internal_errors($use_errors);
         $curve = self::loadCurveByParam($xpath);
 
@@ -138,14 +133,14 @@ abstract class XML
     /**
      * Case-insensitive xpath query
      *
-     * @return ($error is null ? DOMNodeList<DOMNode> : string)
+     * @return ($error is null ? \DOMNodeList<\DOMNode> : string)
      */
     private static function query(
-        DOMXPath $xpath,
+        \DOMXPath $xpath,
         string $name,
         ?string $error = null,
         bool $decode = true
-    ): DOMNodeList|string {
+    ): \DOMNodeList|string {
         $query = '/';
         $names = explode('/', $name);
         foreach ($names as $name) {
@@ -167,11 +162,11 @@ abstract class XML
      */
     private static function isolateNamespace(string $xml, string $ns): ?string
     {
-        $dom = new DOMDocument();
+        $dom = new \DOMDocument();
         if (!$dom->loadXML($xml) || $dom->doctype) {
             return null;
         }
-        $xpath = new DOMXPath($dom);
+        $xpath = new \DOMXPath($dom);
         $nodes = $xpath->query("//*[namespace::*[.='$ns'] and not(../namespace::*[.='$ns'])]");
         if (!$nodes->length) {
             return null;
@@ -197,7 +192,7 @@ abstract class XML
      *
      * @return array{Integer, Integer}
      */
-    private static function extractPointRFC4050(DOMXPath $xpath, BaseCurve $curve): array
+    private static function extractPointRFC4050(\DOMXPath $xpath, BaseCurve $curve): array
     {
         $x = self::query($xpath, 'publickey/x');
         $y = self::query($xpath, 'publickey/y');
@@ -240,7 +235,7 @@ abstract class XML
      * Returns an instance of BaseCurve based
      * on the curve parameters
      */
-    private static function loadCurveByParam(DOMXPath $xpath): BaseCurve
+    private static function loadCurveByParam(\DOMXPath $xpath): BaseCurve
     {
         $namedCurve = self::query($xpath, 'namedcurve');
         if ($namedCurve->length > 1) {
@@ -330,7 +325,7 @@ abstract class XML
      * Returns an instance of BaseCurve based
      * on the curve parameters
      */
-    private static function loadCurveByParamRFC4050(DOMXPath $xpath): BaseCurve
+    private static function loadCurveByParamRFC4050(\DOMXPath $xpath): BaseCurve
     {
         $fieldTypes = [
             'prime-field' => ['primefieldparamstype/p'],

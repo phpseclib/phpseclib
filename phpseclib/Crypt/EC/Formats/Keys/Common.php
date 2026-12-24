@@ -15,9 +15,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC\Formats\Keys;
 
-use DirectoryIterator;
-use ReflectionClass;
-use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\EC;
 use phpseclib4\Crypt\EC\BaseCurves\{
@@ -312,7 +309,7 @@ trait Common
     {
         $useNamedCurves = $options['namedCurve'] ?? self::$useNamedCurves;
 
-        $reflect = new ReflectionClass($curve);
+        $reflect = new \ReflectionClass($curve);
         $name = $reflect->getShortName();
         if ($useNamedCurves) {
             if (isset(Curves::OIDs[$name])) {
@@ -324,13 +321,13 @@ trait Common
                     ['namedCurve' => $name] :
                     ASN1::encodeDER(['namedCurve' => $name], Maps\ECParameters::MAP);
             }
-            foreach (new DirectoryIterator(__DIR__ . '/../../Curves/') as $file) {
+            foreach (new \DirectoryIterator(__DIR__ . '/../../Curves/') as $file) {
                 if ($file->getExtension() !== 'php') {
                     continue;
                 }
                 $testName = $file->getBasename('.php');
                 $class = 'phpseclib4\Crypt\EC\Curves\\' . $testName;
-                $reflect = new ReflectionClass($class);
+                $reflect = new \ReflectionClass($class);
                 if ($reflect->isFinal()) {
                     continue;
                 }
@@ -490,7 +487,7 @@ trait Common
      * @param array{curve: BaseCurve, dA: BigInteger} $components
      * @return array{Integer}
      */
-    private static function deriveMontgomeryPublicKey(#[SensitiveParameter] array $components): array
+    private static function deriveMontgomeryPublicKey(#[\SensitiveParameter] array $components): array
     {
         $curve = $components['curve'];
         $dA = $components['dA'];

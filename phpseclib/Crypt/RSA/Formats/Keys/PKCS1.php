@@ -24,8 +24,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\RSA\Formats\Keys;
 
-use Exception;
-use SensitiveParameter;
 use phpseclib4\Crypt\Common\Formats\Keys\PKCS1 as Progenitor;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Maps;
@@ -57,8 +55,8 @@ abstract class PKCS1 extends Progenitor
      * }
      */
     public static function load(
-        #[SensitiveParameter] string $key,
-        #[SensitiveParameter] ?string $password = null
+        #[\SensitiveParameter] string $key,
+        #[\SensitiveParameter] ?string $password = null
     ): array {
         $components = match (true) {
             str_contains($key, 'PUBLIC') => ['isPublicKey' => true],
@@ -72,7 +70,7 @@ abstract class PKCS1 extends Progenitor
 
         try {
             $key = ASN1::map($decoded, Maps\RSAPrivateKey::MAP)->toArray(); // @phpstan-ignore method.notFound
-        } catch (Exception) {
+        } catch (\Exception) {
             $key = null;
         }
         if (is_array($key)) {
@@ -127,11 +125,11 @@ abstract class PKCS1 extends Progenitor
     public static function savePrivateKey(
         BigInteger $n,
         BigInteger $e,
-        #[SensitiveParameter] BigInteger $d,
-        #[SensitiveParameter] array $primes,
-        #[SensitiveParameter] array $exponents,
-        #[SensitiveParameter] array $coefficients,
-        #[SensitiveParameter] ?string $password = null,
+        #[\SensitiveParameter] BigInteger $d,
+        #[\SensitiveParameter] array $primes,
+        #[\SensitiveParameter] array $exponents,
+        #[\SensitiveParameter] array $coefficients,
+        #[\SensitiveParameter] ?string $password = null,
         array $options = []
     ): string {
         $num_primes = count($primes);

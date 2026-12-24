@@ -15,8 +15,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC\BaseCurves;
 
-use Closure;
-use SensitiveParameter;
 use phpseclib4\Exception\{InvalidStateException, UnexpectedValueException};
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\BinaryField\Integer as BinaryInteger;
@@ -102,7 +100,7 @@ abstract class Base
      *     fresh?: true,
      * }
      */
-    public function multiplyPoint(array $p, #[SensitiveParameter] BigInteger $d): array
+    public function multiplyPoint(array $p, #[\SensitiveParameter] BigInteger $d): array
     {
         $alreadyInternal = isset($p[2]);
         $r = $alreadyInternal ?
@@ -170,7 +168,7 @@ abstract class Base
      *
      * Only curves over prime fields support custom reductions
      */
-    public function setReduction(Closure $func): void
+    public function setReduction(\Closure $func): void
     {
         // @phpstan-ignore property.notFound ($factory belongs to the concrete curve subclass)
         $this->factory->setReduction($func);

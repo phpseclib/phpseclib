@@ -15,11 +15,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\ASN1\Types;
 
-use ArrayAccess;
-use Countable;
-use Iterator;
-use ReflectionClass;
-use Stringable;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\PublicKey;
 use phpseclib4\Exception\{
@@ -38,10 +33,10 @@ use phpseclib4\File\CMS\SignedData\Signer;
  * ASN.1 Choice
  *
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements ArrayAccess<string, mixed>
- * @implements Iterator<string, mixed>
+ * @implements \ArrayAccess<string, mixed>
+ * @implements \Iterator<string, mixed>
  */
-class Choice implements ArrayAccess, Countable, Iterator, BaseType, Stringable
+class Choice implements \ArrayAccess, \Countable, \Iterator, BaseType, \Stringable
 {
     /**
      * @var array<string, callable|array<string, mixed>>
@@ -182,7 +177,7 @@ class Choice implements ArrayAccess, Countable, Iterator, BaseType, Stringable
     public function __toString(): string
     {
         if (!Strings::is_stringable($this->value)) {
-            $reflect = new ReflectionClass($this->value);
+            $reflect = new \ReflectionClass($this->value);
             throw new InvalidArgumentException($reflect->getShortName() . " isn't stringable");
         }
         return (string) $this->value;

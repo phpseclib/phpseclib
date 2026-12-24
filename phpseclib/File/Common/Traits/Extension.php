@@ -15,7 +15,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\Common\Traits;
 
-use Exception;
 use phpseclib4\Common\Functions\Arrays;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
@@ -213,7 +212,7 @@ trait Extension
                 } else {
                     $ext['extnValue'] = new Element($ext['extnValue']->value);
                 }
-            } catch (Exception) {
+            } catch (\Exception) {
                 $ext['extnValue'] = new Element($ext['extnValue']->value);
             }
         } finally {

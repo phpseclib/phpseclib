@@ -10,7 +10,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File\CMS;
 
-use LogicException;
 use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\{DH, EC, Hash};
 use phpseclib4\Crypt\Common\PublicKey;
@@ -246,7 +245,7 @@ FndAlFnyh782RoE6ORRHxKgaO1qomK0ewReUTrO6mEt1SdbQDAHJX8XU2ro43Xl9
 
             protected static function onLoad(array $components): static
             {
-                throw new LogicException('unused');
+                throw new \LogicException('unused');
             }
         };
 

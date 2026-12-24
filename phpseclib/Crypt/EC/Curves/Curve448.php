@@ -15,7 +15,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC\Curves;
 
-use SensitiveParameter;
 use phpseclib4\Crypt\EC\BaseCurves\Montgomery;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Math\BigInteger;
@@ -50,7 +49,7 @@ class Curve448 extends Montgomery
      *
      * Modifies the scalar as described at https://tools.ietf.org/html/rfc7748#page-8
      */
-    public function multiplyPoint(array $p, #[SensitiveParameter] BigInteger $d): array
+    public function multiplyPoint(array $p, #[\SensitiveParameter] BigInteger $d): array
     {
         $d = $d->toBytes();
         $d = str_pad($d, 56, "\0", STR_PAD_LEFT);

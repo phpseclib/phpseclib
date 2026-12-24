@@ -14,7 +14,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Math\PrimeField;
 
-use WeakReference;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Exception\{InvalidArgumentException, UnexpectedValueException};
 use phpseclib4\Math\{BigInteger, PrimeField};
@@ -46,7 +45,7 @@ class Integer extends Base
      * Integer's constructor gets its PrimeField from here. They're weak so that this array doesn't keep
      * the PrimeFields alive; the Integers' own (strong) references in $field do that.
      *
-     * @var array<int, WeakReference<PrimeField>>
+     * @var array<int, \WeakReference<PrimeField>>
      */
     protected static array $fields = [];
 
@@ -124,7 +123,7 @@ class Integer extends Base
      */
     public static function setField(int $instanceID, PrimeField $field): void
     {
-        static::$fields[$instanceID] = WeakReference::create($field);
+        static::$fields[$instanceID] = \WeakReference::create($field);
     }
 
     /**

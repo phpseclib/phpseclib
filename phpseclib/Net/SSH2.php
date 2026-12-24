@@ -47,13 +47,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Net;
 
-use Closure;
-use DeflateContext;
-use Exception;
-use InflateContext;
-use SensitiveParameter;
-use Stringable;
-use WeakReference;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\{
     Blowfish,
@@ -97,7 +90,6 @@ use phpseclib4\Net\SSH2\{
 };
 use phpseclib4\System\SSH\Agent;
 use phpseclib4\System\SSH\Agent\Identity;
-use stdClass;
 
 use function array_diff;
 use function array_intersect;
@@ -171,7 +163,7 @@ use function version_compare;
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
-class SSH2 implements Stringable
+class SSH2 implements \Stringable
 {
     /**#@+
      * Compression Types
@@ -552,7 +544,7 @@ class SSH2 implements Stringable
      *
      * @see self::send_binary_packet()
      */
-    private Hash|stdClass|null $hmac_create = null;
+    private Hash|\stdClass|null $hmac_create = null;
 
     /**
      * Client to Server HMAC Name
@@ -569,7 +561,7 @@ class SSH2 implements Stringable
      *
      * @see self::get_binary_packet()
      */
-    private Hash|stdClass|null $hmac_check = null;
+    private Hash|\stdClass|null $hmac_check = null;
 
     /**
      * Server to Client HMAC Name
@@ -990,7 +982,7 @@ class SSH2 implements Stringable
      * Connection storage to replicate ssh2 extension functionality:
      * {@link http://php.net/manual/en/wrappers.ssh2.php#refsect1-wrappers.ssh2-examples}
      *
-     * @var array<string, WeakReference<SSH2>>
+     * @var array<string, \WeakReference<SSH2>>
      */
     private static array $connections;
 
@@ -1065,12 +1057,12 @@ class SSH2 implements Stringable
     /**
      * Compression context
      */
-    private DeflateContext $compress_context;
+    private \DeflateContext $compress_context;
 
     /**
      * Decompression context
      */
-    private InflateContext $decompress_context;
+    private \InflateContext $decompress_context;
 
     /**
      * Regenerate Compression Context
@@ -1162,7 +1154,7 @@ class SSH2 implements Stringable
     public function __construct(mixed $host, int $port = 22, int $timeout = 10)
     {
         $this->resourceId = '{' . bin2hex(random_bytes(16)) . '}';
-        self::$connections[$this->resourceId] = WeakReference::create($this);
+        self::$connections[$this->resourceId] = \WeakReference::create($this);
 
         $this->timeout = $timeout;
 
@@ -1994,7 +1986,7 @@ class SSH2 implements Stringable
         if (!$this->encrypt->usesNonce()) {
             [$this->hmac_create, $createKeyLength] = self::mac_algorithm_to_hash_instance($mac_algorithm_out);
         } else {
-            $this->hmac_create = new stdClass();
+            $this->hmac_create = new \stdClass();
             $this->hmac_create_name = $mac_algorithm_out;
             $createKeyLength = 0;
         }
@@ -2013,7 +2005,7 @@ class SSH2 implements Stringable
             [$this->hmac_check, $checkKeyLength] = self::mac_algorithm_to_hash_instance($mac_algorithm_in);
             $this->hmac_size = $this->hmac_check->getLengthInBytes();
         } else {
-            $this->hmac_check = new stdClass();
+            $this->hmac_check = new \stdClass();
             $this->hmac_check_name = $mac_algorithm_in;
             $checkKeyLength = 0;
             $this->hmac_size = 0;
@@ -2143,7 +2135,7 @@ class SSH2 implements Stringable
      * @param string|PrivateKey|array<string, string>|Agent ...$args
      * @see self::_login()
      */
-    public function login(string $username, #[SensitiveParameter] string|PrivateKey|array|Agent ...$args): bool
+    public function login(string $username, #[\SensitiveParameter] string|PrivateKey|array|Agent ...$args): bool
     {
         if (!($this->bitmap & self::MASK_CONSTRUCTOR)) {
             $this->connect();
@@ -2175,7 +2167,7 @@ class SSH2 implements Stringable
      * @param string|PrivateKey|array<string, string>|Agent ...$args
      * @see self::_login_helper()
      */
-    protected function sublogin(string $username, #[SensitiveParameter] string|PrivateKey|array|Agent ...$args): bool
+    protected function sublogin(string $username, #[\SensitiveParameter] string|PrivateKey|array|Agent ...$args): bool
     {
         if ($args === []) {
             return $this->login_helper($username);
@@ -2256,7 +2248,7 @@ class SSH2 implements Stringable
      */
     private function login_helper(
         string $username,
-        #[SensitiveParameter] string|PrivateKey|array|Agent|null $password = null
+        #[\SensitiveParameter] string|PrivateKey|array|Agent|null $password = null
     ): bool {
         if (!($this->bitmap & self::MASK_LOGIN_REQ)) {
             $packet = Strings::packSSH2('Cs', MessageType::SERVICE_REQUEST, 'ssh-userauth');
@@ -2399,7 +2391,7 @@ class SSH2 implements Stringable
      *
      * @param string|array<string, string> $password
      */
-    private function keyboard_interactive_login(string $username, #[SensitiveParameter] string|array $password): bool
+    private function keyboard_interactive_login(string $username, #[\SensitiveParameter] string|array $password): bool
     {
         $packet = Strings::packSSH2(
             'Cs5',
@@ -2420,7 +2412,7 @@ class SSH2 implements Stringable
      *
      * @param string|array<string, string> ...$responses
      */
-    private function keyboard_interactive_process(#[SensitiveParameter] string|array ...$responses): bool
+    private function keyboard_interactive_process(#[\SensitiveParameter] string|array ...$responses): bool
     {
         if (strlen($this->last_interactive_response)) {
             $orig = $response = $this->last_interactive_response;
@@ -2533,7 +2525,7 @@ class SSH2 implements Stringable
      * {@internal It might be worthwhile, at some point, to protect against {@link http://tools.ietf.org/html/rfc4251#section-9.3.9 traffic analysis}
      *           by sending dummy SSH_MSG_IGNORE messages.}
      */
-    private function privatekey_login(string $username, #[SensitiveParameter] PrivateKey $privatekey): bool
+    private function privatekey_login(string $username, #[\SensitiveParameter] PrivateKey $privatekey): bool
     {
         $publickey = $privatekey->getPublicKey();
 
@@ -2776,7 +2768,7 @@ class SSH2 implements Stringable
      *
      * @return ($callback is callable ? null : string)
      */
-    public function exec(string $command, ?Closure $callback = null): ?string
+    public function exec(string $command, ?\Closure $callback = null): ?string
     {
         if (!$this->isAuthenticated()) {
             throw new InvalidStateException('Please login before attempting to call exec()');
@@ -3083,7 +3075,7 @@ class SSH2 implements Stringable
      * @param int|null $channel Channel id returned by self::getInteractiveChannelId()
      * @see SSH2::read()
      */
-    public function write(#[SensitiveParameter] string $cmd, ?int $channel = null): void
+    public function write(#[\SensitiveParameter] string $cmd, ?int $channel = null): void
     {
         if (!$this->isAuthenticated()) {
             throw new InvalidStateException('Operation disallowed prior to login()');
@@ -3251,7 +3243,7 @@ class SSH2 implements Stringable
                 $this->close_channel(self::CHANNEL_KEEP_ALIVE);
             }
             return true;
-        } catch (Exception) {
+        } catch (\Exception) {
             return false;
         }
     }
@@ -4240,7 +4232,7 @@ class SSH2 implements Stringable
      * @see self::_get_binary_packet()
      */
     protected function send_binary_packet(
-        #[SensitiveParameter] string $data,
+        #[\SensitiveParameter] string $data,
         ?string $logged = null
     ): void {
         if (!is_resource($this->fsock) || feof($this->fsock)) {
@@ -4517,7 +4509,7 @@ class SSH2 implements Stringable
      */
     protected function send_channel_packet(
         int $client_channel,
-        #[SensitiveParameter] string $data
+        #[\SensitiveParameter] string $data
     ): void {
         if (
             isset($this->channel_buffers_write[$client_channel])
@@ -4628,7 +4620,7 @@ class SSH2 implements Stringable
             $data = Strings::packSSH2('CNss', MessageType::DISCONNECT, $reason, '', '');
             try {
                 $this->send_binary_packet($data);
-            } catch (Exception) {
+            } catch (\Exception) {
             }
         }
 

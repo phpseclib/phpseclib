@@ -10,7 +10,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File\X509;
 
-use RuntimeException;
 use phpseclib4\Crypt\EC;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\File\ASN1;
@@ -86,7 +85,7 @@ final class X509ExtensionTest extends PhpseclibTestCase
 
     public function testCustomExtensionRegisterConflict(): void
     {
-        $this->expectException(RuntimeException::class);
+        $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Extension bar has already been defined with a different mapping.');
 
         X509::registerExtension('bar', ['type' => ASN1::TYPE_OCTET_STRING]);

@@ -15,7 +15,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Math\BigInteger\Engines\BCMath\Reductions;
 
-use Closure;
 use phpseclib4\Math\BigInteger\Engines\BCMath;
 use phpseclib4\Math\BigInteger\Engines\BCMath\Base;
 
@@ -37,7 +36,7 @@ abstract class EvalBarrett extends Base
      *
      * @see self::generateCustomReduction
      */
-    private static Closure $custom_reduction;
+    private static \Closure $custom_reduction;
 
     /**
      * Barrett Modular Reduction
@@ -54,7 +53,7 @@ abstract class EvalBarrett extends Base
     /**
      * Generate Custom Reduction
      */
-    protected static function generateCustomReduction(BCMath $m, string $class): Closure
+    protected static function generateCustomReduction(BCMath $m, string $class): \Closure
     {
         $m = $m->value;
         $m_length = strlen($m);

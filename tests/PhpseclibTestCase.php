@@ -11,8 +11,6 @@ declare(strict_types=1);
 namespace phpseclib4\Tests;
 
 use PHPUnit\Framework\TestCase;
-use ReflectionClass;
-use ReflectionException;
 
 use function constant;
 use function define;
@@ -104,13 +102,13 @@ abstract class PhpseclibTestCase extends TestCase
 
     protected static function getVar(object $obj, string $var): mixed
     {
-        $reflection = new ReflectionClass($obj::class);
+        $reflection = new \ReflectionClass($obj::class);
         // private variables are not inherited, climb hierarchy until located
         while (true) {
             try {
                 $prop = $reflection->getProperty($var);
                 break;
-            } catch (ReflectionException $e) {
+            } catch (\ReflectionException $e) {
                 $reflection = $reflection->getParentClass();
                 if (!$reflection) {
                     throw $e;
@@ -122,13 +120,13 @@ abstract class PhpseclibTestCase extends TestCase
 
     protected static function setVar(object $obj, string $var, mixed $value): void
     {
-        $reflection = new ReflectionClass($obj::class);
+        $reflection = new \ReflectionClass($obj::class);
         // private variables are not inherited, climb hierarchy until located
         while (true) {
             try {
                 $prop = $reflection->getProperty($var);
                 break;
-            } catch (ReflectionException $e) {
+            } catch (\ReflectionException $e) {
                 $reflection = $reflection->getParentClass();
                 if (!$reflection) {
                     throw $e;
@@ -143,7 +141,7 @@ abstract class PhpseclibTestCase extends TestCase
      */
     public static function callFunc(object $obj, string $func, array $params = []): mixed
     {
-        $reflection = new ReflectionClass($obj::class);
+        $reflection = new \ReflectionClass($obj::class);
         $method = $reflection->getMethod($func);
         return $method->invokeArgs($method->isStatic() ? null : $obj, $params);
     }
@@ -159,7 +157,7 @@ abstract class PhpseclibTestCase extends TestCase
      */
     protected static function requireInternals(string|object $class): void
     {
-        $reflection = new ReflectionClass($class);
+        $reflection = new \ReflectionClass($class);
         $dir = realpath(__DIR__ . '/../phpseclib');
         $file = $reflection->getFileName();
         $file = $file === false ? false : realpath($file);

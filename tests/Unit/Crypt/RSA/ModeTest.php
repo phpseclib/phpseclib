@@ -10,7 +10,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\RSA;
 
-use ErrorException;
 use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\Hash;
 use phpseclib4\Crypt\PublicKeyLoader;
@@ -130,7 +129,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
 
         RSA::forceEngine('OpenSSL');
         set_error_handler(function (int $errno, string $errstr): never {
-            throw new ErrorException($errstr, 0, $errno);
+            throw new \ErrorException($errstr, 0, $errno);
         });
 
         try {

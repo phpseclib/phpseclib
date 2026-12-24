@@ -12,13 +12,11 @@ namespace phpseclib4\Tests\Functional\Net;
 
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Group;
-use RuntimeException;
 use phpseclib4\Exception\FileSystemException;
 use phpseclib4\Net\SFTP;
 use phpseclib4\Net\SFTP\FileType;
 use phpseclib4\Net\SFTP\StatusCode;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
-use stdClass;
 
 use function bin2hex;
 use function chdir;
@@ -771,8 +769,8 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     }
 
     /**
-     * @param array<array-key, array<mixed>|stdClass> $list a recursive rawlist()
-     * @return array<array-key, array<mixed>|stdClass>
+     * @param array<array-key, array<mixed>|\stdClass> $list a recursive rawlist()
+     * @return array<array-key, array<mixed>|\stdClass>
      */
     private function withoutAccessTimes(array $list): array
     {
@@ -972,7 +970,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         $sftp->setTimeout(1);
         try {
             $sftp->get($fifo);
-        } catch (RuntimeException) {
+        } catch (\RuntimeException) {
         }
         $this->assertTrue($sftp->isTimeout());
 

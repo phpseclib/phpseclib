@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\System\SSH;
 
-use ReflectionClass;
 use phpseclib4\System\SSH\Agent;
 use phpseclib4\Tests\PhpseclibTestCase;
 
@@ -31,7 +30,7 @@ final class AgentTest extends PhpseclibTestCase
     {
         self::requireInternals(Agent::class);
 
-        $agent = (new ReflectionClass(Agent::class))->newInstanceWithoutConstructor();
+        $agent = (new \ReflectionClass(Agent::class))->newInstanceWithoutConstructor();
         self::setVar($agent, 'fsock', fopen('agenttest://' . bin2hex($reply), 'r+'));
         return $agent;
     }

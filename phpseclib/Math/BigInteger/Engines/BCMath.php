@@ -15,8 +15,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Math\BigInteger\Engines;
 
-use Exception;
-use GMP;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Exception\{
     BadConfigurationException,
@@ -84,10 +82,10 @@ class BCMath extends Engine
     /**
      * Default constructor
      *
-     * @param int|string|GMP $x integer Base-10 number or base-$base number if $base set.
+     * @param int|string|\GMP $x integer Base-10 number or base-$base number if $base set.
      * @see parent::__construct()
      */
-    public function __construct(int|string|GMP $x = 0, int $base = 10)
+    public function __construct(int|string|\GMP $x = 0, int $base = 10)
     {
         static::$isValidEngine[static::class] ??= self::isValidEngine();
         if (!static::$isValidEngine[static::class]) {
@@ -442,7 +440,7 @@ class BCMath extends Engine
         try {
             $class = static::$modexpEngine[static::class];
             return $class::powModHelper($this, $e, $n, static::class);
-        } catch (Exception) {
+        } catch (\Exception) {
             return DefaultEngine::powModHelper($this, $e, $n, static::class);
         }
     }

@@ -25,7 +25,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\DSA\Formats\Keys;
 
-use SensitiveParameter;
 use phpseclib4\Crypt\Common\Formats\Keys\PKCS8 as Progenitor;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\File\ASN1;
@@ -73,8 +72,8 @@ abstract class PKCS8 extends Progenitor
      * }
      */
     public static function load(
-        #[SensitiveParameter] string $key,
-        #[SensitiveParameter] ?string $password = null
+        #[\SensitiveParameter] string $key,
+        #[\SensitiveParameter] ?string $password = null
     ): array {
         if (str_contains($key, 'PUBLIC')) {
             $isPublic = true;
@@ -129,8 +128,8 @@ abstract class PKCS8 extends Progenitor
         BigInteger $q,
         BigInteger $g,
         BigInteger $y,
-        #[SensitiveParameter] BigInteger $x,
-        #[SensitiveParameter] ?string $password = null,
+        #[\SensitiveParameter] BigInteger $x,
+        #[\SensitiveParameter] ?string $password = null,
         array $options = []
     ): string {
         $params = [

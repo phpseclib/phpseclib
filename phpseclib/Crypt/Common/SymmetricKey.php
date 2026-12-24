@@ -36,8 +36,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\Common;
 
-use Closure;
-use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\{Blowfish, Hash};
 use phpseclib4\Crypt\Common\Traits\PKCS12Helper;
@@ -396,7 +394,7 @@ abstract class SymmetricKey
      * @see self::decrypt()
      * @see self::setupInlineCrypt()
      */
-    protected Closure $inline_crypt;
+    protected \Closure $inline_crypt;
 
     /**
      * If OpenSSL can be used in ECB but not in CTR we can emulate CTR
@@ -626,7 +624,7 @@ abstract class SymmetricKey
      * Once enabled Poly1305 cannot be disabled. If $key is not passed then an attempt to call createPoly1305Key
      * will be made.
      */
-    public function setPoly1305Key(#[SensitiveParameter] ?string $key = null): void
+    public function setPoly1305Key(#[\SensitiveParameter] ?string $key = null): void
     {
         if ($this->mode === self::MODE_GCM) {
             throw new BadMethodCallException('Poly1305 cannot be used in GCM mode');
@@ -748,7 +746,7 @@ abstract class SymmetricKey
      *
      * {@internal Could, but not must, extend by the child Crypt_* class}
      */
-    public function setKey(#[SensitiveParameter] string $key): void
+    public function setKey(#[\SensitiveParameter] string $key): void
     {
         if ($this->explicit_key_length !== null && strlen($key) !== $this->explicit_key_length) {
             throw new LengthException('Key length has already been set to ' . $this->explicit_key_length . ' bytes and this key is ' . strlen($key) . ' bytes');
@@ -777,7 +775,7 @@ abstract class SymmetricKey
      * @see Crypt/Hash.php
      */
     public function setPassword(
-        #[SensitiveParameter] string $password,
+        #[\SensitiveParameter] string $password,
         string $method = 'pbkdf2',
         int|string ...$func_args
     ): void {
@@ -951,7 +949,7 @@ abstract class SymmetricKey
      *
      * @see self::decrypt()
      */
-    public function encrypt(#[SensitiveParameter] string $plaintext): string
+    public function encrypt(#[\SensitiveParameter] string $plaintext): string
     {
         if ($this->paddable) {
             $plaintext = $this->pad($plaintext);
@@ -1637,7 +1635,7 @@ abstract class SymmetricKey
      * @see self::decrypt()
      */
     private function openssl_ctr_process(
-        #[SensitiveParameter] string $plaintext,
+        #[\SensitiveParameter] string $plaintext,
         string &$encryptIV,
         array &$buffer
     ): string {
@@ -1714,7 +1712,7 @@ abstract class SymmetricKey
      * @see self::decrypt()
      */
     private function openssl_ofb_process(
-        #[SensitiveParameter] string $plaintext,
+        #[\SensitiveParameter] string $plaintext,
         string &$encryptIV,
         array &$buffer
     ): string {
@@ -2140,7 +2138,7 @@ abstract class SymmetricKey
      *
      * @see self::unpad()
      */
-    protected function pad(#[SensitiveParameter] string $text): string
+    protected function pad(#[\SensitiveParameter] string $text): string
     {
         $length = strlen($text);
 
@@ -2165,7 +2163,7 @@ abstract class SymmetricKey
      *
      * @see self::pad()
      */
-    protected function unpad(#[SensitiveParameter] string $text): string
+    protected function unpad(#[\SensitiveParameter] string $text): string
     {
         if (!$this->padding) {
             return $text;
@@ -2354,7 +2352,7 @@ abstract class SymmetricKey
      * @see self::setupInlineCrypt()
      * @see self::encrypt()
      */
-    protected function createInlineCryptFunction(array $cipher_code): Closure
+    protected function createInlineCryptFunction(array $cipher_code): \Closure
     {
         $block_size = $this->block_size;
 
@@ -2787,7 +2785,7 @@ abstract class SymmetricKey
         // Before discrediting this, please read the following:
         // @see https://github.com/phpseclib/phpseclib/issues/1293
         // @see https://github.com/phpseclib/phpseclib/pull/1143
-        /** @var Closure $func */
+        /** @var \Closure $func */
         $func = eval(<<<PHP
             return function (string \$_action, string \$_text): string
             {
@@ -2801,7 +2799,7 @@ abstract class SymmetricKey
             PHP
         );
 
-        return Closure::bind($func, $this, static::class);
+        return \Closure::bind($func, $this, static::class);
     }
 
     /**

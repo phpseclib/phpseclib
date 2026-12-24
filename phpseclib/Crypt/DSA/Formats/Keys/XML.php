@@ -21,9 +21,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\DSA\Formats\Keys;
 
-use DOMDocument;
-use DOMXPath;
-use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Exception\{BadConfigurationException, UnexpectedValueException, UnsupportedValueException};
 use phpseclib4\Math\BigInteger;
@@ -46,8 +43,8 @@ abstract class XML
      * @return array{y: BigInteger, p?: BigInteger, q?: BigInteger, g?: BigInteger}
      */
     public static function load(
-        #[SensitiveParameter] string $key,
-        #[SensitiveParameter] ?string $password = null
+        #[\SensitiveParameter] string $key,
+        #[\SensitiveParameter] ?string $password = null
     ): array {
         if (!class_exists('DOMDocument')) {
             throw new BadConfigurationException('The dom extension is not setup correctly on this system');
@@ -55,7 +52,7 @@ abstract class XML
 
         $use_errors = libxml_use_internal_errors(true);
 
-        $dom = new DOMDocument();
+        $dom = new \DOMDocument();
         if (!str_starts_with($key, '<?xml')) {
             $key = '<xml>' . $key . '</xml>';
         }
@@ -70,7 +67,7 @@ abstract class XML
             libxml_use_internal_errors($use_errors);
             throw new UnsupportedValueException('XML keys with a DOCTYPE are not supported');
         }
-        $xpath = new DOMXPath($dom);
+        $xpath = new \DOMXPath($dom);
         $keys = ['p', 'q', 'g', 'y', 'j', 'seed', 'pgencounter'];
         $components = [];
         foreach ($keys as $key) {

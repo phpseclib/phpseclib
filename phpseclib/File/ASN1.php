@@ -23,12 +23,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\File;
 
-use DateTime;
-use DateTimeInterface;
-use DateTimeZone;
-use DirectoryIterator;
-use Exception;
-use Stringable;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\PublicKey;
 use phpseclib4\Exception\{
@@ -559,7 +553,7 @@ abstract class ASN1
                         throw new ResourceLimitException('Object Identifier size is limited to 128 bytes');
                     }
                     self::checkOIDEncoding($content);
-                } catch (Exception $e) {
+                } catch (\Exception $e) {
                     if (!self::$blobsOnBadDecodes) {
                         throw $e;
                     }
@@ -1223,7 +1217,7 @@ abstract class ASN1
                 break;
             case self::TYPE_UTC_TIME:
             case self::TYPE_GENERALIZED_TIME:
-                if (!is_string($source) && !$source instanceof DateTimeInterface) {
+                if (!is_string($source) && !$source instanceof \DateTimeInterface) {
                     $type = get_debug_type($source);
                     throw new UnexpectedValueException(implode('/', self::$location) . " should be either a string or an instance of DateTimeInterface - $type given");
                 }
@@ -1239,9 +1233,9 @@ abstract class ASN1
                 $format = $tag === self::TYPE_UTC_TIME ? 'y' : 'Y';
                 $format .= 'mdHis';
                 // if $source does _not_ include timezone information within it then assume that the timezone is GMT
-                $date = is_string($source) ? new DateTime($source, new DateTimeZone('GMT')) : DateTime::createFromInterface($source);
+                $date = is_string($source) ? new \DateTime($source, new \DateTimeZone('GMT')) : \DateTime::createFromInterface($source);
                 // if $source _does_ include timezone information within it then convert the time to GMT
-                $date->setTimezone(new DateTimeZone('GMT'));
+                $date->setTimezone(new \DateTimeZone('GMT'));
                 $value = $date->format($format) . 'Z';
                 break;
             case self::TYPE_BIT_STRING:
@@ -1584,7 +1578,7 @@ abstract class ASN1
             UTCTime::createFromFormat($format, $content) :
             GeneralizedTime::createFromFormat($format, $content);
 
-        $errors = DateTime::getLastErrors();
+        $errors = \DateTime::getLastErrors();
         if ($result === false || ($errors !== false && ($errors['warning_count'] || $errors['error_count']))) {
             throw new UnexpectedValueException('Unable to parse date time');
         }
@@ -1623,7 +1617,7 @@ abstract class ASN1
         if (self::$allOIDsLoaded) {
             return;
         }
-        foreach (new DirectoryIterator(__DIR__ . '/ASN1/OIDs/') as $file) {
+        foreach (new \DirectoryIterator(__DIR__ . '/ASN1/OIDs/') as $file) {
             if ($file->getExtension() !== 'php') {
                 continue;
             }
@@ -1740,7 +1734,7 @@ abstract class ASN1
     /**
      * @return array{generalTime: GeneralizedTime}|array{utcTime: UTCTime}
      */
-    public static function formatTime(DateTimeInterface|string $date): array
+    public static function formatTime(\DateTimeInterface|string $date): array
     {
         if ($date instanceof GeneralizedTime) {
             return ['generalTime' => $date];
@@ -1748,10 +1742,10 @@ abstract class ASN1
         if ($date instanceof UTCTime) {
             return ['utcTime' => $date];
         }
-        if ($date instanceof DateTimeInterface) {
+        if ($date instanceof \DateTimeInterface) {
             return ['utcTime' => UTCTime::createFromInterface($date)];
         }
-        $date = new UTCTime($date, new DateTimeZone(@date_default_timezone_get()));
+        $date = new UTCTime($date, new \DateTimeZone(@date_default_timezone_get()));
         return ['utcTime' => $date];
     }
 
@@ -1807,7 +1801,7 @@ abstract class ASN1
         return match ($value::class) {
             ExplicitNull::class => null,
             Boolean::class, Element::class => $value->value,
-            /** @var Stringable $value */
+            /** @var \Stringable $value */
             default => (string) $value
         };
     }

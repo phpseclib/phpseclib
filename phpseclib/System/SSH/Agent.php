@@ -34,7 +34,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\System\SSH;
 
-use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\{AsymmetricKey, PublicKey};
 use phpseclib4\Crypt\PublicKeyLoader;
@@ -241,7 +240,7 @@ class Agent
     /**
      * Forward data to SSH Agent and return data reply
      */
-    public function forwardData(#[SensitiveParameter] string $data): ?string
+    public function forwardData(#[\SensitiveParameter] string $data): ?string
     {
         // the server decides how agent messages are split up into SSH_MSG_CHANNEL_DATA packets. a packet can hold part of
         // a message (even less than its length), the end of one message and the start of another or several messages

@@ -10,9 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\EC;
 
-use DirectoryIterator;
 use PHPUnit\Framework\Attributes\DataProvider;
-use ReflectionClass;
 use phpseclib4\Crypt\EC;
 use phpseclib4\Crypt\EC\BaseCurves\Montgomery;
 use phpseclib4\Crypt\EC\BaseCurves\TwistedEdwards;
@@ -53,7 +51,7 @@ final class CurveTest extends PhpseclibTestCase
     public static function curves(): array
     {
         $curves = [];
-        foreach (new DirectoryIterator(__DIR__ . '/../../../../phpseclib/Crypt/EC/Curves/') as $file) {
+        foreach (new \DirectoryIterator(__DIR__ . '/../../../../phpseclib/Crypt/EC/Curves/') as $file) {
             if ($file->getExtension() !== 'php') {
                 continue;
             }
@@ -62,7 +60,7 @@ final class CurveTest extends PhpseclibTestCase
                 continue;
             }
             $class = 'phpseclib4\Crypt\EC\Curves\\' . $testName;
-            $reflect = new ReflectionClass($class);
+            $reflect = new \ReflectionClass($class);
             if ($reflect->isFinal()) {
                 continue;
             }
@@ -78,7 +76,7 @@ final class CurveTest extends PhpseclibTestCase
     public static function allCurves(): array
     {
         $curves = [];
-        foreach (new DirectoryIterator(__DIR__ . '/../../../../phpseclib/Crypt/EC/Curves/') as $file) {
+        foreach (new \DirectoryIterator(__DIR__ . '/../../../../phpseclib/Crypt/EC/Curves/') as $file) {
             if ($file->getExtension() !== 'php') {
                 continue;
             }

@@ -17,7 +17,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Net\SFTP;
 
-use Exception;
 use phpseclib4\Crypt\Common\PrivateKey;
 use phpseclib4\Exception\FileSystemException;
 use phpseclib4\Net\{SFTP, SSH2};
@@ -264,7 +263,7 @@ class Stream
 
         try {
             $this->size = $this->sftp->filesize($path);
-        } catch (Exception) {
+        } catch (\Exception) {
             $this->size = null;
         }
         $this->mode = preg_replace('#[bt]$#', '', $mode);
@@ -276,7 +275,7 @@ class Stream
             } else {
                 try {
                     $this->sftp->touch($path);
-                } catch (Exception $e) {
+                } catch (\Exception $e) {
                     if (isset($this->notification) && is_callable($this->notification)) {
                         call_user_func($this->notification, STREAM_NOTIFY_FAILURE, STREAM_NOTIFY_SEVERITY_ERR, $e->getMessage(), $e->getCode(), 0, 0);
                     }
@@ -291,7 +290,7 @@ class Stream
                 case 'w':
                     try {
                         $this->sftp->truncate($path, 0);
-                    } catch (Exception $e) {
+                    } catch (\Exception $e) {
                         if (isset($this->notification) && is_callable($this->notification)) {
                             call_user_func($this->notification, STREAM_NOTIFY_FAILURE, STREAM_NOTIFY_SEVERITY_ERR, $e->getMessage(), $e->getCode(), 0, 0);
                         }
@@ -329,7 +328,7 @@ class Stream
 
         try {
             $result = $this->sftp->get($this->path, null, $this->pos, $count);
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             if (isset($this->notification) && is_callable($this->notification)) {
                 call_user_func($this->notification, STREAM_NOTIFY_FAILURE, STREAM_NOTIFY_SEVERITY_ERR, $e->getMessage(), $e->getCode(), 0, 0);
             }
@@ -362,7 +361,7 @@ class Stream
 
         try {
             $this->sftp->put($this->path, $data, SFTP::SOURCE_STRING, $this->pos);
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             if (isset($this->notification) && is_callable($this->notification)) {
                 call_user_func($this->notification, STREAM_NOTIFY_FAILURE, STREAM_NOTIFY_SEVERITY_ERR, $e->getMessage(), $e->getCode(), 0, 0);
             }
@@ -477,7 +476,7 @@ class Stream
                 default:
                     return false;
             }
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             if (isset($this->notification) && is_callable($this->notification)) {
                 call_user_func($this->notification, STREAM_NOTIFY_FAILURE, STREAM_NOTIFY_SEVERITY_ERR, $e->getMessage(), $e->getCode(), 0, 0);
             }

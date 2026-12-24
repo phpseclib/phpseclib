@@ -15,8 +15,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\ASN1\Types;
 
-use DateTime;
-
 use function array_diff_key;
 
 /**
@@ -24,7 +22,7 @@ use function array_diff_key;
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
-class GeneralizedTime extends DateTime implements BaseType
+class GeneralizedTime extends \DateTime implements BaseType
 {
     use Common;
 

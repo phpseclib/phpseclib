@@ -17,14 +17,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\CMS;
 
-use ArrayAccess;
-use Countable;
-use DateTimeInterface;
-use Exception;
-use Iterator;
-use ReflectionClass;
-use SensitiveParameter;
-use Stringable;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\{AES, DH, EC, Hash, RSA, TripleDES};
 use phpseclib4\Exception\{
@@ -72,10 +64,10 @@ use function substr;
  * Pure-PHP CMS / EncryptedData Parser
  *
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements ArrayAccess<string, mixed>
- * @implements Iterator<string, mixed>
+ * @implements \ArrayAccess<string, mixed>
+ * @implements \Iterator<string, mixed>
  */
-class EncryptedData implements ArrayAccess, Countable, Iterator, Stringable
+class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
 {
     use KeyDerivation;
 
@@ -86,9 +78,9 @@ class EncryptedData implements ArrayAccess, Countable, Iterator, Stringable
     public string $cek; // content encryption key
 
     public function __construct(
-        #[SensitiveParameter] string $data,
+        #[\SensitiveParameter] string $data,
         string $encryptionAlgorithm = 'aes128-CBC-PAD',
-        #[SensitiveParameter] ?string $key = null
+        #[\SensitiveParameter] ?string $key = null
     ) {
         $cipher = self::getPBES2EncryptionObject($encryptionAlgorithm);
         $keyLength = $cipher->getKeyLength() >> 3;
@@ -124,7 +116,7 @@ class EncryptedData implements ArrayAccess, Countable, Iterator, Stringable
      */
     public static function load(string|array|Constructed $encoded): self
     {
-        $r = new ReflectionClass(self::class);
+        $r = new \ReflectionClass(self::class);
         $cms = $r->newInstanceWithoutConstructor();
         $cms->cms = is_string($encoded) ? self::loadString($encoded) : $encoded;
 
@@ -211,7 +203,7 @@ class EncryptedData implements ArrayAccess, Countable, Iterator, Stringable
         return $cms;
     }
 
-    public function withKey(#[SensitiveParameter] string $key): self
+    public function withKey(#[\SensitiveParameter] string $key): self
     {
         $this->cek = $key;
         return $this;
@@ -471,7 +463,7 @@ class EncryptedData implements ArrayAccess, Countable, Iterator, Stringable
         return count($recipients) ? $recipients[0] : null;
     }
 
-    public function deriveFromKey(#[SensitiveParameter] string|EC\PrivateKey|RSA\PrivateKey $key): self
+    public function deriveFromKey(#[\SensitiveParameter] string|EC\PrivateKey|RSA\PrivateKey $key): self
     {
         $this->compile();
         foreach ($this->cms['content']['recipientInfos'] as $recipient) {
@@ -480,14 +472,14 @@ class EncryptedData implements ArrayAccess, Countable, Iterator, Stringable
                     try {
                         $recipient['kekri']->withKey($key);
                         return $this;
-                    } catch (Exception) {
+                    } catch (\Exception) {
                     }
                     break;
                 case isset($recipient['ktri']) && $key instanceof RSA\PrivateKey:
                     try {
                         $recipient['ktri']->withKey($key);
                         return $this;
-                    } catch (Exception) {
+                    } catch (\Exception) {
                     }
                     break;
                 case isset($recipient['kari']) && $key instanceof EC\PrivateKey:
@@ -495,7 +487,7 @@ class EncryptedData implements ArrayAccess, Countable, Iterator, Stringable
                         try {
                             $subkey->withKey($key);
                             return $this;
-                        } catch (Exception) {
+                        } catch (\Exception) {
                         }
                     }
             }
@@ -503,7 +495,7 @@ class EncryptedData implements ArrayAccess, Countable, Iterator, Stringable
         throw new BadDecryptionException('Unable to perform decryption with key');
     }
 
-    public function deriveFromPassword(#[SensitiveParameter] string $password): self
+    public function deriveFromPassword(#[\SensitiveParameter] string $password): self
     {
         $this->compile();
         foreach ($this->cms['content']['recipientInfos'] as $recipient) {
@@ -511,14 +503,14 @@ class EncryptedData implements ArrayAccess, Countable, Iterator, Stringable
                 try {
                     $recipient['pwri']->withPassword($password);
                     return $this;
-                } catch (Exception) {
+                } catch (\Exception) {
                 }
             }
         }
         throw new BadDecryptionException('Unable to perform decryption with password');
     }
 
-    public function createNewRecipientFromPassword(#[SensitiveParameter] string $password, string $encryptionAlgorithm = 'aes128-CBC-PAD'): PasswordRecipient
+    public function createNewRecipientFromPassword(#[\SensitiveParameter] string $password, string $encryptionAlgorithm = 'aes128-CBC-PAD'): PasswordRecipient
     {
         // to decrypt with openssl cli do this:
         // openssl cms -decrypt -inform PEM -in enveloped.pem -out plaintext.txt -pwri_password 'password'
@@ -573,9 +565,9 @@ class EncryptedData implements ArrayAccess, Countable, Iterator, Stringable
     }
 
     public function createNewRecipientFromKeyWithIdentifier(
-        #[SensitiveParameter] string $key,
+        #[\SensitiveParameter] string $key,
         string $identifier,
-        ?DateTimeInterface $date = null
+        ?\DateTimeInterface $date = null
     ): KEKRecipient {
         // to decrypt with openssl cli do this:
         // openssl cms -decrypt -in enveloped.pem -secretkey <hex-kek> -secretkeyid <hex-key-id> -out plaintext.txt
@@ -713,7 +705,7 @@ class EncryptedData implements ArrayAccess, Countable, Iterator, Stringable
         $recipients[$idx][$type] = $recipient;
     }
 
-    public function wrapAES(#[SensitiveParameter] string $kek, #[SensitiveParameter] string $cek): string
+    public function wrapAES(#[\SensitiveParameter] string $kek, #[\SensitiveParameter] string $cek): string
     {
         $p = str_split($cek, 8);
         $n = count($p);
@@ -743,7 +735,7 @@ class EncryptedData implements ArrayAccess, Countable, Iterator, Stringable
     }
 
     // from https://www.rfc-editor.org/rfc/rfc3217#section-3.1
-    public static function wrapDES(#[SensitiveParameter] string $kek, #[SensitiveParameter] string $cek): string
+    public static function wrapDES(#[\SensitiveParameter] string $kek, #[\SensitiveParameter] string $cek): string
     {
         $icv = substr(sha1($cek, true), 0, 8);
         $cekicv = $cek . $icv;
@@ -762,7 +754,7 @@ class EncryptedData implements ArrayAccess, Countable, Iterator, Stringable
     // from https://www.secg.org/sec1-v2.pdf#page=38
     // $keydatalen should be the bytelength
     public static function ANSIX963KDF(
-        #[SensitiveParameter] string $z,
+        #[\SensitiveParameter] string $z,
         int $keydatalen,
         string $sharedinfo,
         Hash $hash

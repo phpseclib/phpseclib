@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC;
 
-use Exception;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\{Common, EC, Hash};
 use phpseclib4\Crypt\EC\BaseCurves\{Montgomery as MontgomeryCurve, TwistedEdwards as TwistedEdwardsCurve};
@@ -150,7 +149,7 @@ final class PublicKey extends EC implements Common\PublicKey
             try {
                 $R = PKCS1::extractPoint($R, $curve);
                 $R = $this->curve->convertToInternal($R);
-            } catch (Exception) {
+            } catch (\Exception) {
                 return false;
             }
 
@@ -189,7 +188,7 @@ final class PublicKey extends EC implements Common\PublicKey
 
         try {
             ['r' => $r, 's' => $s] = $format::load($signature, $this->curve);
-        } catch (Exception) {
+        } catch (\Exception) {
             return false;
         }
 

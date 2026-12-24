@@ -13,8 +13,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC;
 
-use ReflectionMethod;
-use SodiumException;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\{Common, EC, Hash};
 use phpseclib4\Crypt\EC\BaseCurves\{Montgomery as MontgomeryCurve, TwistedEdwards as TwistedEdwardsCurve};
@@ -107,7 +105,7 @@ final class PrivateKey extends EC implements Common\PrivateKey
                 $dA = str_pad($this->dA->toBytes(), 32, "\0", STR_PAD_LEFT);
                 try {
                     return sodium_crypto_scalarmult($dA, $coordinates);
-                } catch (SodiumException $e) {
+                } catch (\SodiumException $e) {
                     if (self::$forcedEngine === 'libsodium') {
                         throw new BadConfigurationException('Engine libsodium is forced but was unable to perform multiplication because of ' . $e->getMessage(), previous: $e);
                     }
@@ -385,7 +383,7 @@ final class PrivateKey extends EC implements Common\PrivateKey
     {
         $format = $this->sigFormat;
 
-        $temp = new ReflectionMethod($format, 'save');
+        $temp = new \ReflectionMethod($format, 'save');
         $paramCount = $temp->getNumberOfRequiredParameters();
 
         return match ($paramCount) {

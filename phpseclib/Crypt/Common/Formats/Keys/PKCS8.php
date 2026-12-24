@@ -27,8 +27,6 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\Common\Formats\Keys;
 
-use Exception;
-use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\Traits\ASN1AlgorithmIdentifier;
 use phpseclib4\Exception\{
@@ -127,8 +125,8 @@ abstract class PKCS8 extends PKCS
      * }
      */
     protected static function load(
-        #[SensitiveParameter] string $key,
-        #[SensitiveParameter] ?string $password = null
+        #[\SensitiveParameter] string $key,
+        #[\SensitiveParameter] ?string $password = null
     ): array {
         $isPublic = str_contains($key, 'PUBLIC');
         $isPrivate = str_contains($key, 'PRIVATE');
@@ -139,7 +137,7 @@ abstract class PKCS8 extends PKCS
 
         try {
             $decrypted = ASN1::map($decoded, Maps\EncryptedPrivateKeyInfo::MAP)->toArray(); // @phpstan-ignore method.notFound
-        } catch (Exception) {
+        } catch (\Exception) {
             $decrypted = false;
         }
 
@@ -155,7 +153,7 @@ abstract class PKCS8 extends PKCS
 
         try {
             $private = ASN1::map($decoded, Maps\OneAsymmetricKey::MAP)->toArray(); // @phpstan-ignore method.notFound
-        } catch (Exception) {
+        } catch (\Exception) {
             $private = false;
         }
         if (is_array($private)) {
@@ -191,7 +189,7 @@ abstract class PKCS8 extends PKCS
         // bit strings wanting a non-zero amount of bits trimmed are not supported
         try {
             $public = ASN1::map($decoded, Maps\PublicKeyInfo::MAP)->toArray(); // @phpstan-ignore method.notFound
-        } catch (Exception) {
+        } catch (\Exception) {
             $public = false;
         }
 
@@ -251,9 +249,9 @@ abstract class PKCS8 extends PKCS
      * } $options
      */
     protected static function wrapPrivateKey(
-        #[SensitiveParameter] string $key,
+        #[\SensitiveParameter] string $key,
         Element|BaseType $params = new ExplicitNull(),
-        #[SensitiveParameter] ?string $password = null,
+        #[\SensitiveParameter] ?string $password = null,
         ?string $oid = null,
         array $options = []
     ): string {
@@ -347,7 +345,7 @@ abstract class PKCS8 extends PKCS
      *     content: Element|BaseType|string,
      * }
      */
-    private static function preParse(#[SensitiveParameter] string $key): array
+    private static function preParse(#[\SensitiveParameter] string $key): array
     {
         self::initialize_static_variables();
 
@@ -355,7 +353,7 @@ abstract class PKCS8 extends PKCS
             try {
                 $decoded = ASN1::extractBER($key);
                 $key = $decoded;
-            } catch (Exception $e) {
+            } catch (\Exception $e) {
                 if (self::$format === self::MODE_PEM) {
                     throw $e;
                 }
@@ -384,7 +382,7 @@ abstract class PKCS8 extends PKCS
      *     },
      * }
      */
-    public static function extractEncryptionAlgorithm(#[SensitiveParameter] string $key): array
+    public static function extractEncryptionAlgorithm(#[\SensitiveParameter] string $key): array
     {
         $decoded = self::preParse($key);
 
