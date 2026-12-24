@@ -131,6 +131,13 @@ define('NET_SSH2_LOG_REALTIME_SIMPLE', 5);
  * Make sure that the log never gets larger than this
  */
 define('NET_SSH2_LOG_MAX_SIZE', 1024 * 1024);
+/**
+ * The maximum number of entries kept in the error list
+ *
+ * Older entries are discarded once this is reached so that a server sending lots of SSH_MSG_DEBUG messages (for example)
+ * can't make the list grow until PHP runs out of memory
+ */
+define('NET_SSH2_ERRORS_MAX_COUNT', 100);
 /**#@-*/
 
 /**#@+
@@ -1515,7 +1522,7 @@ class Net_SSH2
 
         $this->server_identifier = trim($temp, "\r\n");
         if (strlen($extra)) {
-            $this->errors[] = $extra;
+            $this->_append_error($extra);
         }
 
         if (version_compare($matches[1], '1.99', '<')) {
@@ -2784,7 +2791,7 @@ class Net_SSH2
                     return false;
                 }
                 extract(unpack('Nlength', $this->_string_shift($response, 4)));
-                $this->errors[] = 'SSH_MSG_USERAUTH_PASSWD_CHANGEREQ: ' . $this->_string_shift($response, $length);
+                $this->_append_error('SSH_MSG_USERAUTH_PASSWD_CHANGEREQ: ' . $this->_string_shift($response, $length));
                 return $this->_disconnect(NET_SSH2_DISCONNECT_AUTH_CANCELLED_BY_USER);
             case NET_SSH2_MSG_USERAUTH_FAILURE:
                 // can we use keyboard-interactive authentication?  if not then either the login is bad or the server employees
@@ -3094,7 +3101,7 @@ class Net_SSH2
                     return $this->_privatekey_login($username, $privatekey);
                 }
                 $this->auth_methods_to_continue = $auth_methods;
-                $this->errors[] = 'SSH_MSG_USERAUTH_FAILURE';
+                $this->_append_error('SSH_MSG_USERAUTH_FAILURE');
                 return false;
             case NET_SSH2_MSG_USERAUTH_PK_OK:
                 // we'll just take it on faith that the public key blob and the public key algorithm name are as
@@ -4084,7 +4091,7 @@ class Net_SSH2
             return false;
         }
         extract(unpack('Nreason_code/Nlength', $this->_string_shift($payload, 8)));
-        $this->errors[] = 'SSH_MSG_DISCONNECT: ' . $this->disconnect_reasons[$reason_code] . "\r\n" . $this->_string_shift($payload, $length);
+        $this->_append_error('SSH_MSG_DISCONNECT: ' . $this->disconnect_reasons[$reason_code] . "\r\n" . $this->_string_shift($payload, $length));
         $this->bitmap = 0;
         return false;
     }
@@ -4119,7 +4126,7 @@ class Net_SSH2
                     return false;
                 }
                 extract(unpack('Nlength', $this->_string_shift($payload, 4)));
-                $this->errors[] = 'SSH_MSG_DEBUG: ' . $this->_string_shift($payload, $length);
+                $this->_append_error('SSH_MSG_DEBUG: ' . $this->_string_shift($payload, $length));
                 return null;
             case NET_SSH2_MSG_UNIMPLEMENTED:
                 return false;
@@ -4202,7 +4209,7 @@ class Net_SSH2
                         return false;
                     }
                     extract(unpack('Nlength', $this->_string_shift($payload, 4)));
-                    $this->errors[] = 'SSH_MSG_GLOBAL_REQUEST: ' . $this->_string_shift($payload, $length);
+                    $this->_append_error('SSH_MSG_GLOBAL_REQUEST: ' . $this->_string_shift($payload, $length));
                     $want_reply = ord($this->_string_shift($payload)) != 0;
 
                     if ($want_reply && !$this->_send_binary_packet(pack('C', NET_SSH2_MSG_REQUEST_FAILURE))) {
@@ -4486,7 +4493,7 @@ class Net_SSH2
                                     return false;
                                 }
                                 extract(unpack('Nlength', $this->_string_shift($response, 4)));
-                                $this->errors[] = 'SSH_MSG_CHANNEL_REQUEST (exit-signal): ' . $this->_string_shift($response, $length);
+                                $this->_append_error('SSH_MSG_CHANNEL_REQUEST (exit-signal): ' . $this->_string_shift($response, $length));
                                 $this->_string_shift($response, 1);
                                 if (strlen($response) < 4) {
                                     return false;
@@ -5072,6 +5079,20 @@ class Net_SSH2
     function getErrors()
     {
         return $this->errors;
+    }
+
+    /**
+     * Adds an error to the list returned by getErrors(), discarding the oldest one if the list is full
+     *
+     * @param string|array $error
+     * @access private
+     */
+    function _append_error($error)
+    {
+        $this->errors[] = $error;
+        if (count($this->errors) > NET_SSH2_ERRORS_MAX_COUNT) {
+            array_shift($this->errors);
+        }
     }
 
     /**
