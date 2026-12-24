@@ -14,13 +14,16 @@ use PHPUnit\Framework\TestCase;
 
 abstract class PhpseclibTestCase extends TestCase
 {
+    /**
+     * @var array<int, string>
+     */
     protected array $tempFilesToUnlinkOnTearDown = [];
 
     public function tearDown(): void
     {
-        foreach ($this->tempFilesToUnlinkOnTearDown as $filename) {
+        foreach ($this->tempFilesToUnlinkOnTearDown as $key => $filename) {
             if (!file_exists($filename) || unlink($filename)) {
-                unset($this->tempFilesToUnlinkOnTearDown[$filename]);
+                unset($this->tempFilesToUnlinkOnTearDown[$key]);
             }
         }
         parent::tearDown();
@@ -113,6 +116,9 @@ abstract class PhpseclibTestCase extends TestCase
         $prop->setValue($obj, $value);
     }
 
+    /**
+     * @param array<mixed> $params
+     */
     public static function callFunc(object $obj, string $func, array $params = []): mixed
     {
         $reflection = new \ReflectionClass($obj::class);

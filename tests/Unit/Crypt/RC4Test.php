@@ -15,6 +15,9 @@ use phpseclib4\Tests\PhpseclibTestCase;
 
 final class RC4Test extends PhpseclibTestCase
 {
+    /**
+     * @return list<array{string, string, int, string}>
+     */
     public static function engineVectors(): array
     {
         $engines = [

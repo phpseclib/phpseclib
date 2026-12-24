@@ -9,6 +9,14 @@ use phpseclib4\Exception\LengthException;
 
 class Ed448PrivateKey
 {
+    /**
+     * @return array{
+     *     curve: Ed448,
+     *     dA: \phpseclib4\Math\BigInteger,
+     *     secret: string,
+     *     QA: list<\phpseclib4\Math\PrimeField\Integer>,
+     * }
+     */
     public static function load(
         #[\SensitiveParameter] string $key,
         #[\SensitiveParameter] ?string $password = null

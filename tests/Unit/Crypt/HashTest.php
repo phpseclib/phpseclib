@@ -47,6 +47,9 @@ final class HashTest extends PhpseclibTestCase
         );
     }
 
+    /**
+     * @return list<array{string, string, string}>
+     */
     public static function hashData(): array
     {
         return [
@@ -185,12 +188,18 @@ final class HashTest extends PhpseclibTestCase
         $this->assertHMACsTo($hash . '-96', $key, $message, substr($result, 0, 24));
     }
 
+    /**
+     * @return array<int, array{string, string, string, string}>
+     */
     public static function hmac96Data(): array
     {
         // AES-CMAC has no -96 variant
         return array_filter(self::hmacData(), fn (array $row): bool => $row[0] != 'aes_cmac');
     }
 
+    /**
+     * @return list<array{string, string, string, string}>
+     */
     public static function hmacData(): array
     {
         return [
@@ -409,6 +418,8 @@ final class HashTest extends PhpseclibTestCase
 
     /**
      * There are no -96 variants of SHA-3, SHAKE or Keccak, so these could only ever be skipped.
+     *
+     * @return array<int, array{string, string, string}>
      */
     public static function hash96Data(): array
     {
@@ -494,6 +505,9 @@ final class HashTest extends PhpseclibTestCase
         $this->assertSame($hash->getLengthInBytes(), $length);
     }
 
+    /**
+     * @return list<array{string, int}>
+     */
     public static function lengths(): array
     {
         return [
@@ -507,6 +521,9 @@ final class HashTest extends PhpseclibTestCase
         ];
     }
 
+    /**
+     * @return list<array{string, string, string, string}>
+     */
     public static function UMACs(): array
     {
         return [
@@ -550,6 +567,8 @@ final class HashTest extends PhpseclibTestCase
      * openssl kdf -keylen <hash length> -kdfopt digest:SHA1 -kdfopt hexpass:<BMPString password> -kdfopt hexsalt:<salt>
      *     -kdfopt iter:1000 -kdfopt id:3 PKCS12KDF
      * hash_hmac('sha1', 'message', <key>)
+     *
+     * @return list<array{string, string, string, string}>
      */
     public static function pkcs12PasswordData(): array
     {
@@ -580,6 +599,9 @@ final class HashTest extends PhpseclibTestCase
         $hash->setPassword('password', 'salt', 5000001);
     }
 
+    /**
+     * @return list<array{string}>
+     */
     public static function macsWithoutPKCS12Data(): array
     {
         return [['umac-32'], ['umac-128'], ['aes_cmac']];

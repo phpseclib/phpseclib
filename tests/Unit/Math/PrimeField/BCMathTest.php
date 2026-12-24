@@ -15,6 +15,9 @@ use phpseclib4\Math\BigInteger\Engines\BCMath;
 
 final class BCMathTest extends TestCase
 {
+    /**
+     * @var list<string>
+     */
     private static array $defaultEngine;
 
     public static function setUpBeforeClass(): void

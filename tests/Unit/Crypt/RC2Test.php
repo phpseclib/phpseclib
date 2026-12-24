@@ -15,12 +15,18 @@ use phpseclib4\Tests\PhpseclibTestCase;
 
 final class RC2Test extends PhpseclibTestCase
 {
+    /**
+     * @var list<string>
+     */
     public static array $engines = [
         'PHP',
         'Eval',
         'OpenSSL',
     ];
 
+    /**
+     * @return list<array{string, string, int, string, string}>
+     */
     public static function engineVectors(): array
     {
         // tests from https://tools.ietf.org/html/rfc2268#page-8

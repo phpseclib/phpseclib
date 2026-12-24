@@ -396,6 +396,9 @@ Q3ADAIcv9LEmTBnSAOsCs1K9ExAmSv/T2/4+9dW28UYb+p/uV477d1wf+nCWS6VU
         DH::load($params);
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function ecKeys(): array
     {
         $keys = [];

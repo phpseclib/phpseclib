@@ -410,6 +410,9 @@ final class ASN1Test extends PhpseclibTestCase
         $this->assertSame(['notBefore', 'notAfter'], $a->keys());
     }
 
+    /**
+     * @return list<array{string, array<string, mixed>, ?string, ?string}>
+     */
     public static function badDecodes(): array
     {
         $bad = [];
@@ -480,6 +483,8 @@ final class ASN1Test extends PhpseclibTestCase
 
     /**
      * Test that an exception is thrown on bad decodes
+     *
+     * @param array<string, mixed> $map
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('badDecodes')]
     public function testExceptionsOnBadDecodes(string $data, array $map, ?string $path, ?string $key): void
@@ -491,6 +496,8 @@ final class ASN1Test extends PhpseclibTestCase
 
     /**
      * Test that MalformedData is returned when exceptions are disabled
+     *
+     * @param array<string, mixed> $map
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('badDecodes')]
     public function testBlobsOnBadDecodes(string $data, array $map, ?string $path, ?string $key): void
@@ -521,6 +528,9 @@ final class ASN1Test extends PhpseclibTestCase
         $this->assertInstanceOf(MalformedData::class, $result);
     }
 
+    /**
+     * @return array<string, array{\Closure}>
+     */
     public static function malformedSequenceLoaders(): array
     {
         // a SEQUENCE without the constructed bit set
@@ -569,6 +579,9 @@ final class ASN1Test extends PhpseclibTestCase
         }
     }
 
+    /**
+     * @return array<string, array{int}>
+     */
     public static function nonChoiceMappings(): array
     {
         return [
@@ -1010,6 +1023,9 @@ RVJUSU5PTUlTX1VOSVRFX0hPUk9EQVRBR0VfODE2MTBfMDA1MDAwMDQyMA==');
         return "\x24" . ASN1::encodeLength(strlen($body)) . $body;
     }
 
+    /**
+     * @return list<array{string}>
+     */
     public static function regexMetacharacterLengths(): array
     {
         // chunk lengths whose length octet is a PCRE metacharacter or the pattern delimiter
@@ -1221,6 +1237,9 @@ RVJUSU5PTUlTX1VOSVRFX0hPUk9EQVRBR0VfODE2MTBfMDA1MDAwMDQyMA==');
         $this->assertSame($minimal, $this->mapKeyUsage('0304008400ff'));
     }
 
+    /**
+     * @return array<int, string>
+     */
     private function mapKeyUsage(string $hex): array
     {
         $keyUsage = ASN1::map(ASN1::decodeBER(hex2bin($hex)), Maps\KeyUsage::MAP);

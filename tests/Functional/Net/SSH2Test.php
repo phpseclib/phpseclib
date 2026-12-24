@@ -583,6 +583,9 @@ final class SSH2Test extends PhpseclibFunctionalTestCase
         $ssh->disconnect();
     }
 
+    /**
+     * @return list<array{string, string}>
+     */
     public static function getCryptoAlgorithms(): array
     {
         $map = [

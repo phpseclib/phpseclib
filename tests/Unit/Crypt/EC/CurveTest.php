@@ -31,6 +31,9 @@ use phpseclib4\Tests\PhpseclibTestCase;
 
 final class CurveTest extends PhpseclibTestCase
 {
+    /**
+     * @return list<array{string}>
+     */
     public static function curves(): array
     {
         $curves = [];
@@ -53,6 +56,9 @@ final class CurveTest extends PhpseclibTestCase
         return $curves;
     }
 
+    /**
+     * @return list<array{string}>
+     */
     public static function allCurves(): array
     {
         $curves = [];
@@ -70,6 +76,9 @@ final class CurveTest extends PhpseclibTestCase
         return $curves;
     }
 
+    /**
+     * @return list<array{string}>
+     */
     public static function curvesWithOIDs(): array
     {
         return array_map(fn (string $x): array => [$x], array_keys(Curves::OIDs));
@@ -700,11 +709,18 @@ Private-MAC: b85ca0eb7c612df5d18af85128821bd53faaa3ef');
         }
     }
 
+    /**
+     * @return list<array{Ed25519|Ed448}>
+     */
     public static function twistedEdwardCurves(): array
     {
         return [[new Ed25519()], [new Ed448()]];
     }
 
+    /**
+     * @param list<PrimeField\Integer> $expected
+     * @param list<PrimeField\Integer> $actual
+     */
     private function assertSamePoint(TwistedEdwards $c, array $expected, array $actual): void
     {
         $affine = fn (array $p): array => array_map(fn (PrimeField\Integer $v): string => (string) $v, $c->convertToAffine($p));
@@ -738,6 +754,9 @@ Private-MAC: b85ca0eb7c612df5d18af85128821bd53faaa3ef');
         $this->assertSamePoint($c, $expected, $actual);
     }
 
+    /**
+     * @return list<array{list<string>, string, string}>
+     */
     public static function montgomeryPublicKeysWithLeadingZero(): array
     {
         // the most significant octet of each little-endian public key is zero
@@ -755,6 +774,9 @@ Private-MAC: b85ca0eb7c612df5d18af85128821bd53faaa3ef');
         ];
     }
 
+    /**
+     * @param list<string> $engines
+     */
     #[\PHPUnit\Framework\Attributes\DataProvider('montgomeryPublicKeysWithLeadingZero')]
     public function testMontgomeryPublicKeyWithLeadingZero(array $engines, string $private, string $public): void
     {
@@ -787,6 +809,9 @@ Private-MAC: b85ca0eb7c612df5d18af85128821bd53faaa3ef');
         $this->assertSame(str_pad('1', 256, '0', STR_PAD_LEFT), $large->newInteger($one)->toBits());
     }
 
+    /**
+     * @return list<array{Curve25519|Curve448}>
+     */
     public static function montgomeryCurves(): array
     {
         return [[new Curve25519()], [new Curve448()]];

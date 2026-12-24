@@ -30,6 +30,9 @@ use phpseclib4\Tests\PhpseclibTestCase;
 
 final class SSH2UnitTest extends PhpseclibTestCase
 {
+    /**
+     * @return list<array{list<string>, list<string>, string}>
+     */
     public static function formatLogDataProvider(): array
     {
         return [
@@ -64,6 +67,10 @@ final class SSH2UnitTest extends PhpseclibTestCase
         }
     }
 
+    /**
+     * @param list<string> $message_log
+     * @param list<string> $message_number_log
+     */
     #[DataProvider('formatLogDataProvider')]
     public function testFormatLog(array $message_log, array $message_number_log, string $expected): void
     {
