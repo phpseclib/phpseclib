@@ -28,7 +28,6 @@ abstract class RecipientInfo
         'type' => ASN1::TYPE_CHOICE,
         'children' => [
             'ktri' => [
-                //'constant' => 0,
                 'optional' => true,
                 'implicit' => true,
             ] + KeyTransRecipientInfo::MAP,

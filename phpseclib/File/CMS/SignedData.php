@@ -62,8 +62,6 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
                 'encapContentInfo' => [
                     'eContentType' => 'id-data',
                 ],
-                //'certificates' => [],
-                //'crls' => [],
                 'signerInfos' => []
             ]
         ];
@@ -587,7 +585,7 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
         foreach ($this->cms['content']['certificates'] as $cert) {
             switch (true) {
                 // standard X509 cert
-                case isset($cert['certificate']): // && $cert['certificate'] instanceof X509:
+                case isset($cert['certificate']):
                     $certs[] = $cert['certificate'];
                 //    break;
                 // extended certificates are basically wrappers around regular X509 certs with unsigned attributes
@@ -650,7 +648,6 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
 
     public function hasEncoded(): bool
     {
-        //$this->compile();
         return $this->cms->hasEncoded();
     }
 }

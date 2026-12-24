@@ -580,7 +580,6 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
                 }
                 return $result;
         }
-        //return $child['default'];
         throw new UnexpectedValueException('An unsupported default type was encountered');
     }
 

@@ -213,7 +213,6 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             }
 
             if ($map === false) {
-                //user_error($id . ' is not a currently supported extension');
                 unset($attributes[$i]);
                 continue;
             } else {
@@ -311,11 +310,7 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         if (!$this->csr['certificationRequestInfo']['subjectPKInfo'] instanceof PublicKey) {
             throw new UnexpectedValueException('Unable to decode subjectPKInfo');
         }
-        $publicKey = $this->csr['certificationRequestInfo']['subjectPKInfo'];
-        //if ($publicKey instanceof RSA && $publicKey->getLoadedFormat() == 'PKCS8') {
-        //    return $publicKey->withPadding(RSA::SIGNATURE_PKCS1);
-        //}
-        return $publicKey;
+        return $this->csr['certificationRequestInfo']['subjectPKInfo'];
     }
 
     public function hasPublicKey(): bool

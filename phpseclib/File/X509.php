@@ -474,9 +474,6 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
         /** @var AsymmetricKey&PublicKey $publicKey */
         $publicKey = $this->cert['tbsCertificate']['subjectPublicKeyInfo'];
-        //if ($publicKey instanceof RSA && $publicKey->getLoadedFormat() == 'PKCS8') {
-        //    return $publicKey->withPadding(RSA::SIGNATURE_PKCS1);
-        //}
         return $publicKey;
     }
 
@@ -697,10 +694,6 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     public function toString(array $options = []): string
     {
-        //if ($this->cert['tbsCertificate']['serialNumber']->isNegative()) {
-        //    throw new UnexpectedValueException('The serial number of an X.509 certificate must be positive');
-        //}
-
         $publicKey = $this->cert['tbsCertificate']['subjectPublicKeyInfo'];
         if ($publicKey instanceof PublicKey) {
             $origKey = $publicKey;
@@ -742,12 +735,6 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             $value = new OctetString($value);
         }
         $this->setExtension('id-ce-authorityKeyIdentifier', [
-            //'authorityCertIssuer' => [
-            //    [
-            //        'directoryName' => $issuer['tbsCertificate']['subject']
-            //    ]
-            //],
-            //'authorityCertSerialNumber' => $issuer['tbsCertificate']['serialNumber'],
             'keyIdentifier' => $value,
         ]);
     }
@@ -1561,8 +1548,6 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             switch (true) {
                 case !isset($authorityKey) || !isset($subjectKeyID):
                 case isset($authorityKey['extnValue']['keyIdentifier']) && $authorityKey['extnValue']['keyIdentifier']->value === $subjectKeyID['extnValue']->value:
-                //case !isset($authorityKey) && !isset($subjectKeyID):
-                //case isset($subjectKeyID) && isset($authorityKey) && isset($authorityKey['extnValue']['keyIdentifier']) && $authorityKey['extnValue']['keyIdentifier']->value === $subjectKeyID['extnValue']->value:
                     if (isset($authorityKey) && isset($authorityKey['extnValue']['authorityCertSerialNumber']) && !$authorityKey['extnValue']['authorityCertSerialNumber']->equals($this['tbsCertificate']['serialNumber'])) {
                         return false;
                     }
@@ -2128,8 +2113,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                 }
                 $data = substr($response, $pos + 4);
                 break;
-            //case 'ftp':
-            //case 'ldap':
+            // TODO: support ftp and ldap
             default:
                 return null; // fail closed on unhandled schemes
         }

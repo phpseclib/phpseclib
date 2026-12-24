@@ -82,9 +82,7 @@ class KeyTransRecipient extends Recipient implements DerivableKey, SearchableKey
             $kek = $kek->withLabel("$label");
         }
 
-        //if (!$this->cms instanceof Constructed) {
         $this->cms->cek = $kek->decrypt($encryptedKey);
-        //}
 
         return $this;
     }

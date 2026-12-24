@@ -86,9 +86,7 @@ abstract class DH extends AsymmetricKey
 
         $params = new Parameters();
         if (count($args) === 2 && $args[0] instanceof BigInteger && $args[1] instanceof BigInteger) {
-            //if (!$args[0]->isPrime()) {
-            //    throw new InvalidArgumentException('The first parameter should be a prime number');
-            //}
+            // TODO: check that the first parameter is a prime number
             self::checkPrimeLength($args[0]);
             $params->prime = $args[0];
             $params->base = $args[1];
@@ -322,11 +320,6 @@ abstract class DH extends AsymmetricKey
                     }
                     // according to https://www.secg.org/sec1-v2.pdf#page=33 only X is returned
                     $secret = substr($point, 1, (strlen($point) - 1) >> 1);
-                    /*
-                    if (($secret[0] & "\x80") === "\x80") {
-                        $secret = "\0$secret";
-                    }
-                    */
                     return $secret;
                 default:
                     throw new InvalidArgumentException('$public needs to be an instance of EC\PublicKey or a string (an encoded coordinate)');

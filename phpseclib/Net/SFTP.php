@@ -1547,7 +1547,6 @@ class SFTP extends SSH2
     {
         $this->precheck();
 
-        //$target = $this->realpath($target);
         $link = $this->realpath($link);
 
         /* quoting https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-09#section-12.1 :

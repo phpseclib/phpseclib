@@ -60,8 +60,8 @@ JD3rCxBtB8YZeQ9jKdbNh0PLfHUnrQkv+OOJM04HI4qRepTOAGrBlbCSnQdSheqI
 M0OBYZe9ntgapIKsumKkfhOzo65F41fsyi2n6U8gLE0m6QYy+bMI0ElWXfjDA5eT
 2kPMf5mvGDoVHc4xL+HZrNfFCPxneRBsB6fhZHfhKBp5E3yhDKStGe2O1Vs=
 -----END CMS-----');
-        $result = $cms->toArray();
-        //$cms = SignedData::load($result);
+        $cms->toArray();
+        // TODO: make SignedData::load() accept this array
         $this->assertCount(8, $cms->getSigners()[0]->getSignedAttr('pkcs-9-at-smimeCapabilities')[0]);
     }
 
@@ -319,7 +319,6 @@ ybcPA9iklr0wAwYBAAMBAA==
         $x509->setExtension('id-ce-keyUsage', ['digitalSignature']);
         $ca->sign($x509);
 
-        //$cms = new SignedData(file_get_contents('test.pdf'));
         $cms = new SignedData('...');
         $signer = $cms->addSigner($x509);
         $private->sign($signer);

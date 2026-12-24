@@ -275,7 +275,6 @@ abstract class PKCS8 extends Progenitor
         $key = [
             'version' => 'ecPrivkeyVer1',
             'privateKey' => $privateKey->toBytes(),
-            //'parameters' => $params,
             'publicKey' => "\0" . $publicKey,
         ];
 

@@ -236,11 +236,7 @@ class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringabl
             throw new UnexpectedValueException('Unable to decode spki');
         }
 
-        $publicKey = $this->spkac['publicKeyAndChallenge']['spki'];
-        //if ($publicKey instanceof RSA && $publicKey->getLoadedFormat() == 'PKCS8') {
-        //    return $publicKey->withPadding(RSA::SIGNATURE_PKCS1);
-        //}
-        return $publicKey;
+        return $this->spkac['publicKeyAndChallenge']['spki'];
     }
 
     public function toArray(bool $convertPrimitives = false): array

@@ -144,11 +144,6 @@ class TwistedEdwards extends Base
         if (!isset($this->factory)) {
             throw new InvalidStateException('setModulo needs to be called before this method');
         }
-        /*
-        if (!isset($this->p)) {
-            throw new InvalidStateException('setBasePoint needs to be called before this method');
-        }
-        */
         return $this->p;
     }
 

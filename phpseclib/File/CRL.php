@@ -579,12 +579,6 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             $value = new OctetString($value);
         }
         $this->setExtension('id-ce-authorityKeyIdentifier', [
-            //'authorityCertIssuer' => [
-            //    [
-            //        'directoryName' => $issuer['tbsCertificate']['subject']
-            //    ]
-            //],
-            //'authorityCertSerialNumber' => $issuer['tbsCertificate']['serialNumber'],
             'keyIdentifier' => $value,
         ]);
     }

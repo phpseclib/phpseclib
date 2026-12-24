@@ -73,7 +73,6 @@ abstract class PuTTY extends Progenitor
             return $components;
         }
         [
-            //'type' => $type,
             'comment' => $comment,
             'public' => $public,
             'private' => $private

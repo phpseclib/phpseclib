@@ -54,7 +54,6 @@ abstract class Barrett extends Base
 
         $m_length = count($m);
 
-        // if (self::compareHelper($n, $static::square($m)) >= 0) {
         if (count($n) > 2 * $m_length) {
             $lhs = new $class();
             $rhs = new $class();
@@ -109,9 +108,6 @@ abstract class Barrett extends Base
         $lsd = self::trim($lsd);
         $temp = $class::multiplyHelper($msd, false, $m1, false); // m.length + (m.length >> 1)
         $n = $class::addHelper($lsd, false, $temp[self::VALUE], false); // m.length + (m.length >> 1) + 1 (so basically we're adding two same length numbers)
-        //if ($m_length & 1) {
-        //    return self::regularBarrett($n[self::VALUE], $m, $class);
-        //}
 
         // (m.length + (m.length >> 1) + 1) - (m.length - 1) == (m.length >> 1) + 2
         $temp = array_slice($n[self::VALUE], $m_length - 1);

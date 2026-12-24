@@ -240,7 +240,6 @@ final class ASN1Test extends PhpseclibTestCase
                     'constant' => 4,
                     'optional' => true,
                     'explicit' => true, ] + $PrincipalName,
-                    //'type' => ASN1::TYPE_ANY),
                 'ticket' => [
                     'constant' => 5,
                     'optional' => true,
@@ -645,7 +644,6 @@ final class ASN1Test extends PhpseclibTestCase
             restore_error_handler();
         }
 
-        //$this->assertSame('5', (string) $value);
         $this->assertFalse(property_exists($value, 'rules'));
         $this->assertSame([], $deprecations);
     }

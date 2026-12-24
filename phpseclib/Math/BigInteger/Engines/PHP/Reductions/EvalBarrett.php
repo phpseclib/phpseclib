@@ -64,7 +64,6 @@ abstract class EvalBarrett extends Base
             eval('$func = function ($x) { ' . $code . '};');
             // @phpstan-ignore variable.undefined (The eval's only statement assigns $func; a parse error throws before this line.)
             self::$custom_reduction = $func;
-            //self::$custom_reduction = \Closure::bind($func, $m, $class);
             // @phpstan-ignore variable.undefined (The eval's only statement assigns $func; a parse error throws before this line.)
             return $func;
         }
@@ -135,13 +134,6 @@ abstract class EvalBarrett extends Base
         $code .= self::generateInlineMultiply('temp', $m, 'temp2', $class);
         $code .= self::generateInlineTrim('temp2');
 
-        /*
-        if ($class::BASE == 26) {
-            $code.= '$n = array_slice($n, 0, ' . (count($m) + 1) . ');
-                     $temp2 = array_slice($temp2, 0, ' . (count($m) + 1) . ');';
-        }
-        */
-
         $code .= self::generateInlineSubtract2('n', 'temp2', 'temp', $class);
 
         $subcode = self::generateInlineSubtract1('temp', $m, 'temp2', $class);
@@ -162,8 +154,6 @@ abstract class EvalBarrett extends Base
 
         // @phpstan-ignore variable.undefined (The eval's only statement assigns $func; a parse error throws before this line.)
         return $func;
-
-        //self::$custom_reduction = \Closure::bind($func, $m, $class);
     }
 
     /**
@@ -245,9 +235,7 @@ abstract class EvalBarrett extends Base
 
         $regular .= '}}';
 
-        //if (count($arr) < 2 * self::KARATSUBA_CUTOFF) {
-        //}
-
+        // TODO: use Karatsuba multiplication for large numbers
         return $regular;
     }
 

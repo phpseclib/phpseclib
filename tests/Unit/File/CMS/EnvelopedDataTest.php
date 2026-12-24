@@ -62,7 +62,6 @@ CSqGSIb3DQEHATAdBglghkgBZQMEASoEEA2rq3jrXhfcwE8Doq+lErqAEFqBE6fW
         $plaintext = 'zzz';
         $password = 'password';
         $cms = new CMS\EncryptedData($plaintext);
-        //CMS\EncryptedData::setPRF('id-hmacWithSHA1');
         $recipient = $cms->createNewRecipientFromPassword($password);
         $decrypted = $recipient->withPassword($password)->decrypt();
         $this->assertSame($plaintext, $decrypted);
