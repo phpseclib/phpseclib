@@ -374,7 +374,7 @@ abstract class AsymmetricKey implements \Stringable
             $shortname = $meta->getShortName();
             self::$plugins[static::ALGORITHM]['Keys'][strtolower($shortname)] = $fullname;
             if ($meta->hasConstant('IS_INVISIBLE')) {
-                self::$invisiblePlugins[static::ALGORITHM][] = strtolower($shortname);
+                self::$invisiblePlugins[static::ALGORITHM][] = $fullname;
             }
         }
     }
