@@ -181,6 +181,14 @@ class SSH2 implements \Stringable
     public const LOG_MAX_SIZE = 1048576; // 1024 * 1024
 
     /**
+     * The maximum number of debug messages that are kept
+     *
+     * Older ones are discarded once this is reached so that a server sending lots of SSH_MSG_DEBUG messages (for example)
+     * can't make the list grow until PHP runs out of memory
+     */
+    private const DEBUG_MESSAGES_MAX_COUNT = 100;
+
+    /**
      * Returns when a string matching $expect exactly is found
      *
      * @see \phpseclib4\Net\SSH2::read()
@@ -3308,19 +3316,44 @@ class SSH2 implements \Stringable
     /**
      * Gets Binary Packets
      *
+     * Messages that are handled by filter() (eg. SSH_MSG_IGNORE) are skipped and the next packet is read in their place.
+     * That's done in a loop, instead of by having filter() call get_binary_packet() again, so that a server can't use a flood of
+     * them to make the call stack, and the memory it uses, grow until PHP runs out.
+     *
+     * @see self::read_binary_packet()
+     */
+    private function get_binary_packet(): string
+    {
+        do {
+            // don't filter if we're in the middle of a key exchange (since filter() might send out packets). packets that
+            // were buffered during a key exchange are filtered once it's over
+            $buffered = !$this->keyExchangeInProgress && count($this->kex_buffer);
+            $payload = $this->read_binary_packet();
+            if (!$buffered && $this->keyExchangeInProgress) {
+                return $payload;
+            }
+            $payload = $this->filter($payload);
+        } while ($payload === null);
+
+        return $payload;
+    }
+
+    /**
+     * Reads a Binary Packet
+     *
      * See '6. Binary Packet Protocol' of rfc4253 for more info.
      *
      * @see self::_send_binary_packet()
      * @throws TimeoutException If user requested timeout was reached while waiting for next packet
      * @throws ConnectionClosedException If an error has occurred preventing read of the next packet
      */
-    private function get_binary_packet(): string
+    private function read_binary_packet(): string
     {
         if (!is_resource($this->fsock)) {
             throw new InvalidArgumentException('fsock is not a resource.');
         }
         if (!$this->keyExchangeInProgress && count($this->kex_buffer)) {
-            return $this->filter(array_shift($this->kex_buffer));
+            return array_shift($this->kex_buffer);
         }
         if ($this->binary_packet_buffer == null) {
             // buffer the packet to permit continued reads across timeouts
@@ -3534,7 +3567,7 @@ class SSH2 implements \Stringable
             $this->key_exchange();
         }
 
-        return $this->filter($payload);
+        return $payload;
     }
 
     /**
@@ -3609,9 +3642,11 @@ class SSH2 implements \Stringable
     {
         Strings::shift($payload, 1);
         [$reason_code, $message] = Strings::unpackSSH2('Ns', $payload);
-        $this->debugMessages[] = 'DISCONNECT: ' .
+        $this->append_debug_message(
+            'DISCONNECT: ' .
             DisconnectReason::findConstantNameByValue($reason_code) .
-            "\r\n$message";
+            "\r\n$message"
+        );
         $this->disconnect_helper(DisconnectReason::CONNECTION_LOST);
         throw new ConnectionClosedException('Connection closed by server');
     }
@@ -3621,9 +3656,13 @@ class SSH2 implements \Stringable
      *
      * Because some binary packets need to be ignored...
      *
+     * Returns the payload as a string if it's one the caller needs to handle. null is returned if the packet was dealt
+     * with here (eg. SSH_MSG_IGNORE or a key re-exchange started by the server) and the next packet should be read in
+     * its place.
+     *
      * @see self::_get_binary_packet()
      */
-    private function filter(string $payload): string
+    private function filter(string $payload): ?string
     {
         if (ord($payload[0]) === MessageType::DISCONNECT) {
             $this->handleDisconnect($payload);
@@ -3635,14 +3674,12 @@ class SSH2 implements \Stringable
 
         switch (ord($payload[0])) {
             case MessageType::IGNORE:
-                $payload = $this->get_binary_packet();
-                break;
+                return null;
             case MessageType::DEBUG:
                 Strings::shift($payload, 2); // second byte is "always_display"
                 [$message] = Strings::unpackSSH2('s', $payload);
-                $this->debugMessages[] = "DEBUG: $message";
-                $payload = $this->get_binary_packet();
-                break;
+                $this->append_debug_message("DEBUG: $message");
+                return null;
             case MessageType::UNIMPLEMENTED:
                 break;
             case MessageType::KEXINIT:
@@ -3652,7 +3689,7 @@ class SSH2 implements \Stringable
                         $this->disconnect_helper(DisconnectReason::KEY_EXCHANGE_FAILED);
                         throw new ConnectionClosedException('Key exchange failed');
                     }
-                    $payload = $this->get_binary_packet();
+                    return null;
                 }
                 break;
             case MessageType::EXT_INFO:
@@ -3664,7 +3701,7 @@ class SSH2 implements \Stringable
                         $this->supported_private_key_algorithms = explode(',', $extension_value);
                     }
                 }
-                $payload = $this->get_binary_packet();
+                return null;
         }
 
         /*
@@ -3691,7 +3728,7 @@ class SSH2 implements \Stringable
         if (($this->bitmap & self::MASK_CONNECTED) && !$this->isAuthenticated() && ord($payload[0]) === MessageType::USERAUTH_BANNER) {
             Strings::shift($payload, 1);
             [$this->banner_message] = Strings::unpackSSH2('s', $payload);
-            $payload = $this->get_binary_packet();
+            return null;
         }
 
         // only called when we've already logged in
@@ -3707,19 +3744,18 @@ class SSH2 implements \Stringable
                             if (ord(substr($payload, 9 + $length))) { // want reply
                                 $this->send_binary_packet(pack('CN', MessageType::CHANNEL_SUCCESS, $this->server_channels[$channel]));
                             }
-                            $payload = $this->get_binary_packet();
+                            return null;
                         }
                     }
                     break;
                 case MessageType::GLOBAL_REQUEST: // see http://tools.ietf.org/html/rfc4254#section-4
                     Strings::shift($payload, 1);
                     [$request_name, $want_reply] = Strings::unpackSSH2('sb', $payload);
-                    $this->debugMessages[] = "GLOBAL_REQUEST ($request_name) made by the server and REQUEST_FAILURE sent in response";
+                    $this->append_debug_message("GLOBAL_REQUEST ($request_name) made by the server and REQUEST_FAILURE sent in response");
                     if ($want_reply) {
                         $this->send_binary_packet(pack('C', MessageType::REQUEST_FAILURE));
                     }
-                    $payload = $this->get_binary_packet();
-                    break;
+                    return null;
                 case MessageType::CHANNEL_OPEN: // see http://tools.ietf.org/html/rfc4254#section-5.1
                     Strings::shift($payload, 1);
                     [$data, $server_channel] = Strings::unpackSSH2('sN', $payload);
@@ -3768,7 +3804,7 @@ class SSH2 implements \Stringable
                             $this->send_binary_packet($packet);
                     }
 
-                    $payload = $this->get_binary_packet();
+                    return null;
             }
         }
 
@@ -4562,6 +4598,17 @@ class SSH2 implements \Stringable
     public function getDebugMessages(): array
     {
         return $this->debugMessages;
+    }
+
+    /**
+     * Adds a message to the list returned by getDebugMessages(), discarding the oldest one if the list is full
+     */
+    private function append_debug_message(string $message): void
+    {
+        $this->debugMessages[] = $message;
+        if (count($this->debugMessages) > self::DEBUG_MESSAGES_MAX_COUNT) {
+            array_shift($this->debugMessages);
+        }
     }
 
     /**
