@@ -51,6 +51,14 @@ abstract class PKCS1 extends Progenitor
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     curve: BaseCurve,
+     * }|array{
+     *     curve: BaseCurve,
+     *     dA: BigInteger,
+     *     QA: list<Integer>,
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -145,6 +153,8 @@ abstract class PKCS1 extends Progenitor
 
     /**
      * Convert EC parameters to the appropriate format
+     *
+     * @param array{namedCurve?: bool, ...} $options
      */
     public static function saveParameters(BaseCurve $curve, array $options = []): string
     {
@@ -165,6 +175,7 @@ abstract class PKCS1 extends Progenitor
      * Convert a private key to the appropriate format.
 ?     *
      * @param Integer[] $publicKey
+     * @param array{encryptionAlgorithm?: string, ...} $options
      */
     public static function savePrivateKey(
         #[\SensitiveParameter] BigInteger $privateKey,

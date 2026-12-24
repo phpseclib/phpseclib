@@ -85,6 +85,8 @@ class TripleDES extends DES
      * The \phpseclib4\Crypt\DES objects
      *
      * Used only if $mode_3cbc === true
+     *
+     * @var array{DES, DES, DES}
      */
     private array $des;
 

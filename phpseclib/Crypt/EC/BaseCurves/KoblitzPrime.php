@@ -64,6 +64,15 @@ class KoblitzPrime extends Prime
      * Adapted from:
      * https://github.com/indutny/elliptic/blob/725bd91/lib/elliptic/curve/short.js#L219
      *
+     * @param list<array{
+     *     0: PrimeInteger,
+     *     1: PrimeInteger,
+     *     2?: PrimeInteger,
+     *     fresh?: true,
+     *     naf?: list<array{0: PrimeInteger, 1: PrimeInteger, 2: PrimeInteger, fresh?: true}>,
+     *     nafwidth?: int,
+     * }> $points
+     * @param list<PrimeInteger> $scalars
      * @return PrimeInteger[]
      */
     public function multiplyAddPoints(array $points, array $scalars): array
@@ -175,6 +184,7 @@ class KoblitzPrime extends Prime
     /**
      * Returns the numerator and denominator of the slope
      *
+     * @param array{0: PrimeInteger, 1: PrimeInteger, 2?: PrimeInteger, fresh?: true} $p
      * @return PrimeInteger[]
      */
     protected function doublePointHelper(array $p): array
@@ -189,6 +199,7 @@ class KoblitzPrime extends Prime
      *
      * See http://hyperelliptic.org/EFD/g1p/auto-shortw-jacobian-0.html#doubling-dbl-2009-l
      *
+     * @param array{PrimeInteger, PrimeInteger, PrimeInteger} $p
      * @return PrimeInteger[]
      */
     protected function jacobianDoublePoint(array $p): array
@@ -214,6 +225,7 @@ class KoblitzPrime extends Prime
      *
      * See http://hyperelliptic.org/EFD/g1p/auto-shortw-jacobian-0.html#doubling-mdbl-2007-bl
      *
+     * @param array{0: PrimeInteger, 1: PrimeInteger, 2: PrimeInteger, fresh: true} $p
      * @return PrimeInteger[]
      */
     protected function jacobianDoublePointMixed(array $p): array
@@ -235,6 +247,8 @@ class KoblitzPrime extends Prime
 
     /**
      * Tests whether or not the x / y values satisfy the equation
+     *
+     * @param array{PrimeInteger, PrimeInteger} $p
      */
     public function verifyPoint(array $p): bool
     {

@@ -53,11 +53,15 @@ class Salsa20 extends StreamCipher
 
     /**
      * Encryption buffer for continuous mode
+     *
+     * @var array{ciphertext: string, counter: int}
      */
     protected array $enbuffer;
 
     /**
      * Decryption buffer for continuous mode
+     *
+     * @var array{ciphertext: string, counter: int}
      */
     protected array $debuffer;
 

@@ -190,6 +190,9 @@ trait ASN1AlgorithmIdentifier
         return $cipher;
     }
 
+    /**
+     * @param array{algorithm: ASN1\Types\OID, parameters?: ASN1\Element}|Constructed $data
+     */
     private static function getCryptoObjectFromAlgorithmIdentifier(
         array|Constructed $data,
         #[\SensitiveParameter] string $password
@@ -265,6 +268,9 @@ trait ASN1AlgorithmIdentifier
         }
     }
 
+    /**
+     * @param array{algorithm: ASN1\Types\OID, parameters?: ASN1\Element}|Constructed $keyDerivationFunc
+     */
     protected static function setupPBKDF2(
         array|Constructed $keyDerivationFunc,
         #[\SensitiveParameter] string $password,
@@ -297,6 +303,15 @@ trait ASN1AlgorithmIdentifier
         }
     }
 
+    /**
+     * @param array{
+     *     encryptionAlgorithm?: string,
+     *     encryptionScheme?: string,
+     *     PRF?: string,
+     *     iterationCount?: int,
+     *     ...
+     * } $options
+     */
     private static function getCryptoObjectFromParams(
         #[\SensitiveParameter] string $password,
         array $options

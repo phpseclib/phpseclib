@@ -44,6 +44,9 @@ abstract class OpenSSH
      */
     protected static bool $binary = false;
 
+    /**
+     * @var list<string>
+     */
     protected static array $types = [];
 
     /**
@@ -177,6 +180,8 @@ abstract class OpenSSH
 
     /**
      * Wrap a private key appropriately
+     *
+     * @param array{comment?: string, rounds?: int, ...} $options
      */
     protected static function wrapPrivateKey(
         string $publicKey,

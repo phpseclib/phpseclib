@@ -20,7 +20,13 @@ namespace phpseclib4\Crypt\Common;
  */
 interface PublicKey
 {
+    /**
+     * @param string|array{r: \phpseclib4\Math\BigInteger, s: \phpseclib4\Math\BigInteger} $signature
+     */
     public function verify(string $message, string|array $signature): bool;
+    /**
+     * @param array<string, mixed> $options
+     */
     public function toString(string $type, array $options = []): string;
     public function getFingerprint(string $algorithm): string;
 }

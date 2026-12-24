@@ -29,6 +29,20 @@ abstract class JWK extends Progenitor
 {
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     modulus: BigInteger,
+     *     publicExponent: BigInteger,
+     *     privateExponent: BigInteger,
+     *     primes: array{1: BigInteger, 2: BigInteger},
+     *     exponents: array{1: BigInteger, 2: BigInteger},
+     *     coefficients: array{2: BigInteger},
+     *     isPublicKey: false,
+     * }|array{
+     *     modulus: BigInteger,
+     *     publicExponent: BigInteger,
+     *     isPublicKey: true,
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -92,6 +106,11 @@ abstract class JWK extends Progenitor
 
     /**
      * Convert a private key to the appropriate format.
+     *
+     * @param array<int, BigInteger> $primes
+     * @param array<int, BigInteger> $exponents
+     * @param array<int, BigInteger> $coefficients
+     * @param array<string, mixed> $options
      */
     public static function savePrivateKey(
         BigInteger $n,
@@ -128,6 +147,8 @@ abstract class JWK extends Progenitor
 
     /**
      * Convert a public key to the appropriate format
+     *
+     * @param array<string, mixed> $options
      */
     public static function savePublicKey(BigInteger $n, BigInteger $e, array $options = []): string
     {

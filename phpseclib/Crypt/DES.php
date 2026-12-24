@@ -101,6 +101,7 @@ class DES extends BlockCipher
     /**
      * The Key Schedule
      *
+     * @var array{list<int>, list<int>}
      * @see self::setupKey()
      */
     private array $keys;
@@ -108,6 +109,7 @@ class DES extends BlockCipher
     /**
      * Key Cache "key"
      *
+     * @var array{key: string, des_rounds: int}
      * @see self::setupKey()
      */
     private array $kl;
@@ -438,6 +440,8 @@ class DES extends BlockCipher
 
     /**
      * Pre-permuted S-box5
+     *
+     * @var list<int>
      */
     protected static array $sbox5 = [
         0x00000080, 0x01040080, 0x01040000, 0x21000080,
