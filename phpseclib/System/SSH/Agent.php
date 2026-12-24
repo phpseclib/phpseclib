@@ -172,9 +172,9 @@ class Agent
     public function findIdentityByPublicKey(PublicKey&AsymmetricKey $key): ?Identity
     {
         $identities = $this->requestIdentities();
-        $key = (string) $key;
+        $key = $key->toString('PKCS8');
         foreach ($identities as $identity) {
-            if (((string) $identity->getPublicKey()) == $key) {
+            if ($identity->getPublicKey()->toString('PKCS8') == $key) {
                 return $identity;
             }
         }

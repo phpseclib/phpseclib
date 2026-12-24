@@ -3914,7 +3914,7 @@ class SSH2 implements \Stringable
             }
 
             // will not be setup yet on incoming channel open request
-            if (isset($channel) && isset($this->channel_status[$channel]) && isset($this->window_size_server_to_client[$channel])) {
+            if (isset($this->channel_status[$channel]) && isset($this->window_size_server_to_client[$channel])) {
                 $this->window_size_server_to_client[$channel] -= strlen($response);
 
                 // resize the window, if appropriate
@@ -3965,7 +3965,7 @@ class SSH2 implements \Stringable
                                 ] = Strings::unpackSSH2('bsbs', $response);
                                 $e = new SSHChannelExitSignalException($signal_name, $core_dumped, $error_message);
                                 $oldStatus = $this->channel_status[$channel];
-                                if (isset($this->channel_status[$channel]) && $oldStatus != MessageType::CHANNEL_CLOSE) {
+                                if ($oldStatus != MessageType::CHANNEL_CLOSE) {
                                     if ($oldStatus != MessageType::CHANNEL_EOF) {
                                         $this->send_binary_packet(pack('CN', MessageType::CHANNEL_EOF, $this->server_channels[$channel]));
                                     }

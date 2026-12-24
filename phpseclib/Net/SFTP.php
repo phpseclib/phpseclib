@@ -836,7 +836,7 @@ class SFTP extends SSH2
                 $is_directory = is_array($this->query_stat_cache($path));
             } else {
                 $stat = $this->lstat($dir . '/' . $value);
-                $is_directory = $stat && $stat['type'] === FileType::DIRECTORY;
+                $is_directory = $stat['type'] === FileType::DIRECTORY;
             }
             if ($is_directory) {
                 try {
@@ -896,7 +896,7 @@ class SFTP extends SSH2
                     $is_directory = is_array($this->query_stat_cache($this->realpath($dir . '/' . $key)));
                 } else {
                     $stat = $this->lstat($dir . '/' . $key);
-                    $is_directory = $stat && $stat['type'] === FileType::DIRECTORY;
+                    $is_directory = $stat['type'] === FileType::DIRECTORY;
                 }
             }
 
