@@ -1194,6 +1194,11 @@ class SFTP extends SSH2
                                 $attributes['type'] = $fileType;
                             }
                         }
+                        // a file name can't be empty or contain a slash or a null byte so if one does then the server is either broken or
+                        // malicious. skipping it means it can't be used to build a path outside of the directory that's being listed
+                        if (!strlen($shortname) || strpos($shortname, '/') !== false || strpos($shortname, "\0") !== false) {
+                            continue;
+                        }
                         $contents[$shortname] = $attributes + ['filename' => $shortname];
 
                         if (isset($attributes['type']) && $attributes['type'] == NET_SFTP_TYPE_DIRECTORY && ($shortname != '.' && $shortname != '..')) {
