@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Functional\Net;
 
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Net\SFTP\Stream;
 use phpseclib4\Net\SSH2;
 
@@ -38,7 +39,7 @@ final class SFTPStreamTest extends SFTPTestCase
         $this->assertSame(0, $this->sftp->filesize('fooo.txt'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github778')]
+    #[Group('github778')]
     public function testFilenameWithHash(): void
     {
         $context = stream_context_create([
@@ -64,7 +65,7 @@ final class SFTPStreamTest extends SFTPTestCase
         $this->assertEquals(['.', '..'], array_slice($dirs, 0, 2));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1552')]
+    #[Group('github1552')]
     public function testStreamSelect(): void
     {
         $context = stream_context_create([

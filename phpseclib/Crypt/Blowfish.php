@@ -114,6 +114,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
+use SensitiveParameter;
 use phpseclib4\Crypt\Common\BlockCipher;
 use phpseclib4\Exception\{BadConfigurationException, LengthException};
 
@@ -330,7 +331,7 @@ class Blowfish extends BlockCipher
     /**
      * Test for engine validity
      *
-     * This is mainly just a wrapper to set things up for \phpseclib4\Crypt\Common\SymmetricKey::isValidEngine()
+     * This is mainly just a wrapper to set things up for Common\SymmetricKey::isValidEngine()
      *
      * @see Common\SymmetricKey::isValidEngine()
      */
@@ -418,7 +419,7 @@ class Blowfish extends BlockCipher
     /**
      * bcrypt
      */
-    private static function bcrypt_hash(#[\SensitiveParameter] string $sha2pass, string $sha2salt): string
+    private static function bcrypt_hash(#[SensitiveParameter] string $sha2pass, string $sha2salt): string
     {
         $p = self::$parray;
         $sbox = self::$sbox;
@@ -446,7 +447,7 @@ class Blowfish extends BlockCipher
      * Performs OpenSSH-style bcrypt
      */
     public static function bcrypt_pbkdf(
-        #[\SensitiveParameter] string $pass,
+        #[SensitiveParameter] string $pass,
         string $salt,
         int $keylen,
         int $rounds

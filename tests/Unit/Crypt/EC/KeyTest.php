@@ -10,6 +10,10 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\EC;
 
+use DOMDocument;
+use Exception;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\EC;
 use phpseclib4\Crypt\EC\BaseCurves\Binary;
 use phpseclib4\Crypt\EC\BaseCurves\Prime;
@@ -569,7 +573,7 @@ pomV7r6gmoMYteGVABfgAAAAD3ZhZ3JhbnRAdmFncmFudAECAwQFBg==
 
         XML::enableRFC4050Syntax();
 
-        $dom = new \DOMDocument();
+        $dom = new DOMDocument();
         $dom->preserveWhiteSpace = false;
         $dom->loadXML($orig);
         $expected = $dom->C14N();
@@ -736,7 +740,7 @@ lEIq93iMVzIArjGaKrFDAAAADHJvb3RAdmFncmFudAE=
         $this->assertTrue($key->withSignatureFormat('SSH2')->verify('zzz', $sig2));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1712')]
+    #[Group('github1712')]
     public function testKeyTooLarge(): void
     {
         $this->expectException(UnexpectedValueException::class);
@@ -769,7 +773,7 @@ MIIEDwIBADATBgcqhkjOPQIBBggqhkjOPQMBBwSCA/MwggPvAgEBBIID6P//////
         EC::loadFormat('PKCS8', $key);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1712')]
+    #[Group('github1712')]
     public function testLargeCurve25519Key(): void
     {
         $raw = pack('H*', '8426220e7a57dc8d685d3966e3a23600e32563ce6033e07d0c89dbb5bd296577');
@@ -778,7 +782,7 @@ MIIEDwIBADATBgcqhkjOPQIBBggqhkjOPQMBBwSCA/MwggPvAgEBBIID6P//////
         $this->assertSameNL($raw, $key->toString('MontgomeryPrivate'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2368')]
+    #[Group('github2368')]
     public function testMontgomeryPrivateLeadingZero(): void
     {
         $raws = [
@@ -933,7 +937,7 @@ cN6W+k8UvGf+Y/lDWNbFitQocabsDUvSN0edHH3UKP5QPTz4cOlyIPMrXQ==
         $this->assertInstanceOf(PublicKey::class, $key);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1956')]
+    #[Group('github1956')]
     public function testIEEESignature(): void
     {
         $key = '{"alg":"ES256","crv":"P-256","ext":true,"key_ops":["verify"],"kty":"EC","x":"FKwqyGd4i2NAl8RUXCCBRCAIbcpeGyfyXwgA_AWHb8Y","y":"njxhw5O6zGVkBlcPDKYj0E-6VO1giHTUkJWBhgKNqd8"}';
@@ -1044,7 +1048,7 @@ Jq9z4moG4whp3JsuiBQG9wnaHVrQPA4=
      * SEC1 loader didn't range check it at all and rangeCheck() let n through, and toString()
      * then failed with "Undefined array key 0"
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('outOfRangePrivateKeys')]
+    #[DataProvider('outOfRangePrivateKeys')]
     public function testPrivateKeyOutOfRange(string $key): void
     {
         $this->expectException(NoKeyLoadedException::class);
@@ -1068,7 +1072,7 @@ Jq9z4moG4whp3JsuiBQG9wnaHVrQPA4=
      * The point at infinity (encoded as the single octet 00) was accepted as a public key;
      * toString() then failed with "Undefined array key 0"
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('publicKeysAtInfinity')]
+    #[DataProvider('publicKeysAtInfinity')]
     public function testPublicKeyAtInfinityIsRejected(string $key): void
     {
         $this->expectException(NoKeyLoadedException::class);
@@ -1105,7 +1109,7 @@ YyVRAgEBoUQDQgAELw3f9ZZLOpEWTag6y8zEklit8Kru5PlNsqS0f9p/+/VEqrq5
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('curvesWithBasePointAtInfinity')]
+    #[DataProvider('curvesWithBasePointAtInfinity')]
     public function testBasePointAtInfinityIsRejected(Prime|Binary $curve): void
     {
         $length = 2 * $curve->getLengthInBytes() + 1;
@@ -1166,7 +1170,7 @@ aMkYgqbX0GDi9J8M21Baumkt+KC+ipRcVVjLnWWSDVY=
             $e = null;
             try {
                 PublicKeyLoader::load($encrypted);
-            } catch (\Exception $e) {
+            } catch (Exception $e) {
             }
             $this->assertInstanceOf(PasswordNeededException::class, $e, "The $format key was not encrypted");
         }
@@ -1186,13 +1190,13 @@ aMkYgqbX0GDi9J8M21Baumkt+KC+ipRcVVjLnWWSDVY=
     }
 
     /**
-     * Malformed keys must be rejected with an \Exception (the type callers catch),
-     * never an uncaught \Error such as "Class not found" or "Cannot assign an empty string to a string offset".
+     * Malformed keys must be rejected with an Exception (the type callers catch),
+     * never an uncaught Error such as "Class not found" or "Cannot assign an empty string to a string offset".
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('malformedKeys')]
+    #[DataProvider('malformedKeys')]
     public function testMalformedKeysThrowException(string $key): void
     {
-        $this->expectException(\Exception::class);
+        $this->expectException(Exception::class);
         PublicKeyLoader::load($key);
     }
 

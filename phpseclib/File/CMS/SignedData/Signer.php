@@ -17,6 +17,11 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\CMS\SignedData;
 
+use ArrayAccess;
+use Countable;
+use Iterator;
+use SensitiveParameter;
+use Stringable;
 use phpseclib4\Common\Functions\Arrays;
 use phpseclib4\Crypt\Common\{AsymmetricKey, PrivateKey, PublicKey};
 use phpseclib4\Crypt\Hash;
@@ -26,52 +31,53 @@ use phpseclib4\File\ASN1\Types\{BaseType, BitString, OctetString};
 use phpseclib4\File\{ASN1, X509};
 use phpseclib4\File\CMS\SignedData;
 use phpseclib4\File\Common\Signable;
+use phpseclib4\File\Common\Traits\{ASN1Signature, DN, Extension};
 
 /**
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements \ArrayAccess<string, mixed>
- * @implements \Iterator<string, mixed>
+ * @implements ArrayAccess<string, mixed>
+ * @implements Iterator<string, mixed>
  */
-class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
+class Signer implements ArrayAccess, Countable, Iterator, Signable, Stringable
 {
-    use \phpseclib4\File\Common\Traits\ASN1Signature;
-    use \phpseclib4\File\Common\Traits\DN;
-    use \phpseclib4\File\Common\Traits\Extension; // pretty much just for extensionMatch()
+    use ASN1Signature;
+    use DN;
+    use Extension; // pretty much just for extensionMatch()
 
     /**
      * Return internal array representation
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_ARRAY = 0;
     /**
      * Return string
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_STRING = 1;
     /**
      * Return ASN.1 name string
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_ASN1 = 2;
     /**
      * Return OpenSSL compatible array
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_OPENSSL = 3;
     /**
      * Return canonical ASN.1 RDNs string
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_CANON = 4;
     /**
      * Return name hash for file indexing
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_HASH = 5;
 
@@ -581,7 +587,7 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
      *
      * @throws UnsupportedAlgorithmException if the algorithm is unsupported
      */
-    public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
+    public function identifySignatureAlgorithm(#[SensitiveParameter] PrivateKey $key): void
     {
         $algorithm = self::identifySignatureAlgorithmHelper($key);
         $this->signer['signatureAlgorithm'] = $algorithm;

@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Net\SFTP;
 
+use Exception;
 use phpseclib4\Crypt\Common\PrivateKey;
 use phpseclib4\Exception\FileSystemException;
 use phpseclib4\Net\{SFTP, SSH2};
@@ -244,7 +245,7 @@ class Stream
 
         try {
             $this->size = $this->sftp->filesize($path);
-        } catch (\Exception) {
+        } catch (Exception) {
             $this->size = null;
         }
         $this->mode = preg_replace('#[bt]$#', '', $mode);
@@ -256,7 +257,7 @@ class Stream
             } else {
                 try {
                     $this->sftp->touch($path);
-                } catch (\Exception $e) {
+                } catch (Exception $e) {
                     if (isset($this->notification) && is_callable($this->notification)) {
                         call_user_func($this->notification, STREAM_NOTIFY_FAILURE, STREAM_NOTIFY_SEVERITY_ERR, $e->getMessage(), $e->getCode(), 0, 0);
                     }
@@ -271,7 +272,7 @@ class Stream
                 case 'w':
                     try {
                         $this->sftp->truncate($path, 0);
-                    } catch (\Exception $e) {
+                    } catch (Exception $e) {
                         if (isset($this->notification) && is_callable($this->notification)) {
                             call_user_func($this->notification, STREAM_NOTIFY_FAILURE, STREAM_NOTIFY_SEVERITY_ERR, $e->getMessage(), $e->getCode(), 0, 0);
                         }
@@ -309,7 +310,7 @@ class Stream
 
         try {
             $result = $this->sftp->get($this->path, null, $this->pos, $count);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             if (isset($this->notification) && is_callable($this->notification)) {
                 call_user_func($this->notification, STREAM_NOTIFY_FAILURE, STREAM_NOTIFY_SEVERITY_ERR, $e->getMessage(), $e->getCode(), 0, 0);
             }
@@ -342,7 +343,7 @@ class Stream
 
         try {
             $this->sftp->put($this->path, $data, SFTP::SOURCE_STRING, $this->pos);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             if (isset($this->notification) && is_callable($this->notification)) {
                 call_user_func($this->notification, STREAM_NOTIFY_FAILURE, STREAM_NOTIFY_SEVERITY_ERR, $e->getMessage(), $e->getCode(), 0, 0);
             }
@@ -457,7 +458,7 @@ class Stream
                 default:
                     return false;
             }
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             if (isset($this->notification) && is_callable($this->notification)) {
                 call_user_func($this->notification, STREAM_NOTIFY_FAILURE, STREAM_NOTIFY_SEVERITY_ERR, $e->getMessage(), $e->getCode(), 0, 0);
             }
@@ -487,7 +488,7 @@ class Stream
      * Renames a file or directory
      *
      * Attempts to rename oldname to newname, moving it between directories if necessary.
-     * If newname exists, it will be overwritten.  This is a departure from what \phpseclib4\Net\SFTP
+     * If newname exists, it will be overwritten.  This is a departure from what SFTP
      * does.
      */
     private function _rename(string $path_from, string $path_to): bool
@@ -645,7 +646,7 @@ class Stream
     /**
      * Flushes the output
      *
-     * See <http://php.net/fflush>. Always returns true because \phpseclib4\Net\SFTP doesn't cache stuff before writing
+     * See <http://php.net/fflush>. Always returns true because SFTP doesn't cache stuff before writing
      */
     private function _stream_flush(): bool
     {
@@ -714,7 +715,7 @@ class Stream
     /**
      * Retrieve information about a file
      *
-     * Ignores the STREAM_URL_STAT_QUIET flag because the entirety of \phpseclib4\Net\SFTP\Stream is quiet by default
+     * Ignores the STREAM_URL_STAT_QUIET flag because the entirety of Stream is quiet by default
      * might be worthwhile to reconstruct bits 12-16 (ie. the file type) if mode doesn't have them but we'll
      * cross that bridge when and if it's reached
      *
@@ -780,7 +781,7 @@ class Stream
      * Change stream options
      *
      * STREAM_OPTION_WRITE_BUFFER isn't supported for the same reason stream_flush isn't.
-     * The other two aren't supported because of limitations in \phpseclib4\Net\SFTP.
+     * The other two aren't supported because of limitations in SFTP.
      */
     private function _stream_set_option(int $option, int $arg1, int $arg2): bool
     {

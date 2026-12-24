@@ -20,6 +20,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\File;
 
+use stdClass;
+
 /**
  * Pure-PHP ANSI Decoder
  *
@@ -52,7 +54,7 @@ class ANSI
     /**
      * History Attributes
      *
-     * @var list<list<\stdClass>>
+     * @var list<list<stdClass>>
      */
     private array $history_attrs;
 
@@ -79,17 +81,17 @@ class ANSI
     /**
      * An empty attribute cell
      */
-    private \stdClass $base_attr_cell;
+    private stdClass $base_attr_cell;
 
     /**
      * The current attribute cell
      */
-    private \stdClass $attr_cell;
+    private stdClass $attr_cell;
 
     /**
      * An empty attribute row
      *
-     * @var list<\stdClass>
+     * @var list<stdClass>
      */
     private array $attr_row;
 
@@ -103,7 +105,7 @@ class ANSI
     /**
      * The current screen attributes
      *
-     * @var list<list<\stdClass>>
+     * @var list<list<stdClass>>
      */
     private array $attrs;
 
@@ -124,7 +126,7 @@ class ANSI
      */
     public function __construct()
     {
-        $attr_cell = new \stdClass();
+        $attr_cell = new stdClass();
         $attr_cell->bold = false;
         $attr_cell->underline = false;
         $attr_cell->blink = false;
@@ -393,7 +395,7 @@ class ANSI
     /**
      * Returns the current coordinate without preformating
      */
-    private function processCoordinate(\stdClass $last_attr, \stdClass $cur_attr, string $char): string
+    private function processCoordinate(stdClass $last_attr, stdClass $cur_attr, string $char): string
     {
         $output = '';
 

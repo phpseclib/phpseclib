@@ -20,62 +20,71 @@ declare(strict_types=1);
 
 namespace phpseclib4\File;
 
+use ArrayAccess;
+use Countable;
+use DateTimeImmutable;
+use DateTimeInterface;
+use DateTimeZone;
+use Iterator;
+use SensitiveParameter;
+use Stringable;
 use phpseclib4\Common\Functions\{Arrays, Strings};
 use phpseclib4\Crypt\Common\PrivateKey;
-use phpseclib4\Exception\UnexpectedValueException;
+use phpseclib4\Exception\{UnexpectedValueException, UnsupportedAlgorithmException};
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\ASN1\Maps\CRLReason;
-use phpseclib4\File\ASN1\Types\{BaseType, BitString, Choice, OctetString};
+use phpseclib4\File\ASN1\Types\{BaseType, BitString, Choice, OctetString, OID};
 use phpseclib4\File\Common\Signable;
+use phpseclib4\File\Common\Traits\{ASN1Signature, DN, Extension};
 use phpseclib4\Math\BigInteger;
 
 /**
  * Pure-PHP CRL Parser
  *
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements \ArrayAccess<string, mixed>
- * @implements \Iterator<string, mixed>
+ * @implements ArrayAccess<string, mixed>
+ * @implements Iterator<string, mixed>
  */
-class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
+class CRL implements ArrayAccess, Countable, Iterator, Signable, Stringable
 {
-    use \phpseclib4\File\Common\Traits\Extension;
-    use \phpseclib4\File\Common\Traits\DN;
-    use \phpseclib4\File\Common\Traits\ASN1Signature;
+    use Extension;
+    use DN;
+    use ASN1Signature;
 
     /**
      * Return internal array representation
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_ARRAY = 0;
     /**
      * Return string
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_STRING = 1;
     /**
      * Return ASN.1 name string
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_ASN1 = 2;
     /**
      * Return OpenSSL compatible array
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_OPENSSL = 3;
     /**
      * Return canonical ASN.1 RDNs string
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_CANON = 4;
     /**
      * Return name hash for file indexing
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_HASH = 5;
 
@@ -94,7 +103,7 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     {
         ASN1::loadOIDs('X509');
 
-        $date = new \DateTimeImmutable('now', new \DateTimeZone(@date_default_timezone_get()));
+        $date = new DateTimeImmutable('now', new DateTimeZone(@date_default_timezone_get()));
 
         $this->crl = [
             'tbsCertList' => [
@@ -359,7 +368,7 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return $this->crl['tbsCertList']['revokedCertificates'][$idx]->toArray();
     }
 
-    public function revoke(BigInteger|X509 $cert, ?string $reason = null, \DateTimeInterface|string|null $date = null): void
+    public function revoke(BigInteger|X509 $cert, ?string $reason = null, DateTimeInterface|string|null $date = null): void
     {
         static $validReasons;
         if (!isset($validReasons)) {
@@ -409,7 +418,7 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     /**
      * Alias for setThisDate
      */
-    public function setLastDate(\DateTimeInterface|string $date): void
+    public function setLastDate(DateTimeInterface|string $date): void
     {
         $this->setThisDate($date);
     }
@@ -417,7 +426,7 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     /**
      * Set this date
      */
-    public function setThisDate(\DateTimeInterface|string $date): void
+    public function setThisDate(DateTimeInterface|string $date): void
     {
         $this->crl['tbsCertList']['thisUpdate'] = ASN1::formatTime($date);
     }
@@ -425,7 +434,7 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     /**
      * Set next date
      */
-    public function setNextDate(\DateTimeInterface|string $date): void
+    public function setNextDate(DateTimeInterface|string $date): void
     {
         $this->crl['tbsCertList']['nextUpdate'] = ASN1::formatTime($date);
     }
@@ -604,9 +613,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     /**
      * Identify signature algorithm from private key
      *
-     * @throws \phpseclib4\Exception\UnsupportedAlgorithmException if the algorithm is unsupported
+     * @throws UnsupportedAlgorithmException if the algorithm is unsupported
      */
-    public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
+    public function identifySignatureAlgorithm(#[SensitiveParameter] PrivateKey $key): void
     {
         $algorithm = self::identifySignatureAlgorithmHelper($key);
         $this->crl['tbsCertList']['signature'] = $algorithm;
@@ -690,7 +699,7 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     // returns the first instance of an extension even if there are multiple instances
     // or null if said extension isn't present
     /**
-     * @return array{extnId: ASN1\Types\OID, extnValue: BaseType|Element|array<int|string, mixed>, critical: bool}|null
+     * @return array{extnId: OID, extnValue: BaseType|Element|array<int|string, mixed>, critical: bool}|null
      */
     public function getRevokedExtension(BigInteger|X509 $cert, string $name): ?array
     {

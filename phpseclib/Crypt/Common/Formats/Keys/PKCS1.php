@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\Common\Formats\Keys;
 
+use Exception;
+use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\{AES, DES, TripleDES};
 use phpseclib4\Exception\{
@@ -79,7 +81,7 @@ abstract class PKCS1 extends PKCS
      * Generate a symmetric key for PKCS#1 keys
      */
     private static function generateSymmetricKey(
-        #[\SensitiveParameter] string $password,
+        #[SensitiveParameter] string $password,
         string $iv,
         int $length
     ): string {
@@ -95,8 +97,8 @@ abstract class PKCS1 extends PKCS
      * Break a public or private key down into its constituent components
      */
     protected static function loadHelper(
-        #[\SensitiveParameter] string $key,
-        #[\SensitiveParameter] ?string $password = null
+        #[SensitiveParameter] string $key,
+        #[SensitiveParameter] ?string $password = null
     ): string {
         /* Although PKCS#1 proposes a format that public and private keys can use, encrypting them is
            "outside the scope" of PKCS#1.  PKCS#1 then refers you to PKCS#12 and PKCS#15 if you're wanting to
@@ -124,7 +126,7 @@ abstract class PKCS1 extends PKCS
             $key = preg_replace('#^(?:Proc-Type|DEK-Info): .*#m', '', $key);
             try {
                 $ciphertext = ASN1::extractBER($key);
-            } catch (\Exception $e) {
+            } catch (Exception $e) {
                 $ciphertext = $key;
             }
             $crypto = self::getEncryptionObject($matches[1]);
@@ -136,7 +138,7 @@ abstract class PKCS1 extends PKCS
                 try {
                     $decoded = ASN1::extractBER($key);
                     $key = $decoded;
-                } catch (\Exception $e) {
+                } catch (Exception $e) {
                     if (self::$format === self::MODE_PEM) {
                         throw $e;
                     }
@@ -153,9 +155,9 @@ abstract class PKCS1 extends PKCS
      * @param array{encryptionAlgorithm?: string, ...} $options
      */
     protected static function wrapPrivateKey(
-        #[\SensitiveParameter] string $key,
+        #[SensitiveParameter] string $key,
         string $type,
-        #[\SensitiveParameter] ?string $password,
+        #[SensitiveParameter] ?string $password,
         array $options = []
     ): string {
         if (!isset($password)) {

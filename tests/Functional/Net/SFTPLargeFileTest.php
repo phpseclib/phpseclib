@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Functional\Net;
 
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Net\SFTP;
 
 final class SFTPLargeFileTest extends SFTPTestCase
@@ -23,9 +24,9 @@ final class SFTPLargeFileTest extends SFTPTestCase
         parent::setUpBeforeClass();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github298')]
-    #[\PHPUnit\Framework\Attributes\Group('github455')]
-    #[\PHPUnit\Framework\Attributes\Group('github457')]
+    #[Group('github298')]
+    #[Group('github455')]
+    #[Group('github457')]
     public function testPutSizeLocalFile(): void
     {
         $tmp_filename = $this->createTempFile(128, 1024 * 1024);

@@ -19,6 +19,8 @@ namespace phpseclib4\File;
 
 use phpseclib4\Exception\{UnexpectedValueException, UnsupportedValueException};
 use phpseclib4\File\ASN1\Constructed;
+use phpseclib4\File\ASN1\Types\{BaseType, Choice, Integer};
+use phpseclib4\File\CMS\{CompressedData, DigestedData, EncryptedData, SignedData};
 
 /**
  * Pure-PHP CMS Parser
@@ -31,7 +33,7 @@ abstract class CMS
     public const KEY_ID = 2;
     public static bool $binary = false;
 
-    public static function load(string $cms, int $mode = ASN1::FORMAT_AUTO_DETECT): CMS\SignedData|CMS\CompressedData|CMS\EncryptedData|CMS\DigestedData
+    public static function load(string $cms, int $mode = ASN1::FORMAT_AUTO_DETECT): SignedData|CompressedData|EncryptedData|DigestedData
     {
         ASN1::loadOIDs('CMS');
 
@@ -64,24 +66,24 @@ abstract class CMS
         $contentType = (string) ASN1::decodeOID($oid);
         switch ($contentType) {
             case 'id-signedData':
-                return CMS\SignedData::load($cms);
+                return SignedData::load($cms);
             case 'id-ct-compressedData':
-                return CMS\CompressedData::load($cms);
+                return CompressedData::load($cms);
             case 'id-envelopedData':
             case 'id-encryptedData':
-                return CMS\EncryptedData::load($cms);
+                return EncryptedData::load($cms);
             case 'id-digestedData':
                 ASN1::loadOIDs('Hashes');
-                return CMS\DigestedData::load($cms);
+                return DigestedData::load($cms);
         }
         throw new UnsupportedValueException("$contentType is not a supported OID");
     }
 
     /**
      * @return array{
-     *     issuerAndSerialNumber: array{issuer: ASN1\Types\Choice, serialNumber: ASN1\Types\Integer},
+     *     issuerAndSerialNumber: array{issuer: Choice, serialNumber: Integer},
      * }|array{
-     *     subjectKeyIdentifier: ASN1\Types\BaseType|ASN1\Element,
+     *     subjectKeyIdentifier: BaseType|ASN1\Element,
      * }
      */
     public static function createSIDRID(X509 $x509, int $type): array

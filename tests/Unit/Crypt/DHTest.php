@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\AES;
 use phpseclib4\Crypt\DH;
 use phpseclib4\Crypt\DH\Parameters;
@@ -414,7 +415,7 @@ Q3ADAIcv9LEmTBnSAOsCs1K9ExAmSv/T2/4+9dW28UYb+p/uV477d1wf+nCWS6VU
      * DH::load() used to try EC::load() first, which, with DH::load() returning static, could only end in a TypeError.
      * EC keys should be loaded with EC::load() or PublicKeyLoader::load() and can then be passed to DH::computeSecret()
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('ecKeys')]
+    #[DataProvider('ecKeys')]
     public function testLoadECKey(string $key): void
     {
         $this->expectException(NoKeyLoadedException::class);

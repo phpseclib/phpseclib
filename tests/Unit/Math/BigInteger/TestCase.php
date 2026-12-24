@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Math\BigInteger;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Exception\BadConfigurationException;
 use phpseclib4\Exception\DivisionByZeroException;
 use phpseclib4\Exception\InvalidArgumentException;
@@ -464,7 +466,7 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertLessThan(0, $rand1->compare($max));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github279')]
+    #[Group('github279')]
     public function testDiffieHellmanKeyAgreement(): void
     {
         // "Oakley Group 14" 2048-bit modular exponentiation group as used in
@@ -542,7 +544,7 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame('51', "$c");
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github954')]
+    #[Group('github954')]
     public function testSlidingWindow(): void
     {
         $e = $this->getInstance(str_repeat('1', 1794), 2);
@@ -560,8 +562,8 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame('20', (string) $bigInteger);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2187')]
-    #[\PHPUnit\Framework\Attributes\DataProvider('rootRoundingProvider')]
+    #[Group('github2187')]
+    #[DataProvider('rootRoundingProvider')]
     public function testRootRounding(string $value, int $degree, string $expected): void
     {
         $this->assertSame($expected, (string) $this->getInstance($value)->root($degree));
@@ -680,7 +682,7 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame(128, $prime->getLength());
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1260')]
+    #[Group('github1260')]
     public function testZeros(): void
     {
         $a = $this->getInstance();
@@ -688,7 +690,7 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertTrue($a->equals($b));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1264')]
+    #[Group('github1264')]
     public function test48ToHex(): void
     {
         $temp = $this->getInstance(48);
@@ -760,7 +762,7 @@ E252896950917476ECE5E8FC27D5F053D6018D91B502C4787558A002B9283DA7', 16);
         $this->assertSame("$x", "$y");
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2086')]
+    #[Group('github2086')]
     public function testModPowNegativeBase(): void
     {
         $a = $this->getInstance('-9');
@@ -776,7 +778,7 @@ E252896950917476ECE5E8FC27D5F053D6018D91B502C4787558A002B9283DA7', 16);
         $this->assertSame('9', (string) $d);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2113')]
+    #[Group('github2113')]
     public function testPHP85ChrDeprecation(): void
     {
         $a = $this->getInstance('999999999');

@@ -42,6 +42,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
+use SensitiveParameter;
 use phpseclib4\Crypt\Common\BlockCipher;
 use phpseclib4\Exception\LengthException;
 
@@ -55,15 +56,15 @@ class DES extends BlockCipher
     /**
      * Contains $keys[self::ENCRYPT]
      *
-     * @see \phpseclib4\Crypt\DES::setupKey()
-     * @see \phpseclib4\Crypt\DES::processBlock()
+     * @see self::setupKey()
+     * @see self::processBlock()
      */
     public const ENCRYPT = 0;
     /**
      * Contains $keys[self::DECRYPT]
      *
-     * @see \phpseclib4\Crypt\DES::setupKey()
-     * @see \phpseclib4\Crypt\DES::processBlock()
+     * @see self::setupKey()
+     * @see self::processBlock()
      */
     public const DECRYPT = 1;
 
@@ -537,7 +538,7 @@ class DES extends BlockCipher
     /**
      * Test for engine validity
      *
-     * This is mainly just a wrapper to set things up for \phpseclib4\Crypt\Common\SymmetricKey::isValidEngine()
+     * This is mainly just a wrapper to set things up for Common\SymmetricKey::isValidEngine()
      *
      * @see Common\SymmetricKey::isValidEngine()
      */
@@ -583,7 +584,7 @@ class DES extends BlockCipher
      *
      * @see Common\SymmetricKey::setKey()
      */
-    public function setKey(#[\SensitiveParameter] string $key): void
+    public function setKey(#[SensitiveParameter] string $key): void
     {
         if (!($this instanceof TripleDES) && strlen($key) !== 8) {
             throw new LengthException('Key of size ' . strlen($key) . ' not supported by this algorithm. Only keys of size 8 are supported');

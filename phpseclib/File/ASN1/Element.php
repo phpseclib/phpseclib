@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\ASN1;
 
+use Stringable;
+
 /**
  * ASN.1 Raw Element
  *
@@ -23,7 +25,7 @@ namespace phpseclib4\File\ASN1;
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
-class Element implements \Stringable
+class Element implements Stringable
 {
     /**
      * @var array{}|array{

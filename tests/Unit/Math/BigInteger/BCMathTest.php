@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Math\BigInteger;
 
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Math\BigInteger\Engines\BCMath;
 
 final class BCMathTest extends TestCase
@@ -27,7 +28,7 @@ final class BCMathTest extends TestCase
         return new BCMath($x, $base);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2089')]
+    #[Group('github2089')]
     public function testBCSscale(): void
     {
         bcscale(1);

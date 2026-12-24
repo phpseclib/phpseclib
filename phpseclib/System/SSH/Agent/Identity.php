@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\System\SSH\Agent;
 
+use SensitiveParameter;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\{PrivateKey, PublicKey};
 use phpseclib4\Crypt\{DSA, EC, RSA};
@@ -38,7 +39,7 @@ use phpseclib4\System\SSH\Common\Traits\ReadBytes;
 /**
  * Pure-PHP ssh-agent client identity object
  *
- * Instantiation should only be performed by \phpseclib4\System\SSH\Agent class.
+ * Instantiation should only be performed by Agent class.
  * This could be thought of as implementing an interface that phpseclib4\Crypt\RSA
  * implements. ie. maybe a Net_SSH_Auth_PublicKey interface or something.
  * The methods in this interface would be getPublicKey and sign since those are the
@@ -115,7 +116,7 @@ class Identity implements PrivateKey
     /**
      * Set Public Key
      *
-     * Called by \phpseclib4\System\SSH\Agent::requestIdentities()
+     * Called by Agent::requestIdentities()
      */
     public function withPublicKey(PublicKey $key): Identity
     {
@@ -153,7 +154,7 @@ class Identity implements PrivateKey
     /**
      * Set Public Key
      *
-     * Called by \phpseclib4\System\SSH\Agent::requestIdentities(). The key blob could be extracted from $this->key
+     * Called by Agent::requestIdentities(). The key blob could be extracted from $this->key
      * but this saves a small amount of computation.
      */
     public function withPublicKeyBlob(string $key_blob): Identity
@@ -338,7 +339,7 @@ class Identity implements PrivateKey
     /**
      * Sets the password
      */
-    public function withPassword(#[\SensitiveParameter] ?string $password = null): PrivateKey
+    public function withPassword(#[SensitiveParameter] ?string $password = null): PrivateKey
     {
         throw new BadMethodCallException('ssh-agent does not provide a mechanism to get the private key');
     }

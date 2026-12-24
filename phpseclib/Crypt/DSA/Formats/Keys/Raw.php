@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\DSA\Formats\Keys;
 
+use SensitiveParameter;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Math\BigInteger;
 
@@ -40,8 +41,8 @@ abstract class Raw
      * }
      */
     public static function load(
-        #[\SensitiveParameter] array $key,
-        #[\SensitiveParameter] ?string $password = null
+        #[SensitiveParameter] array $key,
+        #[SensitiveParameter] ?string $password = null
     ): array {
         switch (true) {
             case !isset($key['p']) || !isset($key['q']) || !isset($key['g']):

@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\System\SSH\Agent;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\PrivateKey;
 use phpseclib4\Crypt\{DSA, EC, RSA};
@@ -53,7 +54,7 @@ final class IdentityTest extends PhpseclibTestCase
         return isset($hash) ? $identity->withHash($hash) : $identity;
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('keys')]
+    #[DataProvider('keys')]
     public function testSignX509(PrivateKey $key, ?string $hash, string $algorithm): void
     {
         $identity = self::createIdentity($key, $hash);
@@ -67,7 +68,7 @@ final class IdentityTest extends PhpseclibTestCase
         $this->assertTrue($x509->validateSignature(false));
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('keys')]
+    #[DataProvider('keys')]
     public function testSignCMS(PrivateKey $key, ?string $hash, string $algorithm): void
     {
         $identity = self::createIdentity($key, $hash);
