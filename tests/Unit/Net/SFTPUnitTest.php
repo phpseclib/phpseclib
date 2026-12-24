@@ -259,6 +259,90 @@ final class SFTPUnitTest extends PhpseclibTestCase
         $this->assertSame('hello', $sftp->get('file.txt', null, 0, 5));
     }
 
+    public function testPutWithFailedLocalRead(): void
+    {
+        self::requireInternals(SFTP::class);
+
+        $sftp = new class extends SFTP {
+            public string $uploaded = '';
+
+            /**
+             * SFTP packets waiting to be read
+             *
+             * @var list<string>
+             */
+            private array $responses = [];
+
+            public function __construct()
+            {
+                parent::__construct('localhost');
+
+                // what logging in and starting the SFTP subsystem would have set up
+                $this->bitmap = SSH2::MASK_LOGIN;
+                (new \ReflectionProperty(SFTP::class, 'pwd'))->setValue($this, '/home/test');
+                (new \ReflectionProperty(SFTP::class, 'version'))->setValue($this, 3);
+            }
+
+            protected function send_channel_packet(int $client_channel, string $data): void
+            {
+                // without request ids, an SFTP packet is its length, its type and its payload
+                $type = ord($data[4]);
+                $payload = substr($data, 5);
+                switch ($type) {
+                    case PacketType::OPEN:
+                        $this->respond(PacketType::HANDLE, Strings::packSSH2('s', 'handle'));
+                        break;
+                    case PacketType::WRITE:
+                        [, , $chunk] = Strings::unpackSSH2('sQs', $payload);
+                        $this->uploaded .= $chunk;
+                        $this->respond(PacketType::STATUS, pack('N', StatusCode::OK));
+                        break;
+                    case PacketType::CLOSE:
+                        $this->respond(PacketType::STATUS, pack('N', StatusCode::OK));
+                        break;
+                    default:
+                        throw new \UnexpectedValueException("Unexpected SFTP packet type $type");
+                }
+            }
+
+            protected function get_channel_packet(int $client_channel, bool $skip_extended = false): string
+            {
+                if (!count($this->responses)) {
+                    throw new \UnexpectedValueException('No SFTP packet to read');
+                }
+                return array_shift($this->responses);
+            }
+
+            private function respond(int $type, string $data): void
+            {
+                $this->responses[] = pack('NCa*', strlen($data) + 1, $type, $data);
+            }
+        };
+
+        if (!in_array('failingstream', stream_get_wrappers())) {
+            stream_wrapper_register('failingstream', FailingStream::class);
+        }
+        $contents = str_repeat('a', FailingStream::READABLE);
+
+        $fp = fopen('php://memory', 'w+');
+        fwrite($fp, $contents);
+        rewind($fp);
+        $sftp->put('file.txt', $fp);
+        $this->assertSame($contents, $sftp->uploaded);
+
+        $sftp->uploaded = '';
+        $sftp->put('file.txt', fopen('php://memory', 'r'));
+        $this->assertSame('', $sftp->uploaded);
+
+        try {
+            $sftp->put('file.txt', fopen('failingstream://', 'r'));
+            $this->fail('Expected put() to fail if what it was uploading could not be read');
+        } catch (FileSystemException $e) {
+            $this->assertSame('Unable to read the data to upload', $e->getMessage());
+        }
+        $this->assertSame($contents, $sftp->uploaded);
+    }
+
     public function testPathsAfterRefusedRealpath(): void
     {
         self::requireInternals(SFTP::class);
