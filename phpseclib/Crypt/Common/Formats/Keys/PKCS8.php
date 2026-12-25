@@ -57,22 +57,15 @@ abstract class PKCS8 extends PKCS
     use ASN1AlgorithmIdentifier;
 
     /**
-     * OID Name
-     *
      * @var string|list<string>
      */
     public const OID_NAME = '';
 
     /**
-     * OID Value
-     *
      * @var string|list<string>
      */
     public const OID_VALUE = '';
 
-    /**
-     * OIDs loaded
-     */
     private static bool $oidsLoaded = false;
 
     /**
@@ -83,9 +76,6 @@ abstract class PKCS8 extends PKCS
     /** @var array<class-string, true> */
     private static array $childOIDsLoaded = [];
 
-    /**
-     * Initialize static variables
-     */
     private static function initialize_static_variables(): void
     {
         if (!isset(self::$childOIDsLoaded[static::class])) {

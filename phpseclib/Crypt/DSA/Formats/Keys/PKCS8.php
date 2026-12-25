@@ -41,15 +41,11 @@ use function str_contains;
 abstract class PKCS8 extends Progenitor
 {
     /**
-     * OID Name
-     *
      * @var string
      */
     public const OID_NAME = 'id-dsa';
 
     /**
-     * OID Value
-     *
      * @var string
      */
     public const OID_VALUE = '1.2.840.10040.4.1';

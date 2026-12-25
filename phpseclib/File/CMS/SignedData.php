@@ -685,9 +685,6 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
         $this->cms['content']['crls'][] = $crl;
     }
 
-    /**
-     * Validate a signature
-     */
     public function validateSignature(bool $caonly = true): bool
     {
         $this->compile();

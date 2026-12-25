@@ -50,9 +50,6 @@ abstract class EvalBarrett extends Base
         return $inline($n);
     }
 
-    /**
-     * Generate Custom Reduction
-     */
     protected static function generateCustomReduction(BCMath $m, string $class): \Closure
     {
         $m = $m->value;

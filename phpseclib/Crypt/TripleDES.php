@@ -96,8 +96,6 @@ class TripleDES extends DES
     private array $des;
 
     /**
-     * Default Constructor.
-     *
      * $mode could be:
      *
      * - ecb

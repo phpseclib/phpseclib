@@ -53,14 +53,9 @@ class ANSI
      */
     private int $max_y;
 
-    /**
-     * Max History
-     */
     private int $max_history;
 
     /**
-     * History
-     *
      * @var list<string>
      */
     private array $history;
@@ -128,9 +123,6 @@ class ANSI
      */
     private string $ansi;
 
-    /**
-     * Default Constructor.
-     */
     public function __construct()
     {
         $attr_cell = new \stdClass();
@@ -172,9 +164,6 @@ class ANSI
         $this->max_history = $history;
     }
 
-    /**
-     * Load a string
-     */
     public function loadString(string $source): void
     {
         $this->setDimensions($this->max_x + 1, $this->max_y + 1);

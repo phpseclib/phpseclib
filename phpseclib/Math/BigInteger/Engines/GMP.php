@@ -85,8 +85,6 @@ class GMP extends Engine
     }
 
     /**
-     * Default constructor
-     *
      * @param int|string|\GMP $x integer Base-10 number or base-$base number if $base set.
      * @see parent::__construct()
      */
@@ -432,8 +430,6 @@ class GMP extends Engine
     }
 
     /**
-     * Normalize
-     *
      * Removes leading zeros and truncates (if necessary) to maintain the appropriate precision
      */
     protected function normalize(GMP $result): GMP
@@ -568,8 +564,6 @@ class GMP extends Engine
     }
 
     /**
-     * Create Recurring Modulo Function
-     *
      * Sometimes it may be desirable to do repeated modulos with the same number outside of
      * modular exponentiation
      */
@@ -595,9 +589,6 @@ class GMP extends Engine
         return $s;
     }
 
-    /**
-     * Is Odd?
-     */
     public function isOdd(): bool
     {
         return gmp_testbit($this->value, 0);
@@ -611,17 +602,12 @@ class GMP extends Engine
         return gmp_testbit($this->value, $x);
     }
 
-    /**
-     * Is Negative?
-     */
     public function isNegative(): bool
     {
         return gmp_sign($this->value) === -1;
     }
 
     /**
-     * Negate
-     *
      * Given $k, returns -$k
      */
     public function negate(): GMP

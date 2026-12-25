@@ -77,14 +77,8 @@ class Montgomery extends Base
      */
     protected array $p;
 
-    /**
-     * The modulo
-     */
     protected BigInteger $modulo;
 
-    /**
-     * The Order
-     */
     protected BigInteger $order;
 
     /**
@@ -108,9 +102,6 @@ class Montgomery extends Base
         $this->one = $this->factory->newInteger(new BigInteger(1));
     }
 
-    /**
-     * Set coefficients a
-     */
     public function setCoefficients(BigInteger $a): void
     {
         if (!isset($this->factory)) {
@@ -234,8 +225,6 @@ class Montgomery extends Base
     }
 
     /**
-     * Multiply and Add Points
-     *
      * The Montgomery ladder only uses the x-coordinate and, without the y-coordinate, arbitrary points can't be added
      * together. Montgomery curves are only used for key agreement (eg. X25519 and X448), which doesn't need this.
      */

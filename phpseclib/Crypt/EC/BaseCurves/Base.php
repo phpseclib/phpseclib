@@ -32,9 +32,6 @@ use function strlen;
  */
 abstract class Base
 {
-    /**
-     * The Order
-     */
     protected BigInteger $order;
 
     /**
@@ -239,8 +236,6 @@ abstract class Base
     }
 
     /**
-     * Multiply and Add Points
-     *
      * @param list<array{}|array{
      *     0: BinaryInteger|PrimeInteger,
      *     1?: BinaryInteger|PrimeInteger,

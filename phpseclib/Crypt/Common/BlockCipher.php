@@ -25,9 +25,6 @@ use phpseclib4\Exception\InvalidArgumentException;
  */
 abstract class BlockCipher extends SymmetricKey
 {
-    /**
-     * Default Constructor.
-     */
     public function __construct(string $mode)
     {
         parent::__construct($mode);

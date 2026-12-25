@@ -136,8 +136,6 @@ abstract class Engine implements \JsonSerializable, \Stringable
     protected bool $is_negative = false;
 
     /**
-     * Precision
-     *
      * @see static::setPrecision()
      */
     protected int $precision = -1;
@@ -151,8 +149,6 @@ abstract class Engine implements \JsonSerializable, \Stringable
     protected ?Engine $bitmask = null;
 
     /**
-     * Default constructor
-     *
      * $base is ignored if $x is an int or an instance of \GMP
      *
      * @param int|string|\GMP $x integer Base-10 number or base-$base number if $base set.
@@ -395,8 +391,6 @@ abstract class Engine implements \JsonSerializable, \Stringable
     }
 
     /**
-     * JSON Serialize
-     *
      * Will be called, automatically, when json_encode() is called on a BigInteger object.
      *
      * @return array{hex: string, precision?: int}
@@ -433,8 +427,6 @@ abstract class Engine implements \JsonSerializable, \Stringable
     }
 
     /**
-     * Set Precision
-     *
      * Some bitwise operations give different results depending on the precision being used.  Examples include left
      * shift, not, and rotates.
      */
@@ -454,8 +446,6 @@ abstract class Engine implements \JsonSerializable, \Stringable
     }
 
     /**
-     * Get Precision
-     *
      * Returns the precision if it exists, -1 if it doesn't
      */
     public function getPrecision(): int
@@ -464,8 +454,6 @@ abstract class Engine implements \JsonSerializable, \Stringable
     }
 
     /**
-     * Set Bitmask
-     *
      * @return static
      * @see self::setPrecision()
      */
@@ -1106,8 +1094,6 @@ abstract class Engine implements \JsonSerializable, \Stringable
     }
 
     /**
-     * Create Recurring Modulo Function
-     *
      * Sometimes it may be desirable to do repeated modulos with the same number outside of
      * modular exponentiation
      */
@@ -1183,8 +1169,6 @@ abstract class Engine implements \JsonSerializable, \Stringable
     }
 
     /**
-     * Bitwise Split
-     *
      * Splits BigInteger's into chunks of $split bits
      *
      * @return Engine[]

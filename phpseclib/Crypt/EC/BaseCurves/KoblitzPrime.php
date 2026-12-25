@@ -44,15 +44,10 @@ use function count;
 class KoblitzPrime extends Prime
 {
     /**
-     * Basis
-     *
      * @var list<array{a: BigInteger, b: BigInteger}>
      */
     public array $basis;
 
-    /**
-     * Beta
-     */
     public PrimeInteger $beta;
 
     // don't overwrite setCoefficients() with one that only accepts one parameter so that
@@ -60,8 +55,6 @@ class KoblitzPrime extends Prime
     // purposes).
 
     /**
-     * Multiply and Add Points
-     *
      * Uses a efficiently computable endomorphism to achieve a slight speedup
      *
      * Adapted from:

@@ -33,9 +33,6 @@ class OID implements BaseType, \Stringable
 
     public string $name;
 
-    /**
-     * Constructor
-     */
     public function __construct(public string|Element $value)
     {
     }

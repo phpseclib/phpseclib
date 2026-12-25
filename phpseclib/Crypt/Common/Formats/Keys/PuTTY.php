@@ -65,8 +65,6 @@ use function unpack;
 abstract class PuTTY
 {
     /**
-     * Public Handler
-     *
      * @var string
      */
     public const PUBLIC_HANDLER = '';

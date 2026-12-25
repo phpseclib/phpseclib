@@ -163,9 +163,6 @@ abstract class OpenSSH
         return ['type' => $type, 'publicKey' => $publicKey, 'comment' => $comment];
     }
 
-    /**
-     * Enable binary output
-     */
     public static function enableBinaryOutput(): void
     {
         self::$binary = true;

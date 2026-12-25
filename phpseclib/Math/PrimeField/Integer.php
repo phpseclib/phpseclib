@@ -72,22 +72,16 @@ class Integer extends Base
     protected static array $reduce = [];
 
     /**
-     * Zero
-     *
      * @var BigInteger[]
      */
     protected static array $zero = [];
 
     /**
-     * One
-     *
      * @var BigInteger[]
      */
     protected static array $one = [];
 
     /**
-     * Two
-     *
      * @var BigInteger[]
      */
     protected static array $two = [];
@@ -99,9 +93,6 @@ class Integer extends Base
      */
     protected static array $mask = [];
 
-    /**
-     * Default constructor
-     */
     public function __construct(int $instanceID, ?BigInteger $num = null)
     {
         $this->instanceID = $instanceID;
@@ -338,17 +329,12 @@ class Integer extends Base
         return new static($this->instanceID, $r);
     }
 
-    /**
-     * Is Odd?
-     */
     public function isOdd(): bool
     {
         return $this->value->isOdd();
     }
 
     /**
-     * Negate
-     *
      * A negative number can be written as 0-12. With modulos, 0 is the same thing as the modulo
      * so 0-12 is the same thing as modulo-12
      */

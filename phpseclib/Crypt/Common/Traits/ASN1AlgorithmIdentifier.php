@@ -36,28 +36,18 @@ use function substr;
  */
 trait ASN1AlgorithmIdentifier
 {
-    /**
-     * Default encryption algorithm
-     */
     private static string $defaultEncryptionAlgorithm = 'id-PBES2';
 
     /**
-     * Default encryption scheme
-     *
      * Only used when defaultEncryptionAlgorithm is id-PBES2
      */
     private static string $defaultEncryptionScheme = 'aes128-CBC-PAD';
 
     /**
-     * Default PRF
-     *
      * Only used when defaultEncryptionAlgorithm is id-PBES2
      */
     private static string $defaultPRF = 'id-hmacWithSHA256';
 
-    /**
-     * Default Iteration Count
-     */
     private static int $defaultIterationCount = 2048;
 
     /**

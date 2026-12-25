@@ -33,8 +33,6 @@ use phpseclib4\Math\BigInteger;
 abstract class PuTTY extends Progenitor
 {
     /**
-     * Public Handler
-     *
      * @var string
      */
     public const PUBLIC_HANDLER = OpenSSH::class;

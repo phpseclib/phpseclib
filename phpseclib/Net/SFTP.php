@@ -170,18 +170,11 @@ class SFTP extends SSH2
     private bool $use_request_id = false;
 
     /**
-     * The Packet Type
-     *
-     * The request ID exists in the off chance that a packet is sent out-of-order.  Of course, this library doesn't support
-     * concurrent actions, so it's somewhat academic, here.
-     *
      * @see self::_get_sftp_packet()
      */
     private int $packet_type = -1;
 
     /**
-     * Packet Buffer
-     *
      * @see self::_get_sftp_packet()
      */
     private string $packet_buffer = '';
@@ -235,16 +228,12 @@ class SFTP extends SSH2
     private string|bool $pwd = false;
 
     /**
-     * Packet Type Log
-     *
      * @var list<string>
      * @see self::getLog()
      */
     private array $packet_type_log = [];
 
     /**
-     * Packet Log
-     *
      * @var list<string>
      * @see self::getLog()
      */
@@ -289,8 +278,6 @@ class SFTP extends SSH2
     private array $sftp_errors = [];
 
     /**
-     * Stat Cache
-     *
      * Rather than always having to open a directory and close it immediately there after to see if a file is a directory
      * we'll cache the results.
      *
@@ -318,8 +305,6 @@ class SFTP extends SSH2
     private bool $use_stat_cache = true;
 
     /**
-     * Sort Options
-     *
      * @var array<int|string, int|string|true>
      * @see self::_comparator()
      * @see self::setListOrder()
@@ -386,8 +371,6 @@ class SFTP extends SSH2
     private string $lastErrorResponse;
 
     /**
-     * Default Constructor.
-     *
      * Connects to an SFTP server
      *
      * @param string|resource $host
@@ -632,60 +615,39 @@ class SFTP extends SSH2
         $this->update_stat_cache($this->pwd, []);
     }
 
-    /**
-     * Disable the stat cache
-     */
     public function disableStatCache(): void
     {
         $this->use_stat_cache = false;
     }
 
-    /**
-     * Enable the stat cache
-     */
     public function enableStatCache(): void
     {
         $this->use_stat_cache = true;
     }
 
-    /**
-     * Clear the stat cache
-     */
     public function clearStatCache(): void
     {
         $this->stat_cache = [];
     }
 
-    /**
-     * Enable path canonicalization
-     *
-     */
     public function enablePathCanonicalization(): void
     {
         $this->canonicalize_paths = true;
     }
 
     /**
-     * Disable path canonicalization
-     *
-     * If this is enabled then $sftp->pwd() will not return the canonicalized absolute path
+     * After this, $sftp->pwd() doesn't return the canonicalized absolute path
      */
     public function disablePathCanonicalization(): void
     {
         $this->canonicalize_paths = false;
     }
 
-    /**
-     * Enable arbitrary length packets
-     */
     public function enableArbitraryLengthPackets(): void
     {
         $this->allow_arbitrary_length_packets = true;
     }
 
-    /**
-     * Disable arbitrary length packets
-     */
     public function disableArbitraryLengthPackets(): void
     {
         $this->allow_arbitrary_length_packets = false;
@@ -2043,9 +2005,6 @@ class SFTP extends SSH2
         $count = 0;
     }
 
-    /**
-     * Close handle
-     */
     private function close_handle(string $handle): void
     {
         $this->send_sftp_packet(SFTPPacketType::CLOSE, pack('Na*', strlen($handle), $handle));
@@ -2621,8 +2580,6 @@ class SFTP extends SSH2
     }
 
     /**
-     * Parse Time
-     *
      * See '7.7.  Times' of draft-ietf-secsh-filexfer-13 for more info.
      *
      * @return array<string, int|float>
@@ -2638,8 +2595,6 @@ class SFTP extends SSH2
     }
 
     /**
-     * Parse Attributes
-     *
      * See '7.  File Attributes' of draft-ietf-secsh-filexfer-13 for more info.
      *
      * @return array{
@@ -2839,8 +2794,6 @@ class SFTP extends SSH2
     }
 
     /**
-     * Parse Longname
-     *
      * SFTPv3 doesn't provide any easy way of identifying a file type.  You could try to open
      * a file as a directory and see if an error is returned or you could try to parse the
      * SFTPv3-specific longname field of the SSH_FXP_NAME packet.  That's what this function does.
@@ -3141,8 +3094,6 @@ class SFTP extends SSH2
     }
 
     /**
-     * Set preferred version
-     *
      * If you're preferred version isn't supported then the highest supported
      * version of SFTP will be utilized. Set to null or false or int(0) to
      * unset the preferred version
@@ -3163,25 +3114,17 @@ class SFTP extends SSH2
         return parent::disconnect_helper($reason);
     }
 
-    /**
-     * Enable Date Preservation
-     */
     public function enableDatePreservation(): void
     {
         $this->preserveTime = true;
     }
 
-    /**
-     * Disable Date Preservation
-     */
     public function disableDatePreservation(): void
     {
         $this->preserveTime = false;
     }
 
     /**
-     * Copy
-     *
      * This method (currently) only works if the copy-data extension is available
      */
     public function copy(string $oldname, string $newname): void
@@ -3235,8 +3178,6 @@ class SFTP extends SSH2
     }
 
     /**
-     * POSIX Rename
-     *
      * Where rename() fails "if there already exists a file with the name specified by newpath"
      * (draft-ietf-secsh-filexfer-02#section-6.5), posix_rename() overwrites the existing file in an atomic fashion.
      * ie. "there is no observable instant in time where the name does not refer to either the old or the new file"

@@ -59,14 +59,9 @@ final class PrivateKey extends RSA implements Common\PrivateKey
      */
     protected array $coefficients;
 
-    /**
-     * Private Exponent
-     */
     protected BigInteger $privateExponent;
 
     /**
-     * RSADP
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-5.1.2 RFC3447#section-5.1.2}.
      */
     private function rsadp(BigInteger $c): BigInteger
@@ -78,8 +73,6 @@ final class PrivateKey extends RSA implements Common\PrivateKey
     }
 
     /**
-     * RSASP1
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-5.2.1 RFC3447#section-5.2.1}.
      */
     private function rsasp1(BigInteger $m): BigInteger
@@ -90,9 +83,6 @@ final class PrivateKey extends RSA implements Common\PrivateKey
         return $this->exponentiate($m);
     }
 
-    /**
-     * Exponentiate
-     */
     private function exponentiate(BigInteger $x): BigInteger
     {
         switch (true) {
@@ -184,8 +174,6 @@ final class PrivateKey extends RSA implements Common\PrivateKey
     }
 
     /**
-     * EMSA-PSS-ENCODE
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-9.1.1 RFC3447#section-9.1.1}.
      */
     private function emsa_pss_encode(string $m, int $emBits): string
@@ -214,8 +202,6 @@ final class PrivateKey extends RSA implements Common\PrivateKey
     }
 
     /**
-     * RSASSA-PSS-SIGN
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-8.1.1 RFC3447#section-8.1.1}.
      */
     private function rsassa_pss_sign(string $m): string
@@ -235,8 +221,6 @@ final class PrivateKey extends RSA implements Common\PrivateKey
     }
 
     /**
-     * RSASSA-PKCS1-V1_5-SIGN
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-8.2.1 RFC3447#section-8.2.1}.
      */
     private function rsassa_pkcs1_v1_5_sign(string $m): string
@@ -299,8 +283,6 @@ final class PrivateKey extends RSA implements Common\PrivateKey
     }
 
     /**
-     * RSAES-PKCS1-V1_5-DECRYPT
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-7.2.2 RFC3447#section-7.2.2}.
      */
     private function rsaes_pkcs1_v1_5_decrypt(string $c): string
@@ -331,8 +313,6 @@ final class PrivateKey extends RSA implements Common\PrivateKey
     }
 
     /**
-     * RSAES-OAEP-DECRYPT
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-7.1.2 RFC3447#section-7.1.2}.  The fact that the error
      * messages aren't distinguishable from one another hinders debugging, but, to quote from RFC3447#section-7.1.2:
      *

@@ -279,8 +279,6 @@ abstract class ASN1
     private static int $recursionDepth = 128;
 
     /**
-     * Decode the tag
-     *
      * Returns the class, whether or not the tag is primitive or constructed and the tag number
      *
      * @return array{
@@ -329,8 +327,6 @@ abstract class ASN1
     }
 
     /**
-     * Decode the length
-     *
      * Returns null if the length is of the indefinite form
      */
     public static function decodeLength(string $encoded, int &$encoded_pos = 0, ?int $end = null): ?int
@@ -890,8 +886,6 @@ abstract class ASN1
     }
 
     /**
-     * Use Encoded Cache
-     *
      * The encoded cache is only used when encoding ASN.1 stuff
      */
     public static function useEncodedCache(): void
@@ -900,8 +894,6 @@ abstract class ASN1
     }
 
     /**
-     * Ignore Encoded Cache
-     *
      * The encoded cache is only used when encoding ASN.1 stuff
      */
     public static function ignoreEncodedCache(): void
@@ -910,8 +902,6 @@ abstract class ASN1
     }
 
     /**
-     * Disable Cache Invalidation
-     *
      * X.509 extensions are stored as octet strings but phpseclib decodes those based on the extension name.
      * This re-assignment would normally invalidate the cache.
      */
@@ -921,8 +911,6 @@ abstract class ASN1
     }
 
     /**
-     * Enable Cache Invalidation
-     *
      * If you change (for example) the certificate start date the cache'd data should be invalidated for that and for
      * everything up the chain
      */
@@ -1592,8 +1580,6 @@ abstract class ASN1
     }
 
     /**
-     * Load OIDs
-     *
      * Load the relevant OIDs for a particular ASN.1 semantic mapping.
      * Previously loaded OIDs are retained.
      *
@@ -1614,9 +1600,6 @@ abstract class ASN1
         self::$oids = array_flip(self::$reverseOIDs);
     }
 
-    /**
-     * Load All OIDs
-     */
     private static function loadAllOIDs(): void
     {
         if (self::$allOIDsLoaded) {

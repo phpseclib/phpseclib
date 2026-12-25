@@ -87,9 +87,6 @@ class Prime extends Base
      */
     protected PrimeInteger $eight;
 
-    /**
-     * The modulo
-     */
     protected BigInteger $modulo;
 
     /**
@@ -463,8 +460,6 @@ class Prime extends Base
     }
 
     /**
-     * Multiply and Add Points
-     *
      * Adapted from:
      * https://github.com/indutny/elliptic/blob/725bd91/lib/elliptic/curve/base.js#L125
      *

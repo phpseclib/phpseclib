@@ -66,8 +66,6 @@ abstract class AsymmetricKey implements \Stringable
     private static array $plugins = [];
 
     /**
-     * Invisible plugins
-     *
      * @var array<string, list<class-string>>
      * @see self::initialize_static_variables()
      */
@@ -106,9 +104,6 @@ abstract class AsymmetricKey implements \Stringable
      */
     abstract protected static function onLoad(#[\SensitiveParameter] array $components): self;
 
-    /**
-     * The constructor
-     */
     protected function __construct()
     {
         self::initialize_static_variables();
@@ -116,9 +111,6 @@ abstract class AsymmetricKey implements \Stringable
         $this->hash = new Hash('sha256');
     }
 
-    /**
-     * Initialize static variables
-     */
     protected static function initialize_static_variables(): void
     {
         if (!isset(self::$zero)) {
@@ -315,9 +307,6 @@ abstract class AsymmetricKey implements \Stringable
         return $key;
     }
 
-    /**
-     * Validate Plugin
-     */
     protected static function validatePlugin(string $format, string $type, ?string $method = null): string
     {
         $type = strtolower($type);
@@ -332,9 +321,6 @@ abstract class AsymmetricKey implements \Stringable
         return $type;
     }
 
-    /**
-     * Load Plugins
-     */
     private static function loadPlugins(string $format): void
     {
         if (!isset(self::$plugins[static::ALGORITHM][$format])) {
