@@ -97,6 +97,7 @@ class DES extends BlockCipher
      *
      * @see self::setupKey()
      * @see self::processBlock()
+     * @var 1|3
      */
     protected int $des_rounds = 1;
 
@@ -1221,27 +1222,24 @@ class DES extends BlockCipher
             }
         }
 
-        switch ($this->des_rounds) {
-            case 3: // 3DES keys
-                $this->keys = [
-                    self::ENCRYPT => array_merge(
-                        $keys[0][self::ENCRYPT],
-                        $keys[1][self::DECRYPT],
-                        $keys[2][self::ENCRYPT]
-                    ),
-                    self::DECRYPT => array_merge(
-                        $keys[2][self::DECRYPT],
-                        $keys[1][self::ENCRYPT],
-                        $keys[0][self::DECRYPT]
-                    ),
-                ];
-                break;
-            default: // DES keys
-                $this->keys = [
-                    self::ENCRYPT => $keys[0][self::ENCRYPT],
-                    self::DECRYPT => $keys[0][self::DECRYPT],
-                ];
-        }
+        $this->keys = match ($this->des_rounds) {
+            1 => [ // DES keys
+                self::ENCRYPT => $keys[0][self::ENCRYPT],
+                self::DECRYPT => $keys[0][self::DECRYPT],
+            ],
+            3 => [ // 3DES keys
+                self::ENCRYPT => array_merge(
+                    $keys[0][self::ENCRYPT],
+                    $keys[1][self::DECRYPT],
+                    $keys[2][self::ENCRYPT]
+                ),
+                self::DECRYPT => array_merge(
+                    $keys[2][self::DECRYPT],
+                    $keys[1][self::ENCRYPT],
+                    $keys[0][self::DECRYPT]
+                ),
+            ],
+        };
     }
 
     /**

@@ -93,7 +93,7 @@ trait Extension
             'netscape-comment' => Maps\netscape_comment::MAP,
             'netscape-ca-policy-url' => Maps\netscape_ca_policy_url::MAP,
 
-            // the following OIDs are unsupported but we don't want them to give notices when calling saveX509().
+            // the following OIDs are unsupported but we don't want them to be removed when saving.
 
             'entrustVersInfo' => true,
             // http://support.microsoft.com/kb/287547
@@ -319,6 +319,10 @@ trait Extension
                 $map = ['type' => ASN1::TYPE_ANY];
             }
             if (!isset($map)) {
+                // there's no mapping to encode this extension with. getMapping() lists the supported extensions by
+                // name, so one that's set by its numeric OID can end up here too
+                // TODO: decide if this should throw an exception instead of silently removing the extension,
+                // especially when the extension is critical
                 unset($extensions[$i]);
                 continue;
             } else {
