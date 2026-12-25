@@ -62,14 +62,8 @@ class Stream
      */
     private SFTP $sftp;
 
-    /**
-     * Path
-     */
     private string $path;
 
-    /**
-     * Mode
-     */
     private string $mode;
 
     /**
@@ -77,9 +71,6 @@ class Stream
      */
     private int $pos;
 
-    /**
-     * Size
-     */
     private ?int $size = null;
 
     /**
@@ -120,10 +111,6 @@ class Stream
         return stream_wrapper_register($protocol, static::class);
     }
 
-    /**
-     * The Constructor
-     *
-     */
     public function __construct()
     {
         if (defined('NET_SFTP_STREAM_LOGGING')) {

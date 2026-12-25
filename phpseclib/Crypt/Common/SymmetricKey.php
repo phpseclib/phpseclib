@@ -169,8 +169,6 @@ abstract class SymmetricKey
     protected int $key_length = -1;
 
     /**
-     * Mode Map
-     *
      * @see self::__construct()
      */
     public const MODE_MAP = [
@@ -242,8 +240,6 @@ abstract class SymmetricKey
     protected int $block_size = 16;
 
     /**
-     * The Key
-     *
      * @see self::setKey()
      */
     protected ?string $key = null;
@@ -458,8 +454,6 @@ abstract class SymmetricKey
     private static array $openssl_cipher_methods;
 
     /**
-     * Poly1305 Key
-     *
      * @see self::setPoly1305Key()
      * @see self::poly1305()
      */
@@ -484,8 +478,6 @@ abstract class SymmetricKey
     private ?string $origIV = null;
 
     /**
-     * Nonce
-     *
      * Only used with GCM. We could re-use setIV() but nonce's can be of a different length and
      * toggling between GCM and other modes could be more complicated if we re-used setIV()
      *
@@ -506,8 +498,6 @@ abstract class SymmetricKey
     protected static bool $use_reg_intval;
 
     /**
-     * Default Constructor.
-     *
      * $mode could be:
      *
      * - ecb
@@ -567,9 +557,6 @@ abstract class SymmetricKey
         static::initialize_static_variables();
     }
 
-    /**
-     * Initialize static variables
-     */
     protected static function initialize_static_variables(): void
     {
         self::$use_reg_intval = PHP_VERSION_ID < 80500 || PHP_INT_SIZE === 8;
@@ -2967,9 +2954,6 @@ abstract class SymmetricKey
         return array_flip(self::MODE_MAP)[$this->mode];
     }
 
-    /**
-     * Is the continuous buffer enabled?
-     */
     public function continuousBufferEnabled(): bool
     {
         return $this->continuousBuffer;

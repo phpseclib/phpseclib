@@ -66,8 +66,6 @@ class Binary extends Base
     protected BinaryInteger $one;
 
     /**
-     * The modulo
-     *
      * @var list<int>
      */
     protected array $modulo;

@@ -28,9 +28,6 @@ use phpseclib4\Math\PrimeField\Integer;
  */
 class PrimeField extends FiniteField
 {
-    /**
-     * Instance Counter
-     */
     private static int $instanceCounter = 0;
 
     /**
@@ -38,9 +35,6 @@ class PrimeField extends FiniteField
      */
     protected int $instanceID;
 
-    /**
-     * Default constructor
-     */
     public function __construct(BigInteger $modulo)
     {
         if (!$modulo->isPrime()) {

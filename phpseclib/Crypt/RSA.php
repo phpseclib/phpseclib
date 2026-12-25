@@ -183,9 +183,6 @@ abstract class RSA extends AsymmetricKey
      */
     protected ?int $sLen = null;
 
-    /**
-     * Label
-     */
     protected string $label = '';
 
     /**
@@ -220,9 +217,6 @@ abstract class RSA extends AsymmetricKey
      */
     private static int $defaultExponent = 65537;
 
-    /**
-     * Enable Blinding?
-     */
     protected static bool $enableBlinding = true;
 
     /**
@@ -231,8 +225,6 @@ abstract class RSA extends AsymmetricKey
     protected static bool $autoSaltLength = true;
 
     /**
-     * Smallest Prime
-     *
      * Per <http://cseweb.ucsd.edu/~hovav/dist/survey.pdf#page=5>, this number ought not result in primes smaller
      * than 256 bits. As a consequence if the key you're trying to create is 1024 bits and you've set smallestPrime
      * to 384 bits then you're going to get a 384 bit prime and a 640 bit prime (384 + 1024 % 384). At least if
@@ -242,14 +234,9 @@ abstract class RSA extends AsymmetricKey
      */
     private static int $smallestPrime = 4096;
 
-    /**
-     * Public Exponent
-     */
     protected BigInteger $publicExponent;
 
     /**
-     * Forced Engine
-     *
      * @see self::forceEngine()
      */
     protected static ?string $forcedEngine = null;
@@ -478,8 +465,6 @@ abstract class RSA extends AsymmetricKey
     }
 
     /**
-     * Constructor
-     *
      * PublicKey and PrivateKey objects can only be created from abstract RSA class
      */
     protected function __construct()
@@ -516,8 +501,6 @@ abstract class RSA extends AsymmetricKey
     }
 
     /**
-     * EMSA-PKCS1-V1_5-ENCODE
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-9.2 RFC3447#section-9.2}.
      */
     protected function emsa_pkcs1_v1_5_encode(string $m, int $emLen): string
@@ -560,8 +543,6 @@ abstract class RSA extends AsymmetricKey
     }
 
     /**
-     * EMSA-PKCS1-V1_5-ENCODE (without NULL)
-     *
      * Quoting https://tools.ietf.org/html/rfc8017#page-65,
      *
      * "The parameters field associated with id-sha1, id-sha224, id-sha256,
@@ -611,8 +592,6 @@ abstract class RSA extends AsymmetricKey
     }
 
     /**
-     * MGF1
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#appendix-B.2.1 RFC3447#appendix-B.2.1}.
      */
     protected function mgf1(string $mgfSeed, int $maskLen): string

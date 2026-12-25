@@ -44,9 +44,6 @@ use function substr_replace;
  */
 class BinaryField extends FiniteField
 {
-    /**
-     * Instance Counter
-     */
     private static int $instanceCounter = 0;
 
     /**
@@ -56,9 +53,6 @@ class BinaryField extends FiniteField
 
     private readonly BigInteger $randomMax;
 
-    /**
-     * Default constructor
-     */
     public function __construct(int ...$indices)
     {
         $m = array_shift($indices);

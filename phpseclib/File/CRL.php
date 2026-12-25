@@ -426,17 +426,11 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $this->setThisDate($date);
     }
 
-    /**
-     * Set this date
-     */
     public function setThisDate(\DateTimeInterface|string $date): void
     {
         $this->crl['tbsCertList']['thisUpdate'] = ASN1::formatTime($date);
     }
 
-    /**
-     * Set next date
-     */
     public function setNextDate(\DateTimeInterface|string $date): void
     {
         $this->crl['tbsCertList']['nextUpdate'] = ASN1::formatTime($date);
@@ -894,8 +888,6 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     }
 
     /**
-     * Validate a signature
-     *
      * Returns true if the signature is verified, false if it is not correct or on error
      *
      * The behavior of this function is inspired by {@link http://php.net/openssl-verify openssl_verify}.

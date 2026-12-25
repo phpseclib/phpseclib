@@ -22,8 +22,6 @@ namespace phpseclib4\Math\Common\FiniteField;
 abstract class Integer implements \JsonSerializable
 {
     /**
-     * JSON Serialize
-     *
      * Will be called, automatically, when json_encode() is called on a BigInteger object.
      *
      * PHP Serialize isn't supported because unserializing would require the factory be

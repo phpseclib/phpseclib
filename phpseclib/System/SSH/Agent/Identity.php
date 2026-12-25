@@ -70,8 +70,6 @@ class Identity implements PrivateKey
     private PublicKey $key;
 
     /**
-     * Key Blob
-     *
      * @see self::sign()
      */
     private string $key_blob;
@@ -92,14 +90,9 @@ class Identity implements PrivateKey
      */
     private int $flags = 0;
 
-    /**
-     * Comment
-     */
     private ?string $comment = null;
 
     /**
-     * Curve Aliases
-     *
      * @var array<string, string>
      */
     private static array $curveAliases = [
@@ -110,8 +103,6 @@ class Identity implements PrivateKey
     ];
 
     /**
-     * Default Constructor.
-     *
      * @param resource $fsock
      */
     public function __construct($fsock)
@@ -171,8 +162,6 @@ class Identity implements PrivateKey
     }
 
     /**
-     * Get Public Key
-     *
      * Wrapper for $this->key->getPublicKey()
      */
     public function getPublicKey(): PublicKey

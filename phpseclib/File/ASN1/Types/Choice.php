@@ -48,9 +48,6 @@ class Choice implements \ArrayAccess, \Countable, \Iterator, BaseType, \Stringab
     private bool $forcedCache = false;
     private bool $iteratorStart = true;
 
-    /**
-     * Constructor
-     */
     public function __construct(public string $index, public mixed $value)
     {
     }

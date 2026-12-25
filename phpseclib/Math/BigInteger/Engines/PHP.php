@@ -92,8 +92,6 @@ abstract class PHP extends Engine
     /**#@-*/
 
     /**
-     * Karatsuba Cutoff
-     *
      * At what point do we switch between Karatsuba multiplication and schoolbook long multiplication?
      */
     public const KARATSUBA_CUTOFF = 25;
@@ -121,8 +119,6 @@ abstract class PHP extends Engine
     protected string|array $value;
 
     /**
-     * Default constructor
-     *
      * @param int|string|\GMP $x integer Base-10 number or base-$base number if $base set.
      * @see parent::__construct()
      */
@@ -759,8 +755,6 @@ abstract class PHP extends Engine
     }
 
     /**
-     * Normalize
-     *
      * Removes leading zeros and truncates (if necessary) to maintain the appropriate precision
      *
      * @template T of PHP
@@ -842,8 +836,6 @@ abstract class PHP extends Engine
     }
 
     /**
-     * Trim
-     *
      * Removes leading zeros
      *
      * @param list<int> $value
@@ -912,8 +904,6 @@ abstract class PHP extends Engine
     }
 
     /**
-     * Array Repeat
-     *
      * @return list<int>
      */
     protected static function array_repeat(int $input, int $multiplier): array
@@ -1173,9 +1163,6 @@ abstract class PHP extends Engine
         return $temp;
     }
 
-    /**
-     * Is Odd?
-     */
     public function isOdd(): bool
     {
         return isset($this->value[0]) && ($this->value[0] & 1);
@@ -1196,17 +1183,12 @@ abstract class PHP extends Engine
         return (bool) ($this->value[$digit] & (1 << $bit));
     }
 
-    /**
-     * Is Negative?
-     */
     public function isNegative(): bool
     {
         return $this->is_negative;
     }
 
     /**
-     * Negate
-     *
      * Given $k, returns -$k
      *
      * @return static
@@ -1221,8 +1203,6 @@ abstract class PHP extends Engine
     }
 
     /**
-     * Bitwise Split
-     *
      * Splits BigInteger's into chunks of $split bits
      *
      * @return list<static>

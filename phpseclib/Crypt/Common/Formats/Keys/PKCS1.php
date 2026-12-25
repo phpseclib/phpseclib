@@ -41,9 +41,6 @@ use function trim;
  */
 abstract class PKCS1 extends PKCS
 {
-    /**
-     * Default encryption algorithm
-     */
     private static string $defaultEncryptionAlgorithm = 'AES-128-CBC';
 
     /**

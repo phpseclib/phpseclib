@@ -63,18 +63,12 @@ use function strrev;
  */
 trait Common
 {
-    /**
-     * Use Named Curves
-     */
     private static bool $useNamedCurves = true;
 
     private static bool $oidsLoaded = false;
 
     private static ?BaseCurve $implicitCurve = null;
 
-    /**
-     * Initialize static variables
-     */
     private static function initialize_static_variables(): void
     {
         if (!self::$oidsLoaded) {
@@ -291,8 +285,6 @@ trait Common
     }
 
     /**
-     * Encode Parameters
-     *
      * @param array{namedCurve?: bool, ...} $options
      * @return string|array{namedCurve: string}|array{
      *     specifiedCurve: array{
@@ -537,8 +529,6 @@ trait Common
     }
 
     /**
-     * Use Specified Curve
-     *
      * A specified curve has all the coefficients, the base points, etc, explicitly included.
      * A specified curve is a more verbose way of representing a curve
      */
@@ -548,8 +538,6 @@ trait Common
     }
 
     /**
-     * Use Named Curve
-     *
      * A named curve does not include any parameters. It is up to the EC parameters to
      * know what the coefficients, the base points, etc, are from the name of the curve.
      * A named curve is a more concise way of representing a curve

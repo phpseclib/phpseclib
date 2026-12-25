@@ -80,8 +80,6 @@ class BCMath extends Engine
     }
 
     /**
-     * Default constructor
-     *
      * @param int|string|\GMP $x integer Base-10 number or base-$base number if $base set.
      * @see parent::__construct()
      */
@@ -446,8 +444,6 @@ class BCMath extends Engine
     }
 
     /**
-     * Normalize
-     *
      * Removes leading zeros and truncates (if necessary) to maintain the appropriate precision
      */
     protected function normalize(BCMath $result): static
@@ -614,8 +610,6 @@ class BCMath extends Engine
     }
 
     /**
-     * Set Bitmask
-     *
      * @see self::setPrecision()
      */
     protected static function setBitmask(int $bits): static
@@ -624,9 +618,6 @@ class BCMath extends Engine
         return $temp->add(static::$one[static::class]);
     }
 
-    /**
-     * Is Odd?
-     */
     public function isOdd(): bool
     {
         // @phpstan-ignore binaryOp.invalid (The last character of the normalized decimal integer is one digit, 0-9; its modulo is safe on 32-bit and 64-bit PHP.)
@@ -646,17 +637,12 @@ class BCMath extends Engine
         ) >= 0;
     }
 
-    /**
-     * Is Negative?
-     */
     public function isNegative(): bool
     {
         return strlen($this->value) && $this->value[0] === '-';
     }
 
     /**
-     * Negate
-     *
      * Given $k, returns -$k
      */
     public function negate(): static

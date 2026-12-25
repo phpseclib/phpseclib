@@ -75,14 +75,8 @@ class Salsa20 extends StreamCipher
      */
     protected array $debuffer;
 
-    /**
-     * Counter
-     */
     protected int $counter = 0;
 
-    /**
-     * Using Generated Poly1305 Key
-     */
     protected bool $usingGeneratedPoly1305Key = false;
 
     /**
@@ -404,9 +398,6 @@ class Salsa20 extends StreamCipher
         return $ciphertext;
     }
 
-    /**
-     * Left Rotate
-     */
     protected static function leftRotate(int $x, int $n): int
     {
         if (PHP_INT_SIZE === 8) {
