@@ -13,8 +13,6 @@
 
 To report a security vulnerability, please use [GitHub's private vulnerability reporting](https://github.com/phpseclib/phpseclib/security/advisories/new). Your report becomes a draft security advisory, which may be published as you wrote it once the vulnerability is fixed.
 
-If you can't use GitHub, you can use the [Tidelift security contact](https://tidelift.com/security) instead.
-
 ### One vulnerability per report
 
 If you've found several vulnerabilities, report each one separately, even if they're in the same class or you found them the same way. Each one is fixed, published and, where it qualifies, assigned a CVE on its own, and a report that bundles several can't be accepted for some of them and declined for the rest. Reports that cover more than one vulnerability may be closed with a request to split them up.
