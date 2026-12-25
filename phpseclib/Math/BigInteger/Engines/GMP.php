@@ -589,9 +589,6 @@ class GMP extends Engine
         return $s;
     }
 
-    /**
-     * Is Odd?
-     */
     public function isOdd(): bool
     {
         return gmp_testbit($this->value, 0);
@@ -605,9 +602,6 @@ class GMP extends Engine
         return gmp_testbit($this->value, $x);
     }
 
-    /**
-     * Is Negative?
-     */
     public function isNegative(): bool
     {
         return gmp_sign($this->value) === -1;

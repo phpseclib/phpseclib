@@ -32,9 +32,6 @@ use function strlen;
  */
 abstract class Base
 {
-    /**
-     * The Order
-     */
     protected BigInteger $order;
 
     /**

@@ -38,8 +38,6 @@ abstract class PuTTY extends Progenitor
     use Common;
 
     /**
-     * Public Handler
-     *
      * @var string
      */
     public const PUBLIC_HANDLER = OpenSSH::class;

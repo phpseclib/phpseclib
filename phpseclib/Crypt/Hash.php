@@ -101,8 +101,6 @@ class Hash implements \Stringable
     public const PADDING_SHAKE = 3;
 
     /**
-     * Padding Type
-     *
      * Only used by SHA3
      */
     private int $paddingType = 0;
@@ -130,15 +128,11 @@ class Hash implements \Stringable
     private string|array $algo;
 
     /**
-     * Key
-     *
      * @see self::setKey()
      */
     private ?string $key = null;
 
     /**
-     * Nonce
-     *
      * @see self::setNonce()
      */
     private ?string $nonce = null;
@@ -151,8 +145,6 @@ class Hash implements \Stringable
     private array $parameters = [];
 
     /**
-     * Computed Key
-     *
      * @see self::_computeKey()
      */
     private ?string $computedKey = null;
@@ -176,8 +168,6 @@ class Hash implements \Stringable
     private string $ipad;
 
     /**
-     * Recompute AES Key
-     *
      * Used only for umac
      *
      * @see self::hash()
@@ -198,9 +188,6 @@ class Hash implements \Stringable
      */
     private string $pad;
 
-    /**
-     * Block Size
-     */
     private int $blockSize;
 
     /**#@+

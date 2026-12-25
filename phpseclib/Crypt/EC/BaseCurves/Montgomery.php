@@ -77,14 +77,8 @@ class Montgomery extends Base
      */
     protected array $p;
 
-    /**
-     * The modulo
-     */
     protected BigInteger $modulo;
 
-    /**
-     * The Order
-     */
     protected BigInteger $order;
 
     /**

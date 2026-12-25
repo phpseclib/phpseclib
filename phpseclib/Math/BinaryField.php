@@ -44,9 +44,6 @@ use function substr_replace;
  */
 class BinaryField extends FiniteField
 {
-    /**
-     * Instance Counter
-     */
     private static int $instanceCounter = 0;
 
     /**

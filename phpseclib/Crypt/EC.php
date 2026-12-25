@@ -103,9 +103,6 @@ abstract class EC extends AsymmetricKey
      */
     protected string $shortFormat = 'ASN1';
 
-    /**
-     * Curve Name
-     */
     protected string $curveName;
 
     protected ?string $context = null;
@@ -116,8 +113,6 @@ abstract class EC extends AsymmetricKey
     protected string $sigFormat;
 
     /**
-     * Forced Engine
-     *
      * @see parent::forceEngine()
      */
     protected static ?string $forcedEngine = null;

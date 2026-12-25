@@ -70,8 +70,6 @@ class Identity implements PrivateKey
     private PublicKey $key;
 
     /**
-     * Key Blob
-     *
      * @see self::sign()
      */
     private string $key_blob;
@@ -95,8 +93,6 @@ class Identity implements PrivateKey
     private ?string $comment = null;
 
     /**
-     * Curve Aliases
-     *
      * @var array<string, string>
      */
     private static array $curveAliases = [

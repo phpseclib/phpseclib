@@ -47,9 +47,6 @@ class TwistedEdwards extends Base
      */
     protected PrimeField $factory;
 
-    /**
-     * The modulo
-     */
     protected BigInteger $modulo;
 
     /**

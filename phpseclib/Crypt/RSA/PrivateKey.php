@@ -59,9 +59,6 @@ final class PrivateKey extends RSA implements Common\PrivateKey
      */
     protected array $coefficients;
 
-    /**
-     * Private Exponent
-     */
     protected BigInteger $privateExponent;
 
     /**

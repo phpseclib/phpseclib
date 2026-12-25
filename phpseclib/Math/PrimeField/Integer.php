@@ -72,22 +72,16 @@ class Integer extends Base
     protected static array $reduce = [];
 
     /**
-     * Zero
-     *
      * @var BigInteger[]
      */
     protected static array $zero = [];
 
     /**
-     * One
-     *
      * @var BigInteger[]
      */
     protected static array $one = [];
 
     /**
-     * Two
-     *
      * @var BigInteger[]
      */
     protected static array $two = [];
@@ -335,9 +329,6 @@ class Integer extends Base
         return new static($this->instanceID, $r);
     }
 
-    /**
-     * Is Odd?
-     */
     public function isOdd(): bool
     {
         return $this->value->isOdd();

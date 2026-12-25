@@ -77,9 +77,6 @@ class Salsa20 extends StreamCipher
 
     protected int $counter = 0;
 
-    /**
-     * Using Generated Poly1305 Key
-     */
     protected bool $usingGeneratedPoly1305Key = false;
 
     /**

@@ -75,9 +75,6 @@ abstract class DH extends AsymmetricKey
      */
     protected BigInteger $base;
 
-    /**
-     * Public Key
-     */
     protected BigInteger $publicKey;
 
     /**

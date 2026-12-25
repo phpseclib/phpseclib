@@ -87,9 +87,6 @@ class Prime extends Base
      */
     protected PrimeInteger $eight;
 
-    /**
-     * The modulo
-     */
     protected BigInteger $modulo;
 
     /**

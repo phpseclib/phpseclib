@@ -217,9 +217,6 @@ abstract class RSA extends AsymmetricKey
      */
     private static int $defaultExponent = 65537;
 
-    /**
-     * Enable Blinding?
-     */
     protected static bool $enableBlinding = true;
 
     /**
@@ -228,8 +225,6 @@ abstract class RSA extends AsymmetricKey
     protected static bool $autoSaltLength = true;
 
     /**
-     * Smallest Prime
-     *
      * Per <http://cseweb.ucsd.edu/~hovav/dist/survey.pdf#page=5>, this number ought not result in primes smaller
      * than 256 bits. As a consequence if the key you're trying to create is 1024 bits and you've set smallestPrime
      * to 384 bits then you're going to get a 384 bit prime and a 640 bit prime (384 + 1024 % 384). At least if
@@ -239,14 +234,9 @@ abstract class RSA extends AsymmetricKey
      */
     private static int $smallestPrime = 4096;
 
-    /**
-     * Public Exponent
-     */
     protected BigInteger $publicExponent;
 
     /**
-     * Forced Engine
-     *
      * @see self::forceEngine()
      */
     protected static ?string $forcedEngine = null;
@@ -553,8 +543,6 @@ abstract class RSA extends AsymmetricKey
     }
 
     /**
-     * EMSA-PKCS1-V1_5-ENCODE (without NULL)
-     *
      * Quoting https://tools.ietf.org/html/rfc8017#page-65,
      *
      * "The parameters field associated with id-sha1, id-sha224, id-sha256,

@@ -306,15 +306,11 @@ class SSH2 implements \Stringable
     private array $debugMessages = [];
 
     /**
-     * Server Identifier
-     *
      * @see self::getServerIdentification()
      */
     protected string $server_identifier = '';
 
     /**
-     * Raw Server Identifier
-     *
      * @see self::getRawServerIdentification()
      */
     protected string $raw_server_identifier;
@@ -356,16 +352,12 @@ class SSH2 implements \Stringable
     private int $kex_dh_group_size_max = 4096;
 
     /**
-     * Server Host Key Algorithms
-     *
      * @var list<string>
      * @see self::getServerHostKeyAlgorithms()
      */
     private array $server_host_key_algorithms;
 
     /**
-     * Supported Private Key Algorithms
-     *
      * In theory this should be the same as the Server Host Key Algorithms but, in practice,
      * some servers (eg. Azure) will support rsa-sha2-512 as a server host key algorithm but
      * not a private key algorithm
@@ -376,63 +368,47 @@ class SSH2 implements \Stringable
     private array $supported_private_key_algorithms;
 
     /**
-     * Encryption Algorithms: Client to Server
-     *
      * @var list<string>
      * @see self::getEncryptionAlgorithmsClient2Server()
      */
     private array $encryption_algorithms_client_to_server;
 
     /**
-     * Encryption Algorithms: Server to Client
-     *
      * @var list<string>
      * @see self::getEncryptionAlgorithmsServer2Client()
      */
     private array $encryption_algorithms_server_to_client;
 
     /**
-     * MAC Algorithms: Client to Server
-     *
      * @var list<string>
      * @see self::getMACAlgorithmsClient2Server()
      */
     private array $mac_algorithms_client_to_server;
 
     /**
-     * MAC Algorithms: Server to Client
-     *
      * @var list<string>
      * @see self::getMACAlgorithmsServer2Client()
      */
     private array $mac_algorithms_server_to_client;
 
     /**
-     * Compression Algorithms: Client to Server
-     *
      * @var list<string>
      * @see self::getCompressionAlgorithmsClient2Server()
      */
     private array $compression_algorithms_client_to_server;
 
     /**
-     * Compression Algorithms: Server to Client
-     *
      * @var list<string>
      * @see self::getCompressionAlgorithmsServer2Client()
      */
     private array $compression_algorithms_server_to_client;
 
     /**
-     * Languages: Server to Client
-     *
      * @var list<string>
      */
     private array $languages_server_to_client;
 
     /**
-     * Languages: Client to Server
-     *
      * @var list<string>
      */
     private array $languages_client_to_server;
@@ -585,8 +561,6 @@ class SSH2 implements \Stringable
     private ?int $hmac_size = null;
 
     /**
-     * Server Public Host Key
-     *
      * @see self::getServerPublicHostKey()
      */
     private string $server_public_host_key;
@@ -605,8 +579,6 @@ class SSH2 implements \Stringable
     private ?string $session_id = null;
 
     /**
-     * Exchange hash
-     *
      * The current exchange hash
      *
      * @see self::key_exchange()
@@ -632,8 +604,6 @@ class SSH2 implements \Stringable
     private int $get_seq_no = 0;
 
     /**
-     * Server Channels
-     *
      * Maps client channels to server channels
      *
      * @var array<int, int>
@@ -666,8 +636,6 @@ class SSH2 implements \Stringable
     private array $channel_buffers_write = [];
 
     /**
-     * Channel Status
-     *
      * Contains the type of the last sent message
      *
      * @var array<int, int>
@@ -676,8 +644,6 @@ class SSH2 implements \Stringable
     protected array $channel_status = [];
 
     /**
-     * Exit Signal Exceptions
-     *
      * @var array<int, SSHChannelExitSignalException>
      * @see self::get_channel_packet()
      */
@@ -701,24 +667,18 @@ class SSH2 implements \Stringable
     protected array $packet_size_client_to_server = [];
 
     /**
-     * Message Number Log
-     *
      * @var list<string>
      * @see self::getLog()
      */
     private array $message_number_log = [];
 
     /**
-     * Message Log
-     *
      * @var list<string>
      * @see self::getLog()
      */
     private array $message_log = [];
 
     /**
-     * The Window Size
-     *
      * Bytes the other party can send before it must wait for the window to be adjusted (0x7FFFFFFF = 2GB)
      *
      * @see self::send_channel_packet()
@@ -739,8 +699,6 @@ class SSH2 implements \Stringable
     private int $window_resize = 0x40000000;
 
     /**
-     * Window size, server to client
-     *
      * Window size indexed by channel
      *
      * @var array<int, int>
@@ -749,8 +707,6 @@ class SSH2 implements \Stringable
     protected array $window_size_server_to_client = [];
 
     /**
-     * Window size, client to server
-     *
      * Window size indexed by channel
      *
      * @var array<int, int>
@@ -777,8 +733,6 @@ class SSH2 implements \Stringable
     private string $signature_format = '';
 
     /**
-     * Interactive Buffer
-     *
      * @see self::read()
      */
     private string $interactiveBuffer = '';
@@ -794,8 +748,6 @@ class SSH2 implements \Stringable
     private int $log_size = 0;
 
     /**
-     * Timeout
-     *
      * Is overwritten by the constructor BUT if you're mocking the object
      * the constructor may be bypassed, hence our setting it to -1 initially
      *
@@ -878,8 +830,6 @@ class SSH2 implements \Stringable
     private string $stdErrorLog = '';
 
     /**
-     * The Last Interactive Response
-     *
      * @see self::_keyboard_interactive_process()
      */
     private string $last_interactive_response = '';
@@ -911,22 +861,16 @@ class SSH2 implements \Stringable
     protected bool $is_timeout = false;
 
     /**
-     * Log Boundary
-     *
      * @see self::_format_log()
      */
     private string $log_boundary = ':';
 
     /**
-     * Log Long Width
-     *
      * @see self::_format_log()
      */
     private int $log_long_width = 65;
 
     /**
-     * Log Short Width
-     *
      * @see self::_format_log()
      */
     private int $log_short_width = 16;
@@ -966,8 +910,6 @@ class SSH2 implements \Stringable
     private int $windowRows = 24;
 
     /**
-     * Crypto Engine
-     *
      * @see self::setCryptoEngine()
      * @see self::_key_exchange()
      */
@@ -1019,9 +961,6 @@ class SSH2 implements \Stringable
      */
     private bool $login_credentials_finalized = false;
 
-    /**
-     * Binary Packet Buffer
-     */
     private ?object $binary_packet_buffer = null;
 
     /**
@@ -1064,14 +1003,8 @@ class SSH2 implements \Stringable
      */
     private \InflateContext $decompress_context;
 
-    /**
-     * Regenerate Compression Context
-     */
     private bool $regenerate_compression_context = false;
 
-    /**
-     * Regenerate Decompression Context
-     */
     private bool $regenerate_decompression_context = false;
 
     /**
@@ -1108,8 +1041,6 @@ class SSH2 implements \Stringable
     private bool $keyExchangeInProgress = false;
 
     /**
-     * KEX Buffer
-     *
      * If we're in the middle of a key exchange we want to buffer any additional packets we get until
      * the key exchange is over
      *
@@ -1121,8 +1052,6 @@ class SSH2 implements \Stringable
     private array $kex_buffer = [];
 
     /**
-     * Strict KEX Flag
-     *
      * If kex-strict-s-v00@openssh.com is present in the first KEX packet it need not
      * be present in subsequent packet
      *
@@ -3167,8 +3096,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Is timeout?
-     *
      * Did exec() or read() return because they timed out or because they encountered the end?
      */
     public function isTimeout(): bool
@@ -3704,8 +3631,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Because some binary packets need to be ignored...
-     *
      * @see self::filter()
      * @see self::key_exchange()
      */

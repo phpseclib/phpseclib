@@ -41,22 +41,15 @@ use function str_replace;
 abstract class PSS extends Progenitor
 {
     /**
-     * OID Name
-     *
      * @var string
      */
     public const OID_NAME = 'id-RSASSA-PSS';
 
     /**
-     * OID Value
-     *
      * @var string
      */
     public const OID_VALUE = '1.2.840.113549.1.1.10';
 
-    /**
-     * OIDs loaded
-     */
     private static bool $oidsLoaded = false;
 
     private static function initialize_static_variables(): void

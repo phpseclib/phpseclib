@@ -44,8 +44,6 @@ use function count;
 class KoblitzPrime extends Prime
 {
     /**
-     * Basis
-     *
      * @var list<array{a: BigInteger, b: BigInteger}>
      */
     public array $basis;

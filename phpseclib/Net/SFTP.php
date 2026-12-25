@@ -170,18 +170,11 @@ class SFTP extends SSH2
     private bool $use_request_id = false;
 
     /**
-     * The Packet Type
-     *
-     * The request ID exists in the off chance that a packet is sent out-of-order.  Of course, this library doesn't support
-     * concurrent actions, so it's somewhat academic, here.
-     *
      * @see self::_get_sftp_packet()
      */
     private int $packet_type = -1;
 
     /**
-     * Packet Buffer
-     *
      * @see self::_get_sftp_packet()
      */
     private string $packet_buffer = '';
@@ -235,16 +228,12 @@ class SFTP extends SSH2
     private string|bool $pwd = false;
 
     /**
-     * Packet Type Log
-     *
      * @var list<string>
      * @see self::getLog()
      */
     private array $packet_type_log = [];
 
     /**
-     * Packet Log
-     *
      * @var list<string>
      * @see self::getLog()
      */
@@ -289,8 +278,6 @@ class SFTP extends SSH2
     private array $sftp_errors = [];
 
     /**
-     * Stat Cache
-     *
      * Rather than always having to open a directory and close it immediately there after to see if a file is a directory
      * we'll cache the results.
      *
@@ -318,8 +305,6 @@ class SFTP extends SSH2
     private bool $use_stat_cache = true;
 
     /**
-     * Sort Options
-     *
      * @var array<int|string, int|string|true>
      * @see self::_comparator()
      * @see self::setListOrder()
@@ -651,7 +636,7 @@ class SFTP extends SSH2
     }
 
     /**
-     * If this is enabled then $sftp->pwd() will not return the canonicalized absolute path
+     * After this, $sftp->pwd() doesn't return the canonicalized absolute path
      */
     public function disablePathCanonicalization(): void
     {

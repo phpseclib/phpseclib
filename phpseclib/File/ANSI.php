@@ -53,14 +53,9 @@ class ANSI
      */
     private int $max_y;
 
-    /**
-     * Max History
-     */
     private int $max_history;
 
     /**
-     * History
-     *
      * @var list<string>
      */
     private array $history;

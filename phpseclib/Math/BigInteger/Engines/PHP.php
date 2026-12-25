@@ -92,8 +92,6 @@ abstract class PHP extends Engine
     /**#@-*/
 
     /**
-     * Karatsuba Cutoff
-     *
      * At what point do we switch between Karatsuba multiplication and schoolbook long multiplication?
      */
     public const KARATSUBA_CUTOFF = 25;
@@ -1165,9 +1163,6 @@ abstract class PHP extends Engine
         return $temp;
     }
 
-    /**
-     * Is Odd?
-     */
     public function isOdd(): bool
     {
         return isset($this->value[0]) && ($this->value[0] & 1);
@@ -1188,9 +1183,6 @@ abstract class PHP extends Engine
         return (bool) ($this->value[$digit] & (1 << $bit));
     }
 
-    /**
-     * Is Negative?
-     */
     public function isNegative(): bool
     {
         return $this->is_negative;

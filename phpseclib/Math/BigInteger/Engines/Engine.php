@@ -136,8 +136,6 @@ abstract class Engine implements \JsonSerializable, \Stringable
     protected bool $is_negative = false;
 
     /**
-     * Precision
-     *
      * @see static::setPrecision()
      */
     protected int $precision = -1;

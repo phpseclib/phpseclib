@@ -46,8 +46,6 @@ use function method_exists;
 class BigInteger implements \JsonSerializable, \Stringable
 {
     /**
-     * Main Engine
-     *
      * @var class-string<Engine>
      */
     private static string $mainEngine;
@@ -658,9 +656,6 @@ class BigInteger implements \JsonSerializable, \Stringable
         $this->value = clone $this->value;
     }
 
-    /**
-     * Is Odd?
-     */
     public function isOdd(): bool
     {
         return $this->value->isOdd();
@@ -674,9 +669,6 @@ class BigInteger implements \JsonSerializable, \Stringable
         return $this->value->testBit($x);
     }
 
-    /**
-     * Is Negative?
-     */
     public function isNegative(): bool
     {
         return $this->value->isNegative();

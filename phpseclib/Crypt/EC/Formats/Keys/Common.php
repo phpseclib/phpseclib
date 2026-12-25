@@ -63,9 +63,6 @@ use function strrev;
  */
 trait Common
 {
-    /**
-     * Use Named Curves
-     */
     private static bool $useNamedCurves = true;
 
     private static bool $oidsLoaded = false;

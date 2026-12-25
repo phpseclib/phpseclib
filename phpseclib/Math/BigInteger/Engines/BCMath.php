@@ -618,9 +618,6 @@ class BCMath extends Engine
         return $temp->add(static::$one[static::class]);
     }
 
-    /**
-     * Is Odd?
-     */
     public function isOdd(): bool
     {
         // @phpstan-ignore binaryOp.invalid (The last character of the normalized decimal integer is one digit, 0-9; its modulo is safe on 32-bit and 64-bit PHP.)
@@ -640,9 +637,6 @@ class BCMath extends Engine
         ) >= 0;
     }
 
-    /**
-     * Is Negative?
-     */
     public function isNegative(): bool
     {
         return strlen($this->value) && $this->value[0] === '-';

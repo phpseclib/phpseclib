@@ -66,8 +66,6 @@ abstract class AsymmetricKey implements \Stringable
     private static array $plugins = [];
 
     /**
-     * Invisible plugins
-     *
      * @var array<string, list<class-string>>
      * @see self::initialize_static_variables()
      */
