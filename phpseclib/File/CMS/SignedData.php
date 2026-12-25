@@ -80,6 +80,9 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
                 'encapContentInfo' => [
                     'eContentType' => 'id-data',
                 ],
+                // these are optional, so they're left out. as empty arrays, they'd be encoded as empty sets:
+                //'certificates' => [],
+                //'crls' => [],
                 'signerInfos' => []
             ]
         ];

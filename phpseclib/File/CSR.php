@@ -249,6 +249,9 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                corresponding to the extension type identified by extnID */
             $map = self::getAttrMapping("$id");
             if ($map === false) {
+                // there's no mapping to encode this attribute with. unsupported attributes of a loaded CSR end up here
+                // too, even though they still have their encoding, so saving it drops them and breaks its signature
+                // TODO: decide if this should throw an exception instead of silently removing the attribute
                 unset($attributes[$i]);
                 continue;
             } else {
