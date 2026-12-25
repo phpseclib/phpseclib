@@ -19,6 +19,16 @@ use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\StreamCipher;
 use phpseclib4\Exception\{BadDecryptionException, InvalidStateException, LengthException};
 
+use function hash_equals;
+use function implode;
+use function openssl_encrypt;
+use function pack;
+use function str_repeat;
+use function str_split;
+use function strlen;
+use function substr;
+use function unpack;
+
 /**
  * Pure-PHP implementation of Salsa20.
  *
@@ -42,22 +52,26 @@ class Salsa20 extends StreamCipher
     protected int $key_length = 32; // = 256 bits
 
     /**
-     * @see \phpseclib4\Crypt\Salsa20::crypt()
+     * @see self::crypt()
      */
     public const ENCRYPT = 0;
 
     /**
-     * @see \phpseclib4\Crypt\Salsa20::crypt()
+     * @see self::crypt()
      */
     public const DECRYPT = 1;
 
     /**
      * Encryption buffer for continuous mode
+     *
+     * @var array{ciphertext: string, counter: int}
      */
     protected array $enbuffer;
 
     /**
      * Decryption buffer for continuous mode
+     *
+     * @var array{ciphertext: string, counter: int}
      */
     protected array $debuffer;
 
@@ -236,7 +250,7 @@ class Salsa20 extends StreamCipher
      * Encrypts a message.
      *
      * @return string $ciphertext
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::decrypt()
+     * @see Common\SymmetricKey::decrypt()
      * @see self::crypt()
      */
     public function encrypt(#[\SensitiveParameter] string $plaintext): string
@@ -256,7 +270,7 @@ class Salsa20 extends StreamCipher
      * At least if the continuous buffer is disabled.
      *
      * @return string $plaintext
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::encrypt()
+     * @see Common\SymmetricKey::encrypt()
      * @see self::crypt()
      */
     public function decrypt(string $ciphertext): string

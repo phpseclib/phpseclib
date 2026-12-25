@@ -10,18 +10,31 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\TripleDES;
 use phpseclib4\Exception\InvalidStateException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function base64_decode;
+use function base64_encode;
+use function bin2hex;
+use function pack;
+use function str_repeat;
+
 final class TripleDESTest extends PhpseclibTestCase
 {
-    public static $engines = [
+    /**
+     * @var list<string>
+     */
+    public static array $engines = [
         'PHP',
         'Eval',
         'OpenSSL',
     ];
 
+    /**
+     * @return list<array{string, string, string, string}>
+     */
     public static function engineVectors(): array
     {
         // tests from http://csrc.nist.gov/publications/nistpubs/800-20/800-20.pdf#page=273
@@ -105,8 +118,8 @@ final class TripleDESTest extends PhpseclibTestCase
         return $result;
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('engineVectors')]
-    public function testVectors($engine, $key, $plaintext, $expected): void
+    #[DataProvider('engineVectors')]
+    public function testVectors(string $engine, string $key, string $plaintext, string $expected): void
     {
         $des = new TripleDES('cbc');
         if (!$des->isValidEngine($engine)) {
@@ -118,9 +131,12 @@ final class TripleDESTest extends PhpseclibTestCase
         $des->disablePadding();
         $result = $des->encrypt($plaintext);
         $plaintext = bin2hex($plaintext);
-        $this->assertEquals($result, $expected, "Failed asserting that $plaintext yielded expected output in $engine engine");
+        $this->assertSame($result, $expected, "Failed asserting that $plaintext yielded expected output in $engine engine");
     }
 
+    /**
+     * @return list<array{string, string, string, string, string}>
+     */
     public static function engineIVVectors(): array
     {
         $engines = [
@@ -155,8 +171,8 @@ final class TripleDESTest extends PhpseclibTestCase
         return $result;
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('engineIVVectors')]
-    public function testVectorsWithIV($engine, $key, $iv, $plaintext, $expected): void
+    #[DataProvider('engineIVVectors')]
+    public function testVectorsWithIV(string $engine, string $key, string $iv, string $plaintext, string $expected): void
     {
         $des = new TripleDES('cbc');
         if (!$des->isValidEngine($engine)) {
@@ -168,7 +184,7 @@ final class TripleDESTest extends PhpseclibTestCase
         $des->disablePadding();
         $result = $des->encrypt($plaintext);
         $plaintext = bin2hex($plaintext);
-        $this->assertEquals($result, $expected, "Failed asserting that $plaintext yielded expected output in $engine engine");
+        $this->assertSame($result, $expected, "Failed asserting that $plaintext yielded expected output in $engine engine");
     }
 
     public function testInnerChaining(): void
@@ -200,7 +216,7 @@ final class TripleDESTest extends PhpseclibTestCase
         $des->encrypt('zzz');
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('provideForCorrectSelfUseInLambda')]
+    #[DataProvider('provideForCorrectSelfUseInLambda')]
     public function testCorrectSelfUseInLambda(string $key, string $expectedCiphertext): void
     {
         $td = new TripleDES('ecb');

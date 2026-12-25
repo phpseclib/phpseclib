@@ -91,6 +91,73 @@ use phpseclib4\Net\SSH2\{
 use phpseclib4\System\SSH\Agent;
 use phpseclib4\System\SSH\Agent\Identity;
 
+use function array_diff;
+use function array_intersect;
+use function array_key_exists;
+use function array_merge;
+use function array_shift;
+use function array_values;
+use function base64_encode;
+use function bin2hex;
+use function chr;
+use function count;
+use function dechex;
+use function defined;
+use function deflate_add;
+use function deflate_init;
+use function explode;
+use function extension_loaded;
+use function fclose;
+use function feof;
+use function fgets;
+use function floor;
+use function flush;
+use function fopen;
+use function fread;
+use function fseek;
+use function fsockopen;
+use function ftell;
+use function function_exists;
+use function fwrite;
+use function get_resource_type;
+use function hash_equals;
+use function hrtime;
+use function implode;
+use function in_array;
+use function inflate_init;
+use function ini_get;
+use function is_array;
+use function is_bool;
+use function is_resource;
+use function is_string;
+use function ltrim;
+use function max;
+use function min;
+use function ob_flush;
+use function ord;
+use function pack;
+use function preg_match;
+use function preg_replace;
+use function preg_replace_callback;
+use function random_bytes;
+use function round;
+use function rtrim;
+use function sprintf;
+use function str_ends_with;
+use function str_pad;
+use function str_repeat;
+use function str_replace;
+use function str_starts_with;
+use function stream_get_contents;
+use function stream_select;
+use function stream_set_blocking;
+use function stream_set_timeout;
+use function strlen;
+use function strpos;
+use function substr;
+use function unpack;
+use function version_compare;
+
 /**
  * Pure-PHP implementation of SSHv2.
  *
@@ -136,8 +203,8 @@ class SSH2 implements \Stringable
      *     open request, and 'sender channel' is the channel number allocated by
      *     the other side.
      *
-     * @see \phpseclib4\Net\SSH2::send_channel_packet()
-     * @see \phpseclib4\Net\SSH2::get_channel_packet()
+     * @see self::send_channel_packet()
+     * @see self::get_channel_packet()
      */
     public const CHANNEL_EXEC          = 1; // PuTTy uses 0x100
     public const CHANNEL_SHELL         = 2;
@@ -148,13 +215,13 @@ class SSH2 implements \Stringable
     /**
      * Returns the message numbers
      *
-     * @see \phpseclib4\Net\SSH2::getLog()
+     * @see self::getLog()
      */
     public const LOG_SIMPLE = 1;
     /**
      * Returns the message content
      *
-     * @see \phpseclib4\Net\SSH2::getLog()
+     * @see self::getLog()
      */
     public const LOG_COMPLEX = 2;
     /**
@@ -176,7 +243,7 @@ class SSH2 implements \Stringable
     /**
      * Make sure that the log never gets larger than this
      *
-     * @see \phpseclib4\Net\SSH2::getLog()
+     * @see self::getLog()
      */
     public const LOG_MAX_SIZE = 1048576; // 1024 * 1024
 
@@ -191,13 +258,13 @@ class SSH2 implements \Stringable
     /**
      * Returns when a string matching $expect exactly is found
      *
-     * @see \phpseclib4\Net\SSH2::read()
+     * @see self::read()
      */
     public const READ_SIMPLE = 1;
     /**
      * Returns when a string matching the regular expression $expect is found
      *
-     * @see \phpseclib4\Net\SSH2::read()
+     * @see self::read()
      */
     public const READ_REGEX = 2;
     /**
@@ -206,7 +273,7 @@ class SSH2 implements \Stringable
      * Some data packets may only contain a single character so it may be necessary
      * to call read() multiple times when using this option
      *
-     * @see \phpseclib4\Net\SSH2::read()
+     * @see self::read()
      */
     public const READ_NEXT = 3;
 
@@ -233,6 +300,7 @@ class SSH2 implements \Stringable
     /**
      * Error information
      *
+     * @var list<string>
      * @see self::getDebugMessages()
      */
     private array $debugMessages = [];
@@ -254,6 +322,7 @@ class SSH2 implements \Stringable
     /**
      * Key Exchange Algorithms
      *
+     * @var list<string>
      * @see self::getKexAlgorithims()
      */
     private array $kex_algorithms;
@@ -289,6 +358,7 @@ class SSH2 implements \Stringable
     /**
      * Server Host Key Algorithms
      *
+     * @var list<string>
      * @see self::getServerHostKeyAlgorithms()
      */
     private array $server_host_key_algorithms;
@@ -300,6 +370,7 @@ class SSH2 implements \Stringable
      * some servers (eg. Azure) will support rsa-sha2-512 as a server host key algorithm but
      * not a private key algorithm
      *
+     * @var array<int, string>
      * @see self::privatekey_login()
      */
     private array $supported_private_key_algorithms;
@@ -307,6 +378,7 @@ class SSH2 implements \Stringable
     /**
      * Encryption Algorithms: Client to Server
      *
+     * @var list<string>
      * @see self::getEncryptionAlgorithmsClient2Server()
      */
     private array $encryption_algorithms_client_to_server;
@@ -314,6 +386,7 @@ class SSH2 implements \Stringable
     /**
      * Encryption Algorithms: Server to Client
      *
+     * @var list<string>
      * @see self::getEncryptionAlgorithmsServer2Client()
      */
     private array $encryption_algorithms_server_to_client;
@@ -321,6 +394,7 @@ class SSH2 implements \Stringable
     /**
      * MAC Algorithms: Client to Server
      *
+     * @var list<string>
      * @see self::getMACAlgorithmsClient2Server()
      */
     private array $mac_algorithms_client_to_server;
@@ -328,6 +402,7 @@ class SSH2 implements \Stringable
     /**
      * MAC Algorithms: Server to Client
      *
+     * @var list<string>
      * @see self::getMACAlgorithmsServer2Client()
      */
     private array $mac_algorithms_server_to_client;
@@ -335,6 +410,7 @@ class SSH2 implements \Stringable
     /**
      * Compression Algorithms: Client to Server
      *
+     * @var list<string>
      * @see self::getCompressionAlgorithmsClient2Server()
      */
     private array $compression_algorithms_client_to_server;
@@ -342,23 +418,34 @@ class SSH2 implements \Stringable
     /**
      * Compression Algorithms: Server to Client
      *
+     * @var list<string>
      * @see self::getCompressionAlgorithmsServer2Client()
      */
     private array $compression_algorithms_server_to_client;
 
     /**
      * Languages: Server to Client
+     *
+     * @var list<string>
      */
     private array $languages_server_to_client;
 
     /**
      * Languages: Client to Server
+     *
+     * @var list<string>
      */
     private array $languages_client_to_server;
 
     /**
      * Preferred Algorithms
      *
+     * @var array{
+     *     kex?: array<string>,
+     *     hostkey?: array<string>,
+     *     client_to_server?: array{crypt?: array<string>, comp?: array<string>, mac?: array<string>},
+     *     server_to_client?: array{crypt?: array<string>, comp?: array<string>, mac?: array<string>},
+     * }
      * @see self::setPreferredAlgorithms()
      */
     private array $preferred = [];
@@ -549,6 +636,7 @@ class SSH2 implements \Stringable
      *
      * Maps client channels to server channels
      *
+     * @var array<int, int>
      * @see self::get_channel_packet()
      * @see self::exec()
      */
@@ -560,6 +648,7 @@ class SSH2 implements \Stringable
      * If a client requests a packet from one channel but receives two packets from another those packets should
      * be placed in a buffer
      *
+     * @var array<int, array<int, string>>
      * @see self::get_channel_packet()
      * @see self::exec()
      */
@@ -571,6 +660,7 @@ class SSH2 implements \Stringable
      * If a client sends a packet and receives a timeout error mid-transmission, buffer the data written so it
      * can be de-duplicated upon resuming write
      *
+     * @var array<int, string>
      * @see self::send_channel_packet()
      */
     private array $channel_buffers_write = [];
@@ -580,6 +670,7 @@ class SSH2 implements \Stringable
      *
      * Contains the type of the last sent message
      *
+     * @var array<int, int>
      * @see self::get_channel_packet()
      */
     protected array $channel_status = [];
@@ -587,6 +678,7 @@ class SSH2 implements \Stringable
     /**
      * Exit Signal Exceptions
      *
+     * @var array<int, SSHChannelExitSignalException>
      * @see self::get_channel_packet()
      */
     protected array $exit_signal_exceptions = [];
@@ -603,6 +695,7 @@ class SSH2 implements \Stringable
      *
      * Maximum packet size indexed by channel
      *
+     * @var array<int, int>
      * @see self::send_channel_packet()
      */
     protected array $packet_size_client_to_server = [];
@@ -610,6 +703,7 @@ class SSH2 implements \Stringable
     /**
      * Message Number Log
      *
+     * @var list<string>
      * @see self::getLog()
      */
     private array $message_number_log = [];
@@ -617,6 +711,7 @@ class SSH2 implements \Stringable
     /**
      * Message Log
      *
+     * @var list<string>
      * @see self::getLog()
      */
     private array $message_log = [];
@@ -648,6 +743,7 @@ class SSH2 implements \Stringable
      *
      * Window size indexed by channel
      *
+     * @var array<int, int>
      * @see self::send_channel_packet()
      */
     protected array $window_size_server_to_client = [];
@@ -657,6 +753,7 @@ class SSH2 implements \Stringable
      *
      * Window size indexed by channel
      *
+     * @var array<int, int>
      * @see self::get_channel_packet()
      */
     private array $window_size_client_to_server = [];
@@ -790,6 +887,7 @@ class SSH2 implements \Stringable
     /**
      * Keyboard Interactive Request / Responses
      *
+     * @var array<string, string>
      * @see self::_keyboard_interactive_process()
      */
     private array $keyboard_requests_responses = [];
@@ -928,6 +1026,8 @@ class SSH2 implements \Stringable
 
     /**
      * Authentication Credentials
+     *
+     * @var list<non-empty-list<string|PrivateKey|array<string, string>|Agent>>
      */
     protected array $auth = [];
 
@@ -939,6 +1039,7 @@ class SSH2 implements \Stringable
     /**
      * The authentication methods that may productively continue authentication.
      *
+     * @var list<string>|null
      * @see https://tools.ietf.org/html/rfc4252#section-5.1
      */
     private ?array $auth_methods_to_continue = null;
@@ -1012,6 +1113,7 @@ class SSH2 implements \Stringable
      * If we're in the middle of a key exchange we want to buffer any additional packets we get until
      * the key exchange is over
      *
+     * @var list<string>
      * @see self::_get_binary_packet()
      * @see self::_key_exchange()
      * @see self::exec()
@@ -1133,6 +1235,10 @@ class SSH2 implements \Stringable
      * "The general approach to `EINTR` is to simply handle the error and retry the operation again"
      *
      * This wrapper does that loop
+     *
+     * @param array<resource>|null $read
+     * @param array<resource>|null $write
+     * @param array<resource>|null $except
      */
     private static function stream_select(?array &$read, ?array &$write, ?array &$except, ?int $seconds, ?int $microseconds = null): int|false
     {
@@ -1497,7 +1603,6 @@ class SSH2 implements \Stringable
             $this->compression_algorithms_server_to_client,
             $this->languages_client_to_server,
             $this->languages_server_to_client,
-            //$first_kex_packet_follows
         ] = Strings::unpackSSH2('L10C', $response);
         if (in_array('kex-strict-s-v00@openssh.com', $this->kex_algorithms)) {
             if ($this->session_id === null) {
@@ -1883,7 +1988,6 @@ class SSH2 implements \Stringable
         } else {
             $this->hmac_create = new \stdClass();
             $this->hmac_create_name = $mac_algorithm_out;
-            //$mac_algorithm_out = 'none';
             $createKeyLength = 0;
         }
 
@@ -1903,7 +2007,6 @@ class SSH2 implements \Stringable
         } else {
             $this->hmac_check = new \stdClass();
             $this->hmac_check_name = $mac_algorithm_in;
-            //$mac_algorithm_in = 'none';
             $checkKeyLength = 0;
             $this->hmac_size = 0;
         }
@@ -1968,7 +2071,7 @@ class SSH2 implements \Stringable
 
     /**
      * Maps an encryption algorithm name to an instance of a subclass of
-     * \phpseclib4\Crypt\Common\SymmetricKey.
+     * SymmetricKey.
      */
     private static function encryption_algorithm_to_crypt_instance(string $algorithm): ?SymmetricKey
     {
@@ -1990,7 +2093,7 @@ class SSH2 implements \Stringable
 
     /**
      * Maps a hash algorithm name to an instance of a subclass of
-     * \phpseclib4\Crypt\Hash.
+     * Hash.
      *
      * @return array{Hash, int}|null
      */
@@ -2027,8 +2130,9 @@ class SSH2 implements \Stringable
     /**
      * Login
      *
-     * The $password parameter can be a plaintext password, a \phpseclib4\Crypt\RSA|EC|DSA object, a \phpseclib4\System\SSH\Agent object or an array
+     * The $password parameter can be a plaintext password, an RSA|EC|DSA object, an Agent object or an array
      *
+     * @param string|PrivateKey|array<string, string>|Agent ...$args
      * @see self::_login()
      */
     public function login(string $username, #[\SensitiveParameter] string|PrivateKey|array|Agent ...$args): bool
@@ -2060,6 +2164,7 @@ class SSH2 implements \Stringable
     /**
      * Login Helper
      *
+     * @param string|PrivateKey|array<string, string>|Agent ...$args
      * @see self::_login_helper()
      */
     protected function sublogin(string $username, #[\SensitiveParameter] string|PrivateKey|array|Agent ...$args): bool
@@ -2138,6 +2243,8 @@ class SSH2 implements \Stringable
      *
      * {@internal It might be worthwhile, at some point, to protect against {@link http://tools.ietf.org/html/rfc4251#section-9.3.9 traffic analysis}
      *           by sending dummy SSH_MSG_IGNORE messages.}
+     *
+     * @param string|PrivateKey|array<string, string>|Agent|null $password
      */
     private function login_helper(
         string $username,
@@ -2281,6 +2388,8 @@ class SSH2 implements \Stringable
      * Login via keyboard-interactive authentication
      *
      * See {@link http://tools.ietf.org/html/rfc4256 RFC4256} for details.  This is not a full-featured keyboard-interactive authenticator.
+     *
+     * @param string|array<string, string> $password
      */
     private function keyboard_interactive_login(string $username, #[\SensitiveParameter] string|array $password): bool
     {
@@ -2300,6 +2409,8 @@ class SSH2 implements \Stringable
 
     /**
      * Handle the keyboard-interactive requests / responses.
+     *
+     * @param string|array<string, string> ...$responses
      */
     private function keyboard_interactive_process(#[\SensitiveParameter] string|array ...$responses): bool
     {
@@ -2438,7 +2549,6 @@ class SSH2 implements \Stringable
                     $hash = 'sha256';
                     $signatureType = 'rsa-sha2-256';
                     break;
-                //case 'ssh-rsa':
                 default:
                     $hash = 'sha1';
                     $signatureType = 'ssh-rsa';
@@ -2541,7 +2651,6 @@ class SSH2 implements \Stringable
             case MessageType::USERAUTH_SUCCESS:
                 $this->bitmap |= self::MASK_LOGIN;
                 return true;
-            //case MessageType::USERAUTH_FAILURE:
             default:
                 // either the login is bad or the server employs multi-factor authentication
                 [$auth_methods] = Strings::unpackSSH2('L', $response);
@@ -2595,10 +2704,6 @@ class SSH2 implements \Stringable
         $this->stdErrorLog = '';
         $this->exit_status = null;
 
-        //if ($this->isPTYOpen()) {
-        //    throw new InvalidStateException('If you want to run multiple exec()\'s you will need to disable (and re-enable if appropriate) a PTY for each one.');
-        //}
-
         $this->open_channel(self::CHANNEL_EXEC);
 
         if ($this->request_pty === true) {
@@ -2627,7 +2732,7 @@ class SSH2 implements \Stringable
         }
 
         // sending a pty-req SSH_MSG_CHANNEL_REQUEST message is unnecessary and, in fact, in most cases, slows things
-        // down.  the one place where it might be desirable is if you're doing something like \phpseclib4\Net\SSH2::exec('ping localhost &').
+        // down.  the one place where it might be desirable is if you're doing something like SSH2::exec('ping localhost &').
         // with a pty-req SSH_MSG_CHANNEL_REQUEST, exec() will return immediately and the ping process will then
         // then immediately terminate.  without such a request exec() will loop indefinitely.  the ping process won't end but
         // neither will your script.
@@ -2658,7 +2763,7 @@ class SSH2 implements \Stringable
     /**
      * Execute Command
      *
-     * If $callback is set to false then \phpseclib4\Net\SSH2::get_channel_packet(self::CHANNEL_EXEC) will need to be called manually.
+     * If $callback is set to false then SSH2::get_channel_packet(self::CHANNEL_EXEC) will need to be called manually.
      * In all likelihood, this is not a feature you want to be taking advantage of (SCP.php uses it)
      *
      * @return ($callback is callable ? null : string)
@@ -3325,14 +3430,7 @@ class SSH2 implements \Stringable
     private function get_binary_packet(): string
     {
         do {
-            // don't filter if we're in the middle of a key exchange (since filter() might send out packets). packets that
-            // were buffered during a key exchange are filtered once it's over
-            $buffered = !$this->keyExchangeInProgress && count($this->kex_buffer);
-            $payload = $this->read_binary_packet();
-            if (!$buffered && $this->keyExchangeInProgress) {
-                return $payload;
-            }
-            $payload = $this->filter($payload);
+            $payload = $this->filter($this->read_binary_packet());
         } while ($payload === null);
 
         return $payload;
@@ -3517,16 +3615,12 @@ class SSH2 implements \Stringable
                     if ($cinfo > 7) {
                         throw new UnexpectedValueException("CINFO above 7 is not allowed ($cinfo)");
                     }
-                    //$windowSize = 1 << ($cinfo + 8);
 
                     $flg = ord($payload[1]);
-                    //$fcheck = $flg & 0x0F;
 
                     if ((($cmf << 8) | $flg) % 31) {
                         throw new UnexpectedValueException('fcheck failed');
                     }
-                    //$fdict = boolval($flg & 0x20);
-                    //$flevel = ($flg & 0xC0) >> 6;
 
                     $this->decompress_context = inflate_init(ZLIB_ENCODING_RAW, ['window' => $cinfo + 8]);
                     $payload = substr($payload, 2);
@@ -3668,7 +3762,8 @@ class SSH2 implements \Stringable
             $this->handleDisconnect($payload);
         }
 
-        if ($this->session_id === null && $this->keyExchangeInProgress) {
+        // the connection isn't considered to be established until the initial key exchange is done
+        if ($this->keyExchangeInProgress && ($this->session_id === null || !($this->bitmap & self::MASK_CONNECTED))) {
             return $payload;
         }
 
@@ -3933,7 +4028,7 @@ class SSH2 implements \Stringable
             }
 
             // will not be setup yet on incoming channel open request
-            if (isset($channel) && isset($this->channel_status[$channel]) && isset($this->window_size_server_to_client[$channel])) {
+            if (isset($this->channel_status[$channel]) && isset($this->window_size_server_to_client[$channel])) {
                 $this->window_size_server_to_client[$channel] -= strlen($response);
 
                 // resize the window, if appropriate
@@ -3955,11 +4050,6 @@ class SSH2 implements \Stringable
 
                         continue 2;
                     case MessageType::CHANNEL_EXTENDED_DATA:
-                        /*
-                        if ($client_channel == self::CHANNEL_EXEC) {
-                            $this->send_channel_packet($client_channel, chr(0));
-                        }
-                        */
                         // currently, there's only one possible value for $data_type_code: NET_SSH2_EXTENDED_DATA_STDERR
                         [$data_type_code, $data] = Strings::unpackSSH2('Ns', $response);
                         unset($data_type_code); // suppress static analysis error
@@ -3989,7 +4079,7 @@ class SSH2 implements \Stringable
                                 ] = Strings::unpackSSH2('bsbs', $response);
                                 $e = new SSHChannelExitSignalException($signal_name, $core_dumped, $error_message);
                                 $oldStatus = $this->channel_status[$channel];
-                                if (isset($this->channel_status[$channel]) && $oldStatus != MessageType::CHANNEL_CLOSE) {
+                                if ($oldStatus != MessageType::CHANNEL_CLOSE) {
                                     if ($oldStatus != MessageType::CHANNEL_EOF) {
                                         $this->send_binary_packet(pack('CN', MessageType::CHANNEL_EOF, $this->server_channels[$channel]));
                                     }
@@ -4331,6 +4421,8 @@ class SSH2 implements \Stringable
     /**
      * Logs data packet helper
      *
+     * @param list<string> $message_number_log
+     * @param list<string> $message_log
      * @param resource|false|closed-resource|null &$realtime_log_file
      */
     protected function append_log_helper(int $constant, string $message_number, string $message, array &$message_number_log, array &$message_log, ?int &$log_size, mixed &$realtime_log_file, ?bool &$realtime_log_wrap, ?int &$realtime_log_size): void
@@ -4346,7 +4438,6 @@ class SSH2 implements \Stringable
                 $message_number_log[] = $message_number;
                 break;
             case self::LOG_SIMPLE_REALTIME:
-                //case self::LOG_REALTIME_SIMPLE:
                 echo $message_number;
                 echo PHP_SAPI === 'cli' ? "\r\n" : '<br>';
                 @flush();
@@ -4466,7 +4557,7 @@ class SSH2 implements \Stringable
     /**
      * Closes and flushes a channel
      *
-     * \phpseclib4\Net\SSH2 doesn't properly close most channels.  For exec() channels are normally closed by the server
+     * SSH2 doesn't properly close most channels.  For exec() channels are normally closed by the server
      * and for SFTP channels are presumably closed when the client disconnects.  This functions is intended
      * for SCP more than anything.
      */
@@ -4542,6 +4633,8 @@ class SSH2 implements \Stringable
      * Returns a log of the packets that have been sent and received.
      *
      * Returns a string if NET_SSH2_LOGGING == self::LOG_COMPLEX, an array if NET_SSH2_LOGGING == self::LOG_SIMPLE and false if !defined('NET_SSH2_LOGGING')
+     *
+     * @return list<string>|string|null
      */
     public function getLog(): array|string|null
     {
@@ -4562,6 +4655,9 @@ class SSH2 implements \Stringable
 
     /**
      * Formats a log for printing
+     *
+     * @param list<string> $message_log
+     * @param list<string> $message_number_log
      */
     protected function format_log(array $message_log, array $message_number_log): string
     {
@@ -4594,6 +4690,8 @@ class SSH2 implements \Stringable
 
     /**
      * Get Debug Messages
+     *
+     * @return list<string>
      */
     public function getDebugMessages(): array
     {
@@ -4625,6 +4723,10 @@ class SSH2 implements \Stringable
         }
     }
 
+    /**
+     * @param array<string> $array1
+     * @param array<string> $array2
+     */
     private static function array_intersect_first(array $array1, array $array2): ?string
     {
         foreach ($array1 as $value) {
@@ -4662,6 +4764,23 @@ class SSH2 implements \Stringable
 
     /**
      * Returns a list of algorithms the server supports
+     *
+     * @return array{
+     *     kex: list<string>,
+     *     hostkey: list<string>,
+     *     client_to_server: array{
+     *         crypt: list<string>,
+     *         mac: list<string>,
+     *         comp: list<string>,
+     *         lang: list<string>,
+     *     },
+     *     server_to_client: array{
+     *         crypt: list<string>,
+     *         mac: list<string>,
+     *         comp: list<string>,
+     *         lang: list<string>,
+     *     },
+     * }
      */
     public function getServerAlgorithms(): array
     {
@@ -4687,6 +4806,8 @@ class SSH2 implements \Stringable
 
     /**
      * Returns a list of KEX algorithms that phpseclib supports
+     *
+     * @return list<string>
      */
     public static function getSupportedKEXAlgorithms(): array
     {
@@ -4719,6 +4840,8 @@ class SSH2 implements \Stringable
 
     /**
      * Returns a list of host key algorithms that phpseclib supports
+     *
+     * @return list<string>
      */
     public static function getSupportedHostKeyAlgorithms(): array
     {
@@ -4736,6 +4859,8 @@ class SSH2 implements \Stringable
 
     /**
      * Returns a list of symmetric key algorithms that phpseclib supports
+     *
+     * @return list<string>
      */
     public static function getSupportedEncryptionAlgorithms(): array
     {
@@ -4747,8 +4872,6 @@ class SSH2 implements \Stringable
             // from <http://tools.ietf.org/html/rfc4345#section-4>:
             'arcfour256',
             'arcfour128',
-
-            //'arcfour',      // OPTIONAL          the ARCFOUR stream cipher with a 128-bit key
 
             // CTR modes from <http://tools.ietf.org/html/rfc4344#section-4>:
             'aes128-ctr',     // RECOMMENDED       AES (Rijndael) in SDCTR mode, with 128-bit key
@@ -4857,6 +4980,8 @@ class SSH2 implements \Stringable
 
     /**
      * Returns a list of MAC algorithms that phpseclib supports
+     *
+     * @return list<string>
      */
     public static function getSupportedMACAlgorithms(): array
     {
@@ -4887,6 +5012,8 @@ class SSH2 implements \Stringable
 
     /**
      * Returns a list of compression algorithms that phpseclib supports
+     *
+     * @return list<string>
      */
     public static function getSupportedCompressionAlgorithms(): array
     {
@@ -4902,6 +5029,13 @@ class SSH2 implements \Stringable
      * Return list of negotiated algorithms
      *
      * Uses the same format as https://www.php.net/ssh2-methods-negotiated
+     *
+     * @return array{
+     *     kex: ?string,
+     *     hostkey: string,
+     *     client_to_server: array{crypt: string, mac: string, comp: string},
+     *     server_to_client: array{crypt: string, mac: string, comp: string},
+     * }
      */
     public function getAlgorithmsNegotiated(): array
     {
@@ -4948,6 +5082,13 @@ class SSH2 implements \Stringable
     /**
      * Accepts an associative array with up to four parameters as described at
      * <https://www.php.net/manual/en/function.ssh2-connect.php>
+     *
+     * @param array{
+     *     kex?: string|array<string>,
+     *     hostkey?: string|array<string>,
+     *     client_to_server?: array{crypt?: string|array<string>, comp?: string|array<string>, mac?: string|array<string>},
+     *     server_to_client?: array{crypt?: string|array<string>, comp?: string|array<string>, mac?: string|array<string>},
+     * } $methods
      */
     public function setPreferredAlgorithms(array $methods): void
     {
@@ -5256,6 +5397,7 @@ class SSH2 implements \Stringable
     /**
      * Return the list of authentication methods that may productively continue authentication.
      *
+     * @return list<string>|null
      * @see https://tools.ietf.org/html/rfc4252#section-5.1
      */
     public function getAuthMethodsToContinue(): ?array

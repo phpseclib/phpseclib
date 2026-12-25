@@ -20,6 +20,8 @@ use phpseclib4\Crypt\Common\Formats\Keys\PuTTY as Progenitor;
 use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Math\BigInteger;
 
+use function count;
+
 /**
  * PuTTY Formatted RSA Key Handler
  *
@@ -36,6 +38,8 @@ abstract class PuTTY extends Progenitor
 
     /**
      * Algorithm Identifier
+     *
+     * @var list<string>
      */
     protected static array $types = ['ssh-rsa'];
 
@@ -56,7 +60,7 @@ abstract class PuTTY extends Progenitor
      *     isPublicKey: true,
      *     modulus: BigInteger,
      *     publicExponent: BigInteger,
-     *     comment: string,
+     *     comment: ?string,
      *     ...<array-key, string>
      * }
      */
@@ -72,7 +76,6 @@ abstract class PuTTY extends Progenitor
             return $components;
         }
         [
-            //'type' => $type,
             'comment' => $comment,
             'public' => $public,
             'private' => $private
@@ -104,6 +107,11 @@ abstract class PuTTY extends Progenitor
 
     /**
      * Convert a private key to the appropriate format.
+     *
+     * @param array<int, BigInteger> $primes
+     * @param array<int, BigInteger> $exponents
+     * @param array<int, BigInteger> $coefficients
+     * @param array{comment?: string, version?: int, ...} $options
      */
     public static function savePrivateKey(
         BigInteger $n,
@@ -127,6 +135,8 @@ abstract class PuTTY extends Progenitor
 
     /**
      * Convert a public key to the appropriate format
+     *
+     * @param array<string, mixed> $options
      */
     public static function savePublicKey(BigInteger $n, BigInteger $e, array $options = []): string
     {

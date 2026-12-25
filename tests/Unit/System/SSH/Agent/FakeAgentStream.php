@@ -16,6 +16,10 @@ use phpseclib4\Crypt\{DSA, EC, RSA};
 use phpseclib4\System\SSH\Agent;
 use phpseclib4\System\SSH\Agent\Identity;
 
+use function strlen;
+use function substr;
+use function unpack;
+
 /**
  * A stand-in for ssh-agent that answers SSH_AGENTC_SIGN_REQUEST with the key in $key
  */

@@ -23,6 +23,8 @@ use phpseclib4\Exception\UnsupportedAlgorithmException;
 use phpseclib4\File\ASN1\{Constructed, Maps};
 use phpseclib4\File\{ASN1, X509};
 
+use function preg_replace;
+
 class KeyTransRecipient extends Recipient implements DerivableKey, SearchableKey
 {
     protected static function loadString(string $encoded): Constructed
@@ -82,9 +84,7 @@ class KeyTransRecipient extends Recipient implements DerivableKey, SearchableKey
             $kek = $kek->withLabel("$label");
         }
 
-        //if (!$this->cms instanceof Constructed) {
         $this->cms->cek = $kek->decrypt($encryptedKey);
-        //}
 
         return $this;
     }

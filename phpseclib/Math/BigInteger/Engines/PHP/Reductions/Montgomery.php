@@ -17,6 +17,13 @@ namespace phpseclib4\Math\BigInteger\Engines\PHP\Reductions;
 
 use phpseclib4\Math\BigInteger\Engines\PHP\Montgomery as Progenitor;
 
+use function array_merge;
+use function array_search;
+use function array_slice;
+use function count;
+use function fmod;
+use function intval;
+
 /**
  * PHP Montgomery Modular Exponentiation Engine
  *
@@ -26,6 +33,10 @@ abstract class Montgomery extends Progenitor
 {
     /**
      * Prepare a number for use in Montgomery Modular Reductions
+     *
+     * @param list<int> $x
+     * @param list<int> $n
+     * @return list<int>
      */
     protected static function prepareReduce(array $x, array $n, string $class): array
     {
@@ -43,6 +54,10 @@ abstract class Montgomery extends Progenitor
      *
      * Interleaves the montgomery reduction and long multiplication algorithms together as described in
      * {@link http://www.cacr.math.uwaterloo.ca/hac/about/chap14.pdf#page=13 HAC 14.36}
+     *
+     * @param list<int> $x
+     * @param list<int> $n
+     * @return list<int>
      */
     protected static function reduce(array $x, array $n, string $class): array
     {
@@ -51,9 +66,9 @@ abstract class Montgomery extends Progenitor
             self::DATA => [],
         ];
 
-        if (($key = array_search($n, $cache[self::VARIABLE], true)) === false) {
+        if (($key = array_search([$class, $n], $cache[self::VARIABLE], true)) === false) {
             $key = count($cache[self::VARIABLE]);
-            $cache[self::VARIABLE][] = $x;
+            $cache[self::VARIABLE][] = [$class, $n];
             $cache[self::DATA][] = self::modInverse67108864($n, $class);
         }
 
@@ -71,7 +86,7 @@ abstract class Montgomery extends Progenitor
 
         $result[self::VALUE] = array_slice($result[self::VALUE], $k);
 
-        if (self::compareHelper($result, false, $n, false) >= 0) {
+        if (self::compareHelper($result[self::VALUE], false, $n, false) >= 0) {
             $result = $class::subtractHelper($result[self::VALUE], false, $n, false);
         }
 
@@ -98,6 +113,8 @@ abstract class Montgomery extends Progenitor
      * 40 bits, which only 64-bit floating points will support.
      *
      * Thanks to Pedro Gimeno Fortea for input!
+     *
+     * @param list<int> $x
      */
     protected static function modInverse67108864(array $x, string $class): int // 2**26 == 67,108,864
     {

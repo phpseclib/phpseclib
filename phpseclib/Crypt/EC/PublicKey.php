@@ -22,6 +22,20 @@ use phpseclib4\Crypt\EC\Formats\Signature\ASN1 as ASN1Signature;
 use phpseclib4\Exception\{BadConfigurationException, BadMethodCallException, UnexpectedValueException};
 use phpseclib4\Math\BigInteger;
 
+use function chr;
+use function defined;
+use function function_exists;
+use function in_array;
+use function is_array;
+use function is_string;
+use function openssl_error_string;
+use function openssl_get_md_methods;
+use function openssl_verify;
+use function sodium_crypto_sign_verify_detached;
+use function strlen;
+use function strrev;
+use function substr;
+
 /**
  * EC Public Key
  *

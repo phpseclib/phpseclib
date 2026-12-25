@@ -28,6 +28,10 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
+use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
+
+use function strlen;
+use function substr;
 
 /**
  * libsodium Key Handler
@@ -45,6 +49,13 @@ abstract class libsodium
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     curve: Ed25519,
+     *     QA: list<Integer>,
+     *     dA?: BigInteger,
+     *     secret?: string,
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -84,7 +95,8 @@ abstract class libsodium
     /**
      * Convert an EC public key to the appropriate format
      *
-     * @param Integer[] $publicKey
+     * @param array{PrimeInteger, PrimeInteger} $publicKey
+     * @param array<string, mixed> $options
      */
     public static function savePublicKey(Ed25519 $curve, array $publicKey, array $options = []): string
     {
@@ -94,7 +106,8 @@ abstract class libsodium
     /**
      * Convert a private key to the appropriate format.
      *
-     * @param Integer[] $publicKey
+     * @param array{PrimeInteger, PrimeInteger} $publicKey
+     * @param array<string, mixed> $options
      */
     public static function savePrivateKey(
         #[\SensitiveParameter] BigInteger $privateKey,

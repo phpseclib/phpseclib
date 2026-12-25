@@ -21,6 +21,9 @@ use phpseclib4\Exception\{UnexpectedValueException, UnsupportedAlgorithmExceptio
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Constructed, Maps};
 
+use function ord;
+use function substr;
+
 class PasswordRecipient extends Recipient implements DerivableKey, SearchableKey
 {
     protected static function loadString(string $encoded): Constructed
@@ -83,9 +86,7 @@ class PasswordRecipient extends Recipient implements DerivableKey, SearchableKey
             throw new UnexpectedValueException('keyCheck failed');
         }
 
-        //if (!$this->cms instanceof Constructed) {
         $this->cms->cek = $cek;
-        //}
 
         return $this;
     }

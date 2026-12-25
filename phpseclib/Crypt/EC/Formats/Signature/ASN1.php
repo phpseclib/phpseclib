@@ -22,6 +22,7 @@ use phpseclib4\Crypt\EC\BaseCurves\Base as BaseCurve;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\File\ASN1 as Encoder;
 use phpseclib4\File\ASN1\Maps\EcdsaSigValue;
+use phpseclib4\File\ASN1\Types\Integer;
 use phpseclib4\Math\BigInteger;
 
 /**
@@ -35,8 +36,8 @@ abstract class ASN1
      * Loads a signature
      *
      * @return array{
-     *     r: \phpseclib4\File\ASN1\Types\Integer,
-     *     s: \phpseclib4\File\ASN1\Types\Integer,
+     *     r: Integer,
+     *     s: Integer,
      * }
      */
     public static function load(string $sig, ?BaseCurve $curve = null): array

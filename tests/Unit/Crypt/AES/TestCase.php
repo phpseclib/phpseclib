@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\AES;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\AES;
 use phpseclib4\Crypt\Rijndael;
 use phpseclib4\Exception\BadDecryptionException;
@@ -18,9 +20,18 @@ use phpseclib4\Exception\LengthException;
 use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function array_filter;
+use function bin2hex;
+use function count;
+use function pack;
+use function str_pad;
+use function str_repeat;
+use function strlen;
+use function substr;
+
 abstract class TestCase extends PhpseclibTestCase
 {
-    protected $engine;
+    protected string $engine;
 
     private function _checkEngine(AES $aes): void
     {
@@ -31,6 +42,8 @@ abstract class TestCase extends PhpseclibTestCase
 
     /**
      * Produces all combinations of test values.
+     *
+     * @return list<array{string, string, string, string}>
      */
     public static function continuousBufferCombos(): array
     {
@@ -72,8 +85,8 @@ abstract class TestCase extends PhpseclibTestCase
         return $result;
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('continuousBufferCombos')]
-    public function testEncryptDecryptWithContinuousBuffer($mode, $plaintext, $iv, $key): void
+    #[DataProvider('continuousBufferCombos')]
+    public function testEncryptDecryptWithContinuousBuffer(string $mode, string $plaintext, string $iv, string $key): void
     {
         $aes = new AES($mode);
         $aes->setPreferredEngine($this->engine);
@@ -88,7 +101,7 @@ abstract class TestCase extends PhpseclibTestCase
             $actual .= $aes->decrypt($aes->encrypt($plaintext[$i]));
         }
 
-        $this->assertEquals($plaintext, $actual);
+        $this->assertSame($plaintext, $actual);
     }
 
     public function testPoly1305Decrypt(): void
@@ -151,7 +164,7 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame('password-derived key', $decryptor->decrypt($ciphertext));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github451')]
+    #[Group('github451')]
     public function testKeyPaddingRijndael(): void
     {
         // this test case is from the following URL:
@@ -167,7 +180,7 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame($ciphertext, pack('H*', '231d844639b31b412211cfe93712b880'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github451')]
+    #[Group('github451')]
     public function testKeyPaddingAES(): void
     {
         $this->expectException(LengthException::class);
@@ -187,7 +200,7 @@ abstract class TestCase extends PhpseclibTestCase
     /**
      * Produces all combinations of test values.
      *
-     * @return list<array{string, string, array}>
+     * @return list<array{string, string, list<int>}>
      */
     public static function continuousBufferBatteryCombos(): array
     {
@@ -231,15 +244,18 @@ abstract class TestCase extends PhpseclibTestCase
     }
 
     /**
-     * @return array<array{string, string, array}>
+     * @return array<int, array{string, string, list<int>}>
      */
     public static function continuousBufferBatteryCombosWithoutSingleCombos(): array
     {
         return array_filter(self::continuousBufferBatteryCombos(), fn (array $continuousBufferBatteryCombo): bool => count($continuousBufferBatteryCombo[2]) > 1);
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('continuousBufferBatteryCombos')]
-    public function testContinuousBufferBattery($op, $mode, $test): void
+    /**
+     * @param list<int> $test
+     */
+    #[DataProvider('continuousBufferBatteryCombos')]
+    public function testContinuousBufferBattery(string $op, string $mode, array $test): void
     {
         $iv = str_repeat('x', 16);
         $key = str_repeat('a', 16);
@@ -281,9 +297,11 @@ abstract class TestCase extends PhpseclibTestCase
 
     /**
      * Pretty much the same as testContinuousBufferBattery with the caveat that continuous mode is not enabled.
+     *
+     * @param list<int> $test
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('continuousBufferBatteryCombosWithoutSingleCombos')]
-    public function testNonContinuousBufferBattery($op, $mode, $test): void
+    #[DataProvider('continuousBufferBatteryCombosWithoutSingleCombos')]
+    public function testNonContinuousBufferBattery(string $op, string $mode, array $test): void
     {
         $iv = str_repeat('x', 16);
         $key = str_repeat('a', 16);
@@ -441,7 +459,7 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame(256, $aes->getKeyLength());
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github938')]
+    #[Group('github938')]
     public function testContinuousBuffer(): void
     {
         $aes = new AES('cbc');
@@ -625,6 +643,8 @@ abstract class TestCase extends PhpseclibTestCase
      * openssl kdf -keylen 16 -kdfopt digest:SHA1 -kdfopt hexpass:<BMPString password> -kdfopt hexsalt:<salt>
      *     -kdfopt iter:1000 -kdfopt id:1 PKCS12KDF (id:2 for the IV)
      * printf 'attack at dawn' | openssl enc -aes-128-cbc -K <key> -iv <iv>
+     *
+     * @return list<array{string, string, string, string}>
      */
     public static function pkcs12PasswordCombos(): array
     {
@@ -638,8 +658,8 @@ abstract class TestCase extends PhpseclibTestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('pkcs12PasswordCombos')]
-    public function testPKCS12Password($hash, $password, $salt, $expected): void
+    #[DataProvider('pkcs12PasswordCombos')]
+    public function testPKCS12Password(string $hash, string $password, string $salt, string $expected): void
     {
         $aes = new AES('cbc');
         $aes->setPreferredEngine($this->engine);

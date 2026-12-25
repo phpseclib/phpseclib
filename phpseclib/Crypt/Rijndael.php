@@ -58,6 +58,23 @@ use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\BlockCipher;
 use phpseclib4\Exception\{BadDecryptionException, InvalidStateException, LengthException};
 
+use function array_map;
+use function array_pop;
+use function array_reverse;
+use function array_values;
+use function extension_loaded;
+use function function_exists;
+use function is_string;
+use function max;
+use function openssl_decrypt;
+use function openssl_encrypt;
+use function pack;
+use function sodium_crypto_aead_aes256gcm_decrypt;
+use function sodium_crypto_aead_aes256gcm_encrypt;
+use function sodium_crypto_aead_aes256gcm_is_available;
+use function strlen;
+use function unpack;
+
 /**
  * Pure-PHP implementation of Rijndael.
  *
@@ -68,6 +85,7 @@ class Rijndael extends BlockCipher
     /**
      * The Key Schedule
      *
+     * @var list<int>
      * @see self::setup()
      */
     private array $w;
@@ -75,6 +93,7 @@ class Rijndael extends BlockCipher
     /**
      * The Inverse Key Schedule
      *
+     * @var list<int>
      * @see self::setup()
      */
     private array $dw;
@@ -122,11 +141,15 @@ class Rijndael extends BlockCipher
 
     /**
      * Shift offsets
+     *
+     * @var array{int, int, int, int}
      */
     private array $c;
 
     /**
      * Holds the last used key- and block_size information
+     *
+     * @var array{key: string, key_length: int, block_size: int}
      */
     private array $kl;
 
@@ -203,9 +226,9 @@ class Rijndael extends BlockCipher
     /**
      * Test for engine validity
      *
-     * This is mainly just a wrapper to set things up for \phpseclib4\Crypt\Common\SymmetricKey::isValidEngine()
+     * This is mainly just a wrapper to set things up for Common\SymmetricKey::isValidEngine()
      *
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::__construct()
+     * @see Common\SymmetricKey::__construct()
      */
     protected function isValidEngineHelper(int $engine): bool
     {
@@ -440,7 +463,7 @@ class Rijndael extends BlockCipher
     /**
      * Setup the key (expansion)
      *
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::setupKey()
+     * @see Common\SymmetricKey::setupKey()
      */
     protected function setupKey(): void
     {
@@ -508,41 +531,41 @@ class Rijndael extends BlockCipher
         //        2. Apply InvMixColumn to all Round Keys except the first and the last one."
         // also, see fips-197.pdf#page=27, "5.3.5 Equivalent Inverse Cipher"
         [$dt0, $dt1, $dt2, $dt3] = $this->getInvTables();
-        $temp = $this->w = $this->dw = [];
+        $temp = $wRows = $dwRows = [];
         for ($i = $row = $col = 0; $i < $length; $i++, $col++) {
             if ($col === $this->Nb) {
                 if ($row === 0) {
-                    $this->dw[0] = $this->w[0];
+                    $dwRows[0] = $wRows[0];
                 } else {
                     // subWord + invMixColumn + invSubWord = invMixColumn
                     $j = 0;
                     while ($j < $this->Nb) {
-                        $dw = $this->subWord($this->w[$row][$j]);
+                        $dw = $this->subWord($wRows[$row][$j]);
                         $temp[$j] = $dt0[$dw >> 24 & 0x000000FF] ^
                                     $dt1[$dw >> 16 & 0x000000FF] ^
                                     $dt2[$dw >>  8 & 0x000000FF] ^
                                     $dt3[$dw       & 0x000000FF];
                         $j++;
                     }
-                    $this->dw[$row] = $temp;
+                    $dwRows[$row] = $temp;
                 }
 
                 $col = 0;
                 $row++;
             }
-            $this->w[$row][$col] = $w[$i];
+            $wRows[$row][$col] = $w[$i];
         }
 
-        $this->dw[$row] = $this->w[$row];
+        $dwRows[$row] = $wRows[$row];
 
         // Converting to 1-dim key arrays (both ascending)
-        $this->dw = array_reverse($this->dw);
-        $w  = array_pop($this->w);
-        $dw = array_pop($this->dw);
-        foreach ($this->w as $r => $wr) {
+        $dwRows = array_reverse($dwRows);
+        $w  = array_pop($wRows);
+        $dw = array_pop($dwRows);
+        foreach ($wRows as $r => $wr) {
             foreach ($wr as $c => $wc) {
                 $w[]  = $wc;
-                $dw[] = $this->dw[$r][$c];
+                $dw[] = $dwRows[$r][$c];
             }
         }
         $this->w  = $w;
@@ -568,6 +591,7 @@ class Rijndael extends BlockCipher
     /**
      * Provides the mixColumns and sboxes tables
      *
+     * @return array{list<int>, list<int>, list<int>, list<int>, list<int>}
      * @see self::encryptBlock()
      * @see self::setupInlineCrypt()
      * @see self::subWord()
@@ -658,7 +682,7 @@ class Rijndael extends BlockCipher
      * @see self::decryptBlock()
      * @see self::setupInlineCrypt()
      * @see self::setupKey()
-     * @return array &$tables
+     * @return array{list<int>, list<int>, list<int>, list<int>, list<int>} &$tables
      */
     protected function &getInvTables(): array
     {

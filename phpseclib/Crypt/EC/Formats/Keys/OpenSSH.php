@@ -29,7 +29,17 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\File\ASN1\OIDs\Curves;
 use phpseclib4\Math\BigInteger;
+use phpseclib4\Math\BinaryField\Integer as BinaryInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
+use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
+
+use function array_filter;
+use function array_keys;
+use function base64_encode;
+use function class_exists;
+use function count;
+use function in_array;
+use function strlen;
 
 /**
  * OpenSSH Formatted EC Key Handler
@@ -42,6 +52,8 @@ abstract class OpenSSH extends Progenitor
 
     /**
      * Supported Key Types
+     *
+     * @var list<string>
      */
     protected static array $types = [
         'ecdsa-sha2-nistp256',
@@ -169,7 +181,8 @@ abstract class OpenSSH extends Progenitor
     /**
      * Convert an EC public key to the appropriate format
      *
-     * @param Integer[] $publicKey
+     * @param array{0: BinaryInteger|PrimeInteger, 1?: BinaryInteger|PrimeInteger} $publicKey
+     * @param array{binary?: bool, comment?: string, ...} $options
      */
     public static function savePublicKey(BaseCurve $curve, array $publicKey, array $options = []): string
     {
@@ -199,7 +212,8 @@ abstract class OpenSSH extends Progenitor
     /**
      * Convert a private key to the appropriate format.
      *
-     * @param Integer[] $publicKey
+     * @param array{0: BinaryInteger|PrimeInteger, 1?: BinaryInteger|PrimeInteger} $publicKey
+     * @param array{comment?: string, rounds?: int, ...} $options
      */
     public static function savePrivateKey(
         #[\SensitiveParameter] BigInteger $privateKey,

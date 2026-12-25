@@ -35,10 +35,17 @@ use phpseclib4\File\CSR;
 use phpseclib4\System\SSH\Agent;
 use phpseclib4\System\SSH\Common\Traits\ReadBytes;
 
+use function current;
+use function fwrite;
+use function is_array;
+use function strlen;
+use function strtolower;
+use function unpack;
+
 /**
  * Pure-PHP ssh-agent client identity object
  *
- * Instantiation should only be performed by \phpseclib4\System\SSH\Agent class.
+ * Instantiation should only be performed by Agent class.
  * This could be thought of as implementing an interface that phpseclib4\Crypt\RSA
  * implements. ie. maybe a Net_SSH_Auth_PublicKey interface or something.
  * The methods in this interface would be getPublicKey and sign since those are the
@@ -92,6 +99,8 @@ class Identity implements PrivateKey
 
     /**
      * Curve Aliases
+     *
+     * @var array<string, string>
      */
     private static array $curveAliases = [
         'secp256r1' => 'nistp256',
@@ -113,7 +122,7 @@ class Identity implements PrivateKey
     /**
      * Set Public Key
      *
-     * Called by \phpseclib4\System\SSH\Agent::requestIdentities()
+     * Called by Agent::requestIdentities()
      */
     public function withPublicKey(PublicKey $key): Identity
     {
@@ -151,7 +160,7 @@ class Identity implements PrivateKey
     /**
      * Set Public Key
      *
-     * Called by \phpseclib4\System\SSH\Agent::requestIdentities(). The key blob could be extracted from $this->key
+     * Called by Agent::requestIdentities(). The key blob could be extracted from $this->key
      * but this saves a small amount of computation.
      */
     public function withPublicKeyBlob(string $key_blob): Identity
@@ -244,6 +253,7 @@ class Identity implements PrivateKey
      *
      * Returns a string if it's a named curve, an array if not
      *
+     * @return string|array{specifiedCurve: array<string, mixed>}
      */
     public function getCurve(): string|array
     {
@@ -346,8 +356,10 @@ class Identity implements PrivateKey
     }
     /**
      * Sets the comment
+     *
+     * @return Identity
      */
-    public function withComment($comment = null): PrivateKey
+    public function withComment(?string $comment = null): PrivateKey
     {
         $new = clone $this;
         $new->comment = $comment;

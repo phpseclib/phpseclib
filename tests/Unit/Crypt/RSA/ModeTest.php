@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\RSA;
 
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\Hash;
 use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Crypt\RSA;
@@ -22,6 +23,19 @@ use phpseclib4\Exception\KeyConstraintException;
 use phpseclib4\Exception\UnsupportedAlgorithmException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
+
+use function array_map;
+use function base64_decode;
+use function defined;
+use function function_exists;
+use function openssl_private_decrypt;
+use function pack;
+use function restore_error_handler;
+use function set_error_handler;
+use function str_repeat;
+use function strlen;
+use function strtr;
+use function trim;
 
 final class ModeTest extends PhpseclibTestCase
 {
@@ -126,7 +140,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github768')]
+    #[Group('github768')]
     public function testPSSSigs(): void
     {
         $rsa = PublicKeyLoader::load('-----BEGIN PUBLIC KEY-----
@@ -290,7 +304,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
         RSA::forceEngine();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1423')]
+    #[Group('github1423')]
     public function testPSSSigsWithNonPowerOf2Key(): void
     {
         $pub = <<<HERE
@@ -373,7 +387,6 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
         $signature = pack('H*', 'a0073057133ff3758e7e111b4d7441f1d8cbe4b2dd5ee4316a14264290dee5ed7f175716639bd9bb43a14e4f9fcb9e84dedd35e2205caac04828b2c053f68176d971ea88534dd2eeec903043c3469fc69c206b2a8694fd262488441ed8852280c3d4994e9d42bd1d575c7024095f1a20665925c2175e089c0d731471f6cc145404edf5559fd2276e45e448086f71c78d0cc6628fad394a34e51e8c10bc39bfe09ed2f5f742cc68bee899d0a41e4c75b7b80afd1c321d89ccd9fe8197c44624d91cc935dfa48de3c201099b5b417be748aef29248527e8bbb173cab76b48478d4177b338fe1f1244e64d7d23f07add560d5ad50b68d6649a49d7bc3db686daaa7');
 
         $rsa = $rsa->withPadding(RSA::SIGNATURE_PKCS1);
-        //$rsa = $rsa->withHash('sha256');
 
         $engines = ['libsodium', 'OpenSSL', 'PHP', null];
         foreach ($engines as $engine) {
@@ -387,7 +400,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
         RSA::forceEngine();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1669')]
+    #[Group('github1669')]
     public function testOAEPWithLabel(): void
     {
         $publicKey = PublicKeyLoader::load('-----BEGIN PUBLIC KEY-----
@@ -455,7 +468,7 @@ k12yS6pCS3c+1wZ9cYFVtgfpSL4XpylLe9EnRT2GRVYCqUkR4AUeTuvnAgMBAAE=
         $this->assertTrue((bool) ($rsa->getPadding() & RSA::SIGNATURE_PSS));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2132')]
+    #[Group('github2132')]
     public function testSHA3(): void
     {
         $key = PublicKeyLoader::load('-----BEGIN PUBLIC KEY-----
@@ -483,7 +496,7 @@ dMHAqhC117qQfr2KEJPJnTnJjkuWpiW2gRuBSdVE20oNAgMBAAE=
         $this->assertTrue($key->withHash('sha3/512')->withMGFHash('sha3/512')->verify('hello world', $sig));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2289')]
+    #[Group('github2289')]
     public function testPKCS1SHA512tAndSHA3(): void
     {
         $private = PublicKeyLoader::load('-----BEGIN PRIVATE KEY-----
@@ -547,7 +560,7 @@ bINnZJfGe2e4Lw==
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2289')]
+    #[Group('github2289')]
     public function testGetPublicKeyAndPSSFormatWithSHA512tAndSHA3(): void
     {
         $private = RSA::createKey(1024)->withPadding(RSA::SIGNATURE_PSS);
@@ -562,7 +575,7 @@ bINnZJfGe2e4Lw==
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2136')]
+    #[Group('github2136')]
     public function testEncryptOneKeyDecryptAnotherKey(): void
     {
         $forcedEngine = RSA::getForcedEngine();
@@ -694,7 +707,7 @@ zUlir0ACPypC1Q==
         RSA::forceEngine();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2164')]
+    #[Group('github2164')]
     public function testLongSaltLengthPSS(): void
     {
         $public = PublicKeyLoader::load('-----BEGIN PUBLIC KEY-----

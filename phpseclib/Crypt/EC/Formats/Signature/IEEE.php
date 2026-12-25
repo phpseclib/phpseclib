@@ -23,6 +23,11 @@ use phpseclib4\Crypt\EC\BaseCurves\Base as BaseCurve;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Math\BigInteger;
 
+use function ceil;
+use function str_pad;
+use function strlen;
+use function substr;
+
 /**
  * ASN1 Signature Handler
  *

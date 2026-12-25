@@ -70,6 +70,25 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Math\BigInteger;
 
+use function array_map;
+use function ceil;
+use function chr;
+use function count;
+use function defined;
+use function floor;
+use function function_exists;
+use function openssl_error_string;
+use function openssl_pkey_export;
+use function openssl_pkey_new;
+use function pack;
+use function str_contains;
+use function str_pad;
+use function str_repeat;
+use function str_replace;
+use function strlen;
+use function strtolower;
+use function substr;
+
 /**
  * Pure-PHP PKCS#1 compliant implementation of RSA.
  *
@@ -380,20 +399,26 @@ abstract class RSA extends AsymmetricKey
         $privatekey->exponents = $exponents;
         $privatekey->coefficients = $coefficients;
 
-        /*
-        $publickey = new PublicKey;
-        $publickey->modulus = $n;
-        $publickey->k = $bits >> 3;
-        $publickey->exponent = $e;
-        $publickey->publicExponent = $e;
-        $publickey->isPublic = true;
-        */
-
         return $privatekey;
     }
 
     /**
      * OnLoad Handler
+     *
+     * @param array{
+     *     isPublicKey: bool,
+     *     modulus: BigInteger,
+     *     publicExponent: BigInteger,
+     *     privateExponent?: BigInteger,
+     *     primes?: array<int, BigInteger>,
+     *     exponents?: array<int, ?BigInteger>,
+     *     coefficients?: array<int, BigInteger>,
+     *     hash?: string,
+     *     MGFHash?: string,
+     *     saltLength?: int,
+     *     format: string,
+     *     ...
+     * } $components
      */
     protected static function onLoad(#[\SensitiveParameter] array $components): self
     {
@@ -624,7 +649,7 @@ abstract class RSA extends AsymmetricKey
     {
         $new = clone $this;
 
-        // \phpseclib4\Crypt\Hash supports algorithms that PKCS#1 doesn't support. md5-96 and sha1-96, for example.
+        // Hash supports algorithms that PKCS#1 doesn't support. md5-96 and sha1-96, for example.
         // Hash::getHash() returns sha512/224 and sha3/224 as sha512-224 and sha3-224, so accept both.
         switch (str_replace('-', '/', strtolower($hash))) {
             case 'md2':
@@ -662,7 +687,7 @@ abstract class RSA extends AsymmetricKey
     {
         $new = clone $this;
 
-        // \phpseclib4\Crypt\Hash supports algorithms that PKCS#1 doesn't support.  md5-96 and sha1-96, for example.
+        // Hash supports algorithms that PKCS#1 doesn't support.  md5-96 and sha1-96, for example.
         // Hash::getHash() returns sha512/224 and sha3/224 as sha512-224 and sha3-224, so accept both.
         switch (str_replace('-', '/', strtolower($hash))) {
             case 'md2':
@@ -1009,7 +1034,6 @@ abstract class RSA extends AsymmetricKey
                             $padding = $this->encryptionPadding === self::ENCRYPTION_NONE ? OPENSSL_NO_PADDING : OPENSSL_PKCS1_PADDING;
                             $result = $func($message, $output, $key, $padding);
                             break;
-                        //case self::ENCRYPTION_OAEP:
                         default:
                             $result = $func($message, $output, $key, OPENSSL_PKCS1_OAEP_PADDING, $hash); // @phpstan-ignore arguments.count (PHPStan targets PHP 8.1; this call is gated to PHP 8.5+, when digest_algo was added to public_encrypt/private_decrypt.)
                     }
@@ -1054,6 +1078,19 @@ abstract class RSA extends AsymmetricKey
         return $type::savePublicKey($this->modulus, $this->exponent, $options);
     }
 
+    /**
+     * @return array{
+     *     e: BigInteger,
+     *     n: BigInteger,
+     * }|array{
+     *     e: BigInteger,
+     *     n: BigInteger,
+     *     d: BigInteger,
+     *     primes: array<int, BigInteger>,
+     *     exponents: array<int, BigInteger>,
+     *     coefficients: array<int, BigInteger>,
+     * }
+     */
     public function toArray(): array
     {
         if ($this instanceof PrivateKey && count($this->primes ?? [])) {

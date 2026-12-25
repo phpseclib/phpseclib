@@ -20,6 +20,19 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\ASN1\Types\{BaseType, Choice, OID, OctetString};
 
+use function array_key_last;
+use function array_keys;
+use function array_values;
+use function chr;
+use function count;
+use function in_array;
+use function inet_ntop;
+use function inet_pton;
+use function is_array;
+use function is_string;
+use function strlen;
+use function substr;
+
 /**
  * Extension Helper for misc ASN1 classes
  *
@@ -29,6 +42,22 @@ use phpseclib4\File\ASN1\Types\{BaseType, Choice, OID, OctetString};
  */
 trait Extension
 {
+    /**
+     * @return array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * }|true|null
+     */
     private static function getMapping(string $extnId): array|bool|null
     {
         if (isset(self::$extensions[$extnId])) { // @phpstan-ignore staticProperty.notFound (The extension registry is optional on trait consumers; isset treats an absent registry as unregistered.)
@@ -191,6 +220,9 @@ trait Extension
         }
     }
 
+    /**
+     * @param array<int, array{extnId: OID|string, critical?: ASN1\Types\Boolean|bool, extnValue: mixed}|Constructed|Element>|Constructed|Element $extensions
+     */
     private static function mapOutExtensionsHelper(array|Constructed|Element &$extensions): void
     {
         if ($extensions instanceof Element) {
@@ -287,7 +319,6 @@ trait Extension
                 $map = ['type' => ASN1::TYPE_ANY];
             }
             if (!isset($map)) {
-                //user_error($id . ' is not a currently supported extension');
                 unset($extensions[$i]);
                 continue;
             } else {

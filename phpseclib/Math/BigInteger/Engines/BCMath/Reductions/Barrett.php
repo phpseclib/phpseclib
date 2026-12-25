@@ -17,6 +17,18 @@ namespace phpseclib4\Math\BigInteger\Engines\BCMath\Reductions;
 
 use phpseclib4\Math\BigInteger\Engines\BCMath\Base;
 
+use function array_search;
+use function bcadd;
+use function bccomp;
+use function bcdiv;
+use function bcmod;
+use function bcmul;
+use function bcsub;
+use function count;
+use function str_repeat;
+use function strlen;
+use function substr;
+
 /**
  * PHP Barrett Modular Exponentiation Engine
  *
@@ -104,9 +116,6 @@ abstract class Barrett extends Base
 
         $temp = bcmul($msd, $m1, 0); // m.length + (m.length >> 1)
         $n = bcadd($lsd, $temp, 0); // m.length + (m.length >> 1) + 1 (so basically we're adding two same length numbers)
-        //if ($m_length & 1) {
-        //    return self::regularBarrett($n, $m);
-        //}
 
         // (m.length + (m.length >> 1) + 1) - (m.length - 1) == (m.length >> 1) + 2
         $temp = substr($n, 0, -$m_length + 1);
@@ -126,7 +135,6 @@ abstract class Barrett extends Base
 
         $result = bcsub($n, $temp, 0);
 
-        //if (bccomp($result, '0') < 0) {
         if ($result[0] === '-') {
             $temp = '1' . str_repeat('0', $m_length + 1);
             $result = bcadd($result, $temp, 0);
@@ -173,7 +181,6 @@ abstract class Barrett extends Base
         $r2 = substr(bcmul($temp, $n, 0), -$n_length - 1);
         $result = bcsub($r1, $r2);
 
-        //if (bccomp($result, '0') < 0) {
         if ($result[0] === '-') {
             $q = '1' . str_repeat('0', $n_length + 1);
             $result = bcadd($result, $q, 0);

@@ -23,6 +23,30 @@ use phpseclib4\Exception\{
     ResourceLimitException
 };
 
+use function abs;
+use function array_key_exists;
+use function array_reverse;
+use function basename;
+use function bindec;
+use function ceil;
+use function chr;
+use function class_exists;
+use function count;
+use function decbin;
+use function hexdec;
+use function is_int;
+use function ltrim;
+use function max;
+use function method_exists;
+use function ord;
+use function preg_replace;
+use function random_bytes;
+use function str_pad;
+use function str_repeat;
+use function strlen;
+use function strpos;
+use function substr;
+
 /**
  * Base Engine.
  *
@@ -56,7 +80,8 @@ abstract class Engine implements \JsonSerializable, \Stringable
     public const ENGINE_DIR = '';
     public const FAST_BITWISE = false;
 
-    /* final */ protected const PRIMES = [
+    /** @final */
+    protected const PRIMES = [
         3,   5,   7,   11,  13,  17,  19,  23,  29,  31,  37,  41,  43,  47,  53,  59,
         61,  67,  71,  73,  79,  83,  89,  97,  101, 103, 107, 109, 113, 127, 131, 137,
         139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227,
@@ -355,6 +380,7 @@ abstract class Engine implements \JsonSerializable, \Stringable
      * __sleep / __wakeup were depreciated in PHP 8.5
      * Will be called, automatically, when unserialize() is called on a Math_BigInteger object.
      *
+     * @param array{hex: string, precision?: int} $data
      * @see self::__serialize()
      */
     public function __unserialize(array $data): void
@@ -647,7 +673,6 @@ abstract class Engine implements \JsonSerializable, \Stringable
     protected static function slidingWindow(Engine $x, Engine $e, Engine $n, string $class): Engine
     {
         static $window_ranges = [7, 25, 81, 241, 673, 1793]; // from BigInteger.java's oddModPow function
-        //static $window_ranges = [0, 7, 36, 140, 450, 1303, 3529]; // from MPM 7.3.1
 
         $e_bits = $e->toBits();
         $e_length = strlen($e_bits);
@@ -989,7 +1014,6 @@ abstract class Engine implements \JsonSerializable, \Stringable
             $g = $g->multiply(static::$two[static::class]);
         }
         // if (g^n==num) num is a power of 2, we're lucky, end of job
-        // == 0 bccomp(bcpow($g, $n), $n->value)==0
         if ($g->pow($n)->equals($this) > 0) {
             $root = $g;
             return $this->normalize($root);

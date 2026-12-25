@@ -13,6 +13,7 @@ namespace phpseclib4\Tests\Unit\Net;
 use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\TripleDES;
+use phpseclib4\Exception\ConnectionClosedException;
 use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Exception\InvalidStateException;
 use phpseclib4\Exception\NoSupportedAlgorithmsException;
@@ -23,11 +24,40 @@ use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Exception\UnsupportedValueException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Net\SSH2;
+use phpseclib4\Net\SSH2\DisconnectReason;
 use phpseclib4\Net\SSH2\MessageType;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function array_fill_keys;
+use function array_filter;
+use function array_flip;
+use function chr;
+use function count;
+use function deflate_add;
+use function deflate_init;
+use function extension_loaded;
+use function fopen;
+use function function_exists;
+use function fwrite;
+use function hrtime;
+use function ini_get;
+use function ini_set;
+use function microtime;
+use function pack;
+use function rewind;
+use function str_repeat;
+use function str_starts_with;
+use function stream_socket_pair;
+use function stream_socket_shutdown;
+use function strlen;
+use function strtoupper;
+use function substr;
+
 final class SSH2UnitTest extends PhpseclibTestCase
 {
+    /**
+     * @return list<array{list<string>, list<string>, string}>
+     */
     public static function formatLogDataProvider(): array
     {
         return [
@@ -62,8 +92,12 @@ final class SSH2UnitTest extends PhpseclibTestCase
         }
     }
 
+    /**
+     * @param list<string> $message_log
+     * @param list<string> $message_number_log
+     */
     #[DataProvider('formatLogDataProvider')]
-    public function testFormatLog(array $message_log, array $message_number_log, $expected): void
+    public function testFormatLog(array $message_log, array $message_number_log, string $expected): void
     {
         self::requireInternals(SSH2::class);
 
@@ -808,6 +842,35 @@ final class SSH2UnitTest extends PhpseclibTestCase
             }
             $this->assertSame([], self::getVar($ssh, 'kex_buffer'));
         }
+    }
+
+    public function testPacketsDuringKeyReexchange(): void
+    {
+        self::requireInternals(SSH2::class);
+
+        $ssh = new SSH2('localhost');
+        self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED);
+        self::setVar($ssh, 'session_id', 'session id');
+        self::setVar($ssh, 'keyExchangeInProgress', true);
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        self::setVar($ssh, 'fsock', $client);
+        self::setVar($ssh, 'curTimeout', 5);
+
+        self::writePackets($server, [
+            pack('CN', MessageType::IGNORE, 0),
+            pack('C2Na*N', MessageType::DEBUG, 0, 5, 'debug', 0),
+            pack('C', MessageType::NEWKEYS),
+            pack('CN2a*N', MessageType::DISCONNECT, DisconnectReason::BY_APPLICATION, 3, 'bye', 0),
+        ]);
+
+        $this->assertSame(pack('C', MessageType::NEWKEYS), self::callFunc($ssh, 'get_binary_packet'));
+        try {
+            self::callFunc($ssh, 'get_binary_packet');
+            $this->fail('ConnectionClosedException should have been thrown');
+        } catch (ConnectionClosedException) {
+        }
+        $this->assertSame(['DEBUG: debug', "DISCONNECT: BY_APPLICATION\r\nbye"], $ssh->getDebugMessages());
     }
 
     public function testInvalidPublicDHValue(): void

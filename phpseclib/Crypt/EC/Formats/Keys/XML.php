@@ -38,6 +38,17 @@ use phpseclib4\File\ASN1\OIDs\Curves;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
 
+use function array_search;
+use function class_exists;
+use function explode;
+use function libxml_get_last_error;
+use function libxml_use_internal_errors;
+use function preg_replace;
+use function str_replace;
+use function str_starts_with;
+use function strtolower;
+use function strtoupper;
+
 /**
  * XML Formatted EC Key Handler
  *
@@ -121,6 +132,8 @@ abstract class XML
 
     /**
      * Case-insensitive xpath query
+     *
+     * @return ($error is null ? \DOMNodeList<\DOMNode> : string)
      */
     private static function query(
         \DOMXPath $xpath,
@@ -219,7 +232,7 @@ abstract class XML
     }
 
     /**
-     * Returns an instance of \phpseclib4\Crypt\EC\BaseCurves\Base based
+     * Returns an instance of BaseCurve based
      * on the curve parameters
      */
     private static function loadCurveByParam(\DOMXPath $xpath): BaseCurve
@@ -294,6 +307,9 @@ abstract class XML
                     new BigInteger($b, 256)
                 );
                 $point = self::extractPoint("\0" . $base, $curve);
+                if ($point === []) {
+                    throw new UnexpectedValueException('The base point is the point at infinity');
+                }
                 $curve->setBasePoint(...$point);
                 $curve->setOrder($order);
                 return $curve;
@@ -306,7 +322,7 @@ abstract class XML
     }
 
     /**
-     * Returns an instance of \phpseclib4\Crypt\EC\BaseCurves\Base based
+     * Returns an instance of BaseCurve based
      * on the curve parameters
      */
     private static function loadCurveByParamRFC4050(\DOMXPath $xpath): BaseCurve
@@ -398,6 +414,7 @@ abstract class XML
      * Convert a public key to the appropriate format
      *
      * @param Integer[] $publicKey
+     * @param array{namedCurve?: bool, ...} $options
      */
     public static function savePublicKey(BaseCurve $curve, array $publicKey, array $options = []): string
     {
@@ -439,6 +456,8 @@ abstract class XML
 
     /**
      * Encode Parameters
+     *
+     * @param array{namedCurve?: bool, ...} $options
      */
     private static function encodeXMLParameters(BaseCurve $curve, string $pre, array $options = []): string
     {

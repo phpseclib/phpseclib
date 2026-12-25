@@ -95,7 +95,7 @@ jobs:
             -   name: Rector
                 run: vendor/bin/rector process --dry-run --ansi
     tests:
-        name: Tests
+        name: Tests (${{ matrix.os }}, ${{ matrix.php-version }}${{ matrix.jit && ', JIT' || '' }})
         timeout-minutes: 30
         # 8.7 is still a nightly build, so its jobs may fail without failing the run
         continue-on-error: ${{ matrix.php-version == '8.7' }}
@@ -108,8 +108,16 @@ jobs:
                 with:
                     php-version: ${{ matrix.php-version }}
                     extensions: gmp, sodium
+                    # Xdebug and PCOV turn the JIT off
+                    coverage: ${{ matrix.jit && 'none' || '' }}
+                    # function mode compiles all the code the tests run, so it finds JIT bugs that tracing mode misses
+                    ini-values: ${{ matrix.jit && 'opcache.enable_cli=1, opcache.jit=function, opcache.jit_buffer_size=128M' || '' }}
                 env:
                     update: true
+            -   name: Check That the JIT Is On
+                # PHP only warns when it can't turn the JIT on, and the tests would pass without it
+                if: matrix.jit
+                run: php -r 'exit((int) !opcache_get_status()["jit"]["on"]);'
             -   name: Get Composer Cache Directory and Week
                 id: composer-cache
                 shell: bash
@@ -210,6 +218,10 @@ jobs:
             matrix:
                 os: [ubuntu-latest, windows-latest, macos-latest]
                 php-version: ['8.1', '8.2', '8.3', '8.4', '8.5', '8.6', '8.7']
+                jit: [false, true]
+                exclude:
+                    -   { os: windows-latest, jit: true }
+                    -   { os: macos-latest, jit: true }
                 include:
                     -   { php-version: '8.1', phpunit: '^10.5', paratest: '^7.0' }
                     -   { php-version: '8.2', phpunit: '^11.5', paratest: '^7.8.5' }

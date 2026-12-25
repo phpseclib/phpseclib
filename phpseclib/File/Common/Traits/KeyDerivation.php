@@ -18,13 +18,24 @@ declare(strict_types=1);
 namespace phpseclib4\File\Common\Traits;
 
 use phpseclib4\Crypt\{AES, TripleDES};
+use phpseclib4\Crypt\Common\Traits\ASN1AlgorithmIdentifier;
 use phpseclib4\Exception\{InvalidStateException, LengthException, UnexpectedValueException};
 use phpseclib4\File\ASN1;
 use phpseclib4\File\CMS\EncryptedData;
 
+use function array_shift;
+use function count;
+use function implode;
+use function pack;
+use function sha1;
+use function str_split;
+use function strlen;
+use function strrev;
+use function substr;
+
 trait KeyDerivation
 {
-    use \phpseclib4\Crypt\Common\Traits\ASN1AlgorithmIdentifier;
+    use ASN1AlgorithmIdentifier;
 
     // used by both KEKRecipient and KeyAgreeRecipient
     protected static function unwrapAES(#[\SensitiveParameter] string $key, #[\SensitiveParameter] string $iv, string $ciphertext): string
@@ -71,7 +82,6 @@ trait KeyDerivation
         $temp2 = strrev($temp3);
         $iv = substr($temp2, 0, 8);
         $temp1 = substr($temp2, 8);
-        //$cipher->setKey($kek);
         $cipher->setIV($iv);
         $cekicv = $cipher->decrypt($temp1);
         $cek = substr($cekicv, 0, 24);

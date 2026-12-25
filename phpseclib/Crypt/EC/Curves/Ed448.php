@@ -20,6 +20,13 @@ use phpseclib4\Exception\{InvalidStateException, UnexpectedValueException, Unsup
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
 
+use function chr;
+use function count;
+use function random_bytes;
+use function strlen;
+use function strrev;
+use function substr;
+
 class Ed448 extends TwistedEdwards
 {
     public const HASH = 'shake256-912';
@@ -96,6 +103,8 @@ class Ed448 extends TwistedEdwards
      * Implements steps 1-3 at https://tools.ietf.org/html/rfc8032#section-5.2.5
      *
      * Used by the various key handlers
+     *
+     * @return array{dA: BigInteger, secret: string}
      */
     public function extractSecret(#[\SensitiveParameter] string $str): array
     {
@@ -127,6 +136,8 @@ class Ed448 extends TwistedEdwards
 
     /**
      * Encode a point as a string
+     *
+     * @param array{PrimeInteger, PrimeInteger} $point
      */
     public function encodePoint(array $point): string
     {
@@ -155,6 +166,7 @@ class Ed448 extends TwistedEdwards
      * A point (x,y) is represented in extended homogeneous coordinates (X, Y, Z, T),
      * with x = X/Z, y = Y/Z, x * y = T/Z.
      *
+     * @param list<PrimeInteger> $p
      * @return PrimeInteger[]
      */
     public function convertToInternal(array $p): array
@@ -175,6 +187,7 @@ class Ed448 extends TwistedEdwards
     /**
      * Doubles a point on a curve
      *
+     * @param list<PrimeInteger> $p
      * @return PrimeInteger[]
      */
     public function doublePoint(array $p): array
@@ -213,6 +226,8 @@ class Ed448 extends TwistedEdwards
     /**
      * Adds two points on the curve
      *
+     * @param list<PrimeInteger> $p
+     * @param list<PrimeInteger> $q
      * @return PrimeInteger[]
      */
     public function addPoint(array $p, array $q): array

@@ -12,15 +12,38 @@ namespace phpseclib4\Tests;
 
 use PHPUnit\Framework\TestCase;
 
+use function constant;
+use function define;
+use function defined;
+use function extension_loaded;
+use function fclose;
+use function file_exists;
+use function filesize;
+use function fopen;
+use function fwrite;
+use function pack;
+use function realpath;
+use function runkit_constant_redefine;
+use function sprintf;
+use function str_repeat;
+use function str_starts_with;
+use function strlen;
+use function sys_get_temp_dir;
+use function tempnam;
+use function unlink;
+
 abstract class PhpseclibTestCase extends TestCase
 {
-    protected $tempFilesToUnlinkOnTearDown = [];
+    /**
+     * @var array<int, string>
+     */
+    protected array $tempFilesToUnlinkOnTearDown = [];
 
     public function tearDown(): void
     {
-        foreach ($this->tempFilesToUnlinkOnTearDown as $filename) {
+        foreach ($this->tempFilesToUnlinkOnTearDown as $key => $filename) {
             if (!file_exists($filename) || unlink($filename)) {
-                unset($this->tempFilesToUnlinkOnTearDown[$filename]);
+                unset($this->tempFilesToUnlinkOnTearDown[$key]);
             }
         }
         parent::tearDown();
@@ -49,7 +72,7 @@ abstract class PhpseclibTestCase extends TestCase
         return $filename;
     }
 
-    protected static function ensureConstant(string $constant, $expected): void
+    protected static function ensureConstant(string $constant, int $expected): void
     {
         if (defined($constant)) {
             $value = constant($constant);
@@ -77,7 +100,7 @@ abstract class PhpseclibTestCase extends TestCase
         }
     }
 
-    protected static function getVar($obj, $var): mixed
+    protected static function getVar(object $obj, string $var): mixed
     {
         $reflection = new \ReflectionClass($obj::class);
         // private variables are not inherited, climb hierarchy until located
@@ -95,7 +118,7 @@ abstract class PhpseclibTestCase extends TestCase
         return $prop->getValue($obj);
     }
 
-    protected static function setVar($obj, $var, $value): void
+    protected static function setVar(object $obj, string $var, mixed $value): void
     {
         $reflection = new \ReflectionClass($obj::class);
         // private variables are not inherited, climb hierarchy until located
@@ -113,7 +136,10 @@ abstract class PhpseclibTestCase extends TestCase
         $prop->setValue($obj, $value);
     }
 
-    public static function callFunc($obj, $func, $params = []): mixed
+    /**
+     * @param array<mixed> $params
+     */
+    public static function callFunc(object $obj, string $func, array $params = []): mixed
     {
         $reflection = new \ReflectionClass($obj::class);
         $method = $reflection->getMethod($func);

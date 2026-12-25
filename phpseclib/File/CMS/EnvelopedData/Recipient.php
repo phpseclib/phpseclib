@@ -20,6 +20,12 @@ namespace phpseclib4\File\CMS\EnvelopedData;
 use phpseclib4\File\ASN1\Constructed;
 use phpseclib4\File\ASN1\Types\Choice;
 use phpseclib4\File\CMS\EncryptedData;
+use phpseclib4\File\Common\Traits\KeyDerivation;
+
+use function array_keys;
+use function count;
+use function is_array;
+use function is_string;
 
 /**
  * @author  Jim Wigginton <terrafrost@php.net>
@@ -29,14 +35,20 @@ use phpseclib4\File\CMS\EncryptedData;
  */
 abstract class Recipient implements \ArrayAccess, \Countable, \Iterator, \Stringable
 {
-    use \phpseclib4\File\Common\Traits\KeyDerivation;
+    use KeyDerivation;
 
+    /**
+     * @var Constructed|array<string, mixed>|null
+     */
     public Constructed|array|null $recipient;
     public ?EncryptedData $cms = null;
     public ?Choice $parent = null;
     public int $depth = 0;
     public int|string $key;
 
+    /**
+     * @param Constructed|array<string, mixed>|null $recipient
+     */
     public function __construct(Constructed|array|null $recipient = null)
     {
         $this->recipient = $recipient;
@@ -47,6 +59,9 @@ abstract class Recipient implements \ArrayAccess, \Countable, \Iterator, \String
      */
     abstract protected static function loadString(string $encoded): Constructed;
 
+    /**
+     * @param string|array<string, mixed>|Constructed $encoded
+     */
     public static function load(string|array|Constructed $encoded): static
     {
         $recipient = new static();
@@ -132,6 +147,9 @@ abstract class Recipient implements \ArrayAccess, \Countable, \Iterator, \String
         return $this->recipient->valid();
     }
 
+    /**
+     * @return list<string>
+     */
     public function keys(): array
     {
         return $this->recipient instanceof Constructed ? $this->recipient->keys() : array_keys($this->recipient);
@@ -149,6 +167,9 @@ abstract class Recipient implements \ArrayAccess, \Countable, \Iterator, \String
         return $this->recipient->__debugInfo();
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toArray(bool $convertPrimitives = false): array
     {
         $this->compile();

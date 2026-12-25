@@ -21,6 +21,9 @@ use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
 
+use function strlen;
+use function strrev;
+
 /**
  * Montgomery Public Key Handler
  *
@@ -35,6 +38,11 @@ abstract class MontgomeryPublic
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     curve: Curve25519|Curve448,
+     *     QA: array{Integer},
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -56,6 +64,7 @@ abstract class MontgomeryPublic
      * Convert an EC public key to the appropriate format
      *
      * @param Integer[] $publicKey
+     * @param array<string, mixed> $options
      */
     public static function savePublicKey(MontgomeryCurve $curve, array $publicKey, array $options = []): string
     {

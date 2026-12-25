@@ -32,7 +32,7 @@ abstract class EDIPartyName
                 'optional' => true,
                 'implicit' => true,
             ] + DirectoryString::MAP,
-            // partyName is technically required but \phpseclib4\File\ASN1 doesn't currently support non-optional constants and
+            // partyName is technically required but ASN1 doesn't currently support non-optional constants and
             // setting it to optional gets the job done in any event.
             'partyName' => [
                 'constant' => 1,

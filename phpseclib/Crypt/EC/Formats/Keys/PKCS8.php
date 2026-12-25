@@ -38,6 +38,14 @@ use phpseclib4\File\ASN1\Maps;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
 
+use function bin2hex;
+use function chr;
+use function str_contains;
+use function str_pad;
+use function strlen;
+use function strrev;
+use function substr;
+
 /**
  * PKCS#8 Formatted EC Key Handler
  *
@@ -63,6 +71,13 @@ abstract class PKCS8 extends Progenitor
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     curve: BaseCurve,
+     *     QA: list<Integer>,
+     *     dA?: BigInteger,
+     *     secret?: string,
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -135,6 +150,20 @@ abstract class PKCS8 extends Progenitor
 
     /**
      * Break a public or private EdDSA key down into its constituent components
+     *
+     * @param array{
+     *     privateKeyAlgorithm?: array{algorithm: ASN1\Types\OID, ...},
+     *     privateKey?: ASN1\Types\OctetString,
+     *     publicKeyAlgorithm?: array{algorithm: ASN1\Types\OID, ...},
+     *     publicKey?: string,
+     *     ...
+     * } $key
+     * @return array{
+     *     curve: Ed25519|Ed448,
+     *     QA: list<Integer>,
+     *     dA?: BigInteger,
+     *     secret?: string,
+     * }
      */
     private static function loadEdDSA(#[\SensitiveParameter] array $key): array
     {
@@ -169,6 +198,20 @@ abstract class PKCS8 extends Progenitor
         return $components;
     }
 
+    /**
+     * @param array{
+     *     privateKeyAlgorithm?: array{algorithm: ASN1\Types\OID, ...},
+     *     privateKey?: ASN1\Types\OctetString,
+     *     publicKeyAlgorithm?: array{algorithm: ASN1\Types\OID, ...},
+     *     publicKey?: string,
+     *     ...
+     * } $key
+     * @return array{
+     *     curve: Curve25519|Curve448,
+     *     QA: array{Integer},
+     *     dA?: BigInteger,
+     * }
+     */
     private static function loadECDH(#[\SensitiveParameter] array $key): array
     {
         $components = [];
@@ -203,7 +246,8 @@ abstract class PKCS8 extends Progenitor
     /**
      * Convert an EC public key to the appropriate format
      *
-     * @param Integer[] $publicKey
+     * @param list<BigInteger|Integer> $publicKey
+     * @param array{binary?: bool, namedCurve?: bool, ...} $options
      */
     public static function savePublicKey(BaseCurve $curve, array $publicKey, array $options = []): string
     {
@@ -240,6 +284,15 @@ abstract class PKCS8 extends Progenitor
      * Convert a private key to the appropriate format.
      *
      * @param Integer[] $publicKey
+     * @param array{
+     *     binary?: bool,
+     *     namedCurve?: bool,
+     *     encryptionAlgorithm?: string,
+     *     encryptionScheme?: string,
+     *     PRF?: string,
+     *     iterationCount?: int,
+     *     ...
+     * } $options
      */
     public static function savePrivateKey(
         #[\SensitiveParameter] BigInteger $privateKey,
@@ -275,7 +328,6 @@ abstract class PKCS8 extends Progenitor
         $key = [
             'version' => 'ecPrivkeyVer1',
             'privateKey' => $privateKey->toBytes(),
-            //'parameters' => $params,
             'publicKey' => "\0" . $publicKey,
         ];
 

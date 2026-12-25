@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\DSA;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\DSA;
 use phpseclib4\Crypt\DSA\Parameters;
 use phpseclib4\Crypt\DSA\PrivateKey;
@@ -19,6 +21,19 @@ use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
+
+use function base64_decode;
+use function base64_encode;
+use function chunk_split;
+use function hex2bin;
+use function intdiv;
+use function preg_match;
+use function preg_replace;
+use function sprintf;
+use function str_repeat;
+use function str_replace;
+use function strlen;
+use function strtolower;
 
 final class LoadDSAKeyTest extends PhpseclibTestCase
 {
@@ -309,7 +324,7 @@ dlN48qLbSmUgsO7gq/1vodebMSHcduV4JTq8ix5Ey87QAAABQhHEzWiduF4V0DestSnJ3q
         $this->assertTrue($key->verify('zzz', $sig));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2149')]
+    #[Group('github2149')]
     public function testInvalidVersion(): void
     {
         $key = '-----BEGIN DSA PRIVATE KEY-----
@@ -343,6 +358,9 @@ Mf7Jz8+drwf9tboRi44=
         return hex2bin('30' . sprintf('%02x', strlen($body) / 2) . $body);
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function outOfRangeKeys(): array
     {
         return [
@@ -358,8 +376,8 @@ Mf7Jz8+drwf9tboRi44=
      * Parameters and keys out of range used to load, and p = 0 or q = 0 then made toString()
      * or sign() fail with a DivisionByZeroError
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('outOfRangeKeys')]
-    public function testOutOfRangeKeysAreRejected($key): void
+    #[DataProvider('outOfRangeKeys')]
+    public function testOutOfRangeKeysAreRejected(string $key): void
     {
         $this->expectException(NoKeyLoadedException::class);
         PublicKeyLoader::load($key);

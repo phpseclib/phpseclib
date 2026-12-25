@@ -8,12 +8,16 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Math;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Math\BinaryField;
 use phpseclib4\Exception\UnsupportedValueException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
 final class BinaryFieldTest extends PhpseclibTestCase
 {
+    /**
+     * @return array<string, array{list<int>}>
+     */
     public static function badBinaryFieldDegrees(): array
     {
         return [
@@ -28,8 +32,10 @@ final class BinaryFieldTest extends PhpseclibTestCase
     /**
      * An EC key with explicit characteristic-two parameters sets these from the key; an exponent
      * past the degree grew a string to that many bytes (an out-of-memory fatal error)
+     *
+     * @param list<int> $degrees
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('badBinaryFieldDegrees')]
+    #[DataProvider('badBinaryFieldDegrees')]
     public function testBinaryFieldDegreesAreChecked(array $degrees): void
     {
         $this->expectException(UnsupportedValueException::class);

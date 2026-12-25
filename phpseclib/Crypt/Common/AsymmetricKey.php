@@ -25,6 +25,11 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Math\BigInteger;
 
+use function class_exists;
+use function in_array;
+use function method_exists;
+use function strtolower;
+
 /**
  * Base Class for all asymmetric cipher classes
  *
@@ -55,6 +60,7 @@ abstract class AsymmetricKey implements \Stringable
     /**
      * Supported plugins (lower case)
      *
+     * @var array<string, array<string, array<string, class-string>>>
      * @see self::initialize_static_variables()
      */
     private static array $plugins = [];
@@ -62,6 +68,7 @@ abstract class AsymmetricKey implements \Stringable
     /**
      * Invisible plugins
      *
+     * @var array<string, list<class-string>>
      * @see self::initialize_static_variables()
      */
     private static array $invisiblePlugins = [];
@@ -90,7 +97,13 @@ abstract class AsymmetricKey implements \Stringable
     public const ALGORITHM = '';
     protected static ?string $forcedEngine = null;
 
+    /**
+     * @param array<string, mixed> $options
+     */
     abstract public function toString(string $type, array $options = []): string;
+    /**
+     * @param array<string, mixed> $components
+     */
     abstract protected static function onLoad(#[\SensitiveParameter] array $components): self;
 
     /**
@@ -123,6 +136,8 @@ abstract class AsymmetricKey implements \Stringable
 
     /**
      * Load the key
+     *
+     * @param string|array<BigInteger|array<int, BigInteger>> $key
      */
     public static function load(
         #[\SensitiveParameter] string|array $key,
@@ -174,6 +189,8 @@ abstract class AsymmetricKey implements \Stringable
 
     /**
      * Loads a private key
+     *
+     * @param string|array<BigInteger|array<int, BigInteger>> $key
      */
     public static function loadPrivateKey(
         #[\SensitiveParameter] string|array $key,
@@ -188,6 +205,8 @@ abstract class AsymmetricKey implements \Stringable
 
     /**
      * Loads a public key
+     *
+     * @param string|array<BigInteger|array<int, BigInteger>> $key
      */
     public static function loadPublicKey(string|array $key): PublicKey
     {
@@ -220,6 +239,8 @@ abstract class AsymmetricKey implements \Stringable
 
     /**
      * Load the key, assuming a specific format
+     *
+     * @param string|array<BigInteger|array<int, BigInteger>> $key
      */
     public static function loadFormat(
         string $type,
@@ -255,6 +276,8 @@ abstract class AsymmetricKey implements \Stringable
 
     /**
      * Loads a private key
+     *
+     * @param string|array<BigInteger|array<int, BigInteger>> $key
      */
     public static function loadPrivateKeyFormat(
         string $type,
@@ -271,7 +294,7 @@ abstract class AsymmetricKey implements \Stringable
     /**
      * Loads a public key
      */
-    public static function loadPublicKeyFormat(string|array $type, string $key): PublicKey
+    public static function loadPublicKeyFormat(string $type, string $key): PublicKey
     {
         $key = self::loadFormat($type, $key);
         if (!$key instanceof PublicKey) {
@@ -339,6 +362,8 @@ abstract class AsymmetricKey implements \Stringable
 
     /**
      * Returns a list of supported formats.
+     *
+     * @return array<string, class-string>
      */
     public static function getSupportedKeyFormats(): array
     {
@@ -374,7 +399,7 @@ abstract class AsymmetricKey implements \Stringable
             $shortname = $meta->getShortName();
             self::$plugins[static::ALGORITHM]['Keys'][strtolower($shortname)] = $fullname;
             if ($meta->hasConstant('IS_INVISIBLE')) {
-                self::$invisiblePlugins[static::ALGORITHM][] = strtolower($shortname);
+                self::$invisiblePlugins[static::ALGORITHM][] = $fullname;
             }
         }
     }

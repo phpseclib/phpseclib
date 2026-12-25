@@ -22,6 +22,25 @@ use phpseclib4\Exception\FileSystemException;
 use phpseclib4\Net\{SFTP, SSH2};
 use phpseclib4\Net\SSH2\MessageType as SSH2MessageType;
 
+use function boolval;
+use function call_user_func;
+use function count;
+use function defined;
+use function in_array;
+use function is_callable;
+use function is_resource;
+use function method_exists;
+use function parse_url;
+use function preg_match;
+use function preg_replace;
+use function stream_context_get_default;
+use function stream_context_get_options;
+use function stream_context_get_params;
+use function stream_get_wrappers;
+use function stream_wrapper_register;
+use function strlen;
+use function var_export;
+
 /**
  * SFTP Stream Wrapper
  *
@@ -33,6 +52,8 @@ class Stream
      * SFTP instances
      *
      * Rather than re-create the connection we re-use instances if possible
+     *
+     * @var array<array-key, array<int, array<array-key, array<array-key, SFTP>>>>
      */
     public static array $instances;
 
@@ -63,6 +84,8 @@ class Stream
 
     /**
      * Directory entries
+     *
+     * @var list<string>
      */
     private array $entries;
 
@@ -406,6 +429,9 @@ class Stream
     /**
      * Change stream options
      */
+    /**
+     * @param int|string|array<int, int> $var
+     */
     private function _stream_metadata(string $path, int $option, int|string|array $var): bool
     {
         $path = $this->parse_path($path);
@@ -480,7 +506,7 @@ class Stream
      * Renames a file or directory
      *
      * Attempts to rename oldname to newname, moving it between directories if necessary.
-     * If newname exists, it will be overwritten.  This is a departure from what \phpseclib4\Net\SFTP
+     * If newname exists, it will be overwritten.  This is a departure from what SFTP
      * does.
      */
     private function _rename(string $path_from, string $path_to): bool
@@ -561,7 +587,7 @@ class Stream
     /**
      * Read entry from directory handle
      */
-    private function _dir_readdir()
+    private function _dir_readdir(): string|false
     {
         if (isset($this->entries[$this->pos])) {
             return $this->entries[$this->pos++];
@@ -638,7 +664,7 @@ class Stream
     /**
      * Flushes the output
      *
-     * See <http://php.net/fflush>. Always returns true because \phpseclib4\Net\SFTP doesn't cache stuff before writing
+     * See <http://php.net/fflush>. Always returns true because SFTP doesn't cache stuff before writing
      */
     private function _stream_flush(): bool
     {
@@ -647,6 +673,29 @@ class Stream
 
     /**
      * Retrieve information about a file resource
+     *
+     * @return array{
+     *     type: int,
+     *     size?: int|float,
+     *     uid?: int,
+     *     gid?: int,
+     *     mode?: int,
+     *     atime?: int|float,
+     *     atime-nseconds?: int,
+     *     createtime?: int|float,
+     *     createtime-nseconds?: int,
+     *     mtime?: int|float,
+     *     mtime-nseconds?: int,
+     *     owner?: string,
+     *     group?: string,
+     *     allocation-size?: int|float,
+     *     mime-type?: string,
+     *     link-count?: int,
+     *     untranslated-name?: string,
+     *     ctime?: int|float,
+     *     ctime-nseconds?: int,
+     *     ...
+     * }|false
      */
     private function _stream_stat(): array|bool
     {
@@ -684,9 +733,32 @@ class Stream
     /**
      * Retrieve information about a file
      *
-     * Ignores the STREAM_URL_STAT_QUIET flag because the entirety of \phpseclib4\Net\SFTP\Stream is quiet by default
+     * Ignores the STREAM_URL_STAT_QUIET flag because the entirety of Stream is quiet by default
      * might be worthwhile to reconstruct bits 12-16 (ie. the file type) if mode doesn't have them but we'll
      * cross that bridge when and if it's reached
+     *
+     * @return array{
+     *     type: int,
+     *     size?: int|float,
+     *     uid?: int,
+     *     gid?: int,
+     *     mode?: int,
+     *     atime?: int|float,
+     *     atime-nseconds?: int,
+     *     createtime?: int|float,
+     *     createtime-nseconds?: int,
+     *     mtime?: int|float,
+     *     mtime-nseconds?: int,
+     *     owner?: string,
+     *     group?: string,
+     *     allocation-size?: int|float,
+     *     mime-type?: string,
+     *     link-count?: int,
+     *     untranslated-name?: string,
+     *     ctime?: int|float,
+     *     ctime-nseconds?: int,
+     *     ...
+     * }|false
      */
     private function _url_stat(string $path, int $flags): array|bool
     {
@@ -727,7 +799,7 @@ class Stream
      * Change stream options
      *
      * STREAM_OPTION_WRITE_BUFFER isn't supported for the same reason stream_flush isn't.
-     * The other two aren't supported because of limitations in \phpseclib4\Net\SFTP.
+     * The other two aren't supported because of limitations in SFTP.
      */
     private function _stream_set_option(int $option, int $arg1, int $arg2): bool
     {
@@ -750,8 +822,10 @@ class Stream
      *
      * If NET_SFTP_STREAM_LOGGING is defined all calls will be output on the screen and then (regardless of whether or not
      * NET_SFTP_STREAM_LOGGING is enabled) the parameters will be passed through to the appropriate method.
+     *
+     * @param array<mixed> $arguments
      */
-    public function __call(string $name, array $arguments)
+    public function __call(string $name, array $arguments): mixed
     {
         if (defined('NET_SFTP_STREAM_LOGGING')) {
             echo $name . '(';

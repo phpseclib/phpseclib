@@ -10,21 +10,41 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Functional\Net;
 
+use PHPUnit\Framework\Attributes\Depends;
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Exception\FileSystemException;
 use phpseclib4\Net\SFTP;
 use phpseclib4\Net\SFTP\FileType;
 use phpseclib4\Net\SFTP\StatusCode;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
 
+use function bin2hex;
+use function chdir;
+use function escapeshellarg;
+use function fclose;
+use function file_exists;
+use function file_get_contents;
+use function fopen;
+use function getcwd;
+use function is_array;
+use function ob_get_clean;
+use function ob_start;
+use function random_bytes;
+use function rewind;
+use function sleep;
+use function str_repeat;
+use function strlen;
+use function substr;
+use function sys_get_temp_dir;
+use function uniqid;
+use function unlink;
+
 final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
 {
-    /**
-     * @var string
-     */
-    protected static $scratchDir;
-    protected static $exampleData;
-    protected static $exampleDataLength;
-    protected static $buffer;
+    protected static string $scratchDir;
+    protected static string $exampleData;
+    protected static int $exampleDataLength;
+    protected static string $buffer;
 
     public static function setUpBeforeClass(): void
     {
@@ -49,7 +69,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testConstructor')]
+    #[Depends('testConstructor')]
     public function testPasswordLogin(SFTP $sftp): SFTP
     {
         $username = $this->getEnv('SSH_USERNAME');
@@ -62,7 +82,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testPasswordLogin')]
+    #[Depends('testPasswordLogin')]
     public function testPwdHome(SFTP $sftp): SFTP
     {
         $this->assertSame(
@@ -74,7 +94,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testPwdHome')]
+    #[Depends('testPwdHome')]
     public function testMkDirScratch(SFTP $sftp): SFTP
     {
         $dirname = self::$scratchDir;
@@ -89,7 +109,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testMkDirScratch')]
+    #[Depends('testMkDirScratch')]
     public function testChDirScratch(SFTP $sftp): SFTP
     {
         $sftp->chdir(self::$scratchDir);
@@ -113,19 +133,19 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testChDirScratch')]
+    #[Depends('testChDirScratch')]
     public function testStatOnDir(SFTP $sftp): SFTP
     {
-        $this->assertNotSame(
-            [],
-            $sftp->stat('.'),
-            'Failed asserting that the cwd has a non-empty stat.'
+        $this->assertSame(
+            FileType::DIRECTORY,
+            $sftp->stat('.')['type'],
+            'Failed asserting that the cwd is a directory.'
         );
 
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testStatOnDir')]
+    #[Depends('testStatOnDir')]
     public function testPutSizeGetFile(SFTP $sftp): SFTP
     {
         $sftp->put('file1.txt', self::$exampleData);
@@ -159,7 +179,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testPutSizeGetFile')]
+    #[Depends('testPutSizeGetFile')]
     public function testPutSizeGetFileCallback(SFTP $sftp): SFTP
     {
         self::$buffer = self::$exampleData;
@@ -188,7 +208,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testPutSizeGetFileCallback')]
+    #[Depends('testPutSizeGetFileCallback')]
     public function testTouch(SFTP $sftp): SFTP
     {
         $sftp->touch('file2.txt');
@@ -201,7 +221,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testTouch')]
+    #[Depends('testTouch')]
     public function testTouchExistingFile(SFTP $sftp): SFTP
     {
         $sftp->touch('file2.txt', 1000000000);
@@ -215,7 +235,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testTouchExistingFile')]
+    #[Depends('testTouchExistingFile')]
     public function testTruncate(SFTP $sftp): SFTP
     {
         $sftp->touch('file3.txt');
@@ -231,8 +251,8 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testTruncate')]
-    #[\PHPUnit\Framework\Attributes\Group('github850')]
+    #[Depends('testTruncate')]
+    #[Group('github850')]
     public function testChModOnFile(SFTP $sftp): SFTP
     {
         $sftp->chmod('file1.txt', 0o755);
@@ -288,7 +308,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testChModOnFile')]
+    #[Depends('testChModOnFile')]
     public function testChDirOnFile(SFTP $sftp): SFTP
     {
         $pwd = $sftp->pwd();
@@ -302,7 +322,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testChDirOnFile')]
+    #[Depends('testChDirOnFile')]
     public function testFileExistsIsFileIsDirFile(SFTP $sftp): SFTP
     {
         $this->assertTrue(
@@ -323,7 +343,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testFileExistsIsFileIsDirFile')]
+    #[Depends('testFileExistsIsFileIsDirFile')]
     public function testFileExistsIsFileIsDirFileNonexistent(SFTP $sftp): SFTP
     {
         $this->assertFalse(
@@ -344,7 +364,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testFileExistsIsFileIsDirFileNonexistent')]
+    #[Depends('testFileExistsIsFileIsDirFileNonexistent')]
     public function testSortOrder(SFTP $sftp): SFTP
     {
         $sftp->mkdir('temp');
@@ -391,7 +411,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testSortOrder')]
+    #[Depends('testSortOrder')]
     public function testResourceXfer(SFTP $sftp): SFTP
     {
         $fp = fopen('res.txt', 'w+');
@@ -410,7 +430,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testResourceXfer')]
+    #[Depends('testResourceXfer')]
     public function testSymlink(SFTP $sftp): SFTP
     {
         $sftp->symlink('file3.txt', 'symlink');
@@ -419,7 +439,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testSymlink')]
+    #[Depends('testSymlink')]
     public function testStatLstatCache(SFTP $sftp): SFTP
     {
         $stat = $sftp->stat('symlink');
@@ -433,7 +453,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testStatLstatCache')]
+    #[Depends('testStatLstatCache')]
     public function testLinkFile(SFTP $sftp): SFTP
     {
         $this->assertTrue(
@@ -452,7 +472,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testLinkFile')]
+    #[Depends('testLinkFile')]
     public function testReadlink(SFTP $sftp): SFTP
     {
         // @phpstan-ignore method.alreadyNarrowedType (Preserve the readlink return-type test assertion.)
@@ -464,8 +484,8 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testReadlink')]
-    #[\PHPUnit\Framework\Attributes\Group('github716')]
+    #[Depends('testReadlink')]
+    #[Group('github716')]
     public function testStatOnCWD(SFTP $sftp): SFTP
     {
         $stat = $sftp->stat('.');
@@ -487,8 +507,8 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     /**
      * on older versions this would result in a fatal error
      */
-    #[\PHPUnit\Framework\Attributes\Depends('testStatOnCWD')]
-    #[\PHPUnit\Framework\Attributes\Group('github402')]
+    #[Depends('testStatOnCWD')]
+    #[Group('github402')]
     public function testStatcacheFix(SFTP $sftp): SFTP
     {
         // Name used for both directory and file.
@@ -509,7 +529,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testStatcacheFix')]
+    #[Depends('testStatcacheFix')]
     public function testChDirUpHome(SFTP $sftp): SFTP
     {
         $sftp->chdir('../');
@@ -523,7 +543,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testChDirUpHome')]
+    #[Depends('testChDirUpHome')]
     public function testFileExistsIsFileIsDirDir(SFTP $sftp): SFTP
     {
         $this->assertTrue(
@@ -544,7 +564,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testFileExistsIsFileIsDirDir')]
+    #[Depends('testFileExistsIsFileIsDirDir')]
     public function testTruncateLargeFile(SFTP $sftp): SFTP
     {
         $filesize = (4 * 1024 + 16) * 1024 * 1024;
@@ -556,7 +576,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testTruncateLargeFile')]
+    #[Depends('testTruncateLargeFile')]
     public function testRmDirScratch(SFTP $sftp): SFTP
     {
         try {
@@ -569,7 +589,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testRmDirScratch')]
+    #[Depends('testRmDirScratch')]
     public function testDeleteRecursiveScratch(SFTP $sftp): SFTP
     {
         $sftp->delete(self::$scratchDir);
@@ -579,7 +599,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testDeleteRecursiveScratch')]
+    #[Depends('testDeleteRecursiveScratch')]
     public function testRmDirScratchNonexistent(SFTP $sftp): SFTP
     {
         try {
@@ -592,8 +612,8 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testRmDirScratchNonexistent')]
-    #[\PHPUnit\Framework\Attributes\Group('github706')]
+    #[Depends('testRmDirScratchNonexistent')]
+    #[Group('github706')]
     public function testDeleteEmptyDir(SFTP $sftp): SFTP
     {
         $sftp->mkdir(self::$scratchDir);
@@ -618,8 +638,8 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testDeleteEmptyDir')]
-    #[\PHPUnit\Framework\Attributes\Group('github735')]
+    #[Depends('testDeleteEmptyDir')]
+    #[Group('github735')]
     public function testStatVsLstat(SFTP $sftp): SFTP
     {
         $sftp->mkdir(self::$scratchDir);
@@ -663,8 +683,8 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testStatVsLstat')]
-    #[\PHPUnit\Framework\Attributes\Group('github830')]
+    #[Depends('testStatVsLstat')]
+    #[Group('github830')]
     public function testUploadOffsets(SFTP $sftp): SFTP
     {
         $sftp->put('offset.txt', 'res.txt', SFTP::SOURCE_LOCAL_FILE, 0, 10);
@@ -684,7 +704,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testUploadOffsets')]
+    #[Depends('testUploadOffsets')]
     public function testReadableWritable(SFTP $sftp): SFTP
     {
         $sftp->chmod('offset.txt', 0);
@@ -704,8 +724,8 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testReadableWritable')]
-    #[\PHPUnit\Framework\Attributes\Group('github999')]
+    #[Depends('testReadableWritable')]
+    #[Group('github999')]
     public function testExecNlist(SFTP $sftp): SFTP
     {
         $sftp->enablePTY();
@@ -716,7 +736,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testExecNlist')]
+    #[Depends('testExecNlist')]
     public function testRawlistDisabledStatCache(SFTP $sftp): SFTP
     {
         $sftp->mkdir(self::$scratchDir);
@@ -749,7 +769,8 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     }
 
     /**
-     * @param array $list a recursive rawlist()
+     * @param array<array-key, array<mixed>|\stdClass> $list a recursive rawlist()
+     * @return array<array-key, array<mixed>|\stdClass>
      */
     private function withoutAccessTimes(array $list): array
     {
@@ -764,7 +785,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $list;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testRawlistDisabledStatCache')]
+    #[Depends('testRawlistDisabledStatCache')]
     public function testNlistRecursiveDisabledStatCache(SFTP $sftp): SFTP
     {
         $sftp->enableStatCache();
@@ -791,7 +812,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testRawlistDisabledStatCache')]
+    #[Depends('testRawlistDisabledStatCache')]
     public function testRawlistCallback(SFTP $sftp): SFTP
     {
         $files = [];
@@ -808,7 +829,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testRawlistCallback')]
+    #[Depends('testRawlistCallback')]
     public function testChownChgrp(SFTP $sftp): SFTP
     {
         $stat = $sftp->stat(self::$scratchDir);
@@ -823,8 +844,8 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testChownChgrp')]
-    #[\PHPUnit\Framework\Attributes\Group('github1934')]
+    #[Depends('testChownChgrp')]
+    #[Group('github1934')]
     public function testCallableGetWithLength(SFTP $sftp): SFTP
     {
         $sftp->put('test.txt', 'zzzzz');
@@ -836,7 +857,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     }
 
 
-    #[\PHPUnit\Framework\Attributes\Depends('testChownChgrp')]
+    #[Depends('testChownChgrp')]
     public function testStatVfs(SFTP $sftp): void
     {
         $sftp->put('test.txt', 'aaaaa');
@@ -868,7 +889,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         $this->assertSame(255, $stat['namemax']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testChownChgrp')]
+    #[Depends('testChownChgrp')]
     public function testPosixRename(SFTP $sftp): void
     {
         $sftp->put('test1.txt', 'aaaaa');
@@ -878,7 +899,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         $this->assertSame('aaaaa', $sftp->get('test2.txt'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testChownChgrp')]
+    #[Depends('testChownChgrp')]
     public function testMkdirChmod(SFTP $sftp): void
     {
         $sftp->mkdir('permtest', 0777);
@@ -889,8 +910,8 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         $sftp->rmdir('permtest');
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testChownChgrp')]
-    public function testHardlink($sftp): void
+    #[Depends('testChownChgrp')]
+    public function testHardlink(SFTP $sftp): void
     {
         $sftp->put('test3.txt', 'abcdefg');
 
@@ -907,7 +928,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         );
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testChownChgrp')]
+    #[Depends('testChownChgrp')]
     public function testGetLocalFileThatIsAFunctionName(SFTP $sftp): SFTP
     {
         $sftp->put('test.txt', 'zzzzz');
@@ -933,7 +954,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         return $sftp;
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1959')]
+    #[Group('github1959')]
     public function testReplyAfterTimeout(): void
     {
         // a connection of its own, since testExecNlist leaves a PTY exec open, which makes exec() fail

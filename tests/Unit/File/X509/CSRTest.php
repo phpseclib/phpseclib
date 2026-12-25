@@ -10,14 +10,20 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File\X509;
 
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\Crypt\RSA\PrivateKey;
 use phpseclib4\Crypt\RSA\PublicKey;
+use phpseclib4\Exception\InvalidStateException;
 use phpseclib4\File\CSR;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Element;
 use phpseclib4\Tests\PhpseclibTestCase;
+
+use function base64_decode;
+use function base64_encode;
+use function boolval;
 
 final class CSRTest extends PhpseclibTestCase
 {
@@ -152,7 +158,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
         CSR::disableBinaryOutput();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1675')]
+    #[Group('github1675')]
     public function testPKCS1CSR(): void
     {
         $csr = CSR::load('-----BEGIN CERTIFICATE REQUEST-----
@@ -177,7 +183,7 @@ fUQvcGEA9FSQ8Y0nfF9vzzcCjLtOI6xJluYL9XCk8WVEBEawA2zmHWTzzuHFHHEM
         $this->assertFalse(boolval($publicKey->getPadding() & RSA::SIGNATURE_PSS));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1675')]
+    #[Group('github1675')]
     public function testPSSCSR(): void
     {
         $csr = CSR::load('-----BEGIN CERTIFICATE REQUEST-----
@@ -222,7 +228,6 @@ yGSdZsGMatjn2ld+Ndj3uAYlujyKlqGcAOb53bu+PswH5KXTJJquOJH84UoKraog
         $extensions = [
             ['extnId' => 'id-ce-basicConstraints', 'critical' => true, 'extnValue' => ['cA' => false]],
             ['extnId' => 'id-ce-keyUsage', 'critical' => true, 'extnValue' => ['digitalSignature', 'keyEncipherment']],
-            //['extnId' => 'id-ce-extKeyUsage', 'extnValue' => ['id-kp-serverAuth', 'id-kp-clientAuth']],
         ];
 
         $csr->setAttribute('pkcs-9-at-extensionRequest', [$extensions]);
@@ -281,5 +286,15 @@ yGSdZsGMatjn2ld+Ndj3uAYlujyKlqGcAOb53bu+PswH5KXTJJquOJH84UoKraog
         $obj->setSubjectDN($name);
         $obj->addDNProp('id-at-organizationName', 'phpseclib');
         $this->assertSame('CN = raw-element, O = phpseclib', $obj->getDN());
+    }
+
+    public function testRegisterExtension(): void
+    {
+        $mapping = ['type' => ASN1::TYPE_UTF8_STRING];
+        CSR::registerExtension('2.16.840.1.101.3.4.2.98', $mapping);
+        $this->assertSame($mapping, CSR::getRegisteredExtension('2.16.840.1.101.3.4.2.98'));
+
+        $this->expectException(InvalidStateException::class);
+        CSR::registerExtension('2.16.840.1.101.3.4.2.98', ['type' => ASN1::TYPE_ANY]);
     }
 }

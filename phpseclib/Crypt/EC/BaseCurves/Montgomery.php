@@ -32,6 +32,10 @@ use phpseclib4\Math\Common\FiniteField\Integer as FiniteFieldInteger;
 use phpseclib4\Math\{BigInteger, PrimeField};
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
 
+use function count;
+use function str_pad;
+use function strlen;
+
 /**
  * Curves over y^2 = x^3 + a*x + x
  *
@@ -68,6 +72,8 @@ class Montgomery extends Base
 
     /**
      * Base Point
+     *
+     * @var array{PrimeInteger}
      */
     protected array $p;
 
@@ -140,11 +146,6 @@ class Montgomery extends Base
         if (!isset($this->factory)) {
             throw new InvalidStateException('setModulo needs to be called before this method');
         }
-        /*
-        if (!isset($this->p)) {
-            throw new InvalidStateException('setBasePoint needs to be called before this method');
-        }
-        */
         return $this->p;
     }
 
@@ -153,6 +154,8 @@ class Montgomery extends Base
      *
      * See https://tools.ietf.org/html/draft-ietf-tls-curve25519-01#appendix-A.1.3
      *
+     * @param list<PrimeInteger> $p
+     * @param list<PrimeInteger> $q
      * @return PrimeInteger[][]
      */
     private function doubleAndAddPoint(array $p, array $q, PrimeInteger $x1): array
@@ -202,6 +205,9 @@ class Montgomery extends Base
      *
      * https://en.wikipedia.org/wiki/Elliptic_curve_point_multiplication#Montgomery_ladder
      * https://github.com/phpecc/phpecc/issues/16#issuecomment-59176772
+     *
+     * @param list<PrimeInteger> $p
+     * @return list<PrimeInteger>
      */
     public function multiplyPoint(array $p, #[\SensitiveParameter] BigInteger $d): array
     {
@@ -247,6 +253,7 @@ class Montgomery extends Base
      *
      *   x=X/Z
      *
+     * @param list<PrimeInteger> $p
      * @return PrimeInteger[]
      */
     public function convertToInternal(array $p): array
@@ -267,6 +274,7 @@ class Montgomery extends Base
     /**
      * Returns the affine point
      *
+     * @param list<PrimeInteger> $p
      * @return PrimeInteger[]
      */
     public function convertToAffine(array $p): array

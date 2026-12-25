@@ -14,6 +14,8 @@ use phpseclib4\Crypt\DES;
 use phpseclib4\Exception\LengthException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function pack;
+
 // the AES tests establish the correctness of the modes of operation. this test is intended to establish the consistency of
 // key and iv padding between the multiple engines
 final class DESTest extends PhpseclibTestCase

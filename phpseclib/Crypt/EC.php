@@ -33,6 +33,7 @@ namespace phpseclib4\Crypt;
 
 use phpseclib4\Crypt\Common\AsymmetricKey;
 use phpseclib4\Crypt\EC\BaseCurves\{
+    Base as BaseCurve,
     Binary as BinaryCurve,
     Montgomery as MontgomeryCurve,
     TwistedEdwards as TwistedEdwardsCurve
@@ -50,6 +51,29 @@ use phpseclib4\Exception\{
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Maps\ECParameters;
 use phpseclib4\Math\BigInteger;
+use phpseclib4\Math\Common\FiniteField\Integer;
+
+use function class_exists;
+use function count;
+use function defined;
+use function function_exists;
+use function in_array;
+use function openssl_error_string;
+use function openssl_get_curve_names;
+use function openssl_pkey_export;
+use function openssl_pkey_new;
+use function preg_match;
+use function random_bytes;
+use function sodium_crypto_box_publickey_from_secretkey;
+use function sodium_crypto_sign_keypair;
+use function sodium_crypto_sign_secretkey;
+use function str_pad;
+use function str_starts_with;
+use function strlen;
+use function strrev;
+use function strtolower;
+use function substr;
+use function ucfirst;
 
 /**
  * Pure-PHP implementation of EC.
@@ -75,7 +99,7 @@ abstract class EC extends AsymmetricKey
     /**
      * Curve
      */
-    protected $curve;
+    protected BaseCurve $curve;
 
     /**
      * Signature Format (Short)
@@ -178,12 +202,6 @@ abstract class EC extends AsymmetricKey
         $privatekey->curveName = $curveName;
         $privatekey->QA = $curve->multiplyPoint($curve->getBasePoint(), $dA);
 
-        //$publickey = clone $privatekey;
-        //unset($publickey->dA);
-        //unset($publickey->x);
-
-        //$publickey->curveName = $curveName;
-
         if ($privatekey->curve instanceof TwistedEdwardsCurve) {
             return $privatekey->withHash($curve::HASH);
         }
@@ -230,13 +248,11 @@ abstract class EC extends AsymmetricKey
                 $kp = sodium_crypto_sign_keypair();
 
                 $privatekey = EC::loadPrivateKeyFormat('libsodium', sodium_crypto_sign_secretkey($kp));
-                //$publickey = EC::loadFormat('libsodium', sodium_crypto_sign_publickey($kp));
 
                 /** @var PrivateKey $privatekey */
                 $privatekey->format = null;
 
                 $privatekey->curveName = 'Ed25519';
-                //$publickey->curveName = $curve;
 
                 return $privatekey;
             } else { // $curve == 'curve25519
@@ -245,8 +261,6 @@ abstract class EC extends AsymmetricKey
                 $privatekey->curveName = 'Curve25519';
                 $privatekey->dA = $privatekey->curve->createRandomMultiplier();
                 $dA = str_pad($privatekey->dA->toBytes(), 32, "\0", STR_PAD_LEFT);
-                //$r = pack('H*', '0900000000000000000000000000000000000000000000000000000000000000');
-                //$QA = sodium_crypto_scalarmult($dA, $r);
                 $QA = sodium_crypto_box_publickey_from_secretkey($dA);
                 $privatekey->QA = [$privatekey->curve->convertInteger(new BigInteger(strrev($QA), 256))];
                 return $privatekey;
@@ -298,6 +312,14 @@ abstract class EC extends AsymmetricKey
 
     /**
      * OnLoad Handler
+     *
+     * @param array{
+     *     curve: BaseCurve,
+     *     QA?: list<Integer>,
+     *     dA?: BigInteger,
+     *     secret: string,
+     *     ...
+     * } $components
      */
     protected static function onLoad(#[\SensitiveParameter] array $components): self
     {
@@ -324,7 +346,7 @@ abstract class EC extends AsymmetricKey
         $new->QA = $components['QA'];
 
         if ($new->curve instanceof TwistedEdwardsCurve) {
-            return $new->withHash($components['curve']::HASH);
+            return $new->withHash($new->curve::HASH);
         }
 
         return $new;
@@ -346,6 +368,8 @@ abstract class EC extends AsymmetricKey
      * Returns the curve
      *
      * Returns a string if it's a named curve, an array if not
+     *
+     * @return string|array{specifiedCurve: array<string, mixed>}
      */
     public function getCurve(): string|array
     {

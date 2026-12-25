@@ -27,6 +27,8 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Maps;
 use phpseclib4\Math\BigInteger;
 
+use function str_contains;
+
 /**
  * PKCS#8 Formatted DH Key Handler
  *
@@ -50,6 +52,14 @@ abstract class PKCS8 extends Progenitor
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     prime: BigInteger,
+     *     base: BigInteger,
+     *     privateValueLength?: BigInteger,
+     *     privateKey?: BigInteger,
+     *     publicKey?: BigInteger,
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -82,6 +92,15 @@ abstract class PKCS8 extends Progenitor
 
     /**
      * Convert a private key to the appropriate format.
+     *
+     * @param array{
+     *     binary?: bool,
+     *     encryptionAlgorithm?: string,
+     *     encryptionScheme?: string,
+     *     PRF?: string,
+     *     iterationCount?: int,
+     *     ...
+     * } $options
      */
     public static function savePrivateKey(
         BigInteger $prime,
@@ -108,6 +127,8 @@ abstract class PKCS8 extends Progenitor
 
     /**
      * Convert a public key to the appropriate format
+     *
+     * @param array{binary?: bool, ...} $options
      */
     public static function savePublicKey(BigInteger $prime, BigInteger $base, BigInteger $publicKey, array $options = []): string
     {

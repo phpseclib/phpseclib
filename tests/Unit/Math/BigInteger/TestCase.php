@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Math\BigInteger;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Exception\BadConfigurationException;
 use phpseclib4\Exception\DivisionByZeroException;
 use phpseclib4\Exception\InvalidArgumentException;
@@ -20,9 +22,22 @@ use phpseclib4\Math\BigInteger\Engines\PHP32;
 use phpseclib4\Math\BigInteger\Engines\PHP64;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function array_map;
+use function chr;
+use function in_array;
+use function method_exists;
+use function print_r;
+use function range;
+use function serialize;
+use function str_repeat;
+use function strlen;
+use function strtoupper;
+use function strval;
+use function unserialize;
+
 abstract class TestCase extends PhpseclibTestCase
 {
-    abstract public function getInstance($x = 0, $base = 10): BigInteger|GMP|BCMath|PHP32|PHP64;
+    abstract public function getInstance(int|string $x = 0, int $base = 10): BigInteger|GMP|BCMath|PHP32|PHP64;
 
     /**
      * @return class-string<BigInteger|GMP|BCMath|PHP32|PHP64>
@@ -137,6 +152,22 @@ abstract class TestCase extends PhpseclibTestCase
 
         $this->assertSame('784637716923335095479473677900958302012794430558004314112', (string) $q);
         $this->assertSame('1', (string) $r);
+    }
+
+    public function testShiftAndSplitQuotient(): void
+    {
+        $x = $this->getInstance('123456789012345678901234567890123456789012345678901234567890');
+        [$q] = $x->divide($this->getInstance(7));
+
+        $this->assertSame(
+            '22357153241964268047649965636440496229929763908707262105156418139076687799640659612139520',
+            (string) $q->bitwise_leftShift(100)
+        );
+        $this->assertSame('16040470786375236704411634736986922402270120811', (string) $q->bitwise_rightShift(40));
+        $this->assertSame(
+            ['12653700304711164', '359351145846803537876', '1087172164640547415582'],
+            array_map(strval(...), $q->bitwise_split(70))
+        );
     }
 
     public function testDivideNegativeExact(): void
@@ -448,7 +479,7 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertLessThan(0, $rand1->compare($max));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github279')]
+    #[Group('github279')]
     public function testDiffieHellmanKeyAgreement(): void
     {
         // "Oakley Group 14" 2048-bit modular exponentiation group as used in
@@ -526,7 +557,7 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame('51', "$c");
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github954')]
+    #[Group('github954')]
     public function testSlidingWindow(): void
     {
         $e = $this->getInstance(str_repeat('1', 1794), 2);
@@ -544,13 +575,16 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame('20', (string) $bigInteger);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2187')]
-    #[\PHPUnit\Framework\Attributes\DataProvider('rootRoundingProvider')]
+    #[Group('github2187')]
+    #[DataProvider('rootRoundingProvider')]
     public function testRootRounding(string $value, int $degree, string $expected): void
     {
         $this->assertSame($expected, (string) $this->getInstance($value)->root($degree));
     }
 
+    /**
+     * @return list<array{string, int, string}>
+     */
     public static function rootRoundingProvider(): array
     {
         return [
@@ -661,7 +695,7 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame(128, $prime->getLength());
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1260')]
+    #[Group('github1260')]
     public function testZeros(): void
     {
         $a = $this->getInstance();
@@ -669,7 +703,7 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertTrue($a->equals($b));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1264')]
+    #[Group('github1264')]
     public function test48ToHex(): void
     {
         $temp = $this->getInstance(48);
@@ -741,7 +775,7 @@ E252896950917476ECE5E8FC27D5F053D6018D91B502C4787558A002B9283DA7', 16);
         $this->assertSame("$x", "$y");
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2086')]
+    #[Group('github2086')]
     public function testModPowNegativeBase(): void
     {
         $a = $this->getInstance('-9');
@@ -757,7 +791,7 @@ E252896950917476ECE5E8FC27D5F053D6018D91B502C4787558A002B9283DA7', 16);
         $this->assertSame('9', (string) $d);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2113')]
+    #[Group('github2113')]
     public function testPHP85ChrDeprecation(): void
     {
         $a = $this->getInstance('999999999');
@@ -824,6 +858,41 @@ E252896950917476ECE5E8FC27D5F053D6018D91B502C4787558A002B9283DA7', 16);
             $this->testRecurringModuloFunction();
         } finally {
             // restore whatever modular exponentiation engine this test class uses
+            static::setUpBeforeClass();
+        }
+    }
+
+    public function testPowModMontgomery(): void
+    {
+        $class = static::getStaticClass();
+        if (!method_exists($class, 'setModExpEngine')) {
+            self::markTestSkipped('Modular exponentiation engines are selected per engine.');
+        }
+        try {
+            $class::setModExpEngine('Reductions\Montgomery');
+        } catch (BadConfigurationException) {
+            self::markTestSkipped('This engine has no Montgomery reduction.');
+        }
+
+        $vectors = [
+            // the result needs a final subtraction, or has to go without one
+            ['cddf', 'cf7d22f7', 'c853', '7286'],
+            ['c56314', '9112bba8711c0aa3', '83e213', '5f7f01'],
+            ['ac4f', 'ca434a4f', 'ebb1', '4cd1'],
+            ['a92456', '867d93592fd7fb37', 'e4d7f9', 'df2142'],
+            // the second modulus is a number that was reduced by the first one
+            ['02', '03', '65', '08'],
+            ['02', '09', '3b', '28'],
+            ['02', '07', '65', '1b'],
+            ['02', '09', '09', '08'],
+        ];
+
+        try {
+            foreach ($vectors as [$base, $exponent, $modulus, $expected]) {
+                $result = $this->getInstance($base, 16)->powMod($this->getInstance($exponent, 16), $this->getInstance($modulus, 16));
+                $this->assertSame($expected, $result->toHex());
+            }
+        } finally {
             static::setUpBeforeClass();
         }
     }

@@ -28,6 +28,7 @@ declare(strict_types=1);
 namespace phpseclib4\Crypt\Common\Formats\Keys;
 
 use phpseclib4\Common\Functions\Strings;
+use phpseclib4\Crypt\Common\Traits\ASN1AlgorithmIdentifier;
 use phpseclib4\Exception\{
     PasswordNeededException,
     UnexpectedValueException,
@@ -37,6 +38,15 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Element, Maps};
 use phpseclib4\File\ASN1\Types\{BaseType, ExplicitNull};
 
+use function array_combine;
+use function bin2hex;
+use function chunk_split;
+use function in_array;
+use function is_array;
+use function is_string;
+use function str_contains;
+use function substr;
+
 /**
  * PKCS#8 Formatted Key Handler
  *
@@ -44,7 +54,7 @@ use phpseclib4\File\ASN1\Types\{BaseType, ExplicitNull};
  */
 abstract class PKCS8 extends PKCS
 {
-    use \phpseclib4\Crypt\Common\Traits\ASN1AlgorithmIdentifier;
+    use ASN1AlgorithmIdentifier;
 
     /**
      * OID Name
@@ -96,6 +106,23 @@ abstract class PKCS8 extends PKCS
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     version: ASN1\Types\Integer,
+     *     privateKeyAlgorithm: array{algorithm: ASN1\Types\OID, parameters?: Element},
+     *     privateKey: ASN1\Types\OctetString,
+     *     attributes?: list<array{type: ASN1\Types\OID, value: list<Element|BaseType>}>,
+     *     publicKey?: string,
+     *     meta?: array{
+     *         algorithm: string,
+     *         cipher?: ASN1\Types\OID,
+     *         keyDerivationFunc?: ASN1\Types\OID,
+     *         prf?: ASN1\Types\OID|string,
+     *     },
+     * }|array{
+     *     publicKeyAlgorithm: array{algorithm: ASN1\Types\OID, parameters?: Element},
+     *     publicKey: string,
+     * }
      */
     protected static function load(
         #[\SensitiveParameter] string $key,
@@ -211,6 +238,15 @@ abstract class PKCS8 extends PKCS
 
     /**
      * Wrap a private key appropriately
+     *
+     * @param array{
+     *     binary?: bool,
+     *     encryptionAlgorithm?: string,
+     *     encryptionScheme?: string,
+     *     PRF?: string,
+     *     iterationCount?: int,
+     *     ...
+     * } $options
      */
     protected static function wrapPrivateKey(
         #[\SensitiveParameter] string $key,
@@ -231,13 +267,7 @@ abstract class PKCS8 extends PKCS
         if (!in_array($oid, ['id-Ed25519', 'id-Ed448', 'id-X25519', 'id-X448'], true)) {
             $key['privateKeyAlgorithm']['parameters'] = $params;
         }
-        //if (!empty($attr)) {
-        //    $key['attributes'] = $attr;
-        //}
-        //if (!empty($publicKey)) {
-        //    $key['version'] = 'v2';
-        //    $key['publicKey'] = $publicKey;
-        //}
+        // TODO: support attributes and, with version v2, the public key
         $key = ASN1::encodeDER($key, Maps\OneAsymmetricKey::MAP);
         if (isset($password)) {
             $crypto = self::getCryptoObjectFromParams($password, $options);
@@ -270,6 +300,8 @@ abstract class PKCS8 extends PKCS
 
     /**
      * Wrap a public key appropriately
+     *
+     * @param array{binary?: bool, ...} $options
      */
     protected static function wrapPublicKey(
         string $key,
@@ -303,6 +335,15 @@ abstract class PKCS8 extends PKCS
 
     /**
      * Perform some preliminary parsing of the key
+     *
+     * @return array{
+     *     start: int,
+     *     headerlength: int,
+     *     length?: ?int,
+     *     type: int,
+     *     constant?: int,
+     *     content: Element|BaseType|string,
+     * }
      */
     private static function preParse(#[\SensitiveParameter] string $key): array
     {
@@ -324,6 +365,22 @@ abstract class PKCS8 extends PKCS
 
     /**
      * Returns the encryption parameters used by the key
+     *
+     * @return array{
+     *     algorithm: ASN1\Types\OID,
+     *     parameters?: Element|array{
+     *         keyDerivationFunc: array{
+     *             algorithm: ASN1\Types\OID,
+     *             parameters?: Element|array{
+     *                 salt: ASN1\Types\OctetString,
+     *                 iterationCount: ASN1\Types\Integer,
+     *                 keyLength?: ASN1\Types\Integer,
+     *                 prf?: array{algorithm: ASN1\Types\OID, parameters?: Element|BaseType},
+     *             },
+     *         },
+     *         encryptionScheme: array{algorithm: ASN1\Types\OID, parameters?: Element|BaseType},
+     *     },
+     * }
      */
     public static function extractEncryptionAlgorithm(#[\SensitiveParameter] string $key): array
     {

@@ -27,6 +27,19 @@ use phpseclib4\Exception\{
     UnsupportedValueException
 };
 
+use function chr;
+use function chunk_split;
+use function implode;
+use function in_array;
+use function preg_replace;
+use function preg_split;
+use function random_bytes;
+use function str_contains;
+use function str_replace;
+use function strlen;
+use function trim;
+use function unpack;
+
 /**
  * OpenSSH Formatted RSA Key Handler
  *
@@ -44,6 +57,9 @@ abstract class OpenSSH
      */
     protected static bool $binary = false;
 
+    /**
+     * @var list<string>
+     */
     protected static array $types = [];
 
     /**
@@ -95,8 +111,6 @@ abstract class OpenSSH
                     }
                     [$salt, $rounds] = Strings::unpackSSH2('sN', $kdfoptions);
                     $crypto = new AES('ctr');
-                    //$crypto->setKeyLength(256);
-                    //$crypto->disablePadding();
                     $crypto->setPassword($password, 'bcrypt', $salt, $rounds, 32);
                     break;
                 default:
@@ -179,6 +193,8 @@ abstract class OpenSSH
 
     /**
      * Wrap a private key appropriately
+     *
+     * @param array{comment?: string, rounds?: int, ...} $options
      */
     protected static function wrapPrivateKey(
         string $publicKey,

@@ -15,6 +15,15 @@ declare(strict_types=1);
 
 namespace phpseclib4\Math\BigInteger\Engines;
 
+use function array_pop;
+use function end;
+use function ord;
+use function reset;
+use function str_pad;
+use function strlen;
+use function substr;
+use function unpack;
+
 /**
  * Pure-PHP 64-bit Engine.
  *
@@ -77,6 +86,7 @@ class PHP64 extends PHP
                 $i = 0;
             }
             [, $digit] = unpack('N', substr($val, $i, 4));
+            // phpcs:ignore SlevomatCodingStandard.Namespaces.ReferenceUsedNamesOnly -- the JIT in PHP 8.4 to 8.6 miscalculates $shift if count() is imported
             $step = count($vals) & 7;
             if (!$step) {
                 $digit &= static::MAX_DIGIT;

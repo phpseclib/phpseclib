@@ -22,7 +22,7 @@ final class PHP64Test extends TestCase
         PHP64::setModExpEngine('DefaultEngine');
     }
 
-    public function getInstance($x = 0, $base = 10): PHP64
+    public function getInstance(int|string $x = 0, int $base = 10): PHP64
     {
         return new PHP64($x, $base);
     }

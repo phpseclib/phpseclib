@@ -26,6 +26,43 @@ use phpseclib4\Exception\{
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField;
 
+use function chr;
+use function count;
+use function explode;
+use function fmod;
+use function function_exists;
+use function implode;
+use function inflate_add;
+use function inflate_get_status;
+use function inflate_init;
+use function is_array;
+use function is_bool;
+use function is_float;
+use function is_int;
+use function is_object;
+use function is_string;
+use function ltrim;
+use function method_exists;
+use function ord;
+use function pack;
+use function preg_match;
+use function preg_split;
+use function sodium_base642bin;
+use function sodium_bin2base64;
+use function sodium_bin2hex;
+use function sodium_hex2bin;
+use function sodium_increment;
+use function sprintf;
+use function str_pad;
+use function str_repeat;
+use function str_split;
+use function str_starts_with;
+use function strlen;
+use function strrev;
+use function substr;
+use function substr_replace;
+use function unpack;
+
 /**
  * Common String Functions
  *
@@ -71,6 +108,8 @@ abstract class Strings
      * s = string
      * i = mpint
      * L = name-list
+     *
+     * @return ($format is 'N' ? array{int} : ($format is 'CN' ? array{int, int} : list<int|float|bool|string|BigInteger|list<string>>))
      */
     public static function unpackSSH2(string $format, string &$data): array
     {
@@ -120,7 +159,6 @@ abstract class Strings
                     ['upper' => $upper, 'lower' => $lower] = unpack('Nupper/Nlower', self::shift($data, 8));
                     $temp = $upper ? 4294967296 * $upper : 0;
                     $temp += $lower < 0 ? ($lower & 0x7FFFFFFFF) + 0x80000000 : $lower;
-                    // $temp = hexdec(bin2hex(self::shift($data, 8)));
                     $result[] = $temp;
                     continue 2;
             }
@@ -146,6 +184,8 @@ abstract class Strings
 
     /**
      * Create SSH2-style string
+     *
+     * @param string|int|float|array<string>|bool|BigInteger|FiniteField\Integer ...$elements
      */
     public static function packSSH2(string $format, string|int|float|array|bool|BigInteger|FiniteField\Integer ...$elements): string
     {
@@ -403,8 +443,6 @@ abstract class Strings
      */
     public static function base64url_decode(string $data): string
     {
-        // return self::base64_decode(str_replace(['-', '_'], ['+', '/'], $data));
-
         return function_exists('sodium_base642bin') ?
             sodium_base642bin($data, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING, '=') :
             Base64UrlSafe::decode($data);
@@ -425,8 +463,6 @@ abstract class Strings
      */
     public static function base64url_encode(string $data): string
     {
-        // return str_replace(['+', '/'], ['-', '_'], self::base64_encode($data));
-
         return function_exists('sodium_bin2base64') ?
             sodium_bin2base64($data, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING) :
             Base64UrlSafe::encode($data);

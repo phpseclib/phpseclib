@@ -41,6 +41,8 @@ abstract class PuTTY extends Progenitor
 
     /**
      * Algorithm Identifier
+     *
+     * @var list<string>
      */
     protected static array $types = ['ssh-dss'];
 
@@ -60,7 +62,7 @@ abstract class PuTTY extends Progenitor
      *     q: BigInteger,
      *     g: BigInteger,
      *     y: BigInteger,
-     *     comment: string,
+     *     comment: ?string,
      *     ...<array-key, string>
      * }
      */
@@ -73,7 +75,6 @@ abstract class PuTTY extends Progenitor
             return $components;
         }
         [
-            //'type' => $type,
             'comment' => $comment,
             'public' => $public,
             'private' => $private
@@ -88,6 +89,8 @@ abstract class PuTTY extends Progenitor
 
     /**
      * Convert a private key to the appropriate format.
+     *
+     * @param array{comment?: string, version?: int, ...} $options
      */
     public static function savePrivateKey(
         BigInteger $p,

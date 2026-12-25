@@ -22,6 +22,11 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Constructed, Maps};
 use phpseclib4\File\ASN1\Types\OctetString;
 
+use function preg_match;
+use function random_bytes;
+use function str_replace;
+use function substr;
+
 /**
  * PKCS12 PBKDF Helper for Symmetric Keys and MACs
  *
@@ -190,6 +195,9 @@ trait ASN1AlgorithmIdentifier
         return $cipher;
     }
 
+    /**
+     * @param array{algorithm: ASN1\Types\OID, parameters?: ASN1\Element}|Constructed $data
+     */
     private static function getCryptoObjectFromAlgorithmIdentifier(
         array|Constructed $data,
         #[\SensitiveParameter] string $password
@@ -265,6 +273,9 @@ trait ASN1AlgorithmIdentifier
         }
     }
 
+    /**
+     * @param array{algorithm: ASN1\Types\OID, parameters?: ASN1\Element}|Constructed $keyDerivationFunc
+     */
     protected static function setupPBKDF2(
         array|Constructed $keyDerivationFunc,
         #[\SensitiveParameter] string $password,
@@ -297,6 +308,15 @@ trait ASN1AlgorithmIdentifier
         }
     }
 
+    /**
+     * @param array{
+     *     encryptionAlgorithm?: string,
+     *     encryptionScheme?: string,
+     *     PRF?: string,
+     *     iterationCount?: int,
+     *     ...
+     * } $options
+     */
     private static function getCryptoObjectFromParams(
         #[\SensitiveParameter] string $password,
         array $options

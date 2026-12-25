@@ -10,13 +10,23 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\Salsa20;
 use phpseclib4\Exception\BadDecryptionException;
 use phpseclib4\Exception\LengthException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function bin2hex;
+use function pack;
+use function str_repeat;
+use function strlen;
+use function strtoupper;
+
 final class Salsa20Test extends PhpseclibTestCase
 {
+    /**
+     * @return list<array{string, string, string, string}>
+     */
     public static function engineVectors(): array
     {
         $engines = [
@@ -148,8 +158,8 @@ final class Salsa20Test extends PhpseclibTestCase
         return $result;
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('engineVectors')]
-    public function testVectors($engine, $key, $iv, $expected): void
+    #[DataProvider('engineVectors')]
+    public function testVectors(string $engine, string $key, string $iv, string $expected): void
     {
         $cipher = new Salsa20();
         $cipher->setPreferredEngine($engine);

@@ -19,6 +19,16 @@ use phpseclib4\File\Common\Signable;
 use phpseclib4\File\CSR;
 use phpseclib4\Math\BigInteger;
 
+use function chr;
+use function count;
+use function hash_equals;
+use function ord;
+use function random_bytes;
+use function str_repeat;
+use function strlen;
+use function strpos;
+use function substr;
+
 /**
  * RSA Private Key
  *
@@ -354,7 +364,6 @@ final class PrivateKey extends RSA implements Common\PrivateKey
         // EME-OAEP decoding
 
         $lHash = $this->hash->hash($this->label);
-        //$y = ord($em[0]);
         $maskedSeed = substr($em, 1, $this->hLen);
         $maskedDB = substr($em, $this->hLen + 1);
         $seedMask = $this->mgf1($maskedDB, $this->hLen);

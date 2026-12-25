@@ -35,6 +35,26 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1\OIDs\Curves;
 use phpseclib4\Math\BigInteger;
+use phpseclib4\Math\BinaryField\Integer as BinaryInteger;
+use phpseclib4\Math\Common\FiniteField\Integer;
+use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
+
+use function array_pop;
+use function array_shift;
+use function chr;
+use function class_exists;
+use function count;
+use function function_exists;
+use function ltrim;
+use function openssl_error_string;
+use function openssl_pkey_get_details;
+use function openssl_pkey_get_private;
+use function ord;
+use function preg_match;
+use function sodium_crypto_box_publickey_from_secretkey;
+use function str_pad;
+use function strlen;
+use function strrev;
 
 /**
  * Generic EC Key Parsing Helper functions
@@ -76,8 +96,21 @@ trait Common
     }
 
     /**
-     * Returns an instance of \phpseclib4\Crypt\EC\BaseCurves\Base based
+     * Returns an instance of BaseCurve based
      * on the curve parameters
+     *
+     * @param array{
+     *     namedCurve?: ASN1\Types\OID|string,
+     *     implicitCurve?: ASN1\Types\ExplicitNull,
+     *     specifiedCurve?: array{
+     *         version: ASN1\Types\Integer,
+     *         fieldID: array{fieldType: ASN1\Types\OID, parameters?: ASN1\Element|ASN1\Types\BaseType},
+     *         curve: array{a: ASN1\Types\OctetString, b: ASN1\Types\OctetString, seed?: ASN1\Types\BitString},
+     *         base: ASN1\Types\OctetString,
+     *         order: ASN1\Types\Integer,
+     *         ...
+     *     },
+     * } $params
      */
     protected static function loadCurveByParam(array $params): BaseCurve
     {
@@ -112,6 +145,9 @@ trait Common
                         new BigInteger((string) $data['curve']['b'], 256)
                     );
                     $point = self::extractPoint("\0" . $data['base'], $curve);
+                    if ($point === []) {
+                        throw new UnexpectedValueException('The base point is the point at infinity');
+                    }
                     $curve->setBasePoint(...$point);
                     $curve->setOrder($data['order']);
                     return $curve;
@@ -135,12 +171,14 @@ trait Common
                     // BinaryField rejects degrees larger than 571 so this is only needed for the order
                     $curve->setModulo(...$modulo);
                     self::checkCurveSize($modulo[0], $data['order']);
-                    //$len = ceil($modulo[0] / 8);
                     $curve->setCoefficients(
                         Strings::bin2hex((string) $data['curve']['a']),
                         Strings::bin2hex((string) $data['curve']['b'])
                     );
                     $point = self::extractPoint("\0" . $data['base'], $curve);
+                    if ($point === []) {
+                        throw new UnexpectedValueException('The base point is the point at infinity');
+                    }
                     $curve->setBasePoint(...$point);
                     $curve->setOrder($data['order']);
                     return $curve;
@@ -181,6 +219,11 @@ trait Common
      * Extract points from a string
      *
      * Supports both compressed and uncompressed points
+     *
+     * @return ($curve is Montgomery ? array{BigInteger} : array{}|array{
+     *     BinaryInteger|PrimeInteger,
+     *     BinaryInteger|PrimeInteger,
+     * })
      */
     public static function extractPoint(string $str, BaseCurve $curve): array
     {
@@ -250,6 +293,16 @@ trait Common
     /**
      * Encode Parameters
      *
+     * @param array{namedCurve?: bool, ...} $options
+     * @return string|array{namedCurve: string}|array{
+     *     specifiedCurve: array{
+     *         version: string,
+     *         fieldID: array{fieldType: string, parameters: ASN1\Element|BigInteger},
+     *         curve: array{a: string, b: string},
+     *         base: string,
+     *         order: BigInteger,
+     *     },
+     * }
      * @todo Maybe at some point this could be moved to __toString() for each of the curves?
      */
     private static function encodeParameters(BaseCurve $curve, bool $returnArray = false, array $options = []): string|array
@@ -432,7 +485,7 @@ trait Common
 
     /**
      * @param array{curve: BaseCurve, dA: BigInteger} $components
-     * @return array{\phpseclib4\Math\PrimeField\Integer}
+     * @return array{Integer}
      */
     private static function deriveMontgomeryPublicKey(#[\SensitiveParameter] array $components): array
     {
@@ -452,10 +505,8 @@ trait Common
         }
 
         if ($useLibsodium) {
-            //$r = pack('H*', '0900000000000000000000000000000000000000000000000000000000000000');
-            //$QA = sodium_crypto_scalarmult($dA->toBytes(), $r);
             $QA = sodium_crypto_box_publickey_from_secretkey(str_pad($dA->toBytes(), 32, chr(0), STR_PAD_LEFT));
-            return [$components['curve']->convertInteger(new BigInteger(strrev($QA), 256))]; // @phpstan-ignore return.type (fixed callers use Curve25519/Curve448; Base::convertInteger() exposes only the common integer type)
+            return [$components['curve']->convertInteger(new BigInteger(strrev($QA), 256))];
         }
 
         $useOpenSSL = !isset($forcedEngine) && function_exists('openssl_pkey_get_private');

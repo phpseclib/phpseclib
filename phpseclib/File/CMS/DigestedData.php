@@ -24,6 +24,14 @@ use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\ASN1\Types\OctetString;
 use phpseclib4\File\{ASN1, CMS};
 
+use function chunk_split;
+use function count;
+use function hash_equals;
+use function is_array;
+use function is_string;
+use function str_replace;
+use function str_starts_with;
+
 /**
  * Pure-PHP CMS / DigestedData Parser
  *
@@ -33,9 +41,12 @@ use phpseclib4\File\{ASN1, CMS};
  */
 class DigestedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
 {
+    /**
+     * @var Constructed|array<string, mixed>
+     */
     private Constructed|array $cms;
 
-    public function __construct(string $data, $hashAlgorithm = 'sha256')
+    public function __construct(string $data, string $hashAlgorithm = 'sha256')
     {
         ASN1::loadOIDs('Hashes');
         $hash = new Hash($hashAlgorithm);
@@ -61,6 +72,9 @@ class DigestedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
     // CMS::load() takes care of the PEM / DER encoding toggling
     // if you want to load an array or Constructed as a SignedData instance you'll
     // need to call CMS\SignedData::load()
+    /**
+     * @param string|array<string, mixed>|Constructed $encoded
+     */
     public static function load(string|array|Constructed $encoded): self
     {
         $r = new \ReflectionClass(self::class);
@@ -141,6 +155,9 @@ class DigestedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return $this->cms->valid();
     }
 
+    /**
+     * @param array{binary?: bool, ...} $options
+     */
     public function toString(array $options = []): string
     {
         if ($this->cms instanceof Constructed) {
@@ -189,6 +206,9 @@ class DigestedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return hash_equals($actual, $expected);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toArray(bool $convertPrimitives = false): array
     {
         $this->compile();

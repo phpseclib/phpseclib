@@ -28,6 +28,8 @@ namespace phpseclib4\Crypt\RSA\Formats\Keys;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Math\BigInteger;
 
+use function array_change_key_case;
+
 /**
  * Raw RSA Key Handler
  *
@@ -37,6 +39,17 @@ abstract class Raw
 {
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @param array<BigInteger|array<int, BigInteger>> $key
+     * @return array{
+     *     isPublicKey: bool,
+     *     modulus: BigInteger,
+     *     publicExponent: BigInteger,
+     *     privateExponent?: BigInteger,
+     *     primes?: array<int, BigInteger>,
+     *     exponents?: array<int, ?BigInteger>,
+     *     coefficients?: array<int, ?BigInteger>,
+     * }
      */
     public static function load(
         #[\SensitiveParameter] array $key,

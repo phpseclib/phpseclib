@@ -18,6 +18,16 @@ namespace phpseclib4\Math\BigInteger\Engines\PHP\Reductions;
 use phpseclib4\Math\BigInteger\Engines\PHP;
 use phpseclib4\Math\BigInteger\Engines\PHP\Base;
 
+use function abs;
+use function array_map;
+use function array_unshift;
+use function count;
+use function floor;
+use function fmod;
+use function implode;
+use function is_float;
+use function uniqid;
+
 /**
  * PHP Dynamic Barrett Modular Exponentiation Engine
  *
@@ -37,6 +47,10 @@ abstract class EvalBarrett extends Base
      *
      * This calls a dynamically generated loop unrolled function that's specific to a given modulo.
      * Array lookups are avoided as are if statements testing for how many bits the host OS supports, etc.
+     *
+     * @param list<int> $n
+     * @param list<int> $m
+     * @return list<int>
      */
     protected static function reduce(array $n, array $m, string $class): array
     {
@@ -64,7 +78,6 @@ abstract class EvalBarrett extends Base
             eval('$func = function ($x) { ' . $code . '};');
             // @phpstan-ignore variable.undefined (The eval's only statement assigns $func; a parse error throws before this line.)
             self::$custom_reduction = $func;
-            //self::$custom_reduction = \Closure::bind($func, $m, $class);
             // @phpstan-ignore variable.undefined (The eval's only statement assigns $func; a parse error throws before this line.)
             return $func;
         }
@@ -135,13 +148,6 @@ abstract class EvalBarrett extends Base
         $code .= self::generateInlineMultiply('temp', $m, 'temp2', $class);
         $code .= self::generateInlineTrim('temp2');
 
-        /*
-        if ($class::BASE == 26) {
-            $code.= '$n = array_slice($n, 0, ' . (count($m) + 1) . ');
-                     $temp2 = array_slice($temp2, 0, ' . (count($m) + 1) . ');';
-        }
-        */
-
         $code .= self::generateInlineSubtract2('n', 'temp2', 'temp', $class);
 
         $subcode = self::generateInlineSubtract1('temp', $m, 'temp2', $class);
@@ -162,8 +168,6 @@ abstract class EvalBarrett extends Base
 
         // @phpstan-ignore variable.undefined (The eval's only statement assigns $func; a parse error throws before this line.)
         return $func;
-
-        //self::$custom_reduction = \Closure::bind($func, $m, $class);
     }
 
     /**
@@ -184,6 +188,8 @@ abstract class EvalBarrett extends Base
 
     /**
      * Inline Multiply (unknown, known)
+     *
+     * @param list<int> $arr
      */
     private static function generateInlineMultiply(string $input, array $arr, string $output, string $class): string
     {
@@ -245,9 +251,7 @@ abstract class EvalBarrett extends Base
 
         $regular .= '}}';
 
-        //if (count($arr) < 2 * self::KARATSUBA_CUTOFF) {
-        //}
-
+        // TODO: use Karatsuba multiplication for large numbers
         return $regular;
     }
 
@@ -348,6 +352,8 @@ abstract class EvalBarrett extends Base
      * Inline Subtraction 1
      *
      * For when $unknown is more digits than $known. This is the easier use case to optimize for.
+     *
+     * @param list<int> $known
      */
     private static function generateInlineSubtract1(string $unknown, array $known, string $result, string $class): string
     {
@@ -406,6 +412,8 @@ abstract class EvalBarrett extends Base
      * Inline Comparison
      *
      * If $unknown >= $known then loop
+     *
+     * @param list<int> $known
      */
     private static function generateInlineCompare(array $known, string $unknown, string $subcode): string
     {

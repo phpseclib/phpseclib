@@ -26,6 +26,21 @@ use phpseclib4\File\ASN1\Types\{Choice, OID, OctetString};
 use phpseclib4\File\{ASN1, CMS, CRL, X509};
 use phpseclib4\File\CMS\SignedData\Signer;
 use phpseclib4\File\Common\Signable;
+use phpseclib4\File\Common\Traits\{ASN1Signature, Extension};
+
+use function array_column;
+use function array_keys;
+use function chunk_split;
+use function count;
+use function date_default_timezone_get;
+use function fseek;
+use function ftell;
+use function in_array;
+use function is_array;
+use function is_resource;
+use function is_string;
+use function rewind;
+use function stream_get_contents;
 
 /**
  * Pure-PHP CMS / SignedData Parser
@@ -36,13 +51,16 @@ use phpseclib4\File\Common\Signable;
  */
 class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 {
-    use \phpseclib4\File\Common\Traits\ASN1Signature;
-    use \phpseclib4\File\Common\Traits\Extension; // pretty much just for extensionMatch()
+    use ASN1Signature;
+    use Extension; // pretty much just for extensionMatch()
 
+    /**
+     * @var Constructed|array<string, mixed>
+     */
     public Constructed|array $cms;
     private ?Signer $tempSigner = null;
-    /*
-     * @var resource
+    /**
+     * @var resource|null
      */
     public $fp;
 
@@ -62,8 +80,6 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
                 'encapContentInfo' => [
                     'eContentType' => 'id-data',
                 ],
-                //'certificates' => [],
-                //'crls' => [],
                 'signerInfos' => []
             ]
         ];
@@ -77,6 +93,9 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
     // CMS::load() takes care of the PEM / DER encoding toggling
     // if you want to load an array or Constructed as a SignedData instance you'll
     // need to call CMS\SignedData::load()
+    /**
+     * @param string|array<string, mixed>|Constructed $encoded
+     */
     public static function load(string|array|Constructed $encoded): self
     {
         $r = new \ReflectionClass(self::class);
@@ -208,6 +227,9 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
         }
     }
 
+    /**
+     * @param array{binary?: bool, ...} $options
+     */
     public function toString(array $options = []): string
     {
         if ($this->cms instanceof Constructed) {
@@ -303,7 +325,7 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
         $this->cms['content']['version'] = "v$final";
     }
 
-    public function calculateFileHash(string $hash)
+    public function calculateFileHash(string $hash): string
     {
         $hash = new Hash($hash);
         if (isset($this->cms['content']['encapContentInfo']['eContent'])) {
@@ -315,6 +337,20 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
         }
     }
 
+    /**
+     * @return array{
+     *     version: string,
+     *     sid: array{
+     *         issuerAndSerialNumber: array{issuer: Choice, serialNumber: ASN1\Types\Integer},
+     *     }|array{
+     *         subjectKeyIdentifier: ASN1\Types\BaseType|Element,
+     *     },
+     *     digestAlgorithm: array{algorithm: string},
+     *     signedAttrs: list<array{type: string, value: array<int|string, mixed>}>,
+     *     signatureAlgorithm: array{algorithm: string},
+     *     signature: string,
+     * }
+     */
     private function createSignedAttrSkeleton(X509 $x509, int $type): array
     {
         $this->cms['content']['certificates'][] = ['certificate' => $x509];
@@ -372,6 +408,20 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
         $this->cms['content']['digestAlgorithms'] = $algos;
     }
 
+    /**
+     * @param array{
+     *     version: string,
+     *     sid: array{
+     *         issuerAndSerialNumber: array{issuer: Choice, serialNumber: ASN1\Types\Integer},
+     *     }|array{
+     *         subjectKeyIdentifier: ASN1\Types\BaseType|Element,
+     *     },
+     *     digestAlgorithm: array{algorithm: string},
+     *     signedAttrs?: list<array{type: string, value: array<int|string, mixed>}>,
+     *     signatureAlgorithm: array{algorithm: string},
+     *     signature: string,
+     * } $skeleton
+     */
     private function createSigner(array $skeleton): Signer
     {
         $signer = new Signer($skeleton);
@@ -508,17 +558,26 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
         return $this->cms->valid();
     }
 
+    /**
+     * @return list<string>
+     */
     public function keys(): array
     {
         return $this->cms instanceof Constructed ? $this->cms->keys() : array_keys($this->cms);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toArray(bool $convertPrimitives = false): array
     {
         $this->compile();
         return $this->cms instanceof Constructed ? $this->cms->toArray($convertPrimitives) : $this->cms;
     }
 
+    /**
+     * @return list<Signer>
+     */
     public function getSigners(): array
     {
         $this->compile();
@@ -581,13 +640,16 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
         unset($this->cms['content']['encapContentInfo']['eContent']);
     }
 
+    /**
+     * @return list<X509>
+     */
     public function getCertificates(): array
     {
         $certs = [];
         foreach ($this->cms['content']['certificates'] as $cert) {
             switch (true) {
                 // standard X509 cert
-                case isset($cert['certificate']): // && $cert['certificate'] instanceof X509:
+                case isset($cert['certificate']):
                     $certs[] = $cert['certificate'];
                 //    break;
                 // extended certificates are basically wrappers around regular X509 certs with unsigned attributes
@@ -650,7 +712,6 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
 
     public function hasEncoded(): bool
     {
-        //$this->compile();
         return $this->cms->hasEncoded();
     }
 }

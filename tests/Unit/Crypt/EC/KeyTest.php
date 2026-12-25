@@ -10,7 +10,11 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\EC;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\EC;
+use phpseclib4\Crypt\EC\BaseCurves\Binary;
+use phpseclib4\Crypt\EC\BaseCurves\Prime;
 use phpseclib4\Crypt\EC\Curves\secp384r1;
 use phpseclib4\Crypt\EC\Curves\sect163r2;
 use phpseclib4\Crypt\EC\Formats\Keys\OpenSSH;
@@ -26,8 +30,29 @@ use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Exception\PasswordNeededException;
+use phpseclib4\File\ASN1;
+use phpseclib4\File\ASN1\Maps\ECParameters;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
+
+use function base64_decode;
+use function base64_encode;
+use function chr;
+use function function_exists;
+use function hex2bin;
+use function microtime;
+use function ord;
+use function pack;
+use function preg_replace;
+use function sodium_crypto_sign_keypair;
+use function sodium_crypto_sign_publickey;
+use function sodium_crypto_sign_secretkey;
+use function sprintf;
+use function str_repeat;
+use function str_replace;
+use function strlen;
+use function substr;
+use function substr_replace;
 
 final class KeyTest extends PhpseclibTestCase
 {
@@ -82,7 +107,6 @@ oUQDQgAEFuVcVb9iCUhg2cknHPE+BouHGhQ39ORjMaMI3T4RfRxr6dj5HAXdEqVZ
 -----END EC PRIVATE KEY-----');
         $this->assertInstanceOf(PrivateKey::class, $key);
         $this->assertSameNL('secp256k1', $key->getCurve());
-        //PKCS1::useNamedCurve();
         $this->assertSameNL($expected, $key->toString('PKCS1'));
     }
 
@@ -571,8 +595,6 @@ pomV7r6gmoMYteGVABfgAAAAD3ZhZ3JhbnRAdmFncmFudAECAwQFBg==
         $dom->loadXML($orig);
         $expected = $dom->C14N();
 
-        //$dom = new DOMDocument();
-        //$dom->preserveWhiteSpace = false;
         $dom->loadXML($key->toString('XML'));
         $actual = $dom->C14N();
 
@@ -678,7 +700,7 @@ pomV7r6gmoMYteGVABfgAAAAD3ZhZ3JhbnRAdmFncmFudAECAwQFBg==
 </ECDSAKeyValue>';
     }
 
-    public function assertSameNL($expected, $actual, $message = ''): void
+    public function assertSameNL(string $expected, string $actual, string $message = ''): void
     {
         $expected = str_replace("\r\n", "\n", $expected);
         $actual = str_replace("\r\n", "\n", $actual);
@@ -735,7 +757,7 @@ lEIq93iMVzIArjGaKrFDAAAADHJvb3RAdmFncmFudAE=
         $this->assertTrue($key->withSignatureFormat('SSH2')->verify('zzz', $sig2));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1712')]
+    #[Group('github1712')]
     public function testKeyTooLarge(): void
     {
         $this->expectException(UnexpectedValueException::class);
@@ -768,7 +790,7 @@ MIIEDwIBADATBgcqhkjOPQIBBggqhkjOPQMBBwSCA/MwggPvAgEBBIID6P//////
         EC::loadFormat('PKCS8', $key);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1712')]
+    #[Group('github1712')]
     public function testLargeCurve25519Key(): void
     {
         $raw = pack('H*', '8426220e7a57dc8d685d3966e3a23600e32563ce6033e07d0c89dbb5bd296577');
@@ -777,7 +799,7 @@ MIIEDwIBADATBgcqhkjOPQIBBggqhkjOPQMBBwSCA/MwggPvAgEBBIID6P//////
         $this->assertSameNL($raw, $key->toString('MontgomeryPrivate'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2368')]
+    #[Group('github2368')]
     public function testMontgomeryPrivateLeadingZero(): void
     {
         $raws = [
@@ -932,7 +954,7 @@ cN6W+k8UvGf+Y/lDWNbFitQocabsDUvSN0edHH3UKP5QPTz4cOlyIPMrXQ==
         $this->assertInstanceOf(PublicKey::class, $key);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1956')]
+    #[Group('github1956')]
     public function testIEEESignature(): void
     {
         $key = '{"alg":"ES256","crv":"P-256","ext":true,"key_ops":["verify"],"kty":"EC","x":"FKwqyGd4i2NAl8RUXCCBRCAIbcpeGyfyXwgA_AWHb8Y","y":"njxhw5O6zGVkBlcPDKYj0E-6VO1giHTUkJWBhgKNqd8"}';
@@ -1002,12 +1024,6 @@ kbZNIHu+PaE0osExnxdlkiC+VYqhRANCAAS8yEueJvIAnCk++0rsD8X9dk3hAmyb
     {
         PKCS1::setImplicitCurve(new secp384r1());
 
-        /*
-        $temp = ['implicitCurve' => new ExplicitNull()];
-        $output = ASN1::encodeDER($temp, Maps\ECParameters::MAP);
-        echo base64_encode($output);
-        */
-
         $key = '-----BEGIN EC PARAMETERS-----
 BQA=
 -----END EC PARAMETERS-----
@@ -1029,6 +1045,9 @@ Jq9z4moG4whp3JsuiBQG9wnaHVrQPA4=
         $this->assertStringNotContainsString(' ENCRYPTED ', $private);
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function outOfRangePrivateKeys(): array
     {
         // ECPrivateKey { 1, privateKey, [0] sect163k1 }: on a binary curve the point at
@@ -1046,13 +1065,16 @@ Jq9z4moG4whp3JsuiBQG9wnaHVrQPA4=
      * SEC1 loader didn't range check it at all and rangeCheck() let n through, and toString()
      * then failed with "Undefined array key 0"
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('outOfRangePrivateKeys')]
+    #[DataProvider('outOfRangePrivateKeys')]
     public function testPrivateKeyOutOfRange(string $key): void
     {
         $this->expectException(NoKeyLoadedException::class);
         PublicKeyLoader::load($key);
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function publicKeysAtInfinity(): array
     {
         return [
@@ -1067,7 +1089,7 @@ Jq9z4moG4whp3JsuiBQG9wnaHVrQPA4=
      * The point at infinity (encoded as the single octet 00) was accepted as a public key;
      * toString() then failed with "Undefined array key 0"
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('publicKeysAtInfinity')]
+    #[DataProvider('publicKeysAtInfinity')]
     public function testPublicKeyAtInfinityIsRejected(string $key): void
     {
         $this->expectException(NoKeyLoadedException::class);
@@ -1091,6 +1113,40 @@ K84zV2sxXs7LtkBoN79R9QIhAP////8AAAAA//////////+85vqtpxeehPO5ysL8
 YyVRAgEBoUQDQgAELw3f9ZZLOpEWTag6y8zEklit8Kru5PlNsqS0f9p/+/VEqrq5
 6m8cK85MaP7owhxTU+NKDiNCQmAJbwCUUjpYWg==
 -----END EC PRIVATE KEY-----');
+    }
+
+    /**
+     * @return array<string, array{secp384r1|sect163r2}>
+     */
+    public static function curvesWithBasePointAtInfinity(): array
+    {
+        return [
+            'prime' => [new secp384r1()],
+            'binary' => [new sect163r2()],
+        ];
+    }
+
+    #[DataProvider('curvesWithBasePointAtInfinity')]
+    public function testBasePointAtInfinityIsRejected(Prime|Binary $curve): void
+    {
+        $length = 2 * $curve->getLengthInBytes() + 1;
+        $params = PKCS1::saveParameters($curve, ['namedCurve' => false]);
+        $params = ASN1::map(ASN1::decodeBER(ASN1::extractBER($params)), ECParameters::MAP)->toArray();
+        $this->assertSame($length, strlen((string) $params['specifiedCurve']['base']));
+        $params['specifiedCurve']['base'] = "\0";
+
+        $this->expectException(UnexpectedValueException::class);
+        PKCS1::load(ASN1::encodeDER($params, ECParameters::MAP));
+    }
+
+    public function testXMLBasePointAtInfinityIsRejected(): void
+    {
+        $key = EC::createKey('secp256r1')->getPublicKey()->toString('XML', ['namedCurve' => false]);
+        $key = preg_replace('#<((?:\w+:)?Base)>[^<]+<#', '<$1>AA==<', $key, count: $count);
+        $this->assertSame(1, $count);
+
+        $this->expectException(UnexpectedValueException::class);
+        XML::load($key);
     }
 
     public function testCompressedSecp224r1PublicKey(): void
@@ -1154,13 +1210,16 @@ aMkYgqbX0GDi9J8M21Baumkt+KC+ipRcVVjLnWWSDVY=
      * Malformed keys must be rejected with an \Exception (the type callers catch),
      * never an uncaught \Error such as "Class not found" or "Cannot assign an empty string to a string offset".
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('malformedKeys')]
+    #[DataProvider('malformedKeys')]
     public function testMalformedKeysThrowException(string $key): void
     {
         $this->expectException(\Exception::class);
         PublicKeyLoader::load($key);
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function malformedKeys(): array
     {
         $ssh = function (string $type, string $curve, string $point): string {

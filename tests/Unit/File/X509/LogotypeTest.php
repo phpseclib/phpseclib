@@ -18,6 +18,21 @@ use phpseclib4\File\ASN1\Maps\LogotypeExtn;
 use phpseclib4\File\X509;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function array_column;
+use function array_merge;
+use function base64_decode;
+use function base64_encode;
+use function bin2hex;
+use function explode;
+use function file_get_contents;
+use function gzdecode;
+use function gzencode;
+use function hash;
+use function preg_replace;
+use function str_repeat;
+use function str_replace;
+use function strlen;
+
 final class LogotypeTest extends PhpseclibTestCase
 {
     /**
@@ -35,6 +50,9 @@ final class LogotypeTest extends PhpseclibTestCase
         'logotypeURI' => ['https://example.com/logo.svg'],
     ];
 
+    /**
+     * @param array<string, mixed> $value
+     */
     private static function roundtrip(array $value): Constructed
     {
         $der = ASN1::encodeDER($value, LogotypeExtn::MAP);

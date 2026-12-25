@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\Common;
 
+use phpseclib4\Math\BigInteger;
+
 /**
  * PublicKey interface
  *
@@ -20,8 +22,13 @@ namespace phpseclib4\Crypt\Common;
  */
 interface PublicKey
 {
+    /**
+     * @param string|array{r: BigInteger, s: BigInteger} $signature
+     */
     public function verify(string $message, string|array $signature): bool;
-    //public function encrypt(string $plaintext): string;
+    /**
+     * @param array<string, mixed> $options
+     */
     public function toString(string $type, array $options = []): string;
     public function getFingerprint(string $algorithm): string;
 }

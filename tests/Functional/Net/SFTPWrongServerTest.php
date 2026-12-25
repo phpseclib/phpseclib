@@ -8,6 +8,8 @@ use phpseclib4\Exception\ServiceUnavailableException;
 use phpseclib4\Net\SFTP;
 use PHPUnit\Framework\TestCase;
 
+use function substr;
+
 final class SFTPWrongServerTest extends TestCase
 {
     public function testLoginToInvalidServer(): void

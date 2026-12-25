@@ -21,12 +21,21 @@ use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Maps;
+use phpseclib4\File\ASN1\Types\BMPString;
 use phpseclib4\File\ASN1\Types\OctetString;
 use phpseclib4\File\PFX;
 use phpseclib4\File\X509;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\System\SSH\Agent\Identity;
 use phpseclib4\Tests\PhpseclibTestCase;
+
+use function array_column;
+use function array_map;
+use function bin2hex;
+use function file_get_contents;
+use function fopen;
+use function hex2bin;
+use function strval;
 
 final class PFXTest extends PhpseclibTestCase
 {
@@ -68,9 +77,10 @@ final class PFXTest extends PhpseclibTestCase
         $this->assertCount(3, $friendly);
         // each of the friendly names are instances of BMPString, which encodes every character with two bytes
         // if the second byte isn't needed it's the null byte
-        $this->assertSame('a', (string) $friendly[0]->toUTF8String());
-        $this->assertSame('b', (string) $friendly[1]->toUTF8String());
-        $this->assertSame('c', (string) $friendly[2]->toUTF8String());
+        foreach (['a', 'b', 'c'] as $i => $name) {
+            $this->assertInstanceOf(BMPString::class, $friendly[$i]);
+            $this->assertSame($name, (string) $friendly[$i]->toUTF8String());
+        }
 
         $local = $r->getLocalKeyIDs();
         $this->assertCount(3, $local);
@@ -593,6 +603,9 @@ neIjrM9KA2z+glGqoA0CPw+lyCd8t0pkaJdDVNFb5SRckBJ+ZpyJ3p9XK9Gk9/Ay
         $this->assertSame([], $pfx->getSkippedBags());
     }
 
+    /**
+     * @return array{ECPrivateKey, X509}
+     */
     private static function createKeyAndCert(string $dn): array
     {
         $key = EC::createKey('nistp256');

@@ -117,6 +117,18 @@ namespace phpseclib4\Crypt;
 use phpseclib4\Crypt\Common\BlockCipher;
 use phpseclib4\Exception\{BadConfigurationException, LengthException};
 
+use function array_map;
+use function array_values;
+use function count;
+use function defined;
+use function hash;
+use function intval;
+use function is_float;
+use function pack;
+use function sprintf;
+use function substr;
+use function unpack;
+
 /**
  * Pure-PHP implementation of Blowfish.
  *
@@ -330,7 +342,7 @@ class Blowfish extends BlockCipher
     /**
      * Test for engine validity
      *
-     * This is mainly just a wrapper to set things up for \phpseclib4\Crypt\Common\SymmetricKey::isValidEngine()
+     * This is mainly just a wrapper to set things up for Common\SymmetricKey::isValidEngine()
      *
      * @see Common\SymmetricKey::isValidEngine()
      */

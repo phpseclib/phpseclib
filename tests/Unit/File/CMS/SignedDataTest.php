@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File\CMS;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\EC;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\File\ASN1;
@@ -23,6 +25,22 @@ use phpseclib4\File\PFX;
 use phpseclib4\File\X509;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Tests\PhpseclibTestCase;
+
+use function chr;
+use function count;
+use function file_get_contents;
+use function file_put_contents;
+use function fopen;
+use function function_exists;
+use function fwrite;
+use function hash;
+use function hex2bin;
+use function openssl_cms_verify;
+use function openssl_error_string;
+use function ord;
+use function rewind;
+use function strlen;
+use function strpos;
 
 final class SignedDataTest extends PhpseclibTestCase
 {
@@ -60,8 +78,8 @@ JD3rCxBtB8YZeQ9jKdbNh0PLfHUnrQkv+OOJM04HI4qRepTOAGrBlbCSnQdSheqI
 M0OBYZe9ntgapIKsumKkfhOzo65F41fsyi2n6U8gLE0m6QYy+bMI0ElWXfjDA5eT
 2kPMf5mvGDoVHc4xL+HZrNfFCPxneRBsB6fhZHfhKBp5E3yhDKStGe2O1Vs=
 -----END CMS-----');
-        $result = $cms->toArray();
-        //$cms = SignedData::load($result);
+        $cms->toArray();
+        // TODO: make SignedData::load() accept this array
         $this->assertCount(8, $cms->getSigners()[0]->getSignedAttr('pkcs-9-at-smimeCapabilities')[0]);
     }
 
@@ -122,7 +140,7 @@ M0OBYZe9ntgapIKsumKkfhOzo65F41fsyi2n6U8gLE0m6QYy+bMI0ElWXfjDA5eT
     /**
      * ESSCertIDv2's issuerSerial is OPTIONAL and OpenSSL's TSA never sets it
      */
-    #[\PHPUnit\Framework\Attributes\Group('github2178')]
+    #[Group('github2178')]
     public function testValidateSignatureESSCertIDv2WithoutIssuerSerial(): void
     {
         // openssl ts -reply -config tsa.cnf -section tsa_config -queryfile req.tsq -out resp.tsr
@@ -239,6 +257,25 @@ ybcPA9iklr0wAwYBAAMBAA==
         $this->assertEquals($expected, $cms->getSigners()[0]['sid']['subjectKeyIdentifier']);
     }
 
+    #[Group('github2605')]
+    public function testValidateSignatureWithSubjectKeyID(): void
+    {
+        $private = EC::createKey('nistp256');
+        $x509 = new X509($private->getPublicKey());
+        $x509->setDN('O=phpseclib demo');
+        $x509->setSubjectKeyIdentifier('zzz');
+        $x509->setExtension('id-ce-keyUsage', ['digitalSignature']);
+        $private->sign($x509);
+
+        $cms = new SignedData('hello, world!');
+        $private->sign($cms->addSigner($x509, CMS::KEY_ID));
+
+        $cms = CMS::load("$cms");
+        $this->assertInstanceOf(SignedData::class, $cms);
+        $this->assertSame("$x509", (string) $cms->getSigners()[0]->getCertificate());
+        $this->assertTrue($cms->validateSignature(false));
+    }
+
     public function testUnknownSignedAttrAddition(): void
     {
         $cms = new SignedData('hello, world!');
@@ -300,7 +337,6 @@ ybcPA9iklr0wAwYBAAMBAA==
         $x509->setExtension('id-ce-keyUsage', ['digitalSignature']);
         $ca->sign($x509);
 
-        //$cms = new SignedData(file_get_contents('test.pdf'));
         $cms = new SignedData('...');
         $signer = $cms->addSigner($x509);
         $private->sign($signer);
@@ -488,6 +524,9 @@ ybcPA9iklr0wAwYBAAMBAA==
         $this->assertFalse($other->validateSignature(false));
     }
 
+    /**
+     * @return array{EC\PrivateKey, X509}
+     */
     private static function createSigningKey(): array
     {
         $private = EC::createKey('nistp256');
@@ -591,13 +630,16 @@ ybcPA9iklr0wAwYBAAMBAA==
         $this->assertTrue($cms->hasEncoded());
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2178')]
+    #[Group('github2178')]
     public function testNoSignatureValidation(): void
     {
         $cms = new CMS\SignedData('');
         $this->assertFalse($cms->validateSignature(false));
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function contentTypes(): array
     {
         return [
@@ -613,7 +655,7 @@ ybcPA9iklr0wAwYBAAMBAA==
      * ContentInfo { contentType, [0] EXPLICIT INTEGER 5 }: the loaders read ->value of the
      * content, which only a raw Element has (a warning, then decodeBER(null): a TypeError)
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('contentTypes')]
+    #[DataProvider('contentTypes')]
     public function testPrimitiveContentIsRejected(string $oid): void
     {
         $body = "\x06" . chr(strlen($oid) / 2) . hex2bin($oid) . hex2bin('a003020105');
@@ -650,7 +692,7 @@ ybcPA9iklr0wAwYBAAMBAA==
         $this->assertTrue(ASN1::invalidateCache());
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2289')]
+    #[Group('github2289')]
     public function testRSASignerWithSHA512tAndSHA3(): void
     {
         $private = RSA::createKey(1024);

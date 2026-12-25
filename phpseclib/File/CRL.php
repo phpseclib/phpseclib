@@ -22,12 +22,24 @@ namespace phpseclib4\File;
 
 use phpseclib4\Common\Functions\{Arrays, Strings};
 use phpseclib4\Crypt\Common\PrivateKey;
-use phpseclib4\Exception\UnexpectedValueException;
+use phpseclib4\Exception\{UnexpectedValueException, UnsupportedAlgorithmException};
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\ASN1\Maps\CRLReason;
-use phpseclib4\File\ASN1\Types\{BitString, Choice, OctetString};
+use phpseclib4\File\ASN1\Types\{BaseType, BitString, Choice, OctetString, OID};
 use phpseclib4\File\Common\Signable;
+use phpseclib4\File\Common\Traits\{ASN1Signature, DN, Extension};
 use phpseclib4\Math\BigInteger;
+
+use function array_diff_key;
+use function array_keys;
+use function array_values;
+use function chunk_split;
+use function count;
+use function date_default_timezone_get;
+use function is_array;
+use function is_bool;
+use function is_string;
+use function strtolower;
 
 /**
  * Pure-PHP CRL Parser
@@ -38,47 +50,50 @@ use phpseclib4\Math\BigInteger;
  */
 class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 {
-    use \phpseclib4\File\Common\Traits\Extension;
-    use \phpseclib4\File\Common\Traits\DN;
-    use \phpseclib4\File\Common\Traits\ASN1Signature;
+    use Extension;
+    use DN;
+    use ASN1Signature;
 
     /**
      * Return internal array representation
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_ARRAY = 0;
     /**
      * Return string
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_STRING = 1;
     /**
      * Return ASN.1 name string
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_ASN1 = 2;
     /**
      * Return OpenSSL compatible array
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_OPENSSL = 3;
     /**
      * Return canonical ASN.1 RDNs string
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_CANON = 4;
     /**
      * Return name hash for file indexing
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_HASH = 5;
 
+    /**
+     * @var Constructed|array<string, mixed>
+     */
     private Constructed|array $crl;
     private bool $hideFullDecode = false;
 
@@ -107,6 +122,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         ];
     }
 
+    /**
+     * @param string|array<string, mixed>|Constructed $crl
+     */
     public static function load(string|array|Constructed $crl, int $mode = ASN1::FORMAT_AUTO_DETECT): CRL
     {
         $new = new self();
@@ -144,6 +162,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return $this->crl->__debugInfo();
     }
 
+    /**
+     * @return list<string>
+     */
     public function keys(): array
     {
         return $this->crl instanceof Constructed ? $this->crl->keys() : array_keys($this->crl);
@@ -170,6 +191,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         unset($this->crl[$offset]);
     }
 
+    /**
+     * @return list<BaseType|Element|array<mixed>>
+     */
     public function getDNProps(string $propName): array
     {
         return $this->getIssuerDNProps($propName);
@@ -180,11 +204,19 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return $this->hasIssuerDNProp($propName);
     }
 
+    /**
+     * @return ($format is self::DN_ARRAY ? array{rdnSequence: array<int, mixed>} : (
+     *     $format is self::DN_OPENSSL ? array<string, string|BaseType|list<string|BaseType>> : string
+     * ))
+     */
     public function getDN(int $format = self::DN_STRING): array|string
     {
         return $this->getIssuerDN($format);
     }
 
+    /**
+     * @param array<string, mixed>|string|Element $props
+     */
     public function setDN(array|string|Element $props): void
     {
         $this->setIssuerDN($props);
@@ -201,18 +233,29 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return self::hasDNPropsInternal($this->crl['tbsCertList']['issuer'], $propName);
     }
 
+    /**
+     * @return list<BaseType|Element|array<mixed>>
+     */
     public function getIssuerDNProps(string $propName): array
     {
         $this->decodeElementDN('issuer');
         return self::retrieveDNProps($this->crl['tbsCertList']['issuer'], $propName);
     }
 
+    /**
+     * @return ($format is self::DN_ARRAY ? array{rdnSequence: array<int, mixed>} : (
+     *     $format is self::DN_OPENSSL ? array<string, string|BaseType|list<string|BaseType>> : string
+     * ))
+     */
     public function getIssuerDN(int $format = self::DN_STRING): array|string
     {
         $this->decodeElementDN('issuer');
         return self::formatDN($this->crl['tbsCertList']['issuer'], $format);
     }
 
+    /**
+     * @param array<string, mixed>|string|Element $props
+     */
     public function setIssuerDN(array|string|Element $props): void
     {
         self::setDNInternal($this->crl['tbsCertList']['issuer'], $props);
@@ -239,6 +282,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return isset($idx);
     }
 
+    /**
+     * @return array<string, mixed>|null
+     */
     public function getRevokedInfo(BigInteger|X509 $sn): ?array
     {
         $this->compile();
@@ -266,6 +312,12 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return null;
     }
 
+    /**
+     * @return array<int|string, array{revocationDate: string, reason?: string}|list<array{
+     *     revocationDate: string,
+     *     reason?: string,
+     * }>>
+     */
     public function getRevokedAsArray(): array
     {
         $this->compile();
@@ -307,6 +359,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return count($this->crl['tbsCertList']['revokedCertificates']);
     }
 
+    /**
+     * @return array<string, mixed>|null
+     */
     public function getRevokedByIndex(int $idx): ?array
     {
         $this->compile();
@@ -395,6 +450,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return array_values(CRLReason::MAP['mapping']);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toArray(bool $convertPrimitives = false): array
     {
         $this->compile();
@@ -481,6 +539,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         self::$binary = false;
     }
 
+    /**
+     * @param array{binary?: bool, ...} $options
+     */
     public function toString(array $options = []): string
     {
         $this->mapOutDNs();
@@ -555,7 +616,7 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     /**
      * Identify signature algorithm from private key
      *
-     * @throws \phpseclib4\Exception\UnsupportedAlgorithmException if the algorithm is unsupported
+     * @throws UnsupportedAlgorithmException if the algorithm is unsupported
      */
     public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
     {
@@ -567,9 +628,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     public function copySigningX509Attributes(X509 $x509): void
     {
         $this->setIssuerDN($x509->getSubjectDN(X509::DN_ARRAY));
-        $subjectKeyIdentifier = $x509->getExtension('id-ce-subjectKeyIdentifier');
-        if (isset($subjectKeyIdentifier)) {
-            $this->setAuthorityKeyIdentifier($subjectKeyIdentifier['extnValue']);
+        $subjectKeyIdentifier = $x509->getExtension('id-ce-subjectKeyIdentifier')['extnValue'] ?? null;
+        if ($subjectKeyIdentifier instanceof OctetString) {
+            $this->setAuthorityKeyIdentifier($subjectKeyIdentifier);
         }
     }
 
@@ -579,12 +640,6 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             $value = new OctetString($value);
         }
         $this->setExtension('id-ce-authorityKeyIdentifier', [
-            //'authorityCertIssuer' => [
-            //    [
-            //        'directoryName' => $issuer['tbsCertificate']['subject']
-            //    ]
-            //],
-            //'authorityCertSerialNumber' => $issuer['tbsCertificate']['serialNumber'],
             'keyIdentifier' => $value,
         ]);
     }
@@ -620,8 +675,12 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return $exts;
     }
 
-    // returns the first instance of an extension even if there are multiple instances
-    // or null if said extension isn't present
+    /**
+     * Returns the first instance of an extension even if there are multiple instances
+     * or null if said extension isn't present
+     *
+     * @return array{extnId: string, extnValue: BaseType|Element, critical: bool}|null
+     */
     public function getExtension(string $name): ?array
     {
         $this->compile();
@@ -642,6 +701,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     // returns the first instance of an extension even if there are multiple instances
     // or null if said extension isn't present
+    /**
+     * @return array{extnId: OID, extnValue: BaseType|Element|array<int|string, mixed>, critical: bool}|null
+     */
     public function getRevokedExtension(BigInteger|X509 $cert, string $name): ?array
     {
         $this->compile();

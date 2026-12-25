@@ -21,6 +21,7 @@ namespace phpseclib4\File;
 
 use phpseclib4\Crypt\Common\PrivateKey;
 use phpseclib4\Crypt\{Hash, PublicKeyLoader};
+use phpseclib4\Crypt\Common\Traits\ASN1AlgorithmIdentifier;
 use phpseclib4\Exception\{
     BadDecryptionException,
     InvalidArgumentException,
@@ -29,8 +30,19 @@ use phpseclib4\Exception\{
     UnsupportedAlgorithmException
 };
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
-use phpseclib4\File\ASN1\Types\{BaseString, OctetString};
+use phpseclib4\File\ASN1\Types\{BaseString, BaseType, OctetString};
 use phpseclib4\File\Common\Signable;
+
+use function array_keys;
+use function array_unique;
+use function array_values;
+use function count;
+use function hash_equals;
+use function is_array;
+use function is_string;
+use function preg_replace;
+use function random_bytes;
+use function strtolower;
 
 /**
  * Pure-PHP PFX (PKCS#12) Parser
@@ -41,8 +53,11 @@ use phpseclib4\File\Common\Signable;
  */
 class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
 {
-    use \phpseclib4\Crypt\Common\Traits\ASN1AlgorithmIdentifier;
+    use ASN1AlgorithmIdentifier;
 
+    /**
+     * @var Constructed|array<string, mixed>
+     */
     public Constructed|array $pfx = [
         'version' => 'v3',
         'authSafe' => [
@@ -69,6 +84,9 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         ASN1::loadOIDs('PFX');
     }
 
+    /**
+     * @param string|array<string, mixed>|Constructed $pfx
+     */
     public static function load(
         #[\SensitiveParameter] string|array|Constructed $pfx,
         #[\SensitiveParameter] ?string $password = null
@@ -98,7 +116,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         ASN1::disableCacheInvalidation();
         try {
             $decoded = ASN1::decodeBER($pfx);
-            $pfx = ASN1::mapConstructed($decoded, ASN1\Maps\PFX::MAP);
+            $pfx = ASN1::mapConstructed($decoded, Maps\PFX::MAP);
 
             $hasMAC = isset($pfx['macData']);
             if ($hasMAC) {
@@ -109,7 +127,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
             }
 
             $decoded = ASN1::decodeBER($pfx['authSafe']['content']->value);
-            $cms = ASN1::mapConstructed($decoded, ASN1\Maps\AuthenticatedSafe::MAP);
+            $cms = ASN1::mapConstructed($decoded, Maps\AuthenticatedSafe::MAP);
 
             // RFC 7292 lets each SafeContents be encrypted separately and each PKCS8ShroudedKeyBag have its own
             // password. phpseclib only supports one password so, rather than failing outright, whatever can't be
@@ -130,7 +148,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
                 switch ((string) $content['contentType']) {
                     case 'id-data': // id-data from CMS specs
                         $decoded = ASN1::decodeBER((string) $content['content']);
-                        $contents = ASN1::mapConstructed($decoded, ASN1\Maps\SafeContents::MAP);
+                        $contents = ASN1::mapConstructed($decoded, Maps\SafeContents::MAP);
                         break;
                     case 'id-encryptedData':
                         if (!isset($password)) {
@@ -138,11 +156,11 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
                         }
                         try {
                             $decoded = ASN1::decodeBER((string) $content['content']);
-                            $encrypted = ASN1::mapConstructed($decoded, ASN1\Maps\CMSEncryptedData::MAP);
+                            $encrypted = ASN1::mapConstructed($decoded, Maps\CMSEncryptedData::MAP);
                             $cipher = self::getCryptoObjectFromAlgorithmIdentifier($encrypted['encryptedContentInfo']['contentEncryptionAlgorithm'], $password);
                             $decrypted = $cipher->decrypt((string) $encrypted['encryptedContentInfo']['encryptedContent']);
                             $decoded = ASN1::decodeBER($decrypted);
-                            $contents = ASN1::mapConstructed($decoded, ASN1\Maps\SafeContents::MAP);
+                            $contents = ASN1::mapConstructed($decoded, Maps\SafeContents::MAP);
                             // decoding is done lazily. decrypting with the wrong password produces random data that
                             // can make it past the padding check and the outer decoding. iterating over the bags
                             // decodes each one's outer SEQUENCE (but not the certificates or keys in them) so that
@@ -166,7 +184,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
                         continue 2;
                 }
 
-                $encrypted = (string) $content['contentType'] === 'id-encryptedData';
+                $isEncrypted = (string) $content['contentType'] === 'id-encryptedData';
                 $loadedBags = 0;
                 $removeBags = [];
                 foreach ($contents as $subkey => $value) {
@@ -203,7 +221,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
                     }
                 }
                 // the password is only known to have worked for encrypted SafeContents if something in it loaded
-                if ($encrypted && count($contents)) {
+                if ($isEncrypted && count($contents)) {
                     if ($loadedBags) {
                         $passwordWorked = true;
                     } else {
@@ -513,6 +531,17 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         }
     }
 
+    /**
+     * @param array{
+     *     encryptionAlgorithm?: string,
+     *     encryptionScheme?: string,
+     *     PRF?: string,
+     *     iterationCount?: int,
+     *     hashAlgorithm?: string,
+     *     saltLength?: int,
+     *     ...
+     * } $options
+     */
     public function toString(array $options = []): string
     {
         foreach ($this->pfx['authSafe']['content'] as $key => $value) {
@@ -619,6 +648,9 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return $this->skipped;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toArray(): array
     {
         $this->compile();
@@ -628,7 +660,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
     private static function handleCertBag(string $value): Constructed
     {
         $decoded = ASN1::decodeBER($value);
-        $result = ASN1::mapConstructed($decoded, ASN1\Maps\CertBag::MAP);
+        $result = ASN1::mapConstructed($decoded, Maps\CertBag::MAP);
         if ($result['certId'] == 'x509Certificate') {
             $result['certValue'] = X509::load((string) $result['certValue'], ASN1::FORMAT_DER);
         }
@@ -696,6 +728,9 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return $this->pfx->valid();
     }
 
+    /**
+     * @return list<string>
+     */
     public function keys(): array
     {
         return $this->pfx instanceof Constructed ? $this->pfx->keys() : array_keys($this->pfx);
@@ -725,6 +760,9 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         "$this";
     }
 
+    /**
+     * @return list<string|BaseType|Element>
+     */
     private function getNames(string $type): array
     {
         $names = [];
@@ -748,16 +786,25 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return array_values(array_unique($names));
     }
 
+    /**
+     * @return list<string|BaseType|Element>
+     */
     public function getFriendlyNames(): array
     {
         return $this->getNames('pkcs-9-at-friendlyName');
     }
 
+    /**
+     * @return list<string|BaseType|Element>
+     */
     public function getLocalKeyIDs(): array
     {
         return $this->getNames('pkcs-9-at-localKeyId');
     }
 
+    /**
+     * @return list<PrivateKey|X509|BaseType|Element>
+     */
     private function pluck(?string $type = null, string|BaseString|null $search = null): array
     {
         $objects = [];
@@ -805,11 +852,17 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return $objects;
     }
 
+    /**
+     * @return list<PrivateKey|X509|BaseType|Element>
+     */
     public function getAll(): array
     {
         return $this->pluck();
     }
 
+    /**
+     * @return list<X509>
+     */
     public function getCertificates(): array
     {
         $arr = $this->getAll();
@@ -822,6 +875,9 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return $x509;
     }
 
+    /**
+     * @return list<PrivateKey>
+     */
     public function getPrivateKeys(): array
     {
         $arr = $this->getAll();
@@ -834,11 +890,17 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return $keys;
     }
 
+    /**
+     * @return list<PrivateKey|X509|BaseType|Element>
+     */
     public function pluckByFriendlyName(string|BaseString $value): array
     {
         return $this->pluck('pkcs-9-at-friendlyName', $value);
     }
 
+    /**
+     * @return list<PrivateKey|X509|BaseType|Element>
+     */
     public function pluckByLocalKeyID(string|BaseString $value): array
     {
         return $this->pluck('pkcs-9-at-localKeyId', $value);

@@ -29,6 +29,7 @@ abstract class PublicKeyLoader
     /**
      * Loads a public or private key
      *
+     * @param string|array<mixed> $key
      * @throws NoKeyLoadedException if key is not valid
      */
     public static function load(
@@ -84,6 +85,8 @@ abstract class PublicKeyLoader
 
     /**
      * Loads a private key
+     *
+     * @param string|array<mixed> $key
      */
     public static function loadPrivateKey(
         #[\SensitiveParameter] string|array $key,
@@ -98,6 +101,8 @@ abstract class PublicKeyLoader
 
     /**
      * Loads a public key
+     *
+     * @param string|array<mixed> $key
      */
     public static function loadPublicKey(string|array $key): PublicKey
     {

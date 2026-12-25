@@ -47,6 +47,12 @@ namespace phpseclib4\Crypt;
 use phpseclib4\Crypt\Common\StreamCipher;
 use phpseclib4\Exception\LengthException;
 
+use function chr;
+use function defined;
+use function ord;
+use function range;
+use function strlen;
+
 /**
  * Pure-PHP implementation of RC4.
  *
@@ -55,25 +61,26 @@ use phpseclib4\Exception\LengthException;
 class RC4 extends StreamCipher
 {
     /**
-     * @see \phpseclib4\Crypt\RC4::_crypt()
+     * @see self::_crypt()
      */
     public const ENCRYPT = 0;
 
     /**
-     * @see \phpseclib4\Crypt\RC4::_crypt()
+     * @see self::_crypt()
      */
     public const DECRYPT = 1;
 
     /**
      * Key Length (in bytes)
      *
-     * @see \phpseclib4\Crypt\RC4::setKeyLength(
+     * @see self::setKeyLength(
      */
     protected int $key_length = 128; // = 1024 bits
 
     /**
      * The Key Stream for decryption and encryption
      *
+     * @var array{array{int, int, list<int>}, array{int, int, list<int>}}
      * @see self::setKey()
      */
     private array $stream;
@@ -81,7 +88,7 @@ class RC4 extends StreamCipher
     /**
      * Test for engine validity
      *
-     * This is mainly just a wrapper to set things up for \phpseclib4\Crypt\Common\SymmetricKey::isValidEngine()
+     * This is mainly just a wrapper to set things up for Common\SymmetricKey::isValidEngine()
      *
      * @see Common\SymmetricKey::__construct()
      */
@@ -205,12 +212,12 @@ class RC4 extends StreamCipher
             $keyStream[$j] = $temp;
         }
 
-        $this->stream = [];
-        $this->stream[self::DECRYPT] = $this->stream[self::ENCRYPT] = [
+        $stream = [
             0, // index $i
             0, // index $j
             $keyStream,
         ];
+        $this->stream = [self::ENCRYPT => $stream, self::DECRYPT => $stream];
     }
 
     /**

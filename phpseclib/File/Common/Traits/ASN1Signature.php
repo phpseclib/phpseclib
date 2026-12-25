@@ -19,7 +19,14 @@ use phpseclib4\Crypt\Common\{AsymmetricKey, PrivateKey, PublicKey};
 use phpseclib4\Crypt\{DSA, EC, RSA};
 use phpseclib4\Crypt\RSA\Formats\Keys\PSS;
 use phpseclib4\Exception\UnsupportedAlgorithmException;
+use phpseclib4\File\ASN1\Element;
 use phpseclib4\File\ASN1\Types\{BitString, ExplicitNull, OID};
+
+use function preg_replace;
+use function str_replace;
+use function strtolower;
+use function strtoupper;
+use function substr;
 
 /**
  * Common methods for signature algorithm identification
@@ -33,6 +40,7 @@ trait ASN1Signature
     /**
      * Identify signature algorithm from private key
      *
+     * @return array{algorithm: string, parameters?: ExplicitNull|Element}
      * @throws UnsupportedAlgorithmException if the algorithm is unsupported
      */
     private static function identifySignatureAlgorithmHelper(#[\SensitiveParameter] PrivateKey $key): array
@@ -98,7 +106,7 @@ trait ASN1Signature
         throw new UnsupportedAlgorithmException('The only supported public key classes are: RSA, DSA, EC');
     }
 
-    private static function validateSignatureHelper(PublicKey $key, OID|string $signatureAlgorithm, BitString $signature, string $signatureSubject)
+    private static function validateSignatureHelper(PublicKey $key, OID|string $signatureAlgorithm, BitString $signature, string $signatureSubject): bool
     {
         $signatureAlgorithm = (string) $signatureAlgorithm;
         if ($key instanceof RSA) {

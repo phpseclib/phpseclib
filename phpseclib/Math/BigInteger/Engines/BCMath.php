@@ -21,6 +21,26 @@ use phpseclib4\Exception\{
     DivisionByZeroException,
     InvalidArgumentException
 };
+use phpseclib4\Math\BigInteger\Engines\BCMath\DefaultEngine;
+
+use function abs;
+use function bcadd;
+use function bccomp;
+use function bcdiv;
+use function bcmod;
+use function bcmul;
+use function bcpow;
+use function bcsub;
+use function chr;
+use function extension_loaded;
+use function floatval;
+use function fmod;
+use function ltrim;
+use function sprintf;
+use function str_pad;
+use function strlen;
+use function substr;
+use function unpack;
 
 /**
  * BCMath Engine.
@@ -146,7 +166,6 @@ class BCMath extends Engine
             $value = chr($temp >> 16) . // ie. $remainder >> 24
                 chr(($temp >> 8) & 0xFF) . // ie. $remainder >> 16
                 chr($temp & 0xFF) . // i. $remainder >> 8
-                //chr((int) ($remainder - 256 * $temp)) .
                 chr((int) fmod(floatval($remainder), 256)) .
                 $value;
             $current = $quotient;
@@ -422,7 +441,7 @@ class BCMath extends Engine
             $class = static::$modexpEngine[static::class];
             return $class::powModHelper($this, $e, $n, static::class);
         } catch (\Exception) {
-            return BCMath\DefaultEngine::powModHelper($this, $e, $n, static::class);
+            return DefaultEngine::powModHelper($this, $e, $n, static::class);
         }
     }
 
@@ -617,7 +636,7 @@ class BCMath extends Engine
     /**
      * Tests if a bit is set
      */
-    public function testBit($x): bool
+    public function testBit(int $x): bool
     {
         $divisor = bcpow('2', (string) ($x + 1), 0);
         return bccomp(

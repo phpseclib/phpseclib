@@ -29,6 +29,22 @@ use phpseclib4\File\Common\Signable;
 use phpseclib4\File\CSR;
 use phpseclib4\Math\BigInteger;
 
+use function chr;
+use function defined;
+use function function_exists;
+use function in_array;
+use function is_array;
+use function openssl_error_string;
+use function openssl_get_md_methods;
+use function openssl_sign;
+use function sodium_crypto_scalarmult;
+use function sodium_crypto_sign_detached;
+use function str_pad;
+use function strlen;
+use function strrev;
+use function strtolower;
+use function substr;
+
 /**
  * EC Private Key
  *
@@ -100,7 +116,7 @@ final class PrivateKey extends EC implements Common\PrivateKey
         if ($this->curve instanceof MontgomeryCurve) {
             $point = [$this->curve->convertInteger(new BigInteger(strrev($coordinates), 256))];
             $point = $this->curve->multiplyPoint($point, $this->dA);
-            return strrev($point[0]->toBytes(true));
+            return strrev($point[0]->toBytes());
         }
 
         if (!$this->curve instanceof TwistedEdwardsCurve) {
@@ -112,10 +128,10 @@ final class PrivateKey extends EC implements Common\PrivateKey
         if ($this->curve instanceof TwistedEdwardsCurve) {
             return $this->curve->encodePoint($point); // @phpstan-ignore method.notFound (Built-in Ed25519 and Ed448 curves provide encodePoint().)
         }
-        if (empty($point)) {
+        if ($point === []) {
             throw new UnexpectedValueException('The infinity point is invalid');
         }
-        return "\4" . $point[0]->toBytes(true) . $point[1]->toBytes(true);
+        return "\4" . $point[0]->toBytes() . $point[1]->toBytes();
     }
 
     /**
@@ -320,7 +336,7 @@ final class PrivateKey extends EC implements Common\PrivateKey
     /**
      * Returns the private key
      *
-     * @param array $options optional
+     * @param array<string, mixed> $options optional
      */
     public function toString(string $type, array $options = []): string
     {
@@ -360,6 +376,8 @@ final class PrivateKey extends EC implements Common\PrivateKey
 
     /**
      * Returns a signature in the appropriate format
+     *
+     * @return string|array{r: BigInteger, s: BigInteger}
      */
     private function formatSignature(BigInteger $r, BigInteger $s): string|array
     {

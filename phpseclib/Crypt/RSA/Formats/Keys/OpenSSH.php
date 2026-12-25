@@ -22,6 +22,9 @@ use phpseclib4\Crypt\Common\Formats\Keys\OpenSSH as Progenitor;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Math\BigInteger;
 
+use function base64_encode;
+use function strlen;
+
 /**
  * OpenSSH Formatted RSA Key Handler
  *
@@ -31,6 +34,8 @@ abstract class OpenSSH extends Progenitor
 {
     /**
      * Supported Key Types
+     *
+     * @var list<string>
      */
     protected static array $types = ['ssh-rsa'];
 
@@ -115,6 +120,8 @@ abstract class OpenSSH extends Progenitor
 
     /**
      * Convert a public key to the appropriate format
+     *
+     * @param array{binary?: bool, comment?: string, ...} $options
      */
     public static function savePublicKey(BigInteger $n, BigInteger $e, array $options = []): string
     {
@@ -131,6 +138,11 @@ abstract class OpenSSH extends Progenitor
 
     /**
      * Convert a private key to the appropriate format.
+     *
+     * @param array<int, BigInteger> $primes
+     * @param array<int, BigInteger> $exponents
+     * @param array<int, BigInteger> $coefficients
+     * @param array{comment?: string, rounds?: int, ...} $options
      */
     public static function savePrivateKey(
         BigInteger $n,

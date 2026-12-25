@@ -21,6 +21,37 @@ use phpseclib4\Exception\{
     DivisionByZeroException,
     InvalidArgumentException
 };
+use phpseclib4\Math\BigInteger\Engines\PHP\DefaultEngine;
+
+use function abs;
+use function array_fill;
+use function array_map;
+use function array_merge;
+use function array_pad;
+use function array_pop;
+use function array_reverse;
+use function array_slice;
+use function array_unshift;
+use function ceil;
+use function chr;
+use function count;
+use function defined;
+use function floor;
+use function function_exists;
+use function implode;
+use function intdiv;
+use function intval;
+use function log;
+use function ltrim;
+use function max;
+use function min;
+use function opcache_get_status;
+use function pack;
+use function str_pad;
+use function str_repeat;
+use function strlen;
+use function strtoupper;
+use function substr;
 
 /**
  * Pure-PHP Engine.
@@ -84,6 +115,8 @@ abstract class PHP extends Engine
 
     /**
      * Holds the BigInteger's value
+     *
+     * @var string|list<int>
      */
     protected string|array $value;
 
@@ -211,6 +244,10 @@ abstract class PHP extends Engine
 
     /**
      * Performs addition.
+     *
+     * @param list<int> $x_value
+     * @param list<int> $y_value
+     * @return array{list<int>, bool}
      */
     protected static function addHelper(array $x_value, bool $x_negative, array $y_value, bool $y_negative): array
     {
@@ -257,7 +294,6 @@ abstract class PHP extends Engine
 
         $carry = 0;
         for ($i = 0, $j = 1; $j < $size; $i += 2, $j += 2) {
-            //$sum = $x_value[$j] * static::BASE_FULL + $x_value[$i] + $y_value[$j] * static::BASE_FULL + $y_value[$i] + $carry;
             $sum = ($x_value[$j] + $y_value[$j]) * static::BASE_FULL + $x_value[$i] + $y_value[$i] + $carry;
             $carry = $sum >= static::MAX_DIGIT2; // eg. floor($sum / 2**52); only possible values (in any base) are 0 and 1
             $sum = $carry ? $sum - static::MAX_DIGIT2 : $sum;
@@ -290,6 +326,10 @@ abstract class PHP extends Engine
 
     /**
      * Performs subtraction.
+     *
+     * @param list<int> $x_value
+     * @param list<int> $y_value
+     * @return array{list<int>, bool}
      */
     protected static function subtractHelper(array $x_value, bool $x_negative, array $y_value, bool $y_negative): array
     {
@@ -333,7 +373,6 @@ abstract class PHP extends Engine
 
             $x_negative = !$x_negative;
 
-            //$x_size = count($x_value);
             $y_size = count($y_value);
         }
 
@@ -374,16 +413,13 @@ abstract class PHP extends Engine
 
     /**
      * Performs multiplication.
+     *
+     * @param list<int> $x_value
+     * @param list<int> $y_value
+     * @return array{list<int>, bool}
      */
     protected static function multiplyHelper(array $x_value, bool $x_negative, array $y_value, bool $y_negative): array
     {
-        //if ( $x_value == $y_value ) {
-        //    return [
-        //        self::VALUE => self::square($x_value),
-        //        self::SIGN => $x_sign != $y_value
-        //    ];
-        //}
-
         $x_length = count($x_value);
         $y_length = count($y_value);
 
@@ -407,6 +443,10 @@ abstract class PHP extends Engine
      *
      * See {@link http://en.wikipedia.org/wiki/Karatsuba_algorithm Karatsuba algorithm} and
      * {@link http://math.libtomcrypt.com/files/tommath.pdf#page=120 MPM 5.2.3}.
+     *
+     * @param list<int> $x_value
+     * @param list<int> $y_value
+     * @return list<int>
      */
     private static function karatsuba(array $x_value, array $y_value): array
     {
@@ -443,6 +483,10 @@ abstract class PHP extends Engine
      * Performs long multiplication on two BigIntegers
      *
      * Modeled after 'multiply' in MutableBigInteger.java.
+     *
+     * @param list<int> $x_value
+     * @param list<int> $y_value
+     * @return list<int>
      */
     protected static function regularMultiply(array $x_value, array $y_value): array
     {
@@ -641,8 +685,6 @@ abstract class PHP extends Engine
 
                 --$quotient_value[$q_index];
             }
-
-            //$x_max = count($x_value) - 1;
         }
 
         // unnormalize the remainder
@@ -664,11 +706,14 @@ abstract class PHP extends Engine
      * Divides a BigInteger by a regular integer
      *
      * abc / x = a00 / x + b0 / x + c / x
+     *
+     * @param list<int> $dividend
+     * @return array{list<int>, int}
      */
     private static function divide_digit(array $dividend, int $divisor): array
     {
         $carry = 0;
-        $result = [];
+        $result = self::array_repeat(0, count($dividend));
 
         for ($i = count($dividend) - 1; $i >= 0; --$i) {
             $temp = static::BASE_FULL * $carry + (int) $dividend[$i];
@@ -701,6 +746,7 @@ abstract class PHP extends Engine
     /**
      * Convert an array / boolean to a PHP BigInteger object
      *
+     * @param array{list<int>, bool} $arr
      * @return static
      */
     protected function convertToObj(array $arr): PHP
@@ -755,6 +801,8 @@ abstract class PHP extends Engine
     /**
      * Compares two numbers.
      *
+     * @param list<int> $x_value
+     * @param list<int> $y_value
      * @see static::compare()
      */
     protected static function compareHelper(array $x_value, bool $x_negative, array $y_value, bool $y_negative): int
@@ -865,6 +913,8 @@ abstract class PHP extends Engine
 
     /**
      * Array Repeat
+     *
+     * @return list<int>
      */
     protected static function array_repeat(int $input, int $multiplier): array
     {
@@ -943,7 +993,7 @@ abstract class PHP extends Engine
             $class = static::$modexpEngine[static::class];
             return $class::powModHelper($this, $e, $n, static::class);
         } catch (\Exception) {
-            return PHP\DefaultEngine::powModHelper($this, $e, $n, static::class);
+            return DefaultEngine::powModHelper($this, $e, $n, static::class);
         }
     }
 
@@ -966,6 +1016,9 @@ abstract class PHP extends Engine
      * Squaring can be done faster than multiplying a number by itself can be.  See
      * {@link http://www.cacr.math.uwaterloo.ca/hac/about/chap14.pdf#page=7 HAC 14.2.4} /
      * {@link http://math.libtomcrypt.com/files/tommath.pdf#page=141 MPM 5.3} for more information.
+     *
+     * @param list<int> $value
+     * @return list<int>
      */
     protected static function baseSquare(array $value): array
     {
@@ -1001,6 +1054,9 @@ abstract class PHP extends Engine
      *
      * See {@link http://en.wikipedia.org/wiki/Karatsuba_algorithm Karatsuba algorithm} and
      * {@link http://math.libtomcrypt.com/files/tommath.pdf#page=151 MPM 5.3.4}.
+     *
+     * @param list<int> $value
+     * @return list<int>
      */
     protected static function karatsubaSquare(array $value): array
     {

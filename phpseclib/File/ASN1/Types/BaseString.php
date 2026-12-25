@@ -17,6 +17,14 @@ namespace phpseclib4\File\ASN1\Types;
 
 use phpseclib4\Exception\{BadMethodCallException, CharacterConversionException};
 
+use function chr;
+use function defined;
+use function floor;
+use function log;
+use function ord;
+use function strlen;
+use function strrev;
+
 /**
  * ASN.1 Base String
  *
@@ -52,9 +60,6 @@ abstract class BaseString implements BaseType, \Stringable
         if (!$this->isConvertable()) {
             throw new BadMethodCallException('Unable to convert - ' . static::class . " doesn't have a size constant associated with it");
         }
-        //if (!defined("$class::SIZE")) {
-        //    throw new BadMethodCallException("Unable to convert - $class doesn't have a size constant associated with it");
-        //}
 
         $insize = static::SIZE;
         $outsize = $class::SIZE;

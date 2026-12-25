@@ -45,17 +45,33 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Net\SSH2;
 use phpseclib4\System\SSH\Agent\Identity;
+use phpseclib4\System\SSH\Common\Traits\ReadBytes;
+
+use function base64_encode;
+use function current;
+use function fopen;
+use function fsockopen;
+use function fwrite;
+use function in_array;
+use function ord;
+use function pack;
+use function str_contains;
+use function str_starts_with;
+use function stream_get_transports;
+use function strlen;
+use function substr;
+use function unpack;
 
 /**
  * Pure-PHP ssh-agent client identity factory
  *
- * requestIdentities() method pumps out \phpseclib4\System\SSH\Agent\Identity objects
+ * requestIdentities() method pumps out Identity objects
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 class Agent
 {
-    use Common\Traits\ReadBytes;
+    use ReadBytes;
 
     // Message numbers
 
@@ -121,7 +137,9 @@ class Agent
      * Request Identities
      *
      * See "2.5.2 Requesting a list of protocol 2 keys"
-     * Returns an array containing zero or more \phpseclib4\System\SSH\Agent\Identity objects
+     * Returns an array containing zero or more Identity objects
+     *
+     * @return list<Identity>
      */
     public function requestIdentities(): array
     {
@@ -172,9 +190,9 @@ class Agent
     public function findIdentityByPublicKey(PublicKey&AsymmetricKey $key): ?Identity
     {
         $identities = $this->requestIdentities();
-        $key = (string) $key;
+        $key = $key->toString('PKCS8');
         foreach ($identities as $identity) {
-            if (((string) $identity->getPublicKey()) == $key) {
+            if ($identity->getPublicKey()->toString('PKCS8') == $key) {
                 return $identity;
             }
         }

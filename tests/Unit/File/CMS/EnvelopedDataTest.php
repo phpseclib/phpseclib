@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File\CMS;
 
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\{DH, EC, Hash};
 use phpseclib4\Crypt\Common\PublicKey;
 use phpseclib4\Crypt\EC\PublicKey as ECPublicKey;
@@ -23,6 +24,13 @@ use phpseclib4\File\X509;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\File\ASN1;
 use phpseclib4\Tests\PhpseclibTestCase;
+
+use function base64_decode;
+use function hex2bin;
+use function pack;
+use function preg_match;
+use function random_bytes;
+use function str_repeat;
 
 final class EnvelopedDataTest extends PhpseclibTestCase
 {
@@ -62,7 +70,6 @@ CSqGSIb3DQEHATAdBglghkgBZQMEASoEEA2rq3jrXhfcwE8Doq+lErqAEFqBE6fW
         $plaintext = 'zzz';
         $password = 'password';
         $cms = new CMS\EncryptedData($plaintext);
-        //CMS\EncryptedData::setPRF('id-hmacWithSHA1');
         $recipient = $cms->createNewRecipientFromPassword($password);
         $decrypted = $recipient->withPassword($password)->decrypt();
         $this->assertSame($plaintext, $decrypted);
@@ -425,6 +432,29 @@ FndAlFnyh782RoE6ORRHxKgaO1qomK0ewReUTrO6mEt1SdbQDAHJX8XU2ro43Xl9
         $this->assertSame("hello, world!\n", $decrypted);
     }
 
+    #[Group('github2605')]
+    public function testFindKeyTransWithSubjectKeyID(): void
+    {
+        $private = RSA::createKey(1024);
+        $x509 = new X509($private->getPublicKey());
+        $x509->setDN('O=phpseclib demo');
+        $x509->setSubjectKeyIdentifier('zzz');
+        $x509->setExtension('id-ce-keyUsage', ['keyEncipherment']);
+        $private->sign($x509);
+
+        $cms = new CMS\EncryptedData('hello, world!');
+        $cms->createNewRecipientFromX509($x509, CMS::KEY_ID);
+
+        $cms = CMS::load("$cms");
+        $this->assertInstanceOf(CMS\EncryptedData::class, $cms);
+        $recipient = $cms->findRecipient($x509);
+        $this->assertInstanceOf(KeyTransRecipient::class, $recipient);
+        $this->assertSame('hello, world!', $recipient->withKey($private)->decrypt());
+
+        $x509->setSubjectKeyIdentifier('yyy');
+        $this->assertNull($cms->findRecipient($x509));
+    }
+
     public function testFindKeyAgreementWithX509(): void
     {
         $cms = CMS::load('-----BEGIN CMS-----
@@ -563,7 +593,7 @@ HZ5LFXx7/Cul
         $this->assertSame(['algorithm' => 'rsaEncryption'], $recipient['keyEncryptionAlgorithm']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2289')]
+    #[Group('github2289')]
     public function testOAEPWithSHA512tAndSHA3(): void
     {
         $plaintext = 'hello, world!';

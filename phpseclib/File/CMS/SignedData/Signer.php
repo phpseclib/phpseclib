@@ -26,6 +26,21 @@ use phpseclib4\File\ASN1\Types\{BaseType, BitString, ExplicitNull, OctetString, 
 use phpseclib4\File\{ASN1, X509};
 use phpseclib4\File\CMS\SignedData;
 use phpseclib4\File\Common\Signable;
+use phpseclib4\File\Common\Traits\{ASN1Signature, DN, Extension};
+
+use function array_key_last;
+use function array_keys;
+use function array_values;
+use function chr;
+use function count;
+use function hash_equals;
+use function is_array;
+use function is_null;
+use function is_string;
+use function preg_replace;
+use function str_replace;
+use function strtolower;
+use function substr;
 
 /**
  * @author  Jim Wigginton <terrafrost@php.net>
@@ -34,58 +49,67 @@ use phpseclib4\File\Common\Signable;
  */
 class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 {
-    use \phpseclib4\File\Common\Traits\ASN1Signature;
-    use \phpseclib4\File\Common\Traits\DN;
-    use \phpseclib4\File\Common\Traits\Extension; // pretty much just for extensionMatch()
+    use ASN1Signature;
+    use DN;
+    use Extension; // pretty much just for extensionMatch()
 
     /**
      * Return internal array representation
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_ARRAY = 0;
     /**
      * Return string
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_STRING = 1;
     /**
      * Return ASN.1 name string
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_ASN1 = 2;
     /**
      * Return OpenSSL compatible array
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_OPENSSL = 3;
     /**
      * Return canonical ASN.1 RDNs string
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_CANON = 4;
     /**
      * Return name hash for file indexing
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_HASH = 5;
 
+    /**
+     * @var Constructed|array<string, mixed>|null
+     */
     public Constructed|array|null $signer;
     public ?SignedData $cms = null;
     public Constructed|null $parent = null;
     public int $depth = 0;
     public int|string $key;
 
+    /**
+     * @param Constructed|array<string, mixed>|null $signer
+     */
     public function __construct(Constructed|array|null $signer = null)
     {
         $this->signer = $signer;
     }
 
+    /**
+     * @param string|array<string, mixed>|Constructed $encoded
+     */
     public static function load(string|array|Constructed $encoded): self
     {
         $signer = new self();
@@ -126,6 +150,22 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
         return $this->toString();
     }
 
+    /**
+     * @return array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * }|null
+     */
     private static function getAttrMapping(string $attrType): array|null
     {
         return match ($attrType) {
@@ -138,6 +178,9 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
         };
     }
 
+    /**
+     * @param array<string, mixed>|Constructed|Element $info
+     */
     private static function mapOutAttrs(string $idx, array|Constructed|Element &$info): void
     {
         if ($info instanceof Element || !isset($info[$idx]) || $info[$idx] instanceof Element) {
@@ -379,7 +422,7 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
         foreach ($this->cms['content']['certificates'] as $cert) {
             switch (true) {
                 // standard X509 cert
-                case isset($cert['certificate']): // && $cert['certificate'] instanceof X509:
+                case isset($cert['certificate']):
                     $cert = $cert['certificate'];
                     break;
                 // extended certificates are basically wrappers around regular X509 certs with unsigned attributes
@@ -578,6 +621,8 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
      *
      * NULL parameters are treated the same as absent parameters. RFC 4055 section 2.1 says that both "MUST" be
      * accepted "as legal and equivalent encodings" and implementations differ in which one they use.
+     *
+     * @param Constructed|array<string, mixed> $algorithm
      */
     private static function encodeAlgorithmIdentifier(Constructed|array $algorithm): string
     {
@@ -759,11 +804,17 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
         return $this->signer->valid();
     }
 
+    /**
+     * @return list<string>
+     */
     public function keys(): array
     {
         return $this->signer instanceof Constructed ? $this->signer->keys() : array_keys($this->signer);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toArray(bool $convertPrimitives = false): array
     {
         $this->compile();
@@ -778,7 +829,6 @@ class Signer implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringab
 
     public function hasEncoded(): bool
     {
-        //$this->compile();
         return $this->signer->hasEncoded();
     }
 }

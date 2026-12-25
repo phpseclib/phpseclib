@@ -18,7 +18,7 @@ declare(strict_types=1);
 namespace phpseclib4\File\CMS;
 
 use phpseclib4\Common\Functions\Strings;
-use phpseclib4\Crypt\{AES, EC, RSA, TripleDES};
+use phpseclib4\Crypt\{AES, DH, EC, Hash, RSA, TripleDES};
 use phpseclib4\Exception\{
     BadDecryptionException,
     BadMethodCallException,
@@ -38,6 +38,27 @@ use phpseclib4\File\CMS\EnvelopedData\{
     Recipient,
     SearchableKey
 };
+use phpseclib4\File\Common\Traits\KeyDerivation;
+
+use function array_key_first;
+use function ceil;
+use function chr;
+use function chunk_split;
+use function count;
+use function implode;
+use function in_array;
+use function is_array;
+use function is_string;
+use function max;
+use function pack;
+use function random_bytes;
+use function sha1;
+use function str_replace;
+use function str_split;
+use function str_starts_with;
+use function strlen;
+use function strrev;
+use function substr;
 
 /**
  * Pure-PHP CMS / EncryptedData Parser
@@ -48,8 +69,11 @@ use phpseclib4\File\CMS\EnvelopedData\{
  */
 class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
 {
-    use \phpseclib4\File\Common\Traits\KeyDerivation;
+    use KeyDerivation;
 
+    /**
+     * @var Constructed|array<string, mixed>
+     */
     private Constructed|array $cms;
     public string $cek; // content encryption key
 
@@ -87,6 +111,9 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         ];
     }
 
+    /**
+     * @param string|array<string, mixed>|Constructed $encoded
+     */
     public static function load(string|array|Constructed $encoded): self
     {
         $r = new \ReflectionClass(self::class);
@@ -109,7 +136,7 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
                         'kari' => KeyAgreeRecipient::load($encoded),
                         'kekri' => KEKRecipient::load($encoded),
                         'pwri' => PasswordRecipient::load($encoded),
-                        //'ori' => OtherRecipient::load($recipient),
+                        // TODO: add a class for 'ori' (OtherRecipientInfo)
                         default => $recipient->value,
                     };
                     if (!$recipient[$key] instanceof Constructed) {
@@ -261,6 +288,9 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return $this->cms->valid();
     }
 
+    /**
+     * @param array{binary?: bool, ...} $options
+     */
     public function toString(array $options = []): string
     {
         if (isset($this->cms['content']['recipientInfos']) && count($this->cms['content']['recipientInfos'])) {
@@ -321,6 +351,9 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return $this->cms->__debugInfo();
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toArray(bool $convertPrimitives = false): array
     {
         $this->compile();
@@ -625,7 +658,7 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
             $this->placeRecipient($recipient, 'ktri');
         } else {
             $privateKey = EC::createKey($publicKey->getCurve());
-            $secret = \phpseclib4\Crypt\DH::computeSecret($privateKey, $publicKey);
+            $secret = DH::computeSecret($privateKey, $publicKey);
             $parameters = new ASN1\Element(ASN1::encodeDER(['algorithm' => 'id-aes128-wrap'], Maps\AlgorithmIdentifier::MAP));
             $sharedInfo = [
                 'keyInfo' => $parameters,
@@ -724,7 +757,7 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         #[\SensitiveParameter] string $z,
         int $keydatalen,
         string $sharedinfo,
-        \phpseclib4\Crypt\Hash $hash
+        Hash $hash
     ): string {
         $counter = "\0\0\0\1";
         $hashlen = $hash->getLengthInBytes();
@@ -752,6 +785,9 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         $this->cms['content']['originatorInfo']['crls'][] = $crl;
     }
 
+    /**
+     * @return list<X509>
+     */
     public function getCertificates(): array
     {
         // EncryptedData does not have anywhere to add certs - just EnvelopedData
@@ -762,7 +798,7 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         foreach ($this->cms['content']['originatorInfo']['certs'] as $cert) {
             switch (true) {
                 // standard X509 cert
-                case isset($cert['certificate']): // && $cert['certificate'] instanceof X509:
+                case isset($cert['certificate']):
                     $certs[] = $cert['certificate'];
                 //    break;
                 // extended certificates are basically wrappers around regular X509 certs with unsigned attributes

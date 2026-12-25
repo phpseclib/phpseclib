@@ -20,6 +20,14 @@ use phpseclib4\Exception\{InvalidStateException, UnexpectedValueException, Unsup
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
 
+use function chr;
+use function count;
+use function ord;
+use function random_bytes;
+use function strlen;
+use function strrev;
+use function substr;
+
 class Ed25519 extends TwistedEdwards
 {
     public const HASH = 'sha512';
@@ -51,49 +59,6 @@ class Ed25519 extends TwistedEdwards
             new BigInteger('6666666666666666666666666666666666666666666666666666666666666658', 16)
         );
         $this->setOrder(new BigInteger('1000000000000000000000000000000014DEF9DEA2F79CD65812631A5CF5D3ED', 16));
-        // algorithm 14.47 from http://cacr.uwaterloo.ca/hac/about/chap14.pdf#page=16
-        /*
-        $this->setReduction(static function(BigInteger $x) use ($modulo) {
-            $parts = $x->bitwise_split(255);
-
-            if (count($parts) > 2) {
-                [, $r] = $x->divide($modulo);
-                return $r;
-            }
-
-            $zero = new BigInteger();
-            $c = new BigInteger(19);
-
-            switch (count($parts)) {
-                case 2:
-                    [$qi, $ri] = $parts;
-                    break;
-                case 1:
-                    $qi = $zero;
-                    [$ri] = $parts;
-                    break;
-                case 0:
-                    return $zero;
-            }
-            $r = $ri;
-
-            while ($qi->compare($zero) > 0) {
-                $temp = $qi->multiply($c)->bitwise_split(255);
-                if (count($temp) == 2) {
-                    [$qi, $ri] = $temp;
-                } else {
-                    $qi = $zero;
-                    [$ri] = $temp;
-                }
-                $r = $r->add($ri);
-            }
-
-            while ($r->compare($modulo) > 0) {
-                $r = $r->subtract($modulo);
-            }
-            return $r;
-        });
-        */
     }
 
     /**
@@ -155,6 +120,8 @@ class Ed25519 extends TwistedEdwards
      * Implements steps 1-3 at https://tools.ietf.org/html/rfc8032#section-5.1.5
      *
      * Used by the various key handlers
+     *
+     * @return array{dA: BigInteger, secret: string}
      */
     public function extractSecret(#[\SensitiveParameter] string $str): array
     {
@@ -185,6 +152,8 @@ class Ed25519 extends TwistedEdwards
 
     /**
      * Encode a point as a string
+     *
+     * @param array{PrimeInteger, PrimeInteger} $point
      */
     public function encodePoint(array $point): string
     {
@@ -214,6 +183,7 @@ class Ed25519 extends TwistedEdwards
      * A point (x,y) is represented in extended homogeneous coordinates (X, Y, Z, T),
      * with x = X/Z, y = Y/Z, x * y = T/Z.
      *
+     * @param list<PrimeInteger> $p
      * @return PrimeInteger[]
      */
     public function convertToInternal(array $p): array
@@ -235,6 +205,7 @@ class Ed25519 extends TwistedEdwards
     /**
      * Doubles a point on a curve
      *
+     * @param list<PrimeInteger> $p
      * @return PrimeInteger[]
      */
     public function doublePoint(array $p): array
@@ -274,6 +245,8 @@ class Ed25519 extends TwistedEdwards
     /**
      * Adds two points on the curve
      *
+     * @param list<PrimeInteger> $p
+     * @param list<PrimeInteger> $q
      * @return PrimeInteger[]
      */
     public function addPoint(array $p, array $q): array

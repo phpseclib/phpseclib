@@ -45,6 +45,15 @@ namespace phpseclib4\Crypt;
 use phpseclib4\Crypt\Common\BlockCipher;
 use phpseclib4\Exception\LengthException;
 
+use function array_fill;
+use function array_map;
+use function array_merge;
+use function defined;
+use function str_pad;
+use function strlen;
+use function substr;
+use function unpack;
+
 /**
  * Pure-PHP implementation of DES.
  *
@@ -55,15 +64,15 @@ class DES extends BlockCipher
     /**
      * Contains $keys[self::ENCRYPT]
      *
-     * @see \phpseclib4\Crypt\DES::setupKey()
-     * @see \phpseclib4\Crypt\DES::processBlock()
+     * @see self::setupKey()
+     * @see self::processBlock()
      */
     public const ENCRYPT = 0;
     /**
      * Contains $keys[self::DECRYPT]
      *
-     * @see \phpseclib4\Crypt\DES::setupKey()
-     * @see \phpseclib4\Crypt\DES::processBlock()
+     * @see self::setupKey()
+     * @see self::processBlock()
      */
     public const DECRYPT = 1;
 
@@ -101,6 +110,7 @@ class DES extends BlockCipher
     /**
      * The Key Schedule
      *
+     * @var array{list<int>, list<int>}
      * @see self::setupKey()
      */
     private array $keys;
@@ -108,6 +118,7 @@ class DES extends BlockCipher
     /**
      * Key Cache "key"
      *
+     * @var array{key: string, des_rounds: int}
      * @see self::setupKey()
      */
     private array $kl;
@@ -439,9 +450,9 @@ class DES extends BlockCipher
     /**
      * Pre-permuted S-box5
      *
-     * @var array
+     * @var list<int>
      */
-    protected static $sbox5 = [
+    protected static array $sbox5 = [
         0x00000080, 0x01040080, 0x01040000, 0x21000080,
         0x00040000, 0x00000080, 0x20000000, 0x01040000,
         0x20040080, 0x00040000, 0x01000080, 0x20040080,
@@ -535,7 +546,7 @@ class DES extends BlockCipher
     /**
      * Test for engine validity
      *
-     * This is mainly just a wrapper to set things up for \phpseclib4\Crypt\Common\SymmetricKey::isValidEngine()
+     * This is mainly just a wrapper to set things up for Common\SymmetricKey::isValidEngine()
      *
      * @see Common\SymmetricKey::isValidEngine()
      */
@@ -1225,8 +1236,7 @@ class DES extends BlockCipher
                     ),
                 ];
                 break;
-            // case 1: // DES keys
-            default:
+            default: // DES keys
                 $this->keys = [
                     self::ENCRYPT => $keys[0][self::ENCRYPT],
                     self::DECRYPT => $keys[0][self::DECRYPT],

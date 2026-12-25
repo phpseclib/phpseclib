@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\AES;
 use phpseclib4\Crypt\DH;
 use phpseclib4\Crypt\DH\Parameters;
@@ -22,6 +23,18 @@ use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
+
+use function base64_encode;
+use function bin2hex;
+use function chunk_split;
+use function hex2bin;
+use function pack;
+use function sprintf;
+use function str_repeat;
+use function str_replace;
+use function strlen;
+use function substr;
+use function trim;
 
 final class DHTest extends PhpseclibTestCase
 {
@@ -396,6 +409,9 @@ Q3ADAIcv9LEmTBnSAOsCs1K9ExAmSv/T2/4+9dW28UYb+p/uV477d1wf+nCWS6VU
         DH::load($params);
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function ecKeys(): array
     {
         $keys = [];
@@ -411,7 +427,7 @@ Q3ADAIcv9LEmTBnSAOsCs1K9ExAmSv/T2/4+9dW28UYb+p/uV477d1wf+nCWS6VU
      * DH::load() used to try EC::load() first, which, with DH::load() returning static, could only end in a TypeError.
      * EC keys should be loaded with EC::load() or PublicKeyLoader::load() and can then be passed to DH::computeSecret()
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('ecKeys')]
+    #[DataProvider('ecKeys')]
     public function testLoadECKey(string $key): void
     {
         $this->expectException(NoKeyLoadedException::class);

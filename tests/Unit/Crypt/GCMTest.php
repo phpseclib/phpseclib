@@ -10,14 +10,22 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\AES;
 use phpseclib4\Exception\BadDecryptionException;
 use phpseclib4\Tests\PhpseclibTestCase;
+
+use function array_unshift;
+use function count;
+use function pack;
+use function str_repeat;
 
 final class GCMTest extends PhpseclibTestCase
 {
     /**
      * Produces all combinations of test values.
+     *
+     * @return list<array{string, string, string, string, string, string, string}>
      */
     public static function engine128Vectors(): array
     {
@@ -104,8 +112,8 @@ final class GCMTest extends PhpseclibTestCase
         return $vectors;
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('engine128Vectors')]
-    public function test128Vectors($engine, $key, $plaintext, $nonce, $aad, $ciphertext, $tag): void
+    #[DataProvider('engine128Vectors')]
+    public function test128Vectors(string $engine, string $key, string $plaintext, string $nonce, string $aad, string $ciphertext, string $tag): void
     {
         $aes = new AES('gcm');
         $aes->setKey($key);
@@ -118,14 +126,16 @@ final class GCMTest extends PhpseclibTestCase
         $aes->setPreferredEngine($engine);
 
         $ciphertext2 = $aes->encrypt($plaintext);
-        $this->assertEquals($ciphertext, $ciphertext2);
-        $this->assertEquals($tag, $aes->getTag());
+        $this->assertSame($ciphertext, $ciphertext2);
+        $this->assertSame($tag, $aes->getTag());
         $aes->setTag($tag);
-        $this->assertEquals($plaintext, $aes->decrypt($ciphertext));
+        $this->assertSame($plaintext, $aes->decrypt($ciphertext));
     }
 
     /**
      * Produces all combinations of test values.
+     *
+     * @return list<array{string, string, string, string, string, string, string}>
      */
     public static function engine256Vectors(): array
     {
@@ -212,8 +222,8 @@ final class GCMTest extends PhpseclibTestCase
         return $vectors;
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('engine256Vectors')]
-    public function test256Vectors($engine, $key, $plaintext, $nonce, $aad, $ciphertext, $tag): void
+    #[DataProvider('engine256Vectors')]
+    public function test256Vectors(string $engine, string $key, string $plaintext, string $nonce, string $aad, string $ciphertext, string $tag): void
     {
         $aes = new AES('gcm');
         $aes->setKey($key);
@@ -226,10 +236,10 @@ final class GCMTest extends PhpseclibTestCase
         $aes->setPreferredEngine($engine);
 
         $ciphertext2 = $aes->encrypt($plaintext);
-        $this->assertEquals($ciphertext, $ciphertext2);
-        $this->assertEquals($tag, $aes->getTag());
+        $this->assertSame($ciphertext, $ciphertext2);
+        $this->assertSame($tag, $aes->getTag());
         $aes->setTag($tag);
-        $this->assertEquals($plaintext, $aes->decrypt($ciphertext));
+        $this->assertSame($plaintext, $aes->decrypt($ciphertext));
     }
 
     public function testInvalidTagWithPHPEngine(): void

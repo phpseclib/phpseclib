@@ -21,6 +21,7 @@ namespace phpseclib4\Crypt\DSA\Formats\Signature;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\File\ASN1 as Encoder;
 use phpseclib4\File\ASN1\Maps;
+use phpseclib4\File\ASN1\Types\Integer;
 use phpseclib4\Math\BigInteger;
 
 /**
@@ -34,8 +35,8 @@ abstract class ASN1
      * Loads a signature
      *
      * @return array{
-     *     r: \phpseclib4\File\ASN1\Types\Integer,
-     *     s: \phpseclib4\File\ASN1\Types\Integer,
+     *     r: Integer,
+     *     s: Integer,
      * }
      */
     public static function load(string $sig): array

@@ -10,11 +10,23 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\RC4;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function bin2hex;
+use function count;
+use function pack;
+use function random_bytes;
+use function str_repeat;
+use function strlen;
+use function substr;
+
 final class RC4Test extends PhpseclibTestCase
 {
+    /**
+     * @return list<array{string, string, int, string}>
+     */
     public static function engineVectors(): array
     {
         $engines = [
@@ -199,8 +211,8 @@ final class RC4Test extends PhpseclibTestCase
         return $result;
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('engineVectors')]
-    public function testVectors($engine, $key, $offset, $expected): void
+    #[DataProvider('engineVectors')]
+    public function testVectors(string $engine, string $key, int $offset, string $expected): void
     {
         $rc4 = new RC4();
         $rc4->setPreferredEngine($engine);
@@ -209,7 +221,7 @@ final class RC4Test extends PhpseclibTestCase
             self::markTestSkipped('Unable to initialize ' . $engine . ' engine for ' . (strlen($key) * 8) . '-bit key');
         }
         $result = $rc4->encrypt(str_repeat("\0", $offset + 16));
-        $this->assertEquals(bin2hex(substr($result, -16)), $expected, "Failed asserting that key $key yielded expected output at offset $offset in $engine engine");
+        $this->assertSame(bin2hex(substr($result, -16)), $expected, "Failed asserting that key $key yielded expected output at offset $offset in $engine engine");
     }
 
     public function testKeySizes(): void

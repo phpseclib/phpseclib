@@ -17,6 +17,11 @@ namespace phpseclib4\Crypt\Common\Formats\Keys;
 
 use phpseclib4\Exception\{UnexpectedValueException, UnsupportedValueException};
 
+use function count;
+use function json_decode;
+use function json_encode;
+use function preg_replace;
+
 /**
  * JSON Web Key Formatted Key Handler
  *
@@ -50,6 +55,9 @@ abstract class JWK
 
     /**
      * Wrap a key appropriately
+     *
+     * @param array<string, string> $key
+     * @param array<string, mixed> $options
      */
     protected static function wrapKey(#[\SensitiveParameter] array $key, array $options): string
     {

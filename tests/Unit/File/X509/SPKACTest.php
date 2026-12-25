@@ -14,6 +14,9 @@ use phpseclib4\Crypt\RSA;
 use phpseclib4\File\SPKAC;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function base64_decode;
+use function preg_replace;
+
 final class SPKACTest extends PhpseclibTestCase
 {
     public function testLoadSPKAC(): void

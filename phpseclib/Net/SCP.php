@@ -42,6 +42,27 @@ use phpseclib4\Exception\{
     UnexpectedValueException
 };
 
+use function basename;
+use function chr;
+use function escapeshellarg;
+use function fclose;
+use function fopen;
+use function fputs;
+use function fread;
+use function fstat;
+use function in_array;
+use function is_bool;
+use function is_file;
+use function is_null;
+use function is_resource;
+use function preg_match;
+use function rewind;
+use function rtrim;
+use function stream_copy_to_stream;
+use function stream_get_meta_data;
+use function strlen;
+use function substr;
+
 /**
  * Pure-PHP implementations of SCP.
  *
@@ -52,13 +73,13 @@ class SCP extends SSH2
     /**
      * Reads data from a local file.
      *
-     * @see \phpseclib4\Net\SCP::put()
+     * @see self::put()
      */
     public const SOURCE_LOCAL_FILE = 1;
     /**
      * Reads data from a string.
      *
-     * @see \phpseclib4\Net\SCP::put()
+     * @see self::put()
      */
     // this value isn't really used anymore but i'm keeping it reserved for historical reasons
     public const SOURCE_STRING = 2;
@@ -70,8 +91,8 @@ class SCP extends SSH2
     /**
      * Uploads a file to the SCP server.
      *
-     * By default, \phpseclib\Net\SCP::put() does not read from the local filesystem.  $data is dumped directly into $remote_file.
-     * So, for example, if you set $data to 'filename.ext' and then do \phpseclib\Net\SCP::get(), you will get a file, twelve bytes
+     * By default, SCP::put() does not read from the local filesystem.  $data is dumped directly into $remote_file.
+     * So, for example, if you set $data to 'filename.ext' and then do SCP::get(), you will get a file, twelve bytes
      * long, containing 'filename.ext' as its contents.
      *
      * Setting $mode to self::SOURCE_LOCAL_FILE will change the above behavior.  With self::SOURCE_LOCAL_FILE, $remote_file will

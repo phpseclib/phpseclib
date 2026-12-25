@@ -23,6 +23,15 @@ use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Exception\{InvalidArgumentException, UnexpectedValueException};
 use phpseclib4\Math\BigInteger;
 
+use function chr;
+use function count;
+use function ord;
+use function pack;
+use function str_pad;
+use function strlen;
+use function strrev;
+use function unpack;
+
 /**
  * Microsoft BLOB Formatted RSA Key Handler
  *
@@ -61,6 +70,16 @@ abstract class MSBLOB
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     isPublicKey: bool,
+     *     modulus: BigInteger,
+     *     publicExponent?: BigInteger,
+     *     privateExponent?: BigInteger,
+     *     primes?: array{1: BigInteger, 2: BigInteger},
+     *     exponents?: array{1: BigInteger, 2: BigInteger},
+     *     coefficients?: array{2: BigInteger},
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -75,8 +94,6 @@ abstract class MSBLOB
         // https://msdn.microsoft.com/en-us/library/windows/desktop/aa387453(v=vs.85).aspx
         [
             'type' => $type,
-            //'version' => $version,
-            //'reserved' => $reserved,
             'algo' => $algo
         ] = unpack('atype/aversion/vreserved/Valgo', Strings::shift($key, 8));
         $publickey = match (ord($type)) {
@@ -150,6 +167,11 @@ abstract class MSBLOB
 
     /**
      * Convert a private key to the appropriate format.
+     *
+     * @param array<int, BigInteger> $primes
+     * @param array<int, BigInteger> $exponents
+     * @param array<int, BigInteger> $coefficients
+     * @param array<string, mixed> $options
      */
     public static function savePrivateKey(
         BigInteger $n,
@@ -186,6 +208,8 @@ abstract class MSBLOB
 
     /**
      * Convert a public key to the appropriate format
+     *
+     * @param array<string, mixed> $options
      */
     public static function savePublicKey(BigInteger $n, BigInteger $e, array $options = []): string
     {

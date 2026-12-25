@@ -17,6 +17,12 @@ namespace phpseclib4\Common\Functions;
 
 use phpseclib4\Exception\{InvalidStateException, UnexpectedValueException};
 
+use function array_slice;
+use function count;
+use function explode;
+use function implode;
+use function is_array;
+
 /**
  * Common Array Functions
  *
@@ -29,6 +35,8 @@ abstract class Arrays
      *
      * This is kinda like Laravel's Arr::set() / Arr::get() method with their dot notation
      * except that / is used as the component separator instead
+     *
+     * @param array<array-key, mixed>|\ArrayAccess<array-key, mixed>|null $root
      */
     public static function &subArray(array|\ArrayAccess|null &$root, string $path, bool $create = false): mixed
     {
@@ -40,47 +48,52 @@ abstract class Arrays
             return $false;
         }
 
+        $node = &$root;
         foreach (explode('/', $path) as $i) {
-            if (!is_array($root) && !$root instanceof \ArrayAccess) {
+            if (!is_array($node) && !$node instanceof \ArrayAccess) {
                 return $false;
             }
 
-            if (!isset($root[$i])) {
+            if (!isset($node[$i])) {
                 if (!$create) {
                     return $false;
                 }
 
-                $root[$i] = [];
+                $node[$i] = [];
             }
 
-            $root = &$root[$i];
+            $node = &$node[$i];
         }
 
-        return $root;
+        return $node;
     }
 
+    /**
+     * @param array<array-key, mixed>|\ArrayAccess<array-key, mixed> $root
+     */
     public static function &subArrayWithWildcards(array|\ArrayAccess &$root, string $path, bool $create = false): mixed
     {
         $parts = explode('/', $path);
+        $node = &$root;
         foreach ($parts as $k => $i) {
             // @phpstan-ignore isset.variable (ArrayAccess::offsetExists() may be true while its referenced child is null; preserve the path-specific exception.)
-            if (!isset($root)) {
+            if (!isset($node)) {
                 $loc = implode('/', array_slice($parts, 0, $k));
                 throw new UnexpectedValueException("Unable to find node for $loc");
             }
 
-            if (!is_array($root) && !$root instanceof \ArrayAccess) {
+            if (!is_array($node) && !$node instanceof \ArrayAccess) {
                 $loc = implode('/', array_slice($parts, 0, $k));
                 throw new UnexpectedValueException("$loc isn't an array or an instance of ArrayAccess");
             }
 
             if ($i === '*') {
                 $path = implode('/', array_slice($parts, $k + 1));
-                foreach ($root as $key => $val) {
+                foreach ($node as $key => $val) {
                     if (empty($path)) {
                         return $val;
                     } else {
-                        $val = &self::subArrayWithWildcards($root[$key], $path, $create);
+                        $val = &self::subArrayWithWildcards($node[$key], $path, $create);
                         return $val;
                     }
                 }
@@ -88,51 +101,55 @@ abstract class Arrays
                 throw new UnexpectedValueException("$loc wasn't found");
             }
 
-            if (!isset($root[$i])) {
+            if (!isset($node[$i])) {
                 if (!$create) {
                     $loc = implode('/', array_slice($parts, 0, $k));
                     throw new UnexpectedValueException("$loc wasn't found and the create flag wasn't set");
                 }
 
-                $root[$i] = [];
+                $node[$i] = [];
             }
 
-            $root = &$root[$i];
+            $node = &$node[$i];
         }
 
-        return $root;
+        return $node;
     }
 
+    /**
+     * @param array<array-key, mixed>|\ArrayAccess<array-key, mixed> $root
+     */
     public static function subArrayMapWithWildcards(array|\ArrayAccess &$root, string $path, \Closure $func): void
     {
         $parts = explode('/', $path);
+        $node = &$root;
         foreach ($parts as $k => $i) {
-            if (!is_array($root) && !$root instanceof \ArrayAccess) {
+            if (!is_array($node) && !$node instanceof \ArrayAccess) {
                 return;
             }
 
             if ($i === '*') {
                 $path = implode('/', array_slice($parts, $k + 1));
-                foreach ($root as $key => $val) {
+                foreach ($node as $key => $val) {
                     if (empty($path)) {
-                        $root[$key] = $func($val);
-                    } elseif (is_array($root[$key]) || $root[$key] instanceof \ArrayAccess) {
-                        self::subArrayMapWithWildcards($root[$key], $path, $func);
+                        $node[$key] = $func($val);
+                    } elseif (is_array($node[$key]) || $node[$key] instanceof \ArrayAccess) {
+                        self::subArrayMapWithWildcards($node[$key], $path, $func);
                     }
                 }
                 return;
             }
 
-            if (!isset($root[$i])) {
+            if (!isset($node[$i])) {
                 return;
             }
 
             if ($k === count($parts) - 1) {
-                $root[$i] = $func($root[$i]);
+                $node[$i] = $func($node[$i]);
                 return;
             }
 
-            $root = &$root[$i];
+            $node = &$node[$i];
         }
 
         throw new InvalidStateException('Reached supposedly unreachable section of code');

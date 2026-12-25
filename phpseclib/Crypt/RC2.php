@@ -38,6 +38,13 @@ namespace phpseclib4\Crypt;
 use phpseclib4\Crypt\Common\BlockCipher;
 use phpseclib4\Exception\LengthException;
 
+use function array_unshift;
+use function array_values;
+use function defined;
+use function pack;
+use function strlen;
+use function unpack;
+
 /**
  * Pure-PHP implementation of RC2.
  */
@@ -63,7 +70,7 @@ class RC2 extends BlockCipher
     /**
      * Key Length (in bytes)
      *
-     * @see \phpseclib4\Crypt\RC2::setKeyLength()
+     * @see self::setKeyLength()
      */
     protected int $key_length = 16; // = 128 bits
 
@@ -92,6 +99,7 @@ class RC2 extends BlockCipher
     /**
      * The Key Schedule
      *
+     * @var list<int>
      * @see self::setupKey()
      */
     private array $keys;
@@ -214,7 +222,7 @@ class RC2 extends BlockCipher
     /**
      * Test for engine validity
      *
-     * This is mainly just a wrapper to set things up for \phpseclib4\Crypt\Common\SymmetricKey::isValidEngine()
+     * This is mainly just a wrapper to set things up for Common\SymmetricKey::isValidEngine()
      *
      * @see Common\SymmetricKey::__construct()
      */
@@ -242,7 +250,7 @@ class RC2 extends BlockCipher
      *
      * Valid key lengths are 8 to 1024.
      * Calling this function after setting the key has no effect until the next
-     *  \phpseclib4\Crypt\RC2::setKey() call.
+     *  RC2::setKey() call.
      *
      * @param int $length in bits
      * @throws LengthException if the key length isn't supported
@@ -328,7 +336,7 @@ class RC2 extends BlockCipher
     /**
      * Encrypts a message.
      *
-     * Mostly a wrapper for \phpseclib4\Crypt\Common\SymmetricKey::encrypt, with some additional OpenSSL handling code
+     * Mostly a wrapper for Common\SymmetricKey::encrypt, with some additional OpenSSL handling code
      *
      * @see self::decrypt()
      */
@@ -348,7 +356,7 @@ class RC2 extends BlockCipher
     /**
      * Decrypts a message.
      *
-     * Mostly a wrapper for \phpseclib4\Crypt\Common\SymmetricKey::decrypt, with some additional OpenSSL handling code
+     * Mostly a wrapper for Common\SymmetricKey::decrypt, with some additional OpenSSL handling code
      *
      * @see self::encrypt()
      */
@@ -456,7 +464,7 @@ class RC2 extends BlockCipher
      */
     protected function setupKey(): void
     {
-        // Key has already been expanded in \phpseclib4\Crypt\RC2::setKey():
+        // Key has already been expanded in RC2::setKey():
         // Only the first value must be altered.
         $l = unpack('Ca/Cb/v*', $this->key);
         array_unshift($l, self::$pitable[$l['a']] | ($l['b'] << 8));

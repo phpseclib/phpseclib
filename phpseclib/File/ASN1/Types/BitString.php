@@ -17,6 +17,14 @@ namespace phpseclib4\File\ASN1\Types;
 
 use phpseclib4\Exception\InvalidStateException;
 
+use function bin2hex;
+use function count;
+use function current;
+use function in_array;
+use function key;
+use function next;
+use function reset;
+
 /**
  * ASN.1 Bit String
  *
@@ -29,6 +37,9 @@ use phpseclib4\Exception\InvalidStateException;
  */
 class BitString extends BaseString implements \ArrayAccess, \Countable, \Iterator
 {
+    /**
+     * @var array<int, string>
+     */
     public array $mappedValue;
     public const TYPE = 3;
 
@@ -105,6 +116,9 @@ class BitString extends BaseString implements \ArrayAccess, \Countable, \Iterato
         return isset($this->mappedValue[key($this->mappedValue)]);
     }
 
+    /**
+     * @return array<int, string>
+     */
     public function toArray(): array
     {
         $this->preCheck();

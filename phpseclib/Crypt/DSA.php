@@ -42,6 +42,14 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Math\BigInteger;
 
+use function count;
+use function defined;
+use function is_int;
+use function openssl_error_string;
+use function openssl_pkey_export;
+use function openssl_pkey_new;
+use function strlen;
+
 /**
  * Pure-PHP FIPS 186-4 compliant implementation of DSA.
  *
@@ -237,9 +245,6 @@ abstract class DSA extends AsymmetricKey
         $private->x = BigInteger::randomRange(self::$one, $private->q->subtract(self::$one));
         $private->y = $private->g->powMod($private->x, $private->p);
 
-        //$public = clone $private;
-        //unset($public->x);
-
         return $private
             ->withHash($params->hash->getHash())
             ->withSignatureFormat($params->shortFormat);
@@ -247,6 +252,15 @@ abstract class DSA extends AsymmetricKey
 
     /**
      * OnLoad Handler
+     *
+     * @param array{
+     *     p: BigInteger,
+     *     q: BigInteger,
+     *     g: BigInteger,
+     *     x?: BigInteger,
+     *     y?: BigInteger,
+     *     ...
+     * } $components
      */
     protected static function onLoad(#[\SensitiveParameter] array $components): Parameters|PrivateKey|PublicKey
     {
@@ -325,6 +339,8 @@ abstract class DSA extends AsymmetricKey
      * Returns the key size
      *
      * More specifically, this L (the length of DSA Prime P) and N (the length of DSA Group Order q)
+     *
+     * @return array{L: int, N: int}
      */
     public function getLength(): array
     {

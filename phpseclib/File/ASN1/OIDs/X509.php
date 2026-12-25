@@ -25,19 +25,12 @@ namespace phpseclib4\File\ASN1\OIDs;
 abstract class X509
 {
     public const OIDs = [
-        //'id-pkix' => '1.3.6.1.5.5.7',
-        //'id-pe' => '1.3.6.1.5.5.7.1',
-        //'id-qt' => '1.3.6.1.5.5.7.2',
-        //'id-kp' => '1.3.6.1.5.5.7.3',
-        //'id-ad' => '1.3.6.1.5.5.7.48',
-        //'id-logo' => '1.3.6.1.5.5.7.20',
         'id-qt-cps' => '1.3.6.1.5.5.7.2.1',
         'id-qt-unotice' => '1.3.6.1.5.5.7.2.2',
         'id-ad-ocsp' => '1.3.6.1.5.5.7.48.1',
         'id-ad-caIssuers' => '1.3.6.1.5.5.7.48.2',
         'id-ad-timeStamping' => '1.3.6.1.5.5.7.48.3',
         'id-ad-caRepository' => '1.3.6.1.5.5.7.48.5',
-        //'id-at' => '2.5.4',
         'id-at-name' => '2.5.4.41',
         'id-at-surname' => '2.5.4.4',
         'id-at-givenName' => '2.5.4.42',
@@ -92,15 +85,12 @@ abstract class X509
         'id-pda-countyOfCitizenship' => '1.3.6.1.5.5.7.9.4',
         'id-pda-countyOfResidence' => '1.3.6.1.5.5.7.9.5',
 
-        //'pkcs-9' => '1.2.840.113549.1.9',
         'pkcs-9-at-emailAddress' => '1.2.840.113549.1.9.1',
-        //'id-ce' => '2.5.29',
         'id-ce-authorityKeyIdentifier' => '2.5.29.35',
         'id-ce-subjectKeyIdentifier' => '2.5.29.14',
         'id-ce-keyUsage' => '2.5.29.15',
         'id-ce-privateKeyUsagePeriod' => '2.5.29.16',
         'id-ce-certificatePolicies' => '2.5.29.32',
-        //'anyPolicy' => '2.5.29.32.0',
 
         'id-ce-policyMappings' => '2.5.29.33',
 
@@ -112,7 +102,6 @@ abstract class X509
         'id-ce-policyConstraints' => '2.5.29.36',
         'id-ce-cRLDistributionPoints' => '2.5.29.31',
         'id-ce-extKeyUsage' => '2.5.29.37',
-        //'anyExtendedKeyUsage' => '2.5.29.37.0',
         'id-kp-serverAuth' => '1.3.6.1.5.5.7.3.1',
         'id-kp-clientAuth' => '1.3.6.1.5.5.7.3.2',
         'id-kp-codeSigning' => '1.3.6.1.5.5.7.3.3',
@@ -129,7 +118,6 @@ abstract class X509
         'id-ce-cRLReasons' => '2.5.29.21',
         'id-ce-certificateIssuer' => '2.5.29.29',
         'id-ce-holdInstructionCode' => '2.5.29.23',
-        //'holdInstruction' => '1.2.840.10040.2',
         'id-holdinstruction-none' => '1.2.840.10040.2.1',
         'id-holdinstruction-callissuer' => '1.2.840.10040.2.2',
         'id-holdinstruction-reject' => '1.2.840.10040.2.3',
@@ -178,14 +166,6 @@ abstract class X509
 
         'dhKeyAgreement' => '1.2.840.113549.1.3.1',
 
-        //'id-sha224' => '2.16.840.1.101.3.4.2.4',
-        //'id-sha256' => '2.16.840.1.101.3.4.2.1',
-        //'id-sha384' => '2.16.840.1.101.3.4.2.2',
-        //'id-sha512' => '2.16.840.1.101.3.4.2.3',
-        //'id-GostR3411-94-with-GostR3410-94' => '1.2.643.2.2.4',
-        //'id-GostR3411-94-with-GostR3410-2001' => '1.2.643.2.2.3',
-        //'id-GostR3410-2001' => '1.2.643.2.2.20',
-        //'id-GostR3410-94' => '1.2.643.2.2.19',
         // Netscape Object Identifiers from "Netscape Certificate Extensions"
         'netscape' => '2.16.840.1.113730',
         'netscape-cert-extension' => '2.16.840.1.113730.1',

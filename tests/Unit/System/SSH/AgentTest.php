@@ -7,6 +7,15 @@ namespace phpseclib4\Tests\Unit\System\SSH;
 use phpseclib4\System\SSH\Agent;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function bin2hex;
+use function fopen;
+use function in_array;
+use function pack;
+use function stream_get_wrappers;
+use function stream_wrapper_register;
+use function strlen;
+use function substr;
+
 final class AgentTest extends PhpseclibTestCase
 {
     public static function setUpBeforeClass(): void

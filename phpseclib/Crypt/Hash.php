@@ -33,6 +33,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
+use phpseclib4\Crypt\Common\Traits\PKCS12Helper;
 use phpseclib4\Exception\{
     BadMethodCallException,
     InvalidStateException,
@@ -44,13 +45,45 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Math\{BigInteger, PrimeField};
 
+use function abs;
+use function array_values;
+use function ceil;
+use function chr;
+use function chunk_split;
+use function count;
+use function fmod;
+use function fseek;
+use function ftell;
+use function hash;
+use function hash_final;
+use function hash_hmac;
+use function hash_init;
+use function hash_update_stream;
+use function in_array;
+use function intval;
+use function is_array;
+use function is_resource;
+use function is_string;
+use function max;
+use function pack;
+use function preg_match;
+use function rewind;
+use function str_pad;
+use function str_repeat;
+use function str_replace;
+use function str_split;
+use function strlen;
+use function strtolower;
+use function substr;
+use function unpack;
+
 /**
  * @author  Jim Wigginton <terrafrost@php.net>
  * @author  Andreas Fischer <bantu@phpbb.com>
  */
 class Hash implements \Stringable
 {
-    use Common\Traits\PKCS12Helper;
+    use PKCS12Helper;
 
     /**
      * Padding Types
@@ -91,6 +124,7 @@ class Hash implements \Stringable
     /**
      * Hash Algorithm
      *
+     * @var string|array{class-string<self>, string}
      * @see self::setHash()
      */
     private string|array $algo;
@@ -111,6 +145,8 @@ class Hash implements \Stringable
 
     /**
      * Hash Parameters
+     *
+     * @var array{}|array{capacity: int, rate: int, length: int, padding: int}
      */
     private array $parameters = [];
 
@@ -346,9 +382,6 @@ class Hash implements \Stringable
         };
 
         if (in_array(substr($hash, 0, 5), ['shake', 'kecca'], true)) {
-            //preg_match('#(\d+)$#', $hash, $matches);
-            //$this->parameters['capacity'] = 2 * $matches[1]; // 1600 - $this->blockSize
-            //$this->parameters['rate'] = 1600 - $this->parameters['capacity']; // == $this->blockSize
             if (!$this->paddingType) {
                 $this->paddingType = self::PADDING_SHA3;
             }
@@ -453,7 +486,6 @@ class Hash implements \Stringable
         // Define total key needed for all iterations using KDF.
         // L1Key reuses most key material between iterations.
         //
-        //$L1Key  = $this->kdf(1, 1024 + ($iters - 1) * 16);
         $L1Key  = $this->kdf(1, (1024 + ($iters - 1)) * 16);
         $L2Key  = $this->kdf(2, $iters * 24);
         $L3Key1 = $this->kdf(3, $iters * 64);
@@ -1100,7 +1132,6 @@ class Hash implements \Stringable
                 $temp = chr(0x1F) . str_repeat("\0", $padLength - 1);
                 $temp[$padLength - 1] = $temp[$padLength - 1] | chr(0x80);
                 return $temp;
-            //case self::PADDING_SHA3:
             default:
                 // from https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.202.pdf#page=36
                 return $padLength === 1 ? chr(0x86) : chr(0x06) . str_repeat("\0", $padLength - 2) . chr(0x80);
@@ -1178,6 +1209,8 @@ class Hash implements \Stringable
 
     /**
      * 32-bit block processing method for SHA3
+     *
+     * @param list<list<array{int, int}>> $s
      */
     private static function processSHA3Block32(array &$s): void
     {
@@ -1239,8 +1272,7 @@ class Hash implements \Stringable
             ];
             for ($i = 0; $i < 5; $i++) {
                 for ($j = 0; $j < 5; $j++) {
-                    $s[$i][$j][0] ^= $temp[$j][0];
-                    $s[$i][$j][1] ^= $temp[$j][1];
+                    $s[$i][$j] = [$s[$i][$j][0] ^ $temp[$j][0], $s[$i][$j][1] ^ $temp[$j][1]];
                 }
             }
 
@@ -1278,13 +1310,15 @@ class Hash implements \Stringable
             }
 
             // iota step
-            $s[0][0][0] ^= $roundConstants[$round][0];
-            $s[0][0][1] ^= $roundConstants[$round][1];
+            $s[0][0] = [$s[0][0][0] ^ $roundConstants[$round][0], $s[0][0][1] ^ $roundConstants[$round][1]];
         }
     }
 
     /**
      * Rotate 32-bit int
+     *
+     * @param array{int, int} $x
+     * @return array{int, int}
      */
     private static function rotateLeft32(array $x, int $shift): array
     {
@@ -1354,6 +1388,8 @@ class Hash implements \Stringable
 
     /**
      * 64-bit block processing method for SHA3
+     *
+     * @param list<list<int>> $s
      */
     private static function processSHA3Block64(array &$s): void
     {
@@ -1406,9 +1442,13 @@ class Hash implements \Stringable
                 $parity[3] ^ self::rotateLeft64($parity[0], 1),
             ];
             for ($i = 0; $i < 5; $i++) {
-                for ($j = 0; $j < 5; $j++) {
-                    $s[$i][$j] ^= $temp[$j];
-                }
+                $s[$i] = [
+                    $s[$i][0] ^ $temp[0],
+                    $s[$i][1] ^ $temp[1],
+                    $s[$i][2] ^ $temp[2],
+                    $s[$i][3] ^ $temp[3],
+                    $s[$i][4] ^ $temp[4],
+                ];
             }
 
             $st = $s;

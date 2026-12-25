@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\Hash;
 use phpseclib4\Exception\BadMethodCallException;
 use phpseclib4\Exception\ResourceLimitException;
@@ -17,9 +18,21 @@ use phpseclib4\Exception\UnsupportedAlgorithmException;
 use phpseclib4\Exception\UnsupportedValueException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function array_filter;
+use function bin2hex;
+use function fclose;
+use function fopen;
+use function is_resource;
+use function pack;
+use function preg_match;
+use function sprintf;
+use function str_repeat;
+use function strtolower;
+use function substr;
+
 final class HashTest extends PhpseclibTestCase
 {
-    protected function assertHashesTo($hash, $message, $expected): void
+    protected function assertHashesTo(string $hash, string $message, string $expected): void
     {
         $hash = new Hash($hash);
 
@@ -30,7 +43,7 @@ final class HashTest extends PhpseclibTestCase
         );
     }
 
-    protected function assertHMACsTo($hash, $key, $message, $expected): void
+    protected function assertHMACsTo(string $hash, string $key, string $message, string $expected): void
     {
         $hash = new Hash($hash);
         $hash->setKey($key);
@@ -47,6 +60,9 @@ final class HashTest extends PhpseclibTestCase
         );
     }
 
+    /**
+     * @return list<array{string, string, string}>
+     */
     public static function hashData(): array
     {
         return [
@@ -173,24 +189,30 @@ final class HashTest extends PhpseclibTestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('hmacData')]
-    public function testHMAC($hash, $key, $message, $result): void
+    #[DataProvider('hmacData')]
+    public function testHMAC(string $hash, string $key, string $message, string $result): void
     {
         $this->assertHMACsTo($hash, $key, $message, $result);
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('hmac96Data')]
-    public function testHMAC96($hash, $key, $message, $result): void
+    #[DataProvider('hmac96Data')]
+    public function testHMAC96(string $hash, string $key, string $message, string $result): void
     {
         $this->assertHMACsTo($hash . '-96', $key, $message, substr($result, 0, 24));
     }
 
+    /**
+     * @return array<int, array{string, string, string, string}>
+     */
     public static function hmac96Data(): array
     {
         // AES-CMAC has no -96 variant
         return array_filter(self::hmacData(), fn (array $row): bool => $row[0] != 'aes_cmac');
     }
 
+    /**
+     * @return list<array{string, string, string, string}>
+     */
     public static function hmacData(): array
     {
         return [
@@ -401,22 +423,24 @@ final class HashTest extends PhpseclibTestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('hashData')]
-    public function testHash($hash, $message, $result): void
+    #[DataProvider('hashData')]
+    public function testHash(string $hash, string $message, string $result): void
     {
         $this->assertHashesTo($hash, $message, $result);
     }
 
     /**
      * There are no -96 variants of SHA-3, SHAKE or Keccak, so these could only ever be skipped.
+     *
+     * @return array<int, array{string, string, string}>
      */
     public static function hash96Data(): array
     {
         return array_filter(self::hashData(), fn (array $data): bool => !preg_match('#^(?:sha3-|shake|keccak)#', $data[0]));
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('hash96Data')]
-    public function testHash96($hash, $message, $result): void
+    #[DataProvider('hash96Data')]
+    public function testHash96(string $hash, string $message, string $result): void
     {
         $this->assertHashesTo($hash . '-96', $message, substr($result, 0, 24));
     }
@@ -487,13 +511,16 @@ final class HashTest extends PhpseclibTestCase
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('lengths')]
-    public function testGetLengthKnown($algorithm, $length): void
+    #[DataProvider('lengths')]
+    public function testGetLengthKnown(string $algorithm, int $length): void
     {
         $hash = new Hash($algorithm);
         $this->assertSame($hash->getLengthInBytes(), $length);
     }
 
+    /**
+     * @return list<array{string, int}>
+     */
     public static function lengths(): array
     {
         return [
@@ -507,6 +534,9 @@ final class HashTest extends PhpseclibTestCase
         ];
     }
 
+    /**
+     * @return list<array{string, string, string, string}>
+     */
     public static function UMACs(): array
     {
         return [
@@ -522,12 +552,6 @@ final class HashTest extends PhpseclibTestCase
             [str_repeat('a', 1 << 15), 'umac-32', '58DCF532', "umac-32 and message of 'a' * 2^15"],
             [str_repeat('a', 1 << 15), 'umac-64', '27F8EF643B0D118D', "umac-64 and message of 'a' * 2^15"],
             [str_repeat('a', 1 << 15), 'umac-96', '7B136BD911E4B734286EF2BE', "umac-96 and message of 'a' * 2^15"],
-            //[str_repeat('a', 1 << 20), 'umac-32', 'DB6364D1', "umac-32 and message of 'a' * 2^20"],
-            //[str_repeat('a', 1 << 20), 'umac-64', 'A4477E87E9F55853', "umac-64 and message of 'a' * 2^20"],
-            //[str_repeat('a', 1 << 20), 'umac-96', 'F8ACFA3AC31CFEEA047F7B11', "umac-96 and message of 'a' * 2^20"],
-            //[str_repeat('a', 1 << 25), 'umac-32', '5109A660', "umac-32 and message of 'a' * 2^25"],
-            //[str_repeat('a', 1 << 25), 'umac-64', '2E2DBC36860A0A5F', "umac-64 and message of 'a' * 2^25"],
-            //[str_repeat('a', 1 << 25), 'umac-96', '72C6388BACE3ACE6FBF062D9', "umac-96 and message of 'a' * 2^25"],
             ['abc', 'umac-32', 'ABF3A3A0', "umac-32 and message of 'abc' * 1"],
             ['abc', 'umac-64', 'D4D7B9F6BD4FBFCF', "umac-64 and message of 'abc' * 1"],
             ['abc', 'umac-96', '883C3D4B97A61976FFCF2323', "umac-96 and message of 'abc' * 1"],
@@ -538,8 +562,8 @@ final class HashTest extends PhpseclibTestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('UMACs')]
-    public function testUMACs($message, $algo, $tag, $error): void
+    #[DataProvider('UMACs')]
+    public function testUMACs(string $message, string $algo, string $tag, string $error): void
     {
         $k = 'abcdefghijklmnop'; // A 16-byte UMAC key
         $n = 'bcdefghi'; // An 8-byte nonce
@@ -556,6 +580,8 @@ final class HashTest extends PhpseclibTestCase
      * openssl kdf -keylen <hash length> -kdfopt digest:SHA1 -kdfopt hexpass:<BMPString password> -kdfopt hexsalt:<salt>
      *     -kdfopt iter:1000 -kdfopt id:3 PKCS12KDF
      * hash_hmac('sha1', 'message', <key>)
+     *
+     * @return list<array{string, string, string, string}>
      */
     public static function pkcs12PasswordData(): array
     {
@@ -570,8 +596,8 @@ final class HashTest extends PhpseclibTestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('pkcs12PasswordData')]
-    public function testPKCS12Password($algo, $password, $salt, $expected): void
+    #[DataProvider('pkcs12PasswordData')]
+    public function testPKCS12Password(string $algo, string $password, string $salt, string $expected): void
     {
         $hash = new Hash($algo);
         $hash->setPassword($password, $salt, 1000);
@@ -586,12 +612,15 @@ final class HashTest extends PhpseclibTestCase
         $hash->setPassword('password', 'salt', 5000001);
     }
 
+    /**
+     * @return list<array{string}>
+     */
     public static function macsWithoutPKCS12Data(): array
     {
         return [['umac-32'], ['umac-128'], ['aes_cmac']];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('macsWithoutPKCS12Data')]
+    #[DataProvider('macsWithoutPKCS12Data')]
     public function testPKCS12PasswordRejectsMACs(string $algo): void
     {
         $hash = new Hash($algo);

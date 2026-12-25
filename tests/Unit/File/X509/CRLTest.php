@@ -10,12 +10,17 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File\X509;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use phpseclib4\Crypt\EC;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\File\CRL;
 use phpseclib4\File\X509;
 use phpseclib4\File\ASN1\Element;
+use phpseclib4\File\ASN1\Types\OctetString;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
+
+use function file_get_contents;
 
 final class CRLTest extends PhpseclibTestCase
 {
@@ -58,7 +63,9 @@ final class CRLTest extends PhpseclibTestCase
         $crl = new CRL();
         $crl->revoke(new BigInteger('zzz', 256), date: '+1 year');
         $crl->setDN($CA->getDN());
-        $crl->setAuthorityKeyIdentifier($CA->getExtension('id-ce-subjectKeyIdentifier')['extnValue']);
+        $keyID = $CA->getExtension('id-ce-subjectKeyIdentifier')['extnValue'];
+        $this->assertInstanceOf(OctetString::class, $keyID);
+        $crl->setAuthorityKeyIdentifier($keyID);
         $CAPrivKey->sign($crl);
 
         X509::addCA("$CA");
@@ -67,6 +74,20 @@ final class CRLTest extends PhpseclibTestCase
         $this->assertArrayHasKey('parameters', $crl->toArray()['signatureAlgorithm']);
         $this->assertTrue($crl->validateSignature());
         X509::clearCAStore();
+    }
+
+    public function testCopySigningX509AttributesWithUndecodableKeyIdentifier(): void
+    {
+        $key = EC::createKey('Ed25519');
+        $ca = new X509($key->getPublicKey());
+        $ca->setDN('O=phpseclib CA');
+        $ca->setExtension('id-ce-subjectKeyIdentifier', new Element("\x04\x02\x05\x00"));
+        $key->sign($ca);
+
+        $crl = new CRL();
+        $crl->copySigningX509Attributes($ca);
+        $this->assertSame('O = phpseclib CA', $crl->getIssuerDN());
+        $this->assertFalse($crl->hasExtension('id-ce-authorityKeyIdentifier'));
     }
 
     public function testPSSSigWithPKCS1Cert(): void
@@ -84,7 +105,6 @@ A4GBACQPK28znZ0+OgOS3vLoFvulom5nHhjtQFY/eunA55ZeyaaHXP2mw0GD9r0m
 Hhx6hB0t2yoX8C2TdgaAgkLhfDbv3clqrSxFDk9PQ4fojvdUdeWn4/X6guhxON+6
 Sf6AuHojwnMy6vC++ADABcqhsHwOOqB+nbRvCc+xXg1bmxtY
 -----END CERTIFICATE-----');
-        //$ca->removeExtension('id-ce-subjectKeyIdentifier');
         X509::addCA("$ca");
         $crl = CRL::load('-----BEGIN X509 CRL-----
 MIIBVDCBiTBCBgkqhkiG9w0BAQowNaANMAsGCWCGSAFlAwQCAaEaMBgGCSqGSIb3
@@ -136,6 +156,9 @@ xbyT0osik+w=
         $this->assertFalse($crl->hasExtension('id-ce-deltaCRLIndicator'));
     }
 
+    /**
+     * @return array<string, array{CRL}>
+     */
     public static function newAndLoadedCRLs(): array
     {
         $crl = new CRL();
@@ -149,7 +172,7 @@ xbyT0osik+w=
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('newAndLoadedCRLs')]
+    #[DataProvider('newAndLoadedCRLs')]
     public function testUnrevoke(CRL $crl): void
     {
         $this->assertTrue($crl->unrevoke(new BigInteger(2)));
@@ -164,7 +187,7 @@ xbyT0osik+w=
         $this->assertTrue($crl->isRevoked(new BigInteger(3)));
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('newAndLoadedCRLs')]
+    #[DataProvider('newAndLoadedCRLs')]
     public function testUnrevokeAll(CRL $crl): void
     {
         $crl->unrevoke(new BigInteger(1));
@@ -185,6 +208,9 @@ xbyT0osik+w=
         $this->assertSame(1, CRL::load("$crl")->numRevoked());
     }
 
+    /**
+     * @return array<string, array{CRL}>
+     */
     public static function emptyCRLs(): array
     {
         $crl = new CRL();
@@ -195,7 +221,7 @@ xbyT0osik+w=
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('emptyCRLs')]
+    #[DataProvider('emptyCRLs')]
     public function testNoRevokedCertificates(CRL $crl): void
     {
         $encoded = $crl->toString(['binary' => true]);

@@ -31,6 +31,8 @@ use phpseclib4\Crypt\Common\Formats\Keys\PKCS8 as Progenitor;
 use phpseclib4\File\ASN1;
 use phpseclib4\Math\BigInteger;
 
+use function str_contains;
+
 /**
  * PKCS#8 Formatted RSA Key Handler
  *
@@ -54,6 +56,23 @@ abstract class PKCS8 extends Progenitor
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     isPublicKey: bool,
+     *     isPrivateKey?: false,
+     *     modulus: BigInteger,
+     *     publicExponent: BigInteger,
+     *     privateExponent?: BigInteger,
+     *     primes?: array<int, BigInteger>,
+     *     exponents?: array<int, BigInteger>,
+     *     coefficients?: array<int, BigInteger>,
+     *     meta?: array{
+     *         algorithm: string,
+     *         cipher?: ASN1\Types\OID,
+     *         keyDerivationFunc?: ASN1\Types\OID,
+     *         prf?: ASN1\Types\OID|string,
+     *     },
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -86,6 +105,18 @@ abstract class PKCS8 extends Progenitor
 
     /**
      * Convert a private key to the appropriate format.
+     *
+     * @param array<int, BigInteger> $primes
+     * @param array<int, BigInteger> $exponents
+     * @param array<int, BigInteger> $coefficients
+     * @param array{
+     *     binary?: bool,
+     *     encryptionAlgorithm?: string,
+     *     encryptionScheme?: string,
+     *     PRF?: string,
+     *     iterationCount?: int,
+     *     ...
+     * } $options
      */
     public static function savePrivateKey(
         BigInteger $n,
@@ -108,6 +139,8 @@ abstract class PKCS8 extends Progenitor
 
     /**
      * Convert a public key to the appropriate format
+     *
+     * @param array{binary?: bool, ...} $options
      */
     public static function savePublicKey(BigInteger $n, BigInteger $e, array $options = []): string
     {

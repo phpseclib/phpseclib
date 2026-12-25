@@ -38,6 +38,7 @@ namespace phpseclib4\Crypt\Common;
 
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\{Blowfish, Hash};
+use phpseclib4\Crypt\Common\Traits\PKCS12Helper;
 use phpseclib4\Exception\{
     BadDecryptionException,
     BadMethodCallException,
@@ -50,6 +51,39 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Math\{BigInteger, BinaryField, PrimeField};
 
+use function array_diff;
+use function array_fill_keys;
+use function array_flip;
+use function array_map;
+use function array_merge;
+use function ceil;
+use function chr;
+use function chunk_split;
+use function extension_loaded;
+use function floor;
+use function fmod;
+use function hash_algos;
+use function hash_equals;
+use function hash_pbkdf2;
+use function in_array;
+use function intval;
+use function is_int;
+use function is_string;
+use function method_exists;
+use function openssl_decrypt;
+use function openssl_encrypt;
+use function openssl_get_cipher_methods;
+use function ord;
+use function pack;
+use function str_pad;
+use function str_repeat;
+use function str_split;
+use function strlen;
+use function strrev;
+use function strtolower;
+use function substr;
+use function substr_replace;
+
 /**
  * Base Class for all \phpseclib4\Crypt\* cipher classes
  *
@@ -58,7 +92,7 @@ use phpseclib4\Math\{BigInteger, BinaryField, PrimeField};
  */
 abstract class SymmetricKey
 {
-    use Traits\PKCS12Helper;
+    use PKCS12Helper;
 
     /**
      * Encrypt / decrypt using the Counter mode.
@@ -66,69 +100,69 @@ abstract class SymmetricKey
      * Set to -1 since that's what Crypt/Random.php uses to index the CTR mode.
      *
      * @link http://en.wikipedia.org/wiki/Block_cipher_modes_of_operation#Counter_.28CTR.29
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::encrypt()
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::decrypt()
+     * @see self::encrypt()
+     * @see self::decrypt()
      */
     public const MODE_CTR = -1;
     /**
      * Encrypt / decrypt using the Electronic Code Book mode.
      *
      * @link http://en.wikipedia.org/wiki/Block_cipher_modes_of_operation#Electronic_codebook_.28ECB.29
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::encrypt()
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::decrypt()
+     * @see self::encrypt()
+     * @see self::decrypt()
      */
     public const MODE_ECB = 1;
     /**
      * Encrypt / decrypt using the Code Book Chaining mode.
      *
      * @link http://en.wikipedia.org/wiki/Block_cipher_modes_of_operation#Cipher-block_chaining_.28CBC.29
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::encrypt()
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::decrypt()
+     * @see self::encrypt()
+     * @see self::decrypt()
      */
     public const MODE_CBC = 2;
     /**
      * Encrypt / decrypt using the Cipher Feedback mode.
      *
      * @link http://en.wikipedia.org/wiki/Block_cipher_modes_of_operation#Cipher_feedback_.28CFB.29
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::encrypt()
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::decrypt()
+     * @see self::encrypt()
+     * @see self::decrypt()
      */
     public const MODE_CFB = 3;
     /**
      * Encrypt / decrypt using the Cipher Feedback mode (8bit)
      *
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::encrypt()
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::decrypt()
+     * @see self::encrypt()
+     * @see self::decrypt()
      */
     public const MODE_CFB8 = 7;
     /**
      * Encrypt / decrypt using the Output Feedback mode (8bit)
      *
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::encrypt()
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::decrypt()
+     * @see self::encrypt()
+     * @see self::decrypt()
      */
     public const MODE_OFB8 = 8;
     /**
      * Encrypt / decrypt using the Output Feedback mode.
      *
      * @link http://en.wikipedia.org/wiki/Block_cipher_modes_of_operation#Output_feedback_.28OFB.29
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::encrypt()
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::decrypt()
+     * @see self::encrypt()
+     * @see self::decrypt()
      */
     public const MODE_OFB = 4;
     /**
      * Encrypt / decrypt using Galois/Counter mode.
      *
      * @link https://en.wikipedia.org/wiki/Galois/Counter_Mode
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::encrypt()
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::decrypt()
+     * @see self::encrypt()
+     * @see self::decrypt()
      */
     public const MODE_GCM = 5;
     /**
      * Encrypt / decrypt using streaming mode.
      *
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::encrypt()
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::decrypt()
+     * @see self::encrypt()
+     * @see self::decrypt()
      */
     public const MODE_STREAM = 6;
 
@@ -137,7 +171,7 @@ abstract class SymmetricKey
     /**
      * Mode Map
      *
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::__construct()
+     * @see self::__construct()
      */
     public const MODE_MAP = [
         'ctr'    => self::MODE_CTR,
@@ -154,38 +188,38 @@ abstract class SymmetricKey
     /**
      * Base value for the internal implementation $engine switch
      *
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::__construct()
+     * @see self::__construct()
      */
     public const ENGINE_INTERNAL = 1;
     /**
      * Base value for the eval() implementation $engine switch
      *
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::__construct()
+     * @see self::__construct()
      */
     public const ENGINE_EVAL = 2;
     /**
      * Base value for the openssl implementation $engine switch
      *
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::__construct()
+     * @see self::__construct()
      */
     public const ENGINE_OPENSSL = 4;
     /**
      * Base value for the libsodium implementation $engine switch
      *
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::__construct()
+     * @see self::__construct()
      */
     public const ENGINE_LIBSODIUM = 5;
     /**
      * Base value for the openssl / gcm implementation $engine switch
      *
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::__construct()
+     * @see self::__construct()
      */
     public const ENGINE_OPENSSL_AEAD = 6;
 
     /**
      * Engine Reverse Map
      *
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::getEngine()
+     * @see self::getEngine()
      */
     public const ENGINE_MAP = [
         self::ENGINE_INTERNAL     => 'PHP',
@@ -254,6 +288,7 @@ abstract class SymmetricKey
     /**
      * Encryption buffer for CTR, OFB and CFB modes
      *
+     * @var array{ciphertext: string, xor: string, pos: int}|array{ciphertext: string, counter: int}
      * @see self::encrypt()
      * @see self::clearBuffers()
      */
@@ -262,6 +297,7 @@ abstract class SymmetricKey
     /**
      * Decryption buffer for CTR, OFB and CFB modes
      *
+     * @var array{ciphertext: string, xor: string, pos: int}|array{ciphertext: string, counter: int}
      * @see self::decrypt()
      * @see self::clearBuffers()
      */
@@ -457,6 +493,9 @@ abstract class SymmetricKey
      */
     protected ?string $nonce = null;
 
+    /**
+     * @var array<string, mixed>
+     */
     private array $metadata = [];
 
     /**
@@ -1591,6 +1630,7 @@ abstract class SymmetricKey
      * and SymmetricKey::decrypt(). Also, OpenSSL doesn't implement CTR for all of it's symmetric ciphers so this
      * function will emulate CTR with ECB when necessary.
      *
+     * @param array{ciphertext: string, xor: string, pos: int} $buffer
      * @see self::encrypt()
      * @see self::decrypt()
      */
@@ -1667,6 +1707,7 @@ abstract class SymmetricKey
      * for OFB is the same for both encrypting and decrypting this function is re-used by both SymmetricKey::encrypt()
      * and SymmetricKey::decrypt().
      *
+     * @param array{ciphertext: string, xor: string, pos: int} $buffer
      * @see self::encrypt()
      * @see self::decrypt()
      */
@@ -2045,7 +2086,6 @@ abstract class SymmetricKey
         }
 
         $this->enbuffer = $this->debuffer = ['ciphertext' => '', 'xor' => '', 'pos' => 0];
-        //$this->newtag = $this->oldtag = false;
 
         if ($this->usesNonce()) {
             if ($this->nonce === null) {
@@ -2301,6 +2341,13 @@ abstract class SymmetricKey
      *    ];
      *    </code>
      *
+     * @param array{
+     *     init_crypt?: string,
+     *     init_encrypt?: string,
+     *     init_decrypt?: string,
+     *     encrypt_block: string,
+     *     decrypt_block: string,
+     * } $cipher_code
      * @see self::decrypt()
      * @see self::setupInlineCrypt()
      * @see self::encrypt()
@@ -2693,8 +2740,7 @@ abstract class SymmetricKey
                     return $_plaintext;
                     ';
                 break;
-            // case self::MODE_CBC:
-            default:
+            default: // self::MODE_CBC
                 $encrypt = $init_encrypt . '
                     $_ciphertext = "";
                     $_plaintext_len = strlen($_text);
@@ -2739,7 +2785,6 @@ abstract class SymmetricKey
         // Before discrediting this, please read the following:
         // @see https://github.com/phpseclib/phpseclib/issues/1293
         // @see https://github.com/phpseclib/phpseclib/pull/1143
-
         /** @var \Closure $func */
         $func = eval(<<<PHP
             return function (string \$_action, string \$_text): string
