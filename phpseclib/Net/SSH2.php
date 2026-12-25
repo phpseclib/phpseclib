@@ -1142,8 +1142,6 @@ class SSH2 implements \Stringable
     private string $resourceId = '';
 
     /**
-     * Default Constructor.
-     *
      * $host can either be a string, representing the host, or a stream resource.
      * If $host is a stream resource then $port doesn't do anything, altho $timeout
      * still will be used
@@ -1181,8 +1179,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Send Identification String First
-     *
      * https://tools.ietf.org/html/rfc4253#section-4.2 says "when the connection has been established,
      * both sides MUST send an identification string". It does not say which side sends it first. In
      * theory it shouldn't matter but it is a fact of life that some SSH servers are simply buggy
@@ -1193,8 +1189,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Send Identification String Last
-     *
      * https://tools.ietf.org/html/rfc4253#section-4.2 says "when the connection has been established,
      * both sides MUST send an identification string". It does not say which side sends it first. In
      * theory it shouldn't matter but it is a fact of life that some SSH servers are simply buggy
@@ -1461,9 +1455,6 @@ class SSH2 implements \Stringable
         return $identifier;
     }
 
-    /**
-     * Key Exchange
-     */
     private function key_exchange(?string $kexinit_payload_server = null): bool
     {
         $this->kex_count++;
@@ -2129,8 +2120,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Login
-     *
      * The $password parameter can be a plaintext password, an RSA|EC|DSA object, an Agent object or an array
      *
      * @param string|PrivateKey|array<string, string>|Agent ...$args
@@ -2240,8 +2229,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Login Helper
-     *
      * {@internal It might be worthwhile, at some point, to protect against {@link http://tools.ietf.org/html/rfc4251#section-9.3.9 traffic analysis}
      *           by sending dummy SSH_MSG_IGNORE messages.}
      *
@@ -2669,8 +2656,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Set Timeout
-     *
      * $ssh->exec('ping 127.0.0.1'); on a Linux host will never return and will run indefinitely.  setTimeout() makes it so it'll timeout.
      * Setting $timeout to false or 0 will revert to the default socket timeout.
      */
@@ -2681,8 +2666,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Set Keep Alive
-     *
      * Sends an SSH2_MSG_IGNORE message every x seconds, if x is a positive non-zero number.
      */
     public function setKeepAlive(int $interval): void
@@ -3097,8 +3080,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Start a subsystem.
-     *
      * Right now only one subsystem at a time is supported. To support multiple subsystem's stopSubsystem() could accept
      * a string that contained the name of the subsystem, but at that point, only one subsystem of each type could be opened.
      * To support multiple subsystem's of the same name maybe it'd be best if startSubsystem() generated a new channel id and
@@ -3195,9 +3176,6 @@ class SSH2 implements \Stringable
         return $this->is_timeout;
     }
 
-    /**
-     * Disconnect
-     */
     public function disconnect(): void
     {
         $this->disconnect_helper(DisconnectReason::BY_APPLICATION);
@@ -3726,8 +3704,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Handle Disconnect
-     *
      * Because some binary packets need to be ignored...
      *
      * @see self::filter()
@@ -3908,8 +3884,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Enable Quiet Mode
-     *
      * Suppress stderr from output
      */
     public function enableQuietMode(): void
@@ -3918,8 +3892,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Disable Quiet Mode
-     *
      * Show stderr in output
      */
     public function disableQuietMode(): void
@@ -4690,8 +4662,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Get Debug Messages
-     *
      * @return list<string>
      */
     public function getDebugMessages(): array
@@ -5340,8 +5310,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Get Resource ID
-     *
      * We use {} because that symbols should not be in URL according to
      * {@link http://tools.ietf.org/html/rfc3986#section-2 RFC}.
      * It will safe us from any conflicts, because otherwise regexp will

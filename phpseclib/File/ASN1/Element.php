@@ -39,9 +39,6 @@ class Element implements \Stringable
      */
     public array $metadata = [];
 
-    /**
-     * Constructor
-     */
     public function __construct(public string $value)
     {
     }

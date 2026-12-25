@@ -33,8 +33,6 @@ abstract class StreamCipher extends SymmetricKey
     protected int $block_size = 0;
 
     /**
-     * Default Constructor.
-     *
      * @see SymmetricKey::__construct()
      */
     public function __construct()

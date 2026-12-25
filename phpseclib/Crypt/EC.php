@@ -96,9 +96,6 @@ abstract class EC extends AsymmetricKey
      */
     protected array $QA;
 
-    /**
-     * Curve
-     */
     protected BaseCurve $curve;
 
     /**
@@ -111,9 +108,6 @@ abstract class EC extends AsymmetricKey
      */
     protected string $curveName;
 
-    /**
-     * Context
-     */
     protected ?string $context = null;
 
     /**
@@ -353,8 +347,6 @@ abstract class EC extends AsymmetricKey
     }
 
     /**
-     * Constructor
-     *
      * PublicKey and PrivateKey objects can only be created from abstract RSA class
      */
     protected function __construct()

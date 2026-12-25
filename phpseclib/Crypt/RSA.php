@@ -183,9 +183,6 @@ abstract class RSA extends AsymmetricKey
      */
     protected ?int $sLen = null;
 
-    /**
-     * Label
-     */
     protected string $label = '';
 
     /**
@@ -478,8 +475,6 @@ abstract class RSA extends AsymmetricKey
     }
 
     /**
-     * Constructor
-     *
      * PublicKey and PrivateKey objects can only be created from abstract RSA class
      */
     protected function __construct()
@@ -516,8 +511,6 @@ abstract class RSA extends AsymmetricKey
     }
 
     /**
-     * EMSA-PKCS1-V1_5-ENCODE
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-9.2 RFC3447#section-9.2}.
      */
     protected function emsa_pkcs1_v1_5_encode(string $m, int $emLen): string
@@ -611,8 +604,6 @@ abstract class RSA extends AsymmetricKey
     }
 
     /**
-     * MGF1
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#appendix-B.2.1 RFC3447#appendix-B.2.1}.
      */
     protected function mgf1(string $mgfSeed, int $maskLen): string

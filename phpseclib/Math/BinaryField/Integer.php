@@ -91,9 +91,6 @@ class Integer extends Base
      */
     protected static array $reduce = [];
 
-    /**
-     * Default constructor
-     */
     public function __construct(int $instanceID, string $num = '')
     {
         $this->instanceID = $instanceID;
@@ -455,8 +452,6 @@ class Integer extends Base
     }
 
     /**
-     * Negate
-     *
      * A negative number can be written as 0-12. With modulos, 0 is the same thing as the modulo
      * so 0-12 is the same thing as modulo-12
      */

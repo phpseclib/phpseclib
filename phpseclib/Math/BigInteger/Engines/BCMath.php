@@ -80,8 +80,6 @@ class BCMath extends Engine
     }
 
     /**
-     * Default constructor
-     *
      * @param int|string|\GMP $x integer Base-10 number or base-$base number if $base set.
      * @see parent::__construct()
      */
@@ -446,8 +444,6 @@ class BCMath extends Engine
     }
 
     /**
-     * Normalize
-     *
      * Removes leading zeros and truncates (if necessary) to maintain the appropriate precision
      */
     protected function normalize(BCMath $result): static
@@ -614,8 +610,6 @@ class BCMath extends Engine
     }
 
     /**
-     * Set Bitmask
-     *
      * @see self::setPrecision()
      */
     protected static function setBitmask(int $bits): static
@@ -655,8 +649,6 @@ class BCMath extends Engine
     }
 
     /**
-     * Negate
-     *
      * Given $k, returns -$k
      */
     public function negate(): static

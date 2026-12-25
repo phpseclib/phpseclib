@@ -128,9 +128,6 @@ class ANSI
      */
     private string $ansi;
 
-    /**
-     * Default Constructor.
-     */
     public function __construct()
     {
         $attr_cell = new \stdClass();
@@ -172,9 +169,6 @@ class ANSI
         $this->max_history = $history;
     }
 
-    /**
-     * Load a string
-     */
     public function loadString(string $source): void
     {
         $this->setDimensions($this->max_x + 1, $this->max_y + 1);

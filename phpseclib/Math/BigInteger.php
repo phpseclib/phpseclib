@@ -114,9 +114,6 @@ class BigInteger implements \JsonSerializable, \Stringable
         return self::$engines;
     }
 
-    /**
-     * Initialize static variables
-     */
     private static function initialize_static_variables(): void
     {
         if (!isset(self::$mainEngine)) {
@@ -325,8 +322,6 @@ class BigInteger implements \JsonSerializable, \Stringable
     }
 
     /**
-     * Set Precision
-     *
      * Some bitwise operations give different results depending on the precision being used.  Examples include left
      * shift, not, and rotates.
      */
@@ -336,8 +331,6 @@ class BigInteger implements \JsonSerializable, \Stringable
     }
 
     /**
-     * Get Precision
-     *
      * Returns the precision if it exists, -1 if it doesn't
      */
     public function getPrecision(): int
@@ -376,8 +369,6 @@ class BigInteger implements \JsonSerializable, \Stringable
     }
 
     /**
-     * JSON Serialize
-     *
      * Will be called, automatically, when json_encode() is called on a BigInteger object.
      *
      * @return array{hex: string, precision?: int}
@@ -662,9 +653,6 @@ class BigInteger implements \JsonSerializable, \Stringable
         return $this->value->between($min->value, $max->value);
     }
 
-    /**
-     * Clone
-     */
     public function __clone()
     {
         $this->value = clone $this->value;
@@ -695,8 +683,6 @@ class BigInteger implements \JsonSerializable, \Stringable
     }
 
     /**
-     * Negate
-     *
      * Given $k, returns -$k
      */
     public function negate(): BigInteger
@@ -716,8 +702,6 @@ class BigInteger implements \JsonSerializable, \Stringable
     }
 
     /**
-     * Create Recurring Modulo Function
-     *
      * Sometimes it may be desirable to do repeated modulos with the same number outside of
      * modular exponentiation
      */
@@ -728,8 +712,6 @@ class BigInteger implements \JsonSerializable, \Stringable
     }
 
     /**
-     * Bitwise Split
-     *
      * Splits BigInteger's into chunks of $split bits
      *
      * @return BigInteger[]

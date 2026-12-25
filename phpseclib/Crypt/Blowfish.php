@@ -414,9 +414,6 @@ class Blowfish extends BlockCipher
         }
     }
 
-    /**
-     * Initialize Static Variables
-     */
     protected static function initialize_static_variables(): void
     {
         if (is_float(self::$sbox[0x200])) {

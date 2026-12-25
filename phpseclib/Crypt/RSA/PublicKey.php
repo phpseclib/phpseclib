@@ -42,17 +42,12 @@ final class PublicKey extends RSA implements Common\PublicKey
 {
     use Common\Traits\Fingerprint;
 
-    /**
-     * Exponentiate
-     */
     private function exponentiate(BigInteger $x): BigInteger
     {
         return $x->modPow($this->exponent, $this->modulus);
     }
 
     /**
-     * RSAVP1
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-5.2.2 RFC3447#section-5.2.2}.
      */
     private function rsavp1(BigInteger $s): BigInteger
@@ -64,8 +59,6 @@ final class PublicKey extends RSA implements Common\PublicKey
     }
 
     /**
-     * RSASSA-PKCS1-V1_5-VERIFY
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-8.2.2 RFC3447#section-8.2.2}.
      */
     private function rsassa_pkcs1_v1_5_verify(string $m, string $s): bool
@@ -118,8 +111,6 @@ final class PublicKey extends RSA implements Common\PublicKey
     }
 
     /**
-     * EMSA-PSS-VERIFY
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-9.1.2 RFC3447#section-9.1.2}.
      */
     private function emsa_pss_verify(string $m, string $em, int $emBits): bool
@@ -165,8 +156,6 @@ final class PublicKey extends RSA implements Common\PublicKey
     }
 
     /**
-     * RSASSA-PSS-VERIFY
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-8.1.2 RFC3447#section-8.1.2}.
      */
     private function rsassa_pss_verify(string $m, string $s): bool
@@ -217,8 +206,6 @@ final class PublicKey extends RSA implements Common\PublicKey
     }
 
     /**
-     * RSAES-PKCS1-V1_5-ENCRYPT
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-7.2.1 RFC3447#section-7.2.1}.
      */
     private function rsaes_pkcs1_v1_5_encrypt(#[\SensitiveParameter] string $m): string
@@ -253,8 +240,6 @@ final class PublicKey extends RSA implements Common\PublicKey
     }
 
     /**
-     * RSAES-OAEP-ENCRYPT
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-7.1.1 RFC3447#section-7.1.1} and
      * {http://en.wikipedia.org/wiki/Optimal_Asymmetric_Encryption_Padding OAES}.
      */
@@ -294,8 +279,6 @@ final class PublicKey extends RSA implements Common\PublicKey
     }
 
     /**
-     * RSAEP
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-5.1.1 RFC3447#section-5.1.1}.
      */
     private function rsaep(#[\SensitiveParameter] BigInteger $m): BigInteger

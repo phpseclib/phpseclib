@@ -83,9 +83,6 @@ abstract class PKCS8 extends PKCS
     /** @var array<class-string, true> */
     private static array $childOIDsLoaded = [];
 
-    /**
-     * Initialize static variables
-     */
     private static function initialize_static_variables(): void
     {
         if (!isset(self::$childOIDsLoaded[static::class])) {

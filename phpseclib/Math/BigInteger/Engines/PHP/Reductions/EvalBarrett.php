@@ -58,9 +58,6 @@ abstract class EvalBarrett extends Base
         return $inline($n);
     }
 
-    /**
-     * Generate Custom Reduction
-     */
     protected static function generateCustomReduction(PHP $m, string $class): \Closure
     {
         $m_length = count($m->value);

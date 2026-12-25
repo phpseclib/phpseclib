@@ -106,9 +106,6 @@ class Agent
      */
     private string $socket_buffer = '';
 
-    /**
-     * Default Constructor
-     */
     public function __construct(?string $address = null)
     {
         $address ??=
@@ -134,8 +131,6 @@ class Agent
     }
 
     /**
-     * Request Identities
-     *
      * See "2.5.2 Requesting a list of protocol 2 keys"
      * Returns an array containing zero or more Identity objects
      *

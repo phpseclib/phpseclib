@@ -944,8 +944,6 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     }
 
     /**
-     * Validate a signature
-     *
      * Returns true if the signature is verified, false if it is not correct or on error
      *
      * The behavior of this function is inspired by {@link http://php.net/openssl-verify openssl_verify}.

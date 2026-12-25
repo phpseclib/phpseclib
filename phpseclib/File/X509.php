@@ -1628,8 +1628,6 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     }
 
     /**
-     * Validate a date
-     *
      * If $date isn't defined it is assumed to be the current date.
      */
     private function validateDate(\DateTimeInterface|string|null $date = null): bool
@@ -1663,8 +1661,6 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     }
 
     /**
-     * Validate a signature
-     *
      * Returns true if the signature is verified, false if it is not correct or on error
      *
      * By default returns false for self-signed certs. Call validateSignature(false) to make this support

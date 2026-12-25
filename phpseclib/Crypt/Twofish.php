@@ -344,9 +344,6 @@ class Twofish extends BlockCipher
      */
     protected int $key_length = 16;
 
-    /**
-     * Initialize Static Variables
-     */
     protected static function initialize_static_variables(): void
     {
         if (is_float(self::$m3[0])) {

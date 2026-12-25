@@ -59,9 +59,6 @@ abstract class PSS extends Progenitor
      */
     private static bool $oidsLoaded = false;
 
-    /**
-     * Initialize static variables
-     */
     private static function initialize_static_variables(): void
     {
         if (!self::$oidsLoaded) {

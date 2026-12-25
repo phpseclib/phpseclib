@@ -161,9 +161,6 @@ class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringabl
         return ASN1::mapConstructed($decoded, Maps\SignedPublicKeyAndChallenge::MAP, $rules);
     }
 
-    /**
-     * Set challenge
-     */
     public function setChallenge(string $challenge): void
     {
         $this->spkac['publicKeyAndChallenge']['challenge'] = $challenge & str_repeat("\x7F", strlen($challenge));
@@ -268,8 +265,6 @@ class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringabl
     }
 
     /**
-     * Validate a signature
-     *
      * Returns true if the signature is verified, false if it is not correct or on error
      *
      * The behavior of this function is inspired by {@link http://php.net/openssl-verify openssl_verify}.

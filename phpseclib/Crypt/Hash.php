@@ -217,9 +217,6 @@ class Hash implements \Stringable
     private static PrimeField\Integer $maxwordrange128;
     /**#@-*/
 
-    /**
-     * Default Constructor.
-     */
     public function __construct(string $hash = 'sha256')
     {
         $this->setHash($hash);
@@ -1486,8 +1483,6 @@ class Hash implements \Stringable
     }
 
     /**
-     *  OMAC Padding
-     *
      * @link https://www.rfc-editor.org/rfc/rfc4493.html#section-2.4
      */
     private static function OMAC_padding(string $m, int $length): string

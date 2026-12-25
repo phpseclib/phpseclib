@@ -506,8 +506,6 @@ abstract class SymmetricKey
     protected static bool $use_reg_intval;
 
     /**
-     * Default Constructor.
-     *
      * $mode could be:
      *
      * - ecb
@@ -567,9 +565,6 @@ abstract class SymmetricKey
         static::initialize_static_variables();
     }
 
-    /**
-     * Initialize static variables
-     */
     protected static function initialize_static_variables(): void
     {
         self::$use_reg_intval = PHP_VERSION_ID < 80500 || PHP_INT_SIZE === 8;

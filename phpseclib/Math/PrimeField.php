@@ -38,9 +38,6 @@ class PrimeField extends FiniteField
      */
     protected int $instanceID;
 
-    /**
-     * Default constructor
-     */
     public function __construct(BigInteger $modulo)
     {
         if (!$modulo->isPrime()) {
