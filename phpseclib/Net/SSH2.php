@@ -3763,14 +3763,7 @@ class SSH2
     private function get_binary_packet()
     {
         do {
-            // don't filter if we're in the middle of a key exchange (since filter() might send out packets). packets that
-            // were buffered during a key exchange are filtered once it's over
-            $buffered = !$this->keyExchangeInProgress && count($this->kex_buffer);
-            $payload = $this->read_binary_packet();
-            if (!is_string($payload) || (!$buffered && $this->keyExchangeInProgress)) {
-                return $payload;
-            }
-            $payload = $this->filter($payload);
+            $payload = $this->filter($this->read_binary_packet());
         } while ($payload === null);
 
         return $payload;
@@ -4105,7 +4098,8 @@ class SSH2
             return $this->handleDisconnect($payload);
         }
 
-        if ($this->session_id === false && $this->keyExchangeInProgress) {
+        // the connection isn't considered to be established until the initial key exchange is done
+        if ($this->keyExchangeInProgress && ($this->session_id === false || !($this->bitmap & self::MASK_CONNECTED))) {
             return $payload;
         }
 

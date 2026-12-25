@@ -113,6 +113,87 @@ class SFTPUnitTest extends PhpseclibTestCase
         $this->assertSame('hello', $sftp->get('file.txt', false, 0, 5));
     }
 
+    public function testPutWithFailedLocalRead()
+    {
+        self::requireInternals(SFTP::class);
+
+        if (!in_array('failingstream', stream_get_wrappers())) {
+            stream_wrapper_register('failingstream', FailingStream::class);
+        }
+        $contents = str_repeat('a', FailingStream::READABLE);
+
+        $sftp = new FakeSFTP();
+        $fp = fopen('php://memory', 'w+');
+        fwrite($fp, $contents);
+        rewind($fp);
+        $this->assertTrue($sftp->put('file.txt', $fp));
+        $this->assertSame($contents, $sftp->uploaded);
+
+        $sftp = new FakeSFTP();
+        $this->assertTrue($sftp->put('file.txt', fopen('php://memory', 'r')));
+        $this->assertSame('', $sftp->uploaded);
+
+        $sftp = new FakeSFTP();
+        $this->assertFalse(
+            $sftp->put('file.txt', fopen('failingstream://', 'r')),
+            'Failed asserting that put() fails if what it was uploading could not be read'
+        );
+        $this->assertSame($contents, $sftp->uploaded);
+    }
+
+    public function testPathsAfterRefusedRealpath()
+    {
+        self::requireInternals(SFTP::class);
+
+        $sftp = new NoRealpathSFTP();
+
+        $this->assertSame('', $sftp->pwd());
+
+        $this->assertSame('contents', $sftp->get('/dir/file.txt', false, 0, 8));
+        $this->assertSame('/dir/file.txt', $sftp->opened);
+
+        $sftp->opened = null;
+        try {
+            $sftp->get('dir/file.txt', false, 0, 8);
+            $this->fail('Expected a relative path to be refused');
+        } catch (\RuntimeException $e) {
+        }
+        $this->assertNull($sftp->opened);
+
+        $this->assertTrue($sftp->chdir('/dir'));
+        $this->assertSame('contents', $sftp->get('file.txt', false, 0, 8));
+        $this->assertSame('/dir/file.txt', $sftp->opened);
+        $this->assertSame(['.'], $sftp->probes);
+    }
+
+    public function testServerThatClosesTheChannelOnRealpath()
+    {
+        self::requireInternals(SFTP::class);
+
+        $sftp = new SFTPWithoutConnection('localhost');
+        $start = [
+            pack('CN4', NET_SSH2_MSG_CHANNEL_OPEN_CONFIRMATION, SFTP::CHANNEL, 0, 0x7FFFFFFF, 0x4000),
+            pack('CN', NET_SSH2_MSG_CHANNEL_SUCCESS, SFTP::CHANNEL),
+            pack('CN3CN', NET_SSH2_MSG_CHANNEL_DATA, SFTP::CHANNEL, 9, 5, NET_SFTP_VERSION, 3),
+        ];
+        self::setVar($sftp, 'bitmap', SSH2::MASK_LOGIN);
+        self::setVar($sftp, 'errorOnMultipleChannels', false);
+        self::setVar($sftp, 'fsock', fopen('php://memory', 'r'));
+        self::setVar($sftp, 'kex_buffer', array_merge(
+            $start,
+            [
+                pack('CN', NET_SSH2_MSG_CHANNEL_EOF, SFTP::CHANNEL),
+                pack('CN', NET_SSH2_MSG_CHANNEL_CLOSE, SFTP::CHANNEL),
+            ],
+            $start,
+            [pack('CN3CN5', NET_SSH2_MSG_CHANNEL_DATA, SFTP::CHANNEL, 25, 21, NET_SFTP_ATTRS, 1, NET_SFTP_ATTR_SIZE | NET_SFTP_ATTR_PERMISSIONS, 0, 5, 0100644)]
+        ));
+        $sftp->disableStatCache();
+
+        $this->assertSame(5, $sftp->stat('dir/file.txt')['size']);
+        $this->assertStringEndsWith(Strings::packSSH2('s', './dir/file.txt'), end($sftp->sent));
+    }
+
     /**
      * @return array
      */
@@ -251,6 +332,21 @@ class ReplySFTP extends SFTP
     }
 }
 
+class SFTPWithoutConnection extends SFTP
+{
+    /**
+     * SSH packets that have been sent
+     *
+     * @var string[]
+     */
+    public $sent = [];
+
+    protected function send_binary_packet($data, $logged = null)
+    {
+        $this->sent[] = $data;
+    }
+}
+
 /**
  * Serves a small directory tree from memory instead of a server, by answering SFTP requests on the SSH channel:
  *
@@ -265,6 +361,13 @@ class FakeSFTP extends SFTP
      * @var string
      */
     public $interruptListingOf;
+
+    /**
+     * What has been uploaded
+     *
+     * @var string
+     */
+    public $uploaded = '';
 
     /**
      * SFTP packets waiting to be read
@@ -296,11 +399,20 @@ class FakeSFTP extends SFTP
     protected function send_channel_packet($client_channel, $data)
     {
         // without request ids, an SFTP packet is its length, its type and its payload. each request sent here
-        // carries one string: the directory, or its handle, which is the directory too
+        // starts with a string: the path, or its handle, which is the path too
         $type = ord($data[4]);
         $payload = substr($data, 5);
         list($dir) = Strings::unpackSSH2('s', $payload);
         switch ($type) {
+            case NET_SFTP_OPEN:
+                $this->respond(NET_SFTP_HANDLE, Strings::packSSH2('s', $dir));
+                break;
+            case NET_SFTP_WRITE:
+                // the offset is next, then the data
+                list(, $chunk) = Strings::unpackSSH2('Qs', $payload);
+                $this->uploaded .= $chunk;
+                $this->respond(NET_SFTP_STATUS, pack('N', NET_SFTP_STATUS_OK));
+                break;
             case NET_SFTP_OPENDIR:
                 if ($dir === $this->interruptListingOf) {
                     throw new ConnectionClosedException("Connection lost while listing $dir");
@@ -442,5 +554,134 @@ class FileSFTP extends SFTP
     private function respond($type, $id, $data)
     {
         $this->responses[] = pack('NCNa*', strlen($data) + 5, $type, $id, $data);
+    }
+}
+
+/**
+ * A server that refuses SSH_FXP_REALPATH and has one file, by answering SFTP requests on the SSH channel
+ */
+class NoRealpathSFTP extends SFTP
+{
+    /**
+     * Path of the last SSH_FXP_OPEN
+     *
+     * @var string
+     */
+    public $opened;
+
+    /**
+     * Paths of the SSH_FXP_REALPATH requests
+     *
+     * @var string[]
+     */
+    public $probes = [];
+
+    /**
+     * SFTP packets waiting to be read
+     *
+     * @var string[]
+     */
+    private $responses = [];
+
+    public function __construct()
+    {
+        parent::__construct('localhost');
+
+        // what logging in and getting the server's SFTP version would have set up
+        $this->bitmap = SSH2::MASK_LOGIN;
+        $init = \Closure::bind(function () {
+            $this->partial_init = true;
+            $this->defaultVersion = 3;
+            $this->use_request_id = true;
+        }, $this, SFTP::class);
+        $init();
+    }
+
+    protected function send_channel_packet($client_channel, $data)
+    {
+        // an SFTP packet is its length, its type, its request id and its payload
+        list(, $type, $id) = Strings::unpackSSH2('NCN', $data);
+        switch ($type) {
+            case NET_SFTP_REALPATH:
+                $this->probes[] = Strings::unpackSSH2('s', $data)[0];
+                $this->respond(NET_SFTP_STATUS, $id, Strings::packSSH2('Nss', NET_SFTP_STATUS_PERMISSION_DENIED, '', ''));
+                break;
+            case NET_SFTP_OPENDIR:
+                $this->respond(NET_SFTP_HANDLE, $id, Strings::packSSH2('s', 'handle'));
+                break;
+            case NET_SFTP_OPEN:
+                list($this->opened) = Strings::unpackSSH2('s', $data);
+                $this->respond(NET_SFTP_HANDLE, $id, Strings::packSSH2('s', 'handle'));
+                break;
+            case NET_SFTP_READ:
+                $this->respond(NET_SFTP_DATA, $id, Strings::packSSH2('s', 'contents'));
+                break;
+            case NET_SFTP_CLOSE:
+                $this->respond(NET_SFTP_STATUS, $id, Strings::packSSH2('Nss', NET_SFTP_STATUS_OK, '', ''));
+                break;
+            default:
+                throw new \UnexpectedValueException("Unexpected SFTP packet type $type");
+        }
+    }
+
+    protected function get_channel_packet($client_channel, $skip_extended = false)
+    {
+        if (!count($this->responses)) {
+            throw new \UnexpectedValueException('No SFTP packet to read');
+        }
+        return array_shift($this->responses);
+    }
+
+    /**
+     * @param int $type
+     * @param int $id
+     * @param string $data
+     */
+    private function respond($type, $id, $data)
+    {
+        $this->responses[] = pack('NCNa*', strlen($data) + 5, $type, $id, $data);
+    }
+}
+
+/**
+ * A stream that can't be read past its first self::READABLE bytes
+ */
+class FailingStream
+{
+    const READABLE = 100000;
+
+    /**
+     * @var resource|null
+     */
+    public $context;
+
+    /**
+     * @var int
+     */
+    private $position = 0;
+
+    public function stream_open($path, $mode, $options, &$opened_path)
+    {
+        return true;
+    }
+
+    public function stream_read($count)
+    {
+        $count = min($count, self::READABLE - $this->position);
+        if (!$count) {
+            return false;
+        }
+        $this->position += $count;
+        return str_repeat('a', $count);
+    }
+
+    public function stream_eof()
+    {
+        return false;
+    }
+
+    public function stream_stat()
+    {
+        return ['size' => 2 * self::READABLE];
     }
 }

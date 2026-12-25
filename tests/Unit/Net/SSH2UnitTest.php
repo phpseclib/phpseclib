@@ -664,6 +664,38 @@ class SSH2UnitTest extends PhpseclibTestCase
         }
     }
 
+    public function testPacketsDuringKeyReexchange()
+    {
+        self::requireInternals(SSH2::class);
+
+        $ssh = new SSH2('localhost');
+        self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED);
+        self::setVar($ssh, 'session_id', 'session id');
+        self::setVar($ssh, 'keyExchangeInProgress', true);
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        list($client, $server) = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        self::setVar($ssh, 'fsock', $client);
+        self::setVar($ssh, 'curTimeout', 5);
+
+        self::writePackets($server, [
+            pack('CN', NET_SSH2_MSG_IGNORE, 0),
+            pack('C2Na*N', NET_SSH2_MSG_DEBUG, 0, 5, 'debug', 0),
+            pack('C', NET_SSH2_MSG_NEWKEYS),
+            pack('CN2a*N', NET_SSH2_MSG_DISCONNECT, NET_SSH2_DISCONNECT_BY_APPLICATION, 3, 'bye', 0)
+        ]);
+
+        $this->assertSame(pack('C', NET_SSH2_MSG_NEWKEYS), self::callFunc($ssh, 'get_binary_packet'));
+        try {
+            self::callFunc($ssh, 'get_binary_packet');
+            $this->fail('ConnectionClosedException should have been thrown');
+        } catch (ConnectionClosedException $e) {
+        }
+        $this->assertSame(
+            ['SSH_MSG_DEBUG: debug', "SSH_MSG_DISCONNECT: NET_SSH2_DISCONNECT_BY_APPLICATION\r\nbye"],
+            $ssh->getErrors()
+        );
+    }
+
     public function testInvalidPublicDHValue()
     {
         self::requireInternals(SSH2::class);

@@ -780,6 +780,10 @@ class SFTP extends SSH2
             $this->reset_sftp();
             return $this->init_sftp_connection();
         }
+        if ($this->pwd === false) {
+            // without a starting directory only absolute paths can be resolved
+            $this->pwd = '';
+        }
 
         $this->update_stat_cache($this->pwd, []);
 
@@ -963,6 +967,9 @@ class SFTP extends SSH2
         }
 
         if (!strlen($path) || $path[0] != '/') {
+            if ($this->pwd === '') {
+                throw new \RuntimeException('Relative paths cannot be resolved because the server did not say what the current directory is');
+            }
             $path = $this->pwd . '/' . $path;
         }
 
@@ -2349,6 +2356,7 @@ class SFTP extends SSH2
         }
 
         $sent = 0;
+        $failed = false;
         $size = $size < 0 ? ($size & 0x7FFFFFFF) + 0x80000000 : $size;
 
         $sftp_packet_size = $this->max_sftp_packet;
@@ -2364,6 +2372,7 @@ class SFTP extends SSH2
             } else {
                 $temp = isset($fp) ? fread($fp, $sftp_packet_size) : substr($data, $sent, $sftp_packet_size);
                 if ($temp === false || $temp === '') {
+                    $failed = isset($fp) && ($temp === false || !feof($fp));
                     break;
                 }
             }
@@ -2409,7 +2418,7 @@ class SFTP extends SSH2
                 fclose($fp);
             }
 
-            if ($this->preserveTime) {
+            if ($this->preserveTime && !$failed) {
                 $stat = stat($data);
                 $attr = $this->version < 4 ?
                     pack('N3', NET_SFTP_ATTR_ACCESSTIME, $stat['atime'], $stat['mtime']) :
@@ -2420,7 +2429,7 @@ class SFTP extends SSH2
             }
         }
 
-        return $result;
+        return $result && !$failed;
     }
 
     /**
@@ -3538,7 +3547,7 @@ class SFTP extends SSH2
         while (strlen($this->packet_buffer) < 4) {
             $temp = $this->get_channel_packet(self::CHANNEL, true);
             if ($temp === true) {
-                if ($this->channel_status[self::CHANNEL] === NET_SSH2_MSG_CHANNEL_CLOSE) {
+                if (!isset($this->channel_status[self::CHANNEL]) || $this->channel_status[self::CHANNEL] === NET_SSH2_MSG_CHANNEL_CLOSE) {
                     $this->channel_close = true;
                     $this->packet_buffer = '';
                     $this->pending_replies = 0;
@@ -3567,7 +3576,7 @@ class SFTP extends SSH2
         while ($tempLength > 0) {
             $temp = $this->get_channel_packet(self::CHANNEL, true);
             if ($temp === true) {
-                if ($this->channel_status[self::CHANNEL] === NET_SSH2_MSG_CHANNEL_CLOSE) {
+                if (!isset($this->channel_status[self::CHANNEL]) || $this->channel_status[self::CHANNEL] === NET_SSH2_MSG_CHANNEL_CLOSE) {
                     $this->channel_close = true;
                     $this->packet_buffer = '';
                     $this->pending_replies = 0;
