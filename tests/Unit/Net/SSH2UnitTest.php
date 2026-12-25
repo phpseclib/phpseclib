@@ -696,6 +696,66 @@ class SSH2UnitTest extends PhpseclibTestCase
         );
     }
 
+    public function testHostKeySignatureWithAnAlgorithmThatWasNotOffered()
+    {
+        self::requireInternals(SSH2::class);
+
+        // the NET_SSH2_MSG_* constants are defined by the constructor
+        new SSH2('localhost');
+
+        $kexinit = pack('Ca*', NET_SSH2_MSG_KEXINIT, str_repeat("\0", 16));
+        $lists = ['diffie-hellman-group14-sha256', 'rsa-sha2-256', 'aes128-ctr', 'aes128-ctr', 'hmac-sha2-256', 'hmac-sha2-256', 'none', 'none', '', ''];
+        foreach ($lists as $list) {
+            $kexinit .= pack('Na*', strlen($list), $list);
+        }
+        $kexinit .= "\0\0\0\0\0";
+
+        $hostkey = pack('Na*', strlen('ssh-rsa'), 'ssh-rsa');
+        $signature = pack('Na*Na*', strlen('ssh-rsa'), 'ssh-rsa', 0, '');
+        $reply = pack('CNa*Na*Na*', NET_SSH2_MSG_KEXDH_REPLY, strlen($hostkey), $hostkey, 1, "\2", strlen($signature), $signature);
+
+        $tests = [
+            [['rsa-sha2-256'], false],
+            // some servers sign with ssh-rsa even though rsa-sha2-256 was agreed on
+            [['rsa-sha2-256', 'ssh-rsa'], true],
+            [null, true]
+        ];
+
+        foreach ($tests as $test) {
+            list($preferred, $valid) = $test;
+            $ssh = new SSH2('localhost');
+            if (isset($preferred)) {
+                $ssh->setPreferredAlgorithms(['hostkey' => $preferred]);
+            }
+            self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED);
+            $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+            list($client, $server) = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+            foreach ([$kexinit, $reply] as $payload) {
+                $padding = 8 - ((strlen($payload) + 5) % 8);
+                $padding += $padding < 4 ? 8 : 0;
+                fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
+            }
+            stream_socket_shutdown($server, STREAM_SHUT_WR);
+            self::setVar($ssh, 'fsock', $client);
+            self::setVar($ssh, 'curTimeout', 5);
+            self::setVar($ssh, 'identifier', 'SSH-2.0-phpseclib');
+            self::setVar($ssh, 'server_identifier', 'SSH-2.0-test');
+
+            try {
+                self::callFunc($ssh, 'key_exchange');
+                $this->fail('An exception should have been thrown');
+            } catch (\Exception $e) {
+                $message = 'Server Host Key Algorithm Mismatch (ssh-rsa vs rsa-sha2-256)';
+                if ($valid) {
+                    $this->assertNotSame($message, $e->getMessage());
+                } else {
+                    $this->assertInstanceOf(\RuntimeException::class, $e);
+                    $this->assertSame($message, $e->getMessage());
+                }
+            }
+        }
+    }
+
     public function testInvalidPublicDHValue()
     {
         self::requireInternals(SSH2::class);
