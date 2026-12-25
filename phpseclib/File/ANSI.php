@@ -167,8 +167,8 @@ class ANSI
         $this->base_attr_cell = clone $attr_cell;
         $this->attr_cell = clone $attr_cell;
 
-        $this->setHistory(200);
         $this->setDimensions(80, 24);
+        $this->setHistory(200);
     }
 
     /**
@@ -200,7 +200,20 @@ class ANSI
      */
     function setHistory($history)
     {
-        $this->max_history = $history;
+        $this->max_history = max(0, $history);
+        $this->_trimHistory();
+    }
+
+    /**
+     * @access private
+     */
+    function _trimHistory()
+    {
+        $excess = count($this->history) - $this->max_history;
+        if ($excess > 0) {
+            array_splice($this->history, 0, $excess);
+            array_splice($this->history_attrs, 0, $excess);
+        }
     }
 
     /**
@@ -254,10 +267,7 @@ class ANSI
                         $this->history_attrs = array_merge($this->history_attrs, array_slice(array_splice($this->attrs, $this->y + 1), 0, $this->old_y));
                         $this->attrs = array_merge($this->attrs, array_fill($this->y, $this->max_y, $this->attr_row));
 
-                        if (count($this->history) == $this->max_history) {
-                            array_shift($this->history);
-                            array_shift($this->history_attrs);
-                        }
+                        $this->_trimHistory();
                     case "\x1B[K": // Clear screen from cursor right
                         $this->screen[$this->y] = substr($this->screen[$this->y], 0, $this->x);
 
@@ -394,25 +404,23 @@ class ANSI
                     $this->ansi.= "\x1B";
                     break;
                 default:
+                    if ($this->x > $this->max_x) {
+                        $this->x = 0;
+                        $this->_newLine();
+                    }
                     if (!isset($attributes)) {
                         $attributes = clone $this->attr_cell;
                     }
                     $this->attrs[$this->y][$this->x] = $attributes;
                     if ($this->x > strlen($this->screen[$this->y])) {
-                        $this->screen[$this->y] = str_repeat(' ', $this->x);
+                        $this->screen[$this->y] = str_pad($this->screen[$this->y], $this->x);
                     }
                     if ($this->x === strlen($this->screen[$this->y])) {
                         $this->screen[$this->y].= $source[$i];
                     } else {
                         $this->screen[$this->y] = substr_replace($this->screen[$this->y], $source[$i], $this->x, 1);
                     }
-
-                    if ($this->x > $this->max_x) {
-                        $this->x = 0;
-                        $this->_newLine();
-                    } else {
-                        $this->x++;
-                    }
+                    $this->x++;
             }
         }
     }
@@ -437,7 +445,7 @@ class ANSI
             $this->history_attrs = array_merge($this->history_attrs, array(array_shift($this->attrs)));
             $this->attrs[] = $this->attr_row;
 
-            if (count($this->history) >= $this->max_history) {
+            if (count($this->history) > $this->max_history) {
                 array_shift($this->history);
                 array_shift($this->history_attrs);
             }
@@ -562,6 +570,6 @@ class ANSI
         $scrollback.= $this->_getScreen();
         $this->base_attr_cell = $base_attr_cell;
 
-        return '<pre width="' . ($this->max_x + 1) . '" style="color: white; background: black">' . $scrollback . '</span></pre>';
+        return '<pre width="' . ($this->max_x + 1) . '" style="color: white; background: black">' . $scrollback . '</pre>';
     }
 }
