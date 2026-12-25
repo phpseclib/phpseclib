@@ -275,6 +275,54 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
         }
     }
 
+    public function testHostKeySignatureWithAnAlgorithmThatWasNotOffered()
+    {
+        // the NET_SSH2_MSG_* constants are defined by the constructor
+        new Net_SSH2('localhost');
+
+        $kexinit = pack('Ca*', NET_SSH2_MSG_KEXINIT, str_repeat("\0", 16));
+        $lists = array('diffie-hellman-group14-sha1', 'rsa-sha2-256', 'aes128-ctr', 'aes128-ctr', 'hmac-sha2-256', 'hmac-sha2-256', 'none', 'none', '', '');
+        foreach ($lists as $list) {
+            $kexinit.= pack('Na*', strlen($list), $list);
+        }
+        $kexinit.= "\0\0\0\0\0";
+
+        $hostkey = pack('Na*', strlen('ssh-rsa'), 'ssh-rsa');
+        $signature = pack('Na*Na*', strlen('ssh-rsa'), 'ssh-rsa', 0, '');
+        $reply = pack('CNa*Na*Na*', NET_SSH2_MSG_KEXDH_REPLY, strlen($hostkey), $hostkey, 1, "\2", strlen($signature), $signature);
+
+        $tests = array(
+            array(array('rsa-sha2-256'), false),
+            // some servers sign with ssh-rsa even though rsa-sha2-256 was agreed on
+            array(array('rsa-sha2-256', 'ssh-rsa'), true),
+            array(null, true)
+        );
+
+        foreach ($tests as $test) {
+            list($preferred, $valid) = $test;
+            $ssh = new Net_SSH2('localhost');
+            if (isset($preferred)) {
+                $ssh->setPreferredAlgorithms(array('hostkey' => $preferred));
+            }
+            $ssh->bitmap = NET_SSH2_MASK_CONNECTED;
+            $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+            list($ssh->fsock, $server) = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+            foreach (array($kexinit, $reply) as $payload) {
+                $padding = 8 - ((strlen($payload) + 5) % 8);
+                $padding+= $padding < 4 ? 8 : 0;
+                fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
+            }
+            $ssh->curTimeout = 1;
+
+            $errors = $this->failedKeyExchangeErrors($ssh);
+            if ($valid) {
+                $this->assertNotContains('Server Host Key Algorithm Mismatch', $errors);
+            } else {
+                $this->assertSame(array('Server Host Key Algorithm Mismatch'), $errors);
+            }
+        }
+    }
+
     public function testInvalidPublicDHValue()
     {
         // the NET_SSH2_MSG_* constants are defined by the constructor
