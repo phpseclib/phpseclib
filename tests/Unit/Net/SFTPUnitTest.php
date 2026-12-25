@@ -105,6 +105,34 @@ class Unit_Net_SFTPUnitTest extends PhpseclibTestCase
 
         $this->assertSame('hello', $sftp->get('file.txt', false, 0, 5));
     }
+
+    public function testPutWithFailedLocalRead()
+    {
+        self::requireInternals('Net_SFTP');
+
+        if (!in_array('failingstream', stream_get_wrappers())) {
+            stream_wrapper_register('failingstream', 'SFTPUnitTest_FailingStream');
+        }
+        $contents = str_repeat('a', 100000);
+
+        $sftp = new SFTPUnitTest_UploadSFTP();
+        $fp = fopen('php://memory', 'w+');
+        fwrite($fp, $contents);
+        rewind($fp);
+        $this->assertTrue($sftp->put('file.txt', $fp));
+        $this->assertSame($contents, $sftp->uploaded);
+
+        $sftp = new SFTPUnitTest_UploadSFTP();
+        $this->assertTrue($sftp->put('file.txt', fopen('php://memory', 'r')));
+        $this->assertSame('', $sftp->uploaded);
+
+        $sftp = new SFTPUnitTest_UploadSFTP();
+        $this->assertFalse(
+            $sftp->put('file.txt', fopen('failingstream://', 'r')),
+            'Failed asserting that put() fails if what it was uploading could not be read'
+        );
+        $this->assertSame($contents, $sftp->uploaded);
+    }
 }
 
 class SFTPUnitTest_ListingInterrupted extends Exception
@@ -265,5 +293,96 @@ class SFTPUnitTest_FileSFTP extends Net_SFTP
     function _respond($type, $id, $data)
     {
         $this->responses.= pack('NCNa*', strlen($data) + 5, $type, $id, $data);
+    }
+}
+
+/**
+ * Keeps what is uploaded in memory instead of sending it to a server, by answering SFTP requests on the SSH channel
+ */
+class SFTPUnitTest_UploadSFTP extends Net_SFTP
+{
+    var $uploaded = '';
+
+    /**
+     * SFTP packets waiting to be read
+     */
+    var $responses = '';
+
+    function __construct()
+    {
+        parent::__construct('localhost');
+
+        // what logging in and starting the SFTP subsystem would have set up
+        $this->bitmap = NET_SSH2_MASK_LOGIN;
+        $this->pwd = '/home/test';
+        $this->version = 3;
+    }
+
+    function _send_channel_packet($client_channel, $data)
+    {
+        // without request ids, an SFTP packet is its length, its type and its payload
+        $type = ord($data[4]);
+        switch ($type) {
+            case NET_SFTP_OPEN:
+                $this->_respond(NET_SFTP_HANDLE, pack('Na*', 6, 'handle'));
+                break;
+            case NET_SFTP_WRITE:
+                // the payload is the handle, the offset as two 32-bit integers, and the data
+                $this->uploaded.= substr($data, 27);
+                // fall-through
+            case NET_SFTP_CLOSE:
+                $this->_respond(NET_SFTP_STATUS, pack('N', NET_SFTP_STATUS_OK));
+        }
+        return true;
+    }
+
+    function _get_channel_packet($client_channel, $skip_extended = false)
+    {
+        if (!strlen($this->responses)) {
+            return false;
+        }
+        $responses = $this->responses;
+        $this->responses = '';
+        return $responses;
+    }
+
+    function _respond($type, $data)
+    {
+        $this->responses.= pack('NCa*', strlen($data) + 1, $type, $data);
+    }
+}
+
+/**
+ * A stream that can't be read past its first 100000 bytes
+ */
+class SFTPUnitTest_FailingStream
+{
+    var $context;
+
+    var $position = 0;
+
+    function stream_open($path, $mode, $options, &$opened_path)
+    {
+        return true;
+    }
+
+    function stream_read($count)
+    {
+        $count = min($count, 100000 - $this->position);
+        if (!$count) {
+            return false;
+        }
+        $this->position+= $count;
+        return str_repeat('a', $count);
+    }
+
+    function stream_eof()
+    {
+        return false;
+    }
+
+    function stream_stat()
+    {
+        return array('size' => 200000);
     }
 }
