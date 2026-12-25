@@ -113,7 +113,7 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                 'version' => 'v2',
                 'signature' => ['algorithm' => '0.0'],
                 'issuer' => ['rdnSequence' => []],
-                'thisUpdate' => ['utcTime' => $date->format('Y-m-d H:i:s')],
+                'thisUpdate' => ASN1::formatTime($date),
             ],
             'signatureAlgorithm' => [
                 'algorithm' => '0.0',

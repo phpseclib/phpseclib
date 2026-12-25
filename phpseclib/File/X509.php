@@ -259,8 +259,8 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                 ],
                 'issuer' => ['rdnSequence' => []],
                 'validity' => [
-                    'notBefore' => ['utcTime' => $startDate->format('Y-m-d H:i:s')],
-                    'notAfter' => ['utcTime' => $endDate->format('Y-m-d H:i:s')],
+                    'notBefore' => ASN1::formatTime($startDate),
+                    'notAfter' => ASN1::formatTime($endDate),
                 ],
                 'subject' => ['rdnSequence' => []],
                 'subjectPublicKeyInfo' => [
