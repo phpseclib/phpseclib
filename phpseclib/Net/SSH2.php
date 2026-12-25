@@ -1860,6 +1860,7 @@ class SSH2 implements \Stringable
                 case $this->signature_format == $server_host_key_algorithm:
                 case $server_host_key_algorithm !== 'rsa-sha2-256' && $server_host_key_algorithm !== 'rsa-sha2-512':
                 case $this->signature_format !== 'ssh-rsa':
+                case !in_array('ssh-rsa', $server_host_key_algorithms, true):
                     $this->disconnect_helper(DisconnectReason::HOST_KEY_NOT_VERIFIABLE);
                     throw new UnexpectedValueException('Server Host Key Algorithm Mismatch (' . $this->signature_format . ' vs ' . $server_host_key_algorithm . ')');
             }
