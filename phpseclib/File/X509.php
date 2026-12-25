@@ -860,6 +860,14 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             $value = new OctetString($value);
         }
         $this->setExtension('id-ce-authorityKeyIdentifier', [
+            // these could be set as well, to identify the exact CA certificate, but $issuer (the CA's
+            // certificate) would need to be passed in:
+            //'authorityCertIssuer' => [
+            //    [
+            //        'directoryName' => $issuer['tbsCertificate']['issuer']
+            //    ]
+            //],
+            //'authorityCertSerialNumber' => $issuer['tbsCertificate']['serialNumber'],
             'keyIdentifier' => $value,
         ]);
     }

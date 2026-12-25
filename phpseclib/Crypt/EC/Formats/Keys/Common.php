@@ -505,6 +505,9 @@ trait Common
         }
 
         if ($useLibsodium) {
+            // this is equivalent to multiplying the base point (9) by the private key:
+            // $r = pack('H*', '0900000000000000000000000000000000000000000000000000000000000000');
+            // $QA = sodium_crypto_scalarmult(str_pad($dA->toBytes(), 32, chr(0), STR_PAD_LEFT), $r);
             $QA = sodium_crypto_box_publickey_from_secretkey(str_pad($dA->toBytes(), 32, chr(0), STR_PAD_LEFT));
             return [$components['curve']->convertInteger(new BigInteger(strrev($QA), 256))];
         }
