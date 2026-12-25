@@ -97,7 +97,11 @@ abstract class DH extends AsymmetricKey
 
         $params = new Parameters();
         if (count($args) === 2 && $args[0] instanceof BigInteger && $args[1] instanceof BigInteger) {
-            // TODO: check that the first parameter is a prime number
+            // this is probably best left disabled. without GMP it can take several seconds for large primes
+            // and SSH2 calls this when doing DH group exchange:
+            //if (!$args[0]->isPrime()) {
+            //    throw new InvalidArgumentException('The first parameter should be a prime number');
+            //}
             self::checkPrimeLength($args[0]);
             $params->prime = $args[0];
             $params->base = $args[1];

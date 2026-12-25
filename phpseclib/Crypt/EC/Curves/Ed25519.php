@@ -59,6 +59,50 @@ class Ed25519 extends TwistedEdwards
             new BigInteger('6666666666666666666666666666666666666666666666666666666666666658', 16)
         );
         $this->setOrder(new BigInteger('1000000000000000000000000000000014DEF9DEA2F79CD65812631A5CF5D3ED', 16));
+        // an alternative to the default reduction that's slower with BCMath and the PHP engines. it uses algorithm
+        // 14.47 from http://cacr.uwaterloo.ca/hac/about/chap14.pdf#page=16
+        /*
+        $this->setReduction(static function(BigInteger $x) use ($modulo) {
+            $parts = $x->bitwise_split(255);
+
+            if (count($parts) > 2) {
+                [, $r] = $x->divide($modulo);
+                return $r;
+            }
+
+            $zero = new BigInteger();
+            $c = new BigInteger(19);
+
+            switch (count($parts)) {
+                case 2:
+                    [$qi, $ri] = $parts;
+                    break;
+                case 1:
+                    $qi = $zero;
+                    [$ri] = $parts;
+                    break;
+                case 0:
+                    return $zero;
+            }
+            $r = $ri;
+
+            while ($qi->compare($zero) > 0) {
+                $temp = $qi->multiply($c)->bitwise_split(255);
+                if (count($temp) == 2) {
+                    [$qi, $ri] = $temp;
+                } else {
+                    $qi = $zero;
+                    [$ri] = $temp;
+                }
+                $r = $r->add($ri);
+            }
+
+            while ($r->compare($modulo) >= 0) {
+                $r = $r->subtract($modulo);
+            }
+            return $r;
+        });
+        */
     }
 
     /**
