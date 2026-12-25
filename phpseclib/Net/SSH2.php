@@ -843,8 +843,6 @@ class SSH2 implements \Stringable
     private array $keyboard_requests_responses = [];
 
     /**
-     * Banner Message
-     *
      * Quoting from the RFC, "in some jurisdictions, sending a warning message before
      * authentication may be relevant for getting legal protection."
      *
