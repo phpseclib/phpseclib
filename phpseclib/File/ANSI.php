@@ -129,13 +129,6 @@ class ANSI
     private string $ansi;
 
     /**
-     * Tokenization
-     *
-     * @var list<string>
-     */
-    private array $tokenization;
-
-    /**
      * Default Constructor.
      */
     public function __construct()
@@ -193,7 +186,7 @@ class ANSI
      */
     public function appendString(string $source): void
     {
-        $this->tokenization = [''];
+        $attributes = null;
         for ($i = 0; $i < strlen($source); $i++) {
             if (strlen($this->ansi)) {
                 $this->ansi .= $source[$i];
@@ -210,8 +203,6 @@ class ANSI
                     default:
                         continue 2;
                 }
-                $this->tokenization[] = $this->ansi;
-                $this->tokenization[] = '';
                 // http://ascii-table.com/ansi-escape-sequences-vt-100.php
                 switch ($this->ansi) {
                     case "\x1B[H": // Move cursor to upper left corner
@@ -274,6 +265,7 @@ class ANSI
                             case preg_match('#\x1B\[(\d+);(\d+)r#', $this->ansi, $match): // Set top and bottom lines of a window
                                 break;
                             case preg_match('#\x1B\[(\d*(?:;\d*)*)m#', $this->ansi, $match): // character attributes
+                                $attributes = null;
                                 $attr_cell = &$this->attr_cell;
                                 $mods = explode(';', $match[1]);
                                 foreach ($mods as $mod) {
@@ -327,6 +319,8 @@ class ANSI
                                             }
                                     }
                                 }
+                                // clones share properties that are still references, so later colors would change earlier cells
+                                unset($front, $back);
                                 break;
                         }
                 }
@@ -334,7 +328,6 @@ class ANSI
                 continue;
             }
 
-            $this->tokenization[count($this->tokenization) - 1] .= $source[$i];
             switch ($source[$i]) {
                 case "\r":
                     $this->x = 0;
@@ -357,20 +350,21 @@ class ANSI
                 case "\x0F": // shift
                     break;
                 case "\x1B": // start ANSI escape code
-                    $this->tokenization[count($this->tokenization) - 1] = substr($this->tokenization[count($this->tokenization) - 1], 0, -1);
                     $this->ansi .= "\x1B";
                     break;
                 default:
-                    $this->attrs[$this->y][$this->x] = clone $this->attr_cell;
+                    if (!isset($attributes)) {
+                        $attributes = clone $this->attr_cell;
+                    }
+                    $this->attrs[$this->y][$this->x] = $attributes;
                     if ($this->x > strlen($this->screen[$this->y])) {
                         $this->screen[$this->y] = str_repeat(' ', $this->x);
                     }
-                    $this->screen[$this->y] = substr_replace(
-                        $this->screen[$this->y],
-                        $source[$i],
-                        $this->x,
-                        1
-                    );
+                    if ($this->x === strlen($this->screen[$this->y])) {
+                        $this->screen[$this->y] .= $source[$i];
+                    } else {
+                        $this->screen[$this->y] = substr_replace($this->screen[$this->y], $source[$i], $this->x, 1);
+                    }
 
                     if ($this->x > $this->max_x) {
                         $this->x = 0;
