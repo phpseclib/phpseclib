@@ -98,6 +98,7 @@ use function stat;
 use function str_contains;
 use function str_starts_with;
 use function strcasecmp;
+use function strcmp;
 use function stream_copy_to_stream;
 use function stream_get_meta_data;
 use function strlen;
@@ -1092,7 +1093,9 @@ class SFTP extends SSH2
             }
             switch ($sort) {
                 case 'filename':
-                    $result = strcasecmp($a['filename'], $b['filename']);
+                case 'owner':
+                case 'group':
+                    $result = $sort === 'filename' ? strcasecmp($a[$sort], $b[$sort]) : strcmp($a[$sort], $b[$sort]);
                     if ($result) {
                         return $order === SORT_DESC ? -$result : $result;
                     }
@@ -1129,7 +1132,7 @@ class SFTP extends SSH2
      * $sftp->setListOrder();
      *    Don't do any sort of sorting
      */
-    public function setListOrder(string|int ...$args): void
+    public function setListOrder(string|int|bool ...$args): void
     {
         $this->sortOptions = [];
         if ($args === []) {
