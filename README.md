@@ -8,7 +8,6 @@
 
 - [Become a backer or sponsor on Patreon](https://www.patreon.com/phpseclib)
 - [One-time donation via PayPal or crypto-currencies](https://sourceforge.net/donate/index.php?group_id=198487)
-- [Subscribe to Tidelift](https://tidelift.com/subscription/pkg/packagist-phpseclib-phpseclib?utm_source=packagist-phpseclib-phpseclib&utm_medium=referral&utm_campaign=readme)
 
 ## Introduction
 
@@ -68,8 +67,6 @@ SSH-2, SFTP, X.509, an arbitrary-precision integer arithmetic library, Ed25519 /
 ## Security contact information
 
 To report a security vulnerability, please use [GitHub's private vulnerability reporting](https://github.com/phpseclib/phpseclib/security/advisories/new). Your report becomes a draft security advisory, which may be published as you wrote it once the vulnerability is fixed.
-
-If you can't use GitHub, you can use the [Tidelift security contact](https://tidelift.com/security) instead.
 
 ## Support
 
