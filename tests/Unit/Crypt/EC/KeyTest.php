@@ -37,9 +37,11 @@ use phpseclib4\Tests\PhpseclibTestCase;
 
 use function base64_decode;
 use function base64_encode;
+use function chr;
 use function function_exists;
 use function hex2bin;
 use function microtime;
+use function ord;
 use function pack;
 use function preg_replace;
 use function sodium_crypto_sign_keypair;
@@ -49,6 +51,7 @@ use function sprintf;
 use function str_repeat;
 use function str_replace;
 use function strlen;
+use function substr;
 use function substr_replace;
 
 final class KeyTest extends PhpseclibTestCase
@@ -1332,5 +1335,41 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE=
         $key = EC::createKey('Ed25519');
         $this->assertNull($key->getComment());
         $this->assertNull($key->getPublicKey()->getComment());
+    }
+
+    /**
+     * Returns non-DER encodings of an ASN1 signature that BER decoders accept
+     *
+     * @return array<string, string>
+     */
+    private static function nonDERVariants(string $sig): array
+    {
+        // short form lengths are assumed
+        $rLength = ord($sig[3]);
+        $r = substr($sig, 4, $rLength);
+        $rest = substr($sig, 4 + $rLength);
+        return [
+            'long form length' => "\x30\x81" . substr($sig, 1),
+            'extra leading zero' => "\x30" . chr(ord($sig[1]) + 1) . "\x02" . chr($rLength + 1) . "\0" . $r . $rest,
+            'trailing data' => $sig . "\0",
+        ];
+    }
+
+    public function testNonDERSignaturesAreRejected(): void
+    {
+        $private = EC::createKey('nistp256');
+        $public = $private->getPublicKey();
+        $sig = $private->sign('zzz');
+        foreach (['PHP', null] as $engine) {
+            EC::forceEngine($engine);
+            try {
+                $this->assertTrue($public->verify('zzz', $sig));
+                foreach (self::nonDERVariants($sig) as $name => $variant) {
+                    $this->assertFalse($public->verify('zzz', $variant), $name . ' (' . ($engine ?? 'default') . ')');
+                }
+            } finally {
+                EC::forceEngine();
+            }
+        }
     }
 }
