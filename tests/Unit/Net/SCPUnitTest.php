@@ -6,13 +6,15 @@
  * @license   http://www.opensource.org/licenses/mit-license.html  MIT License
  */
 
+use phpseclib\Net\SCP;
+
 class Unit_Net_SCPUnitTest extends PhpseclibTestCase
 {
     private function createSCP()
     {
-        $scp = new Net_SCP(null);
+        $scp = new SCP(null);
         $scp->ssh = new SCPUnitTest_RecordedExec();
-        $scp->mode = NET_SCP_SSH2;
+        $scp->mode = SCP::MODE_SSH2;
         return $scp;
     }
 
