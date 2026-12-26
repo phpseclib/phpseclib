@@ -703,7 +703,7 @@ vCIjXopt4wAKbXiLyb5JXzFfB7CVron48NHB7wzuwvnUoYa/4dbjeEos+1y72xoP
 Private-MAC: d26baf87446604974287b682ed9e0c00ce54e460e1cb719953a81291147b3c59
 ';
 
-        $rsa = new Crypt_RSA();
+        $rsa = new RSA();
         $rsa->setPassword('demo');
 
         // more than 256MiB of memory
