@@ -117,6 +117,93 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
         $this->assertFalse($ssh->isQuietModeEnabled());
     }
 
+    /**
+     * @param \phpseclib\Net\SSH2 $ssh
+     * @param array $payloads the packets the server sends once the client has asked for the ssh-userauth service
+     * @return resource the server's end of the connection
+     */
+    private function connectForLogin($ssh, array $payloads)
+    {
+        $ssh->bitmap = SSH2::MASK_CONSTRUCTOR | SSH2::MASK_CONNECTED;
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        list($ssh->fsock, $server) = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        // SSH_MSG_SERVICE_ACCEPT
+        array_unshift($payloads, pack('CNa*', 6, strlen('ssh-userauth'), 'ssh-userauth'));
+        foreach ($payloads as $payload) {
+            $padding = 8 - ((strlen($payload) + 5) % 8);
+            $padding+= $padding < 4 ? 8 : 0;
+            fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
+        }
+        $ssh->curTimeout = 5;
+
+        return $server;
+    }
+
+    public function testKeyboardInteractiveRequestsDontGrowCallStack()
+    {
+        self::requireInternals('phpseclib\Net\SSH2');
+
+        // the NET_SSH2_MSG_* constants are defined by the constructor
+        new SSH2('localhost');
+
+        $failure = pack('CNa*C', NET_SSH2_MSG_USERAUTH_FAILURE, strlen('keyboard-interactive'), 'keyboard-interactive', 0);
+        // a request that has no prompts is answered without anything being needed from the caller
+        $request = pack('CN4', NET_SSH2_MSG_USERAUTH_INFO_REQUEST, 0, 0, 0, 0);
+        $success = pack('C', NET_SSH2_MSG_USERAUTH_SUCCESS);
+
+        $ssh = $this->getMockBuilder('phpseclib\Net\SSH2')
+            ->disableOriginalConstructor()
+            ->setMethods(array('__destruct', '_send_binary_packet'))
+            ->getMock();
+        $depths = array();
+        $ssh->expects($this->atLeastOnce())
+            ->method('_send_binary_packet')
+            ->will($this->returnCallback(function ($data) use (&$depths) {
+                if (ord($data[0]) == NET_SSH2_MSG_USERAUTH_INFO_RESPONSE) {
+                    $depths[] = count(debug_backtrace());
+                }
+                return true;
+            }));
+        $server = $this->connectForLogin($ssh, array_merge(array($failure), array_fill(0, 20, $request), array($success)));
+
+        $this->assertTrue($ssh->login('user', array('Password' => 'password')));
+        $this->assertCount(20, $depths);
+        // if every request that's answered added to the call stack each response would be sent from one call deeper
+        $this->assertSame(min($depths), max($depths));
+    }
+
+    public function testTooManyKeyboardInteractiveRequests()
+    {
+        self::requireInternals('phpseclib\Net\SSH2');
+
+        // the NET_SSH2_MSG_* constants are defined by the constructor
+        new SSH2('localhost');
+
+        // the server refuses the password and has the client use keyboard-interactive authentication instead
+        $failure = pack('CNa*C', NET_SSH2_MSG_USERAUTH_FAILURE, strlen('keyboard-interactive'), 'keyboard-interactive', 0);
+        $request = pack('CN4', NET_SSH2_MSG_USERAUTH_INFO_REQUEST, 0, 0, 0, 0);
+        $success = pack('C', NET_SSH2_MSG_USERAUTH_SUCCESS);
+
+        foreach (array(32 => true, 33 => false) as $requests => $expected) {
+            $ssh = new SSH2('localhost');
+            $server = $this->connectForLogin($ssh, array_merge(array($failure, $failure), array_fill(0, $requests, $request), array($success)));
+
+            $this->userErrors = array();
+            set_error_handler(array($this, 'recordUserError'));
+            $result = $ssh->login('user', 'password');
+            restore_error_handler();
+
+            if ($expected) {
+                $this->assertTrue($result);
+                $this->assertSame(array(), $this->userErrors);
+            } else {
+                $this->assertFalse($result);
+                $this->assertSame(array('Too many keyboard-interactive requests'), $this->userErrors);
+                $this->assertFalse($ssh->isConnected());
+            }
+        }
+    }
+
     public function testGetTimeout()
     {
         $ssh = new SSH2('localhost');
