@@ -10,6 +10,7 @@ use phpseclib4\Exception\ConnectionClosedException;
 use phpseclib4\Exception\FileSystemException;
 use phpseclib4\Exception\InvalidStateException;
 use phpseclib4\Exception\TimeoutException;
+use phpseclib4\Exception\UnexpectedSFTPPacketException;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Net\SFTP;
 use phpseclib4\Net\SFTP\Attribute;
@@ -546,6 +547,58 @@ final class SFTPUnitTest extends PhpseclibTestCase
 
         $this->assertSame(5, $sftp->stat('dir/file.txt')['size']);
         $this->assertStringEndsWith(Strings::packSSH2('s', './dir/file.txt'), end($sftp->sent));
+    }
+
+    public function testGetStopsAtRepliesToRequestsThatWereNotSent(): void
+    {
+        self::requireInternals(SFTP::class);
+
+        $sftp = new class extends SFTP {
+            /**
+             * SFTP packets waiting to be read
+             *
+             * @var list<string>
+             */
+            public array $responses = [];
+
+            public function __construct()
+            {
+                parent::__construct('localhost');
+
+                // what logging in and starting the SFTP subsystem would have set up
+                $this->bitmap = SSH2::MASK_LOGIN;
+                (new \ReflectionProperty(SFTP::class, 'pwd'))->setValue($this, '/home/test');
+                (new \ReflectionProperty(SFTP::class, 'version'))->setValue($this, 3);
+                (new \ReflectionProperty(SFTP::class, 'use_request_id'))->setValue($this, true);
+            }
+
+            protected function send_channel_packet(int $client_channel, string $data): void
+            {
+            }
+
+            protected function get_channel_packet(int $client_channel, bool $skip_extended = false): string
+            {
+                if (!count($this->responses)) {
+                    throw new \UnexpectedValueException('No SFTP packet to read');
+                }
+                return array_shift($this->responses);
+            }
+        };
+
+        // the reply to OPEN, and then replies that have none of the request ids that get() uses
+        $sftp->responses[] = pack('NCN', 15, PacketType::HANDLE, 1) . Strings::packSSH2('s', 'handle');
+        for ($i = 0; $i < 100; $i++) {
+            $sftp->responses[] = pack('NCN4', 17, PacketType::STATUS, 1000 + $i, StatusCode::OK, 0, 0);
+        }
+
+        try {
+            $sftp->get('file.txt');
+            $this->fail('Expected the replies to be rejected');
+        } catch (UnexpectedSFTPPacketException $e) {
+            $this->assertSame('Unexpected SFTP request id', $e->getMessage());
+        }
+        // get() sends 32 requests at a time
+        $this->assertCount(68, $sftp->responses, 'Failed asserting that get() reads no more replies than it sent requests');
     }
 
     /**
