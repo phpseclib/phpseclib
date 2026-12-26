@@ -66,7 +66,7 @@
         "php-parallel-lint/php-parallel-lint": "1.4.0",
         "phpstan/phpstan": "2.4.0",
         "phpstan/phpstan-phpunit": "2.1.11",
-        "phpunit/phpunit": "13.5.2",
+        "phpunit/phpunit": "13.5.4",
         "rector/rector": "2.9.7",
         "slevomat/coding-standard": "8.32.0",
         "squizlabs/php_codesniffer": "4.0.4"
