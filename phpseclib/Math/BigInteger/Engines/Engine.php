@@ -1103,19 +1103,21 @@ abstract class Engine implements \JsonSerializable, \Stringable
             '\\phpseclib4\\Math\\BigInteger\\Engines\\' . static::ENGINE_DIR . '\\DefaultEngine' :
             static::$modexpEngine[static::class];
         if (method_exists($fqengine, 'generateCustomReduction')) {
-            $func = $fqengine::generateCustomReduction($this, static::class);
-            return eval('return function(' . static::class . ' $x) use ($func, $class) {
-                $r = new $class();
-                $r->value = $func($x->value);
-                return $r;
-            };');
+            $reduce = $fqengine::generateCustomReduction($this, $class);
+        } else {
+            $n = $this->value;
+            $reduce = static fn (array|string $x): array|string => $fqengine::reduce($x, $n, $class);
         }
-        $n = $this->value;
-        return eval('return function(' . static::class . ' $x) use ($n, $fqengine, $class) {
-            $r = new $class();
-            $r->value = $fqengine::reduce($x->value, $n, $class);
+
+        return static function (Engine $x) use ($reduce): Engine {
+            // the engines' values can't be mixed
+            if (!$x instanceof static) {
+                throw new \TypeError(static::class . ' expected, ' . $x::class . ' given');
+            }
+            $r = new static();
+            $r->value = $reduce($x->value);
             return $r;
-        };');
+        };
     }
 
     /**

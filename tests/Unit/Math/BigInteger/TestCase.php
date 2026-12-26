@@ -24,6 +24,7 @@ use phpseclib4\Tests\PhpseclibTestCase;
 
 use function array_map;
 use function chr;
+use function hash;
 use function in_array;
 use function method_exists;
 use function print_r;
@@ -33,6 +34,7 @@ use function str_repeat;
 use function strlen;
 use function strtoupper;
 use function strval;
+use function substr;
 use function unserialize;
 
 abstract class TestCase extends PhpseclibTestCase
@@ -875,6 +877,26 @@ E252896950917476ECE5E8FC27D5F053D6018D91B502C4787558A002B9283DA7', 16);
         $this->assertSame('243', (string) $reduce($this->getInstance(243)));
     }
 
+    public function testRecurringModuloFunctionWithKnownRemainders(): void
+    {
+        // in hex digits, for moduli with an odd and an even number of 26-bit and 31-bit limbs
+        foreach ([1, 4, 13, 26, 31, 32, 38, 39, 46, 47, 64, 65, 96, 130] as $length) {
+            $digits = str_repeat(hash('sha512', "modulus $length"), 3);
+            foreach (['f' . substr($digits, 1, $length - 1), str_repeat('f', $length), '8' . str_repeat('0', $length - 1)] as $modulus) {
+                $m = $this->getInstance($modulus, 16);
+                $reduce = $m->createRecurringModuloFunction();
+                foreach ([$this->getInstance(), $m->subtract($this->getInstance(1))] as $remainder) {
+                    foreach ([0, 1, $length - 1, $length, 2 * $length] as $size) {
+                        foreach ([substr($digits, 0, $size), str_repeat('f', $size)] as $quotient) {
+                            $x = $this->getInstance($quotient, 16)->multiply($m)->add($remainder);
+                            $this->assertSame($remainder->toHex(), $reduce($x)->toHex(), "$quotient * $modulus + $remainder");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     public function testRecurringModuloFunctionEvalBarrett(): void
     {
         $class = static::getStaticClass();
@@ -889,6 +911,7 @@ E252896950917476ECE5E8FC27D5F053D6018D91B502C4787558A002B9283DA7', 16);
 
         try {
             $this->testRecurringModuloFunction();
+            $this->testRecurringModuloFunctionWithKnownRemainders();
         } finally {
             // restore whatever modular exponentiation engine this test class uses
             static::setUpBeforeClass();

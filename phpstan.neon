@@ -54,7 +54,7 @@ parameters:
             identifier: property.notFound
             rawMessage: 'Access to an undefined property phpseclib4\Math\BigInteger\Engines\Engine::$value.'
             path: phpseclib/Math/BigInteger/Engines/Engine.php
-            count: 16
+            count: 18
         -
             identifier: property.notFound
             rawMessage: 'Access to an undefined property T of phpseclib4\Math\BigInteger\Engines\Engine::$value.'
