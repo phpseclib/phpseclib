@@ -394,6 +394,20 @@ abstract class SymmetricKey
     protected \Closure $inline_crypt;
 
     /**
+     * The function that $inline_crypt has compiled for encrypt(), if any
+     *
+     * @see self::createInlineCryptFunction()
+     */
+    private ?\Closure $inline_encrypt = null;
+
+    /**
+     * The function that $inline_crypt has compiled for decrypt(), if any
+     *
+     * @see self::createInlineCryptFunction()
+     */
+    private ?\Closure $inline_decrypt = null;
+
+    /**
      * If OpenSSL can be used in ECB but not in CTR we can emulate CTR
      *
      * @see self::openssl_ctr_process()
@@ -1071,7 +1085,7 @@ abstract class SymmetricKey
         }
 
         if ($this->engine === self::ENGINE_EVAL) {
-            $inline = $this->inline_crypt;
+            $inline = $this->inline_encrypt ?? $this->inline_crypt;
             return $inline('encrypt', $plaintext, $this);
         }
 
@@ -1403,7 +1417,7 @@ abstract class SymmetricKey
         }
 
         if ($this->engine === self::ENGINE_EVAL) {
-            $inline = $this->inline_crypt;
+            $inline = $this->inline_decrypt ?? $this->inline_crypt;
             return $inline('decrypt', $ciphertext, $this);
         }
 
@@ -2777,26 +2791,36 @@ abstract class SymmetricKey
                     ';
         }
 
-        $code = <<<PHP
-            return static function (string \$_action, string \$_text, self \$self): string
-            {
-                {$init_crypt}
-                if (\$_action === 'encrypt') {
-                    {$encrypt}
-                } else {
-                    {$decrypt}
-                }
-            };
-            PHP;
-        // binding the function to $this would keep the cipher in memory and make its clones use its IV
-        $code = str_replace('this->', 'self->', $code);
+        $code = ['encrypt' => $init_crypt . $encrypt, 'decrypt' => $init_crypt . $decrypt];
 
-        // Before discrediting this, please read the following:
-        // @see https://github.com/phpseclib/phpseclib/issues/1293
-        // @see https://github.com/phpseclib/phpseclib/pull/1143
-        $func = eval($code);
+        // clones share these references, so a function that one of them compiles is there for all of them
+        /** @var array{encrypt: ?\Closure, decrypt: ?\Closure} $functions */
+        $functions = ['encrypt' => null, 'decrypt' => null];
+        $this->inline_encrypt = &$functions['encrypt'];
+        $this->inline_decrypt = &$functions['decrypt'];
 
-        return \Closure::bind($func, null, static::class);
+        return static function (string $action, string $text, self $cipher) use (&$code, &$functions): string {
+            if (!isset($functions[$action])) {
+                // binding the function to $this would keep the cipher in memory and make its clones use its IV
+                $body = str_replace('this->', 'self->', $code[$action]);
+
+                // Before discrediting this, please read the following:
+                // @see https://github.com/phpseclib/phpseclib/issues/1293
+                // @see https://github.com/phpseclib/phpseclib/pull/1143
+                $func = eval(<<<PHP
+                    return static function (string \$_action, string \$_text, self \$self): string
+                    {
+                        {$body}
+                    };
+                    PHP
+                );
+
+                $functions[$action] = \Closure::bind($func, null, $cipher::class);
+                unset($code[$action]);
+            }
+
+            return $functions[$action]($action, $text, $cipher);
+        };
     }
 
     /**
