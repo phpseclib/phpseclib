@@ -883,6 +883,15 @@ class Net_SSH2
     var $keyboard_requests_responses = array();
 
     /**
+     * Number of keyboard-interactive requests received since login() was called
+     *
+     * @see self::_keyboard_interactive_process_helper()
+     * @var int
+     * @access private
+     */
+    var $keyboard_interactive_requests = 0;
+
+    /**
      * Banner Message
      *
      * Quoting from the RFC, "in some jurisdictions, sending a warning message before
@@ -2490,6 +2499,8 @@ class Net_SSH2
             $this->auth[] = $args;
         }
 
+        $this->keyboard_interactive_requests = 0;
+
         // try logging with 'none' as an authentication method first since that's what
         // PuTTY does
         if (substr($this->server_identifier, 0, 15) != 'SSH-2.0-CoreFTP' && $this->auth_methods_to_continue === null) {
@@ -2869,6 +2880,26 @@ class Net_SSH2
     {
         $responses = func_get_args();
 
+        // _keyboard_interactive_process_helper() returns null once it has answered a request. if it were to call itself
+        // instead the call stack would grow with every request and a server could make PHP run out of memory
+        do {
+            $result = $this->_keyboard_interactive_process_helper($responses);
+            $responses = array();
+        } while ($result === null);
+
+        return $result;
+    }
+
+    /**
+     * Handle a keyboard-interactive request or the message that ends the exchange
+     *
+     * @see self::_keyboard_interactive_process()
+     * @param array $responses
+     * @return bool|null null if a request has been answered and the server's reply should be gotten
+     * @access private
+     */
+    function _keyboard_interactive_process_helper($responses)
+    {
         if (strlen($this->last_interactive_response)) {
             $response = $this->last_interactive_response;
         } else {
@@ -2887,6 +2918,13 @@ class Net_SSH2
 
         switch ($type) {
             case NET_SSH2_MSG_USERAUTH_INFO_REQUEST:
+                $this->keyboard_interactive_requests++;
+                // there's no reason for a server to send lots of these
+                if ($this->keyboard_interactive_requests > 32) {
+                    user_error('Too many keyboard-interactive requests');
+                    return $this->_disconnect(NET_SSH2_DISCONNECT_PROTOCOL_ERROR);
+                }
+
                 if (strlen($response) < 4) {
                     return false;
                 }
@@ -2971,9 +3009,7 @@ class Net_SSH2
                    SSH_MSG_USERAUTH_SUCCESS, SSH_MSG_USERAUTH_FAILURE, or another
                    SSH_MSG_USERAUTH_INFO_REQUEST message.
                 */
-                // maybe phpseclib should force close the connection after x request / responses?  unless something like that is done
-                // there could be an infinite loop of request / responses.
-                return $this->_keyboard_interactive_process();
+                return null;
             case NET_SSH2_MSG_USERAUTH_SUCCESS:
                 return true;
             case NET_SSH2_MSG_USERAUTH_FAILURE:
