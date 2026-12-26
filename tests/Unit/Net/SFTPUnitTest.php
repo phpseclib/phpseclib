@@ -39,6 +39,59 @@ class SFTPUnitTest extends PhpseclibTestCase
         );
     }
 
+    public function testGetStopsAtReadThatTimesOut()
+    {
+        self::requireInternals(SFTP::class);
+
+        $sftp = new ChannelSFTP();
+
+        try {
+            $sftp->get('file.txt');
+        } catch (TimeoutException $e) {
+        }
+        $this->assertTrue(isset($e), 'Failed asserting that get() timed out');
+        $this->assertSame(NET_SFTP_QUEUE_SIZE, $sftp->reads, 'Failed asserting that get() does not send more requests');
+        $this->assertSame(1, $sftp->timeouts);
+    }
+
+    public function testGetStopsAtRemainingReplyThatTimesOut()
+    {
+        self::requireInternals(SFTP::class);
+
+        $sftp = new ChannelSFTP();
+        // the first request is replied to with SSH_FX_EOF and an empty error message and language tag
+        $sftp->replies = [pack('NCN4', 17, NET_SFTP_STATUS, 0, NET_SFTP_STATUS_EOF, 0, 0)];
+
+        try {
+            $sftp->get('file.txt');
+        } catch (TimeoutException $e) {
+        }
+        $this->assertTrue(isset($e), 'Failed asserting that get() timed out');
+        $this->assertSame(1, $sftp->timeouts);
+    }
+
+    public function testGetStopsAtRepliesToRequestsThatWereNotSent()
+    {
+        self::requireInternals(SFTP::class);
+
+        $sftp = new ChannelSFTP();
+        // none of these replies has a request id that get() uses
+        for ($i = 0; $i < 100; $i++) {
+            $sftp->replies[] = pack('NCN4', 17, NET_SFTP_STATUS, 1000 + $i, NET_SFTP_STATUS_OK, 0, 0);
+        }
+
+        try {
+            $sftp->get('file.txt');
+        } catch (\UnexpectedValueException $e) {
+        }
+        $this->assertTrue(isset($e), 'Failed asserting that get() rejected the replies');
+        $this->assertCount(
+            100 - NET_SFTP_QUEUE_SIZE,
+            $sftp->responses,
+            'Failed asserting that get() reads no more replies than it sent requests'
+        );
+    }
+
     public function testGetWithShortReads()
     {
         self::requireInternals(SFTP::class);
@@ -457,6 +510,81 @@ class FakeSFTP extends SFTP
     private function respond($type, $data)
     {
         $this->responses[] = pack('NCa*', strlen($data) + 1, $type, $data);
+    }
+}
+
+/**
+ * Answers SFTP requests on the SSH channel from memory instead of a server. OPEN gets a handle, and the first READ gets
+ * everything in $replies. Once nothing is left to read, reading times out.
+ */
+class ChannelSFTP extends SFTP
+{
+    /**
+     * SFTP packets that are sent in reply to the first READ
+     *
+     * @var string[]
+     */
+    public $replies = [];
+
+    /**
+     * Number of READ requests that were sent
+     *
+     * @var int
+     */
+    public $reads = 0;
+
+    /**
+     * Number of times that reading timed out
+     *
+     * @var int
+     */
+    public $timeouts = 0;
+
+    /**
+     * SFTP packets waiting to be read
+     *
+     * @var string[]
+     */
+    public $responses = [];
+
+    public function __construct()
+    {
+        parent::__construct('localhost');
+
+        // what logging in and starting the SFTP subsystem would have set up
+        $this->bitmap = SSH2::MASK_LOGIN;
+        $this->channel_status[self::CHANNEL] = NET_SSH2_MSG_CHANNEL_DATA;
+        $init = \Closure::bind(function () {
+            $this->pwd = '/home/test';
+            $this->version = 3;
+            $this->use_request_id = true;
+        }, $this, SFTP::class);
+        $init();
+    }
+
+    protected function send_channel_packet($client_channel, $data)
+    {
+        // with request ids, an SFTP packet is its length, its type, its request id and its payload
+        $type = ord($data[4]);
+        if ($type == NET_SFTP_OPEN) {
+            $this->responses[] = pack('NCN2a*', 15, NET_SFTP_HANDLE, 1, 6, 'handle');
+            return;
+        }
+        if ($type == NET_SFTP_READ && ++$this->reads > 2 * NET_SFTP_QUEUE_SIZE) {
+            throw new \UnexpectedValueException('Too many SSH_FXP_READ requests were sent');
+        }
+        $this->responses = array_merge($this->responses, $this->replies);
+        $this->replies = [];
+    }
+
+    protected function get_channel_packet($client_channel, $skip_extended = false)
+    {
+        if (!count($this->responses)) {
+            $this->timeouts++;
+            $this->is_timeout = true;
+            return true;
+        }
+        return array_shift($this->responses);
     }
 }
 

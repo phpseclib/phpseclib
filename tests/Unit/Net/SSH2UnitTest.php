@@ -155,6 +155,79 @@ class SSH2UnitTest extends PhpseclibTestCase
         $this->assertSame($ssh, SSH2::getConnectionByResourceId($ssh->getResourceId()));
     }
 
+    /**
+     * @param SSH2 $ssh
+     * @param string[] $payloads the packets the server sends once the client has asked for the ssh-userauth service
+     * @return resource the server's end of the connection
+     */
+    private function connectForLogin($ssh, array $payloads)
+    {
+        self::requireInternals(SSH2::class);
+
+        self::setVar($ssh, 'bitmap', SSH2::MASK_CONSTRUCTOR | SSH2::MASK_CONNECTED);
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        list($client, $server) = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        // SSH_MSG_SERVICE_ACCEPT
+        array_unshift($payloads, pack('CNa*', 6, strlen('ssh-userauth'), 'ssh-userauth'));
+        self::writePackets($server, $payloads);
+        self::setVar($ssh, 'fsock', $client);
+        self::setVar($ssh, 'curTimeout', 5);
+
+        return $server;
+    }
+
+    public function testKeyboardInteractiveRequestsDontGrowCallStack()
+    {
+        // the NET_SSH2_MSG_* constants are defined by the constructor
+        new SSH2('localhost');
+
+        $failure = pack('CNa*C', NET_SSH2_MSG_USERAUTH_FAILURE, strlen('keyboard-interactive'), 'keyboard-interactive', 0);
+        // a request that has no prompts is answered without anything being needed from the caller
+        $request = pack('CN4', NET_SSH2_MSG_USERAUTH_INFO_REQUEST, 0, 0, 0, 0);
+        $success = pack('C', NET_SSH2_MSG_USERAUTH_SUCCESS);
+
+        $ssh = $this->createPartialSSHMock(['__destruct', 'send_binary_packet']);
+        $depths = [];
+        $ssh->expects($this->atLeastOnce())
+            ->method('send_binary_packet')
+            ->willReturnCallback(function ($data) use (&$depths) {
+                if (ord($data[0]) == NET_SSH2_MSG_USERAUTH_INFO_RESPONSE) {
+                    $depths[] = count(debug_backtrace());
+                }
+            });
+        $server = $this->connectForLogin($ssh, array_merge([$failure], array_fill(0, 20, $request), [$success]));
+
+        $this->assertTrue($ssh->login('user', ['Password' => 'password']));
+        $this->assertCount(20, $depths);
+        // if every request that's answered added to the call stack each response would be sent from one call deeper
+        $this->assertSame(min($depths), max($depths));
+    }
+
+    public function testTooManyKeyboardInteractiveRequests()
+    {
+        // the NET_SSH2_MSG_* constants are defined by the constructor
+        new SSH2('localhost');
+
+        // the server refuses the password and has the client use keyboard-interactive authentication instead
+        $failure = pack('CNa*C', NET_SSH2_MSG_USERAUTH_FAILURE, strlen('keyboard-interactive'), 'keyboard-interactive', 0);
+        $request = pack('CN4', NET_SSH2_MSG_USERAUTH_INFO_REQUEST, 0, 0, 0, 0);
+        $success = pack('C', NET_SSH2_MSG_USERAUTH_SUCCESS);
+
+        $ssh = new SSH2('localhost');
+        $server = $this->connectForLogin($ssh, array_merge([$failure, $failure], array_fill(0, 32, $request), [$success]));
+        $this->assertTrue($ssh->login('user', 'password'));
+
+        $ssh = new SSH2('localhost');
+        $server = $this->connectForLogin($ssh, array_merge([$failure, $failure], array_fill(0, 33, $request), [$success]));
+        try {
+            $ssh->login('user', 'password');
+            $this->fail('UnexpectedValueException should have been thrown');
+        } catch (\UnexpectedValueException $e) {
+            $this->assertSame('Too many keyboard-interactive requests', $e->getMessage());
+        }
+        $this->assertFalse($ssh->isConnected());
+    }
+
     public function testReadUnauthenticated()
     {
         $this->expectException(InsufficientSetupException::class);
