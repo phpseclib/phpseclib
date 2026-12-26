@@ -1557,6 +1557,29 @@ class Crypt_RSA
                                 $parallelism = trim(preg_replace('#Argon2-Parallelism: (\d+)#', '$1', $key[$offset++]));
                                 $salt = pack('H*', trim(preg_replace('#Argon2-Salt: ([0-9a-f]+)#', '$1', $key[$offset++])));
 
+                                // libsodium aims to be secure by default. avoiding resource exhaustion isn't one of its aims:
+                                // the parameters that control how much memory and time Argon2 uses have to be set explicitly
+                                // and libsodium accepts whatever's asked for, so long as it's valid. with PuTTY keys, however,
+                                // those parameters are read from the key, so whoever made the key decides how much work
+                                // loading it takes. libsodium also allocates the memory outside of PHP's memory_limit.
+                                //
+                                // PuTTY defaults to 8MiB of memory and however many passes it can do in 100ms. 256MiB is
+                                // libsodium's own "moderate" memory limit and limiting memory (in KiB) * passes to 16GiB
+                                // allows up to 2048 passes at 8MiB.
+                                //
+                                // the lower limits are libsodium's own: at least 8KiB of memory and at least one pass (three
+                                // for Argon2i). libsodium would reject them anyway but only with "internal error".
+                                if (!preg_match('#^\d{1,10}$#', $memory) || !preg_match('#^\d{1,10}$#', $passes)) {
+                                    return false;
+                                }
+                                $minPasses = $flavour == SODIUM_CRYPTO_PWHASH_ALG_ARGON2I13 ? 3 : 1;
+                                if ($memory < 8 || $passes < $minPasses) {
+                                    return false;
+                                }
+                                if ($memory > 262144 || $memory * $passes > 16777216) {
+                                    return false;
+                                }
+
                                 $length = 80; // keylen + ivlen + mac_keylen
                                 $temp = sodium_crypto_pwhash($length, $this->password, $salt, $passes, $memory << 10, $flavour);
 
