@@ -163,10 +163,8 @@ abstract class Engine implements \JsonSerializable, \Stringable
         }
 
         if (is_int($x) || $x instanceof \GMP) {
-            $temp = new static("$x");
-            $this->value = $temp->value;
-            $this->is_negative = $temp->is_negative;
-            return;
+            $x = "$x";
+            $base = 10;
         }
 
         // '0' counts as empty() but when the base is 256 '0' is equal to ord('0') or 48

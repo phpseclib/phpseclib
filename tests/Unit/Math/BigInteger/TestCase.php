@@ -63,6 +63,21 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame('18446744073709551616', (string) $this->getInstance('0x10000000000000000', 16));
     }
 
+    public function testConstructorInteger(): void
+    {
+        $this->assertSame('0', (string) $this->getInstance());
+        $this->assertSame('-5', (string) $this->getInstance(-5));
+        $this->assertSame((string) PHP_INT_MAX, (string) $this->getInstance(PHP_INT_MAX));
+        $this->assertSame((string) PHP_INT_MIN, (string) $this->getInstance(PHP_INT_MIN));
+
+        // the base only applies to strings
+        foreach ([2, 16, 256, -256] as $base) {
+            $this->assertSame('0', (string) $this->getInstance(0, $base));
+            $this->assertSame('110', (string) $this->getInstance(110, $base));
+            $this->assertSame('-110', (string) $this->getInstance(-110, $base));
+        }
+    }
+
     public function testConstructorBase256(): void
     {
         $this->assertSame('-128', (string) $this->getInstance("\x80", -256));
