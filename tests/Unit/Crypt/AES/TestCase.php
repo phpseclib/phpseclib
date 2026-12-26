@@ -225,6 +225,7 @@ abstract class TestCase extends PhpseclibTestCase
             [3, 6, 7, 16], // partial block + full size block
             [16, 3, 6, 7],
             [8, 24], // a partial block, then the rest of that block and a full block in one call
+            [3, 0, 29], // an empty message with a partial block pending, then the rest of that block and a full one
             // a few others just for fun
             [32,32],
             [31,31],

@@ -2405,36 +2405,25 @@ abstract class SymmetricKey
                 break;
             case self::MODE_CTR:
                 $encrypt = $init_encrypt . '
-                    $_ciphertext = "";
-                    $_plaintext_len = strlen($_text);
+                    $_len = strlen($_text);
                     $_xor = $this->encryptIV;
                     $_buffer = &$this->enbuffer;
+                    $_ciphertext = "";
+                    $_i = 0;
                     if (strlen($_buffer["ciphertext"])) {
-                        for ($_i = 0; $_i < $_plaintext_len; $_i+= ' . $block_size . ') {
-                            $_block = substr($_text, $_i, ' . $block_size . ');
-                            if (strlen($_block) > strlen($_buffer["ciphertext"])) {
-                                $in = $_xor;
-                                ' . $encrypt_block . '
-                                \phpseclib4\Common\Functions\Strings::increment_str($_xor);
-                                $_buffer["ciphertext"].= $in;
-                            }
-                            $_key = \phpseclib4\Common\Functions\Strings::shift($_buffer["ciphertext"], ' . $block_size . ');
-                            $_ciphertext.= $_block ^ $_key;
-                        }
-                    } else {
-                        for ($_i = 0; $_i < $_plaintext_len; $_i+= ' . $block_size . ') {
-                            $_block = substr($_text, $_i, ' . $block_size . ');
-                            $in = $_xor;
-                            ' . $encrypt_block . '
-                            \phpseclib4\Common\Functions\Strings::increment_str($_xor);
-                            $_key = $in;
-                            $_ciphertext.= $_block ^ $_key;
-                        }
+                        $_ciphertext = $_text ^ \phpseclib4\Common\Functions\Strings::shift($_buffer["ciphertext"], $_len);
+                        $_i = strlen($_ciphertext);
+                    }
+                    for (; $_i < $_len; $_i+= ' . $block_size . ') {
+                        $in = $_xor;
+                        ' . $encrypt_block . '
+                        \phpseclib4\Common\Functions\Strings::increment_str($_xor);
+                        $_ciphertext.= substr($_text, $_i, ' . $block_size . ') ^ $in;
                     }
                     if ($this->continuousBuffer) {
                         $this->encryptIV = $_xor;
-                        if ($_start = $_plaintext_len % ' . $block_size . ') {
-                            $_buffer["ciphertext"] = substr($_key, $_start) . $_buffer["ciphertext"];
+                        if ($_i > $_len) {
+                            $_buffer["ciphertext"] = substr($in, $_len - $_i);
                         }
                     }
 
@@ -2442,37 +2431,25 @@ abstract class SymmetricKey
                 ';
 
                 $decrypt = $init_encrypt . '
-                    $_plaintext = "";
-                    $_ciphertext_len = strlen($_text);
+                    $_len = strlen($_text);
                     $_xor = $this->decryptIV;
                     $_buffer = &$this->debuffer;
-
+                    $_plaintext = "";
+                    $_i = 0;
                     if (strlen($_buffer["ciphertext"])) {
-                        for ($_i = 0; $_i < $_ciphertext_len; $_i+= ' . $block_size . ') {
-                            $_block = substr($_text, $_i, ' . $block_size . ');
-                            if (strlen($_block) > strlen($_buffer["ciphertext"])) {
-                                $in = $_xor;
-                                ' . $encrypt_block . '
-                                \phpseclib4\Common\Functions\Strings::increment_str($_xor);
-                                $_buffer["ciphertext"].= $in;
-                            }
-                            $_key = \phpseclib4\Common\Functions\Strings::shift($_buffer["ciphertext"], ' . $block_size . ');
-                            $_plaintext.= $_block ^ $_key;
-                        }
-                    } else {
-                        for ($_i = 0; $_i < $_ciphertext_len; $_i+= ' . $block_size . ') {
-                            $_block = substr($_text, $_i, ' . $block_size . ');
-                            $in = $_xor;
-                            ' . $encrypt_block . '
-                            \phpseclib4\Common\Functions\Strings::increment_str($_xor);
-                            $_key = $in;
-                            $_plaintext.= $_block ^ $_key;
-                        }
+                        $_plaintext = $_text ^ \phpseclib4\Common\Functions\Strings::shift($_buffer["ciphertext"], $_len);
+                        $_i = strlen($_plaintext);
+                    }
+                    for (; $_i < $_len; $_i+= ' . $block_size . ') {
+                        $in = $_xor;
+                        ' . $encrypt_block . '
+                        \phpseclib4\Common\Functions\Strings::increment_str($_xor);
+                        $_plaintext.= substr($_text, $_i, ' . $block_size . ') ^ $in;
                     }
                     if ($this->continuousBuffer) {
                         $this->decryptIV = $_xor;
-                        if ($_start = $_ciphertext_len % ' . $block_size . ') {
-                            $_buffer["ciphertext"] = substr($_key, $_start) . $_buffer["ciphertext"];
+                        if ($_i > $_len) {
+                            $_buffer["ciphertext"] = substr($in, $_len - $_i);
                         }
                     }
 
@@ -2665,72 +2642,46 @@ abstract class SymmetricKey
                 break;
             case self::MODE_OFB:
                 $encrypt = $init_encrypt . '
-                    $_ciphertext = "";
-                    $_plaintext_len = strlen($_text);
-                    $_xor = $this->encryptIV;
+                    $_len = strlen($_text);
+                    $in = $this->encryptIV;
                     $_buffer = &$this->enbuffer;
-
+                    $_ciphertext = "";
+                    $_i = 0;
                     if (strlen($_buffer["xor"])) {
-                        for ($_i = 0; $_i < $_plaintext_len; $_i+= ' . $block_size . ') {
-                            $_block = substr($_text, $_i, ' . $block_size . ');
-                            if (strlen($_block) > strlen($_buffer["xor"])) {
-                                $in = $_xor;
-                                ' . $encrypt_block . '
-                                $_xor = $in;
-                                $_buffer["xor"].= $_xor;
-                            }
-                            $_key = \phpseclib4\Common\Functions\Strings::shift($_buffer["xor"], ' . $block_size . ');
-                            $_ciphertext.= $_block ^ $_key;
-                        }
-                    } else {
-                        for ($_i = 0; $_i < $_plaintext_len; $_i+= ' . $block_size . ') {
-                            $in = $_xor;
-                            ' . $encrypt_block . '
-                            $_xor = $in;
-                            $_ciphertext.= substr($_text, $_i, ' . $block_size . ') ^ $_xor;
-                        }
-                        $_key = $_xor;
+                        $_ciphertext = $_text ^ \phpseclib4\Common\Functions\Strings::shift($_buffer["xor"], $_len);
+                        $_i = strlen($_ciphertext);
+                    }
+                    for (; $_i < $_len; $_i+= ' . $block_size . ') {
+                        ' . $encrypt_block . '
+                        $_ciphertext.= substr($_text, $_i, ' . $block_size . ') ^ $in;
                     }
                     if ($this->continuousBuffer) {
-                        $this->encryptIV = $_xor;
-                        if ($_start = $_plaintext_len % ' . $block_size . ') {
-                             $_buffer["xor"] = substr($_key, $_start) . $_buffer["xor"];
+                        $this->encryptIV = $in;
+                        if ($_i > $_len) {
+                            $_buffer["xor"] = substr($in, $_len - $_i);
                         }
                     }
                     return $_ciphertext;
                     ';
 
                 $decrypt = $init_encrypt . '
-                    $_plaintext = "";
-                    $_ciphertext_len = strlen($_text);
-                    $_xor = $this->decryptIV;
+                    $_len = strlen($_text);
+                    $in = $this->decryptIV;
                     $_buffer = &$this->debuffer;
-
+                    $_plaintext = "";
+                    $_i = 0;
                     if (strlen($_buffer["xor"])) {
-                        for ($_i = 0; $_i < $_ciphertext_len; $_i+= ' . $block_size . ') {
-                            $_block = substr($_text, $_i, ' . $block_size . ');
-                            if (strlen($_block) > strlen($_buffer["xor"])) {
-                                $in = $_xor;
-                                ' . $encrypt_block . '
-                                $_xor = $in;
-                                $_buffer["xor"].= $_xor;
-                            }
-                            $_key = \phpseclib4\Common\Functions\Strings::shift($_buffer["xor"], ' . $block_size . ');
-                            $_plaintext.= $_block ^ $_key;
-                        }
-                    } else {
-                        for ($_i = 0; $_i < $_ciphertext_len; $_i+= ' . $block_size . ') {
-                            $in = $_xor;
-                            ' . $encrypt_block . '
-                            $_xor = $in;
-                            $_plaintext.= substr($_text, $_i, ' . $block_size . ') ^ $_xor;
-                        }
-                        $_key = $_xor;
+                        $_plaintext = $_text ^ \phpseclib4\Common\Functions\Strings::shift($_buffer["xor"], $_len);
+                        $_i = strlen($_plaintext);
+                    }
+                    for (; $_i < $_len; $_i+= ' . $block_size . ') {
+                        ' . $encrypt_block . '
+                        $_plaintext.= substr($_text, $_i, ' . $block_size . ') ^ $in;
                     }
                     if ($this->continuousBuffer) {
-                        $this->decryptIV = $_xor;
-                        if ($_start = $_ciphertext_len % ' . $block_size . ') {
-                             $_buffer["xor"] = substr($_key, $_start) . $_buffer["xor"];
+                        $this->decryptIV = $in;
+                        if ($_i > $_len) {
+                            $_buffer["xor"] = substr($in, $_len - $_i);
                         }
                     }
                     return $_plaintext;
