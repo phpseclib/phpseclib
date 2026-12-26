@@ -44,6 +44,7 @@ use phpseclib4\Math\BigInteger;
 
 use function count;
 use function defined;
+use function in_array;
 use function is_int;
 use function openssl_error_string;
 use function openssl_pkey_export;
@@ -283,8 +284,14 @@ abstract class DSA extends AsymmetricKey
         if ($p->getLength() > 10000) {
             throw new ResourceLimitException('Values of p larger than 10000 bits are not supported');
         }
-        if ($q->getLength() > 256) {
+        $qLength = $q->getLength();
+        if ($qLength > 256) {
             throw new ResourceLimitException('Values of q larger than 256 bits are not supported');
+        }
+        // in addition to dsa_ossl.c, the only sizes mentioned FIPS 186-4 section 4.2 are 160, 224 and 256 bits:
+        // https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.186-4.pdf#page=25
+        if (!in_array($qLength, [160, 224, 256], true)) {
+            throw new KeyConstraintException('q must be 160, 224 or 256 bits');
         }
 
         if (!isset($components['x']) && !isset($components['y'])) {

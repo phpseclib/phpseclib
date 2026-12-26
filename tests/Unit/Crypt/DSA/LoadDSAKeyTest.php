@@ -17,6 +17,7 @@ use phpseclib4\Crypt\DSA\Parameters;
 use phpseclib4\Crypt\DSA\PrivateKey;
 use phpseclib4\Crypt\DSA\PublicKey;
 use phpseclib4\Crypt\PublicKeyLoader;
+use phpseclib4\Exception\KeyConstraintException;
 use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Math\BigInteger;
@@ -408,6 +409,23 @@ Mf7Jz8+drwf9tboRi44=
     {
         $this->expectException(ResourceLimitException::class);
         DSA::loadFormat('Raw', self::rawKey(2048, 264));
+    }
+
+    /**
+     * OpenSSL only accepts q's of 160, 224 or 256 bits
+     */
+    public function testQSize(): void
+    {
+        foreach ([160, 224, 256] as $qBits) {
+            $this->assertInstanceOf(PublicKey::class, DSA::loadFormat('Raw', self::rawKey(2048, $qBits)));
+        }
+        foreach ([16, 128, 200] as $qBits) {
+            try {
+                DSA::loadFormat('Raw', self::rawKey(2048, $qBits));
+                $this->fail("A $qBits-bit q should have been rejected");
+            } catch (KeyConstraintException) {
+            }
+        }
     }
 
     /**
