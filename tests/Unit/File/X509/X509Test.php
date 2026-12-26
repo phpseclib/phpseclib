@@ -1431,6 +1431,28 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         $this->assertNull(self::callFunc(new X509(), 'fetchURL', [$url]));
     }
 
+    public function testURLFetchCallbackGetsIPv4ForIPv4MappedAddresses(): void
+    {
+        // IPv4-mapped IPv6 addresses connect to the IPv4 address in them, which PHP's FILTER_FLAG_NO_PRIV_RANGE
+        // and FILTER_FLAG_NO_RES_RANGE don't recognize, so the callback needs to see the IPv4 address
+        X509::setURLFetchCallback(function (string $host, string $ip, int $port, string $scheme): bool {
+            $this->urlFetches[] = $ip;
+            return false;
+        });
+        $tests = [
+            'http://[::ffff:127.0.0.1]/' => '127.0.0.1',
+            'http://[::ffff:7f00:1]/' => '127.0.0.1',
+            'http://[::FFFF:169.254.169.254]/' => '169.254.169.254',
+            'http://[::1]/' => '::1',
+            'http://127.0.0.1/' => '127.0.0.1',
+        ];
+        foreach ($tests as $url => $expected) {
+            $this->urlFetches = [];
+            $this->assertNull(self::callFunc(new X509(), 'fetchURL', [$url]));
+            $this->assertSame([$expected], $this->urlFetches, $url);
+        }
+    }
+
     public function testURLFetchMaxSize(): void
     {
         X509::setURLFetchCallback(fn (): bool => true);
