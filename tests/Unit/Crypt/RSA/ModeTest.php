@@ -116,6 +116,72 @@ k12yS6pCS3c+1wZ9cYFVtgfpSL4XpylLe9EnRT2GRVYCqUkR4AUeTuvnAgMBAAE=
         $this->assertTrue($rsa->verify($payload, $sig));
     }
 
+    public function testPSSSigsWithKeyOneBitOverByteBoundary()
+    {
+        // 529-bit modulus; the signature was created with OpenSSL
+        $rsa = new Crypt_RSA();
+        $rsa->loadKey('-----BEGIN PUBLIC KEY-----
+MF4wDQYJKoZIhvcNAQEBBQADTQAwSgJDAUrG40mEeGfzz0kod3SptGYRYwOs4mdn
+AK5089VzkGj++ZEzYXepxOuNx0SsJM0bT2tNuHFIcwUcuXCNXYrAKhPaZQIDAQAB
+-----END PUBLIC KEY-----');
+        $rsa->setHash('sha256');
+        $rsa->setSaltLength(32);
+        $rsa->setMGFHash('sha256');
+
+        $sig = pack('H*', '00d3667005d35e300e67aa7c0dba1923ebb8c733d8403a6e50a5c53595cb6f29473057ed77d29fa13695ff24a64b413a3afe743176' .
+            'bc0ee00090a2bbac4b141c454fd2');
+        // the encoded message starts with 0x01 instead of 0x00
+        $badSig = pack('H*', '00b16a8c93d11c4aef04c61dbe9cc8e7f02be480c8148c95e106deed5b4e20fff0' .
+            'a2adc78d23f6e263065f2026d3e6e1c43164f310d5099e326f380ce7de552c6dfa4c');
+
+        $this->assertTrue($rsa->verify('zzzz', $sig));
+        $this->assertFalse($rsa->verify('zzzy', $sig));
+        $this->assertFalse($rsa->verify('zzzz', $badSig));
+    }
+
+    public function testPSSSignWithKeyNotMultipleOf8Bits()
+    {
+        // 529-bit and 530-bit moduli
+        $keys = array(
+            '-----BEGIN RSA PRIVATE KEY-----
+MIIBRAIBAAJDAUrG40mEeGfzz0kod3SptGYRYwOs4mdnAK5089VzkGj++ZEzYXep
+xOuNx0SsJM0bT2tNuHFIcwUcuXCNXYrAKhPaZQIDAQABAkJ30zaxAjEQD01vBh7H
+/1Yfh3rj8PQPW0vu5uUR1QxiTMK1RBR6yBwAjiS6riP2FNg/xz/cinjYAgbaH5hR
+0QWRX50CIgHZ54PNkQas2ZPQlPr9a12ZrK+zyOHQZG6D88hblYZjlD8CIgCyrvm5
+L8Gn7xhIOfxQtVflJtg9ixGNHBzbg8kUG7Yn2FsCIRREzaNWJ5Xu/F54cL+z/t3a
+v+0Nk3LpSLzGCXS5UXUi2wIiAIALi8D9TBV/7TK0+u8LRPVdpNBVfDpWzwcvpUTX
+pu1eyQIiAbzjZU5HD0kiKOtQVXCt4iHdpeAfRAOH2k7ShPednrs53w==
+-----END RSA PRIVATE KEY-----',
+            '-----BEGIN RSA PRIVATE KEY-----
+MIIBRAIBAAJDAmxh0wgmPvo1jbV1dL4dpdqIkKaRZF8Sb69YcWBPMVO7hfsuFin2
+zQtDYWQxqr9JayOyAe2jdy/pvgad7DDoXVTIuwIDAQABAkMBoiNdJYUBtYsa9E8y
+XGGHQ///3wTn7dxzQnAOGqfFy3X69HREEGcYVCeqqO1uLjQeLCIaaXd1WbdzuE+N
+2kkmCjMhAiIB9geXzd9chrLSU6KEd/YTMKWktyiHc23wp8ktAqh/WG1PAiIBPFn6
+YU/5+AjnbnI5MoSUhdX20efIh0yYWrV2K2dkB0rVAiEyOm5AxdE/FNMgVQlF61Pe
+MSR6ws5SiTRjxSgAtRUQptcCIWvxX8e4nFiP4TgEbZPZPTx1h6ST7A6OiiXZaRri
+SnVaiQIiAOdakPLGwNkOQpTQDfr8+XW5NCNlwp2iA1i1jYkSeWNnJw==
+-----END RSA PRIVATE KEY-----'
+        );
+
+        foreach ($keys as $key) {
+            $rsa = new Crypt_RSA();
+            $rsa->loadKey($key);
+            $rsa->setHash('sha256');
+            $rsa->setSaltLength(32);
+            $rsa->setMGFHash('sha256');
+
+            $sigs = array();
+            for ($i = 0; $i < 5; $i++) {
+                $sigs[] = $rsa->sign('zzzz');
+            }
+
+            $rsa->loadKey($rsa->getPublicKey());
+            foreach ($sigs as $sig) {
+                $this->assertTrue($rsa->verify('zzzz', $sig));
+            }
+        }
+    }
+
     public function testPKCS1SigWithoutNull()
     {
         $rsa = new Crypt_RSA();
