@@ -2607,11 +2607,9 @@ class SFTP extends SSH2
                 $i--;
                 $request_id = $packets_sent - $i;
 
-                if ($clear_responses) {
-                    $this->get_sftp_packet($request_id);
+                $response = $this->get_sftp_packet($request_id);
+                if ($clear_responses && $response !== false) {
                     continue;
-                } else {
-                    $response = $this->get_sftp_packet($request_id);
                 }
 
                 switch ($this->packet_type) {
@@ -3611,6 +3609,11 @@ class SFTP extends SSH2
         }
 
         if (isset($request_id) && $this->use_request_id && $packet_id != $request_id) {
+            // only replies to requests that are still outstanding can arrive before the one that's being waited for
+            if ($this->pending_replies <= 0) {
+                $this->requestBuffer = [];
+                throw new \UnexpectedValueException('Unexpected SFTP request id');
+            }
             $this->requestBuffer[$packet_id] = [
                 'packet_type' => $this->packet_type,
                 'packet' => $packet
