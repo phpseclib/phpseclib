@@ -2757,11 +2757,9 @@ class Net_SFTP extends Net_SSH2
                 $i--;
                 $request_id = $packets_sent - $i;
 
-                if ($clear_responses) {
-                    $this->_get_sftp_packet($request_id);
+                $response = $this->_get_sftp_packet($request_id);
+                if ($clear_responses && $response !== false) {
                     continue;
-                } else {
-                    $response = $this->_get_sftp_packet($request_id);
                 }
 
                 switch ($this->packet_type) {
@@ -2826,6 +2824,7 @@ class Net_SFTP extends Net_SSH2
                             return false;
                         } else {
                             user_error('Expected SSH_FX_DATA or SSH_FXP_STATUS');
+                            return false;
                         }
                 }
                 $response = null;
@@ -3917,6 +3916,13 @@ class Net_SFTP extends Net_SSH2
         }
 
         if (isset($request_id) && $this->use_request_id && $packet_id != $request_id) {
+            // only replies to requests that are still outstanding can arrive before the one that's being waited for
+            if ($this->pending_replies <= 0) {
+                $this->requestBuffer = array();
+                $this->packet_type = false;
+                user_error('Unexpected SFTP request id');
+                return false;
+            }
             $this->requestBuffer[$packet_id] = array(
                 'packet_type' => $this->packet_type,
                 'packet' => $packet
