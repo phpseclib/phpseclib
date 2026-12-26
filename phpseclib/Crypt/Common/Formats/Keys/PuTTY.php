@@ -23,6 +23,7 @@ use phpseclib4\Exception\{
     BadConfigurationException,
     BadDecryptionException,
     PasswordNeededException,
+    ResourceLimitException,
     UnexpectedValueException,
     UnsupportedAlgorithmException,
     UnsupportedValueException
@@ -142,6 +143,27 @@ abstract class PuTTY
             'Argon2id' => SODIUM_CRYPTO_PWHASH_ALG_ARGON2ID13,
             default => throw new UnsupportedAlgorithmException('Only Argon2i and Argon2id are supported')
         };
+
+        // libsodium aims to be secure by default. avoiding resource exhaustion isn't one of its aims: the parameters that
+        // control how much memory and time Argon2 uses have to be set explicitly and libsodium accepts whatever's asked
+        // for, so long as it's valid. with PuTTY keys, however, those parameters are read from the key, so whoever made
+        // the key decides how much work loading it takes. libsodium also allocates the memory outside of PHP's
+        // memory_limit.
+        //
+        // PuTTY defaults to 8MiB of memory and however many passes it can do in 100ms. 256MiB is libsodium's own
+        // "moderate" memory limit and limiting memory (in KiB) * passes to 16GiB allows up to 2048 passes at 8MiB.
+        //
+        // the lower limits are libsodium's own: at least 8KiB of memory and at least one pass (three for Argon2i).
+        // libsodium would reject them anyway but only with "internal error".
+        if ($memory < 8) {
+            throw new UnexpectedValueException('Argon2 requires at least 8KiB of memory');
+        }
+        if ($passes < ($flavour === SODIUM_CRYPTO_PWHASH_ALG_ARGON2I13 ? 3 : 1)) {
+            throw new UnexpectedValueException('Argon2i requires at least 3 passes and Argon2id at least 1');
+        }
+        if ($memory > 262144 || $memory * $passes > 16777216) {
+            throw new ResourceLimitException('Argon2 memory or passes too high');
+        }
 
         $length = 80; // keylen + ivlen + mac_keylen
         $temp = sodium_crypto_pwhash($length, $password, $salt, $passes, $memory << 10, $flavour);
