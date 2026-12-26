@@ -430,6 +430,13 @@ abstract class SymmetricKey
     private BinaryField\Integer $h;
 
     /**
+     * The CTR cipher that GCM encrypts and decrypts with
+     *
+     * @see self::setupGCM()
+     */
+    private self $gcmCipher;
+
+    /**
      * Additional authenticated data
      */
     protected string $aad = '';
@@ -962,8 +969,7 @@ abstract class SymmetricKey
         if ($this->mode === self::MODE_GCM) {
             $oldIV = $this->iv;
             Strings::increment_str($this->iv);
-            $cipher = new static('ctr');
-            $cipher->setKey($this->key);
+            $cipher = $this->gcmCipher;
             $cipher->setIV($this->iv);
             $ciphertext = $cipher->encrypt($plaintext);
 
@@ -1283,8 +1289,7 @@ abstract class SymmetricKey
             } else {
                 $oldIV = $this->iv;
                 Strings::increment_str($this->iv);
-                $cipher = new static('ctr');
-                $cipher->setKey($this->key);
+                $cipher = $this->gcmCipher;
                 $cipher->setIV($this->iv);
                 $plaintext = $cipher->decrypt($ciphertext);
 
@@ -2818,13 +2823,16 @@ abstract class SymmetricKey
     {
         // don't keep on re-calculating $this->h
         if (!isset($this->h) || $this->hKey !== $this->key) {
-            $cipher = new static('ecb');
+            $cipher = new static('ctr');
             $cipher->setKey($this->key);
-            $cipher->disablePadding();
 
+            // CTR mode returns the encrypted IV if the plaintext is all null bytes
+            $zeros = str_repeat("\0", 16);
+            $cipher->setIV($zeros);
             $this->h = self::$gcmField->newInteger(
-                Strings::switchEndianness($cipher->encrypt("\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"))
+                Strings::switchEndianness($cipher->encrypt($zeros))
             );
+            $this->gcmCipher = $cipher;
             $this->hKey = $this->key;
         }
 
