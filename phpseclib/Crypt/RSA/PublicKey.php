@@ -245,13 +245,13 @@ final class PublicKey extends RSA implements Common\PublicKey
 
         $maskedDB = substr($em, 0, -$this->hLen - 1);
         $h = substr($em, -$this->hLen - 1, $this->hLen);
-        $temp = chr(256 - (1 << ($emBits & 7)));
+        $temp = ~chr(0xFF >> (8 * $emLen - $emBits));
         if ((~$maskedDB[0] & $temp) != $temp) {
             return false;
         }
         $dbMask = $this->mgf1($h, $emLen - $this->hLen - 1);
         $db = $maskedDB ^ $dbMask;
-        $db[0] = ~chr(256 - (1 << ($emBits & 7))) & $db[0];
+        $db[0] = ~$temp & $db[0];
 
         // PS is a run of zero bytes terminated by a single 0x01
         $psLen = strspn($db, "\0");
@@ -294,6 +294,13 @@ final class PublicKey extends RSA implements Common\PublicKey
         $em = $this->i2osp($m2, $this->k);
         if ($em === false) {
             return false;
+        }
+        // EM is one byte shorter than the modulus when $modBits - 1 is a multiple of 8
+        if (($modBits & 7) == 1) {
+            if ($em[0] != chr(0)) {
+                return false;
+            }
+            $em = substr($em, 1);
         }
 
         // EMSA-PSS verification

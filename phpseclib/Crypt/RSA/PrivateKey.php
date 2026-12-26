@@ -201,7 +201,7 @@ final class PrivateKey extends RSA implements Common\PrivateKey
         // if $m is larger than two million terrabytes and you're using sha1, PKCS#1 suggests a "Label too long" error
         // be output.
 
-        $emLen = ($emBits + 1) >> 3; // ie. ceil($emBits / 8)
+        $emLen = ($emBits + 7) >> 3; // ie. ceil($emBits / 8)
         $sLen = $this->sLen !== null ? $this->sLen : $this->hLen;
 
         $mHash = $this->hash->hash($m);
@@ -216,7 +216,7 @@ final class PrivateKey extends RSA implements Common\PrivateKey
         $db = $ps . chr(1) . $salt;
         $dbMask = $this->mgf1($h, $emLen - $this->hLen - 1); // ie. stlren($db)
         $maskedDB = $db ^ $dbMask;
-        $maskedDB[0] = ~chr(256 - (1 << ($emBits & 7))) & $maskedDB[0];
+        $maskedDB[0] = chr(0xFF >> (8 * $emLen - $emBits)) & $maskedDB[0];
         $em = $maskedDB . $h . chr(0xBC);
 
         return $em;
@@ -234,7 +234,7 @@ final class PrivateKey extends RSA implements Common\PrivateKey
     {
         // EMSA-PSS encoding
 
-        $em = $this->emsa_pss_encode($m, 8 * $this->k - 1);
+        $em = $this->emsa_pss_encode($m, strlen($this->modulus->toBits()) - 1);
 
         // RSA signature
 
