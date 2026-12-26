@@ -80,6 +80,17 @@ final class SFTPUnitTest extends PhpseclibTestCase
         $this->assertSame(['dir', 'b', 'a'], $sftp->nlist());
     }
 
+    public function testCachedLookupWithEquivalentPaths(): void
+    {
+        $sftp = self::createSFTP();
+        $sftp->rawlist('.', true);
+
+        $expected = $sftp->lstat('subdir/leaf.txt');
+        $this->assertSame(FileType::REGULAR, $expected['type']);
+        $this->assertSame($expected, $sftp->lstat('/home/test/subdir/leaf.txt'));
+        $this->assertSame($expected, $sftp->lstat('./subdir/../subdir//leaf.txt/'));
+    }
+
     public function testRecursiveRawlist(): void
     {
         $sftp = self::createSFTP();
