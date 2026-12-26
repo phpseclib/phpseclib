@@ -124,6 +124,24 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame('1', (string) $r);
     }
 
+    public function testDivideWithZeroLimbsInTheQuotient()
+    {
+        $one = $this->getInstance(1);
+        $y = $this->getInstance('123456789abcdef0123456789abcdef', 16);
+        foreach ([26, 31] as $limb) { // the two limb sizes, in bits
+            $high = $one->bitwise_leftShift(3 * $limb);
+            foreach ([$high->add($one), $high->add($one->bitwise_leftShift($limb))->add($one)] as $quotient) {
+                foreach ([$this->getInstance(), $y->subtract($one)] as $remainder) {
+                    list($q, $r) = $quotient->multiply($y)->add($remainder)->divide($y);
+
+                    // equals() also notices a quotient whose limbs are too big, which toString() hides
+                    $this->assertTrue($q->equals($quotient), "$quotient * $y + $remainder: quotient $q");
+                    $this->assertTrue($r->equals($remainder), "$quotient * $y + $remainder: remainder $r");
+                }
+            }
+        }
+    }
+
     public function testDivideNegativeExact()
     {
         // The second element of divide() is the "common residue" -- the first
