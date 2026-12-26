@@ -1909,6 +1909,41 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
         RSA::loadFormat('Raw', self::rawKey(2048, 2056));
     }
 
+    /**
+     * With e = 1 anyone can make signatures that verify. Even exponents and even moduli can't be valid RSA keys.
+     */
+    public function testInvalidExponentsAndModuli(): void
+    {
+        $n = self::rawKey(2048, 24)['n'];
+        $invalid = [
+            'e = 1' => ['n' => $n, 'e' => new BigInteger(1)],
+            'e = 2' => ['n' => $n, 'e' => new BigInteger(2)],
+            'even e' => ['n' => $n, 'e' => new BigInteger(65536)],
+            'even n' => ['n' => $n->add(new BigInteger(1)), 'e' => new BigInteger(65537)],
+        ];
+        foreach ($invalid as $name => $key) {
+            try {
+                RSA::loadFormat('Raw', $key);
+                $this->fail("$name should have been rejected");
+            } catch (KeyConstraintException) {
+            }
+        }
+        $this->assertInstanceOf(PublicKey::class, RSA::loadFormat('Raw', ['n' => $n, 'e' => new BigInteger(3)]));
+        // 0 means that the exponent isn't known (see testZeroComponents) and nothing verifies with it
+        $key = RSA::loadFormat('Raw', ['n' => $n, 'e' => new BigInteger(0)]);
+        $this->assertInstanceOf(PublicKey::class, $key);
+        $this->assertFalse($key->withPadding(RSA::SIGNATURE_PKCS1)->verify('zzz', "\1"));
+    }
+
+    /**
+     * When no key format accepts an array, PublicKeyLoader tries X509 last, which shouldn't emit warnings
+     */
+    public function testInvalidRawKeyWithPublicKeyLoader(): void
+    {
+        $this->expectException(NoKeyLoadedException::class);
+        PublicKeyLoader::load(['n' => self::rawKey(2048, 24)['n'], 'e' => new BigInteger(1)]);
+    }
+
     public function testOversizedKeyInOpenSSHFormat(): void
     {
         $key = self::rawKey(4096, 72);

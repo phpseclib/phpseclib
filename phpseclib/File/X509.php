@@ -556,7 +556,8 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     public function getPublicKey(): AsymmetricKey&PublicKey
     {
-        if (!$this->cert['tbsCertificate']['subjectPublicKeyInfo'] instanceof PublicKey) {
+        // X509::load() accepts arrays so PublicKeyLoader::load() can get here with an array that isn't a certificate
+        if (!($this->cert['tbsCertificate']['subjectPublicKeyInfo'] ?? null) instanceof PublicKey) {
             throw new UnexpectedValueException('Unable to decode subjectPublicKeyInfo');
         }
 

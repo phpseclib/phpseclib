@@ -423,6 +423,20 @@ abstract class RSA extends AsymmetricKey
         if ($components['publicExponent']->compare($components['modulus']) >= 0) {
             throw new KeyConstraintException('The public exponent must be smaller than the modulus');
         }
+        // with an exponent of 1, x^e mod n is just x so anyone can make signatures that a public key will verify.
+        // an even exponent can't be coprime with (p-1)(q-1) and an even modulus can't be the product of two odd
+        // primes so neither of those can be valid RSA keys either. OpenSSL's RSA_check_key() and
+        // EVP_PKEY_public_check() also reject all three.
+        //
+        // an exponent of 0 is allowed because some private keys use it to mean that the public exponent isn't
+        // known (see https://github.com/phpseclib/phpseclib/issues/980). nothing verifies with it since x^0 is 1.
+        $e = $components['publicExponent'];
+        if (!$e->equals(new BigInteger()) && ($e->compare(new BigInteger(3)) < 0 || !$e->isOdd())) {
+            throw new KeyConstraintException('The public exponent must be an odd number greater than 1');
+        }
+        if (!$components['modulus']->isOdd()) {
+            throw new KeyConstraintException('The modulus must be odd');
+        }
         if ($nLength > 3072 && $components['publicExponent']->getLength() > 64) {
             throw new ResourceLimitException('Public exponents larger than 64 bits are not supported for moduli larger than 3072 bits');
         }
