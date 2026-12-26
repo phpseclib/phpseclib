@@ -28,21 +28,28 @@ use phpseclib4\Net\SSH2\DisconnectReason;
 use phpseclib4\Net\SSH2\MessageType;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function array_fill;
 use function array_fill_keys;
 use function array_filter;
 use function array_flip;
+use function array_unshift;
 use function chr;
 use function count;
+use function debug_backtrace;
 use function deflate_add;
 use function deflate_init;
 use function extension_loaded;
+use function fclose;
 use function fopen;
 use function function_exists;
 use function fwrite;
 use function hrtime;
 use function ini_get;
 use function ini_set;
+use function max;
 use function microtime;
+use function min;
+use function ord;
 use function pack;
 use function rewind;
 use function str_repeat;
@@ -249,6 +256,77 @@ final class SSH2UnitTest extends PhpseclibTestCase
                 . Strings::packSSH2('s', 'second answer'),
         ], $sent);
         $this->assertSame('', self::getVar($ssh, 'last_interactive_response'));
+    }
+
+    /**
+     * @param string[] $payloads the packets the server sends once the client has asked for the ssh-userauth service
+     * @return resource the server's end of the connection
+     */
+    private function connectForLogin(SSH2 $ssh, array $payloads)
+    {
+        self::requireInternals(SSH2::class);
+
+        self::setVar($ssh, 'bitmap', SSH2::MASK_CONSTRUCTOR | SSH2::MASK_CONNECTED);
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        array_unshift($payloads, Strings::packSSH2('Cs', MessageType::SERVICE_ACCEPT, 'ssh-userauth'));
+        self::writePackets($server, $payloads);
+        self::setVar($ssh, 'fsock', $client);
+        self::setVar($ssh, 'curTimeout', 5);
+
+        return $server;
+    }
+
+    public function testKeyboardInteractiveRequestsDontGrowCallStack(): void
+    {
+        $failure = Strings::packSSH2('CLb', MessageType::USERAUTH_FAILURE, ['keyboard-interactive'], false);
+        // a request that has no prompts is answered without anything being needed from the caller
+        $request = Strings::packSSH2('Cs3N', MessageType::USERAUTH_INFO_REQUEST, '', '', '', 0);
+        $success = pack('C', MessageType::USERAUTH_SUCCESS);
+
+        $ssh = $this->getMockBuilder(SSH2::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['__destruct', 'send_binary_packet'])
+            ->getMock();
+        $depths = [];
+        $ssh->expects($this->atLeastOnce())
+            ->method('send_binary_packet')
+            ->willReturnCallback(function (string $data) use (&$depths): void {
+                if (ord($data[0]) === MessageType::USERAUTH_INFO_RESPONSE) {
+                    $depths[] = count(debug_backtrace());
+                }
+            });
+        $server = $this->connectForLogin($ssh, [$failure, ...array_fill(0, 20, $request), $success]);
+
+        $this->assertTrue($ssh->login('user', ['Password' => 'password']));
+        $this->assertCount(20, $depths);
+        // if every request that's answered added to the call stack each response would be sent from one call deeper
+        $this->assertSame(min($depths), max($depths));
+        fclose($server);
+    }
+
+    public function testTooManyKeyboardInteractiveRequests(): void
+    {
+        // the server refuses the password and has the client use keyboard-interactive authentication instead
+        $failure = Strings::packSSH2('CLb', MessageType::USERAUTH_FAILURE, ['keyboard-interactive'], false);
+        $request = Strings::packSSH2('Cs3N', MessageType::USERAUTH_INFO_REQUEST, '', '', '', 0);
+        $success = pack('C', MessageType::USERAUTH_SUCCESS);
+
+        $ssh = new SSH2('localhost');
+        $server = $this->connectForLogin($ssh, [$failure, $failure, ...array_fill(0, 32, $request), $success]);
+        $this->assertTrue($ssh->login('user', 'password'));
+        fclose($server);
+
+        $ssh = new SSH2('localhost');
+        $server = $this->connectForLogin($ssh, [$failure, $failure, ...array_fill(0, 33, $request), $success]);
+        try {
+            $ssh->login('user', 'password');
+            $this->fail('ResourceLimitException should have been thrown');
+        } catch (ResourceLimitException $e) {
+            $this->assertSame('Too many keyboard-interactive requests', $e->getMessage());
+        }
+        $this->assertFalse($ssh->isConnected());
+        fclose($server);
     }
 
     public function testReadUnauthenticated(): void
