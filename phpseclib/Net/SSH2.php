@@ -843,6 +843,13 @@ class SSH2 implements \Stringable
     private array $keyboard_requests_responses = [];
 
     /**
+     * Number of keyboard-interactive requests received since login() was called
+     *
+     * @see self::keyboard_interactive_process_helper()
+     */
+    private int $keyboard_interactive_requests = 0;
+
+    /**
      * Quoting from the RFC, "in some jurisdictions, sending a warning message before
      * authentication may be relevant for getting legal protection."
      *
@@ -2062,6 +2069,8 @@ class SSH2 implements \Stringable
             $this->auth[] = [$username, ...$args];
         }
 
+        $this->keyboard_interactive_requests = 0;
+
         // try logging with 'none' as an authentication method first since that's what
         // PuTTY does
         if (
@@ -2329,6 +2338,25 @@ class SSH2 implements \Stringable
      */
     private function keyboard_interactive_process(#[\SensitiveParameter] string|array ...$responses): bool
     {
+        // keyboard_interactive_process_helper() returns null once it has answered a request. if it were to call itself
+        // instead the call stack would grow with every request and a server could make PHP run out of memory
+        do {
+            $result = $this->keyboard_interactive_process_helper($responses);
+            $responses = [];
+        } while ($result === null);
+
+        return $result;
+    }
+
+    /**
+     * Handle a keyboard-interactive request or the message that ends the exchange
+     *
+     * @see self::keyboard_interactive_process()
+     * @param list<string|array<string, string>> $responses
+     * @return bool|null null if a request has been answered and the server's reply should be gotten
+     */
+    private function keyboard_interactive_process_helper(#[\SensitiveParameter] array $responses): ?bool
+    {
         if (strlen($this->last_interactive_response)) {
             $orig = $response = $this->last_interactive_response;
         } else {
@@ -2338,6 +2366,13 @@ class SSH2 implements \Stringable
         [$type] = Strings::unpackSSH2('C', $response);
         switch ($type) {
             case MessageType::USERAUTH_INFO_REQUEST:
+                $this->keyboard_interactive_requests++;
+                // there's no reason for a server to send lots of these
+                if ($this->keyboard_interactive_requests > 32) {
+                    $this->disconnect_helper(DisconnectReason::PROTOCOL_ERROR);
+                    throw new ResourceLimitException('Too many keyboard-interactive requests');
+                }
+
                 [
                     , // name; may be empty
                     , // instruction; may be empty
@@ -2402,9 +2437,7 @@ class SSH2 implements \Stringable
                    SSH_MSG_USERAUTH_SUCCESS, SSH_MSG_USERAUTH_FAILURE, or another
                    SSH_MSG_USERAUTH_INFO_REQUEST message.
                 */
-                // maybe phpseclib should force close the connection after x request / responses?  unless something like that is done
-                // there could be an infinite loop of request / responses.
-                return $this->keyboard_interactive_process();
+                return null;
             case MessageType::USERAUTH_SUCCESS:
                 return true;
             case MessageType::USERAUTH_FAILURE:
