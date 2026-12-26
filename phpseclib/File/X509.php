@@ -74,6 +74,7 @@ use function fwrite;
 use function gzencode;
 use function hrtime;
 use function in_array;
+use function inet_ntop;
 use function inet_pton;
 use function is_array;
 use function is_bool;
@@ -2256,11 +2257,10 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $host = $parts['host'];
         $port = $parts['port'] ?? 80;
 
-        if (filter_var($host, FILTER_VALIDATE_IP)) {
-            $ip = $host;
-            if (preg_match('/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/i', $ip, $m)) {
-                $ip = $m[1];
-            }
+        // parse_url() leaves the brackets around IPv6 addresses
+        $literal = str_starts_with($host, '[') ? substr($host, 1, -1) : $host;
+        if (filter_var($literal, FILTER_VALIDATE_IP)) {
+            $ip = $literal;
         } else {
             $records = dns_get_record($host, DNS_A | DNS_AAAA);
             if (!$records) {
@@ -2270,6 +2270,15 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             if ($ip === null) {
                 return null;
             }
+        }
+
+        // connecting to an IPv4-mapped IPv6 address (::ffff:0:0/96) connects to the IPv4 address in it, so the callback
+        // is given that IPv4 address instead. PHP's FILTER_FLAG_NO_PRIV_RANGE and FILTER_FLAG_NO_RES_RANGE don't
+        // recognize IPv4-mapped addresses so a callback using them would otherwise let ::ffff:127.0.0.1 or
+        // ::ffff:169.254.169.254 through
+        $packed = inet_pton($ip);
+        if ($packed !== false && strlen($packed) === 16 && str_starts_with($packed, str_repeat("\0", 10) . "\xFF\xFF")) {
+            $ip = inet_ntop(substr($packed, 12));
         }
 
         if (!(self::$urlFetchCallback)($host, $ip, $port, $parts['scheme'])) {
