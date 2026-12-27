@@ -3794,7 +3794,7 @@ class SSH2
      * them to make the call stack, and the memory it uses, grow until PHP runs out.
      *
      * @see self::read_binary_packet()
-     * @return bool|string
+     * @return string
      */
     private function get_binary_packet()
     {
@@ -4103,7 +4103,7 @@ class SSH2
      *
      * @see self::filter()
      * @see self::key_exchange()
-     * @return boolean
+     * @return never
      * @access private
      */
     private function handleDisconnect($payload)
