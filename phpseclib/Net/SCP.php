@@ -99,7 +99,12 @@ class SCP extends SSH2
             return false;
         }
 
-        if (!$this->exec('scp -t ' . escapeshellarg($remote_file), false)) { // -t = to
+        // the file name goes into the "C" record, which a newline ends
+        if (strpos(basename($remote_file), "\n") !== false) {
+            return false;
+        }
+
+        if (!$this->exec('scp -t ' . self::escapeRemotePath($remote_file), false)) { // -t = to
             return false;
         }
 
@@ -193,7 +198,7 @@ class SCP extends SSH2
             return false;
         }
 
-        if (!$this->exec('scp -f ' . escapeshellarg($remote_file), false)) { // -f = from
+        if (!$this->exec('scp -f ' . self::escapeRemotePath($remote_file), false)) { // -f = from
             return false;
         }
 
@@ -280,6 +285,21 @@ class SCP extends SSH2
 
         // if $content isn't set that means a file was written to
         return isset($content) ? $content : true;
+    }
+
+    /**
+     * Quotes a path for the server's shell
+     *
+     * escapeshellarg() quotes for the shell of the system that PHP is running on, which isn't necessarily the shell
+     * of the server. On Windows, escapeshellarg() uses double quotes, in which a POSIX shell still expands $(...) and
+     * `...`, so the path is quoted for a POSIX shell, as escapeshellarg() does everywhere else.
+     *
+     * @param string $path
+     * @return string
+     */
+    private static function escapeRemotePath($path)
+    {
+        return "'" . str_replace("'", "'\\''", $path) . "'";
     }
 
     /**
