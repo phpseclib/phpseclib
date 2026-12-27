@@ -27,7 +27,8 @@ class Unit_Net_SCPUnitTest extends PhpseclibTestCase
             "it's" => "'it'\\''s'",
             'a b' => "'a b'",
             '%PATH%!"' => "'%PATH%!\"'",
-            "caf\xE9" => "'caf\xE9'"
+            // without the .txt it would end inside a UTF-8 character, which breaks later basename() calls on PHP 5.3
+            "caf\xE9.txt" => "'caf\xE9.txt'"
         );
         foreach ($tests as $name => $quoted) {
             $scp = $this->createSCP();
