@@ -44,7 +44,6 @@ use phpseclib4\Exception\{
 
 use function basename;
 use function chr;
-use function escapeshellarg;
 use function fclose;
 use function fopen;
 use function fputs;
@@ -58,6 +57,8 @@ use function is_resource;
 use function preg_match;
 use function rewind;
 use function rtrim;
+use function str_contains;
+use function str_replace;
 use function stream_copy_to_stream;
 use function stream_get_meta_data;
 use function strlen;
@@ -118,7 +119,12 @@ class SCP extends SSH2
             throw new InvalidArgumentException('Remote Filename cannot be blank');
         }
 
-        $this->initExec('scp -t ' . escapeshellarg($remote_file)); // -t = to
+        // the file name goes into the "C" record, which a newline ends
+        if (str_contains(basename($remote_file), "\n")) {
+            throw new InvalidArgumentException('Remote Filename cannot contain a newline');
+        }
+
+        $this->initExec('scp -t ' . self::escapeRemotePath($remote_file)); // -t = to
         $this->get_scp_response();
 
         $packet_size = $this->packet_size_client_to_server[self::CHANNEL_EXEC] - 4;
@@ -196,7 +202,7 @@ class SCP extends SSH2
             throw new InvalidStateException('Unable to download file. Not connected.');
         }
 
-        $this->initExec('scp -f ' . escapeshellarg($remote_file)); // -f = from
+        $this->initExec('scp -f ' . self::escapeRemotePath($remote_file)); // -f = from
 
         $this->send_channel_packet(self::CHANNEL_EXEC, chr(0));
         $info = $this->get_scp_response();
@@ -276,6 +282,18 @@ class SCP extends SSH2
 
         // if $content isn't set that means a file was written to
         return $content;
+    }
+
+    /**
+     * Quotes a path for the server's shell
+     *
+     * escapeshellarg() quotes for the shell of the system that PHP is running on, which isn't necessarily the shell
+     * of the server. On Windows, escapeshellarg() uses double quotes, in which a POSIX shell still expands $(...) and
+     * `...`, so the path is quoted for a POSIX shell, as escapeshellarg() does everywhere else.
+     */
+    private static function escapeRemotePath(string $path): string
+    {
+        return "'" . str_replace("'", "'\\''", $path) . "'";
     }
 
     private function get_scp_response(bool $check_for_null = true): string
