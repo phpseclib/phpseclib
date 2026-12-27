@@ -287,7 +287,8 @@ abstract class Engine implements \JsonSerializable, \Stringable
             $bytes = chr(0) . $bytes;
         }
 
-        return $comparison < 0 ? ~$bytes : $bytes;
+        // PHP 8.1's JIT can lose $comparison by now
+        return $temp === $this ? $bytes : ~$bytes;
     }
 
     /**
