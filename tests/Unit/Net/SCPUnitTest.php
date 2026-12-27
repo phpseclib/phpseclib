@@ -14,7 +14,7 @@ use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Net\SCP;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class SCPUnitTest extends PhpseclibTestCase
+final class SCPUnitTest extends PhpseclibTestCase
 {
     /**
      * Returns an SCP object that adds the commands it would run to $commands instead of running them
