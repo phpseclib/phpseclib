@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Math\BigInteger;
 
+use phpseclib4\Math\BigInteger\Engines\PHP32;
 use phpseclib4\Math\BigInteger\Engines\PHP64;
 
 final class PHP64Test extends TestCase
@@ -38,6 +39,15 @@ final class PHP64Test extends TestCase
     public static function getStaticClass(): string
     {
         return PHP64::class;
+    }
+
+    public function testRecurringModuloFunctionWithAnotherEngine(): void
+    {
+        $reduce = $this->getInstance(17)->createRecurringModuloFunction();
+
+        // PHP32 has lists of integers too, but with fewer bits in each
+        $this->expectException(\TypeError::class);
+        $reduce(new PHP32(123));
     }
 
     public function testUnnormalizedZero(): void
