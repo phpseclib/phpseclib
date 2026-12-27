@@ -26,6 +26,7 @@ use phpseclib4\Exception\{
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField;
 
+use function bindec;
 use function chr;
 use function count;
 use function explode;
@@ -307,7 +308,7 @@ abstract class Strings
             $part[0] = '0';
             $str .= pack(
                 PHP_INT_SIZE === 4 ? 'N' : 'J',
-                $xor ^ eval('return 0b' . $part . ';')
+                $xor ^ (int) bindec($part)
             );
         }
         return ltrim($str, "\0");
