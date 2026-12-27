@@ -157,6 +157,9 @@ abstract class OpenSSH extends Progenitor
 
         $reflect = new \ReflectionClass($curve);
         $name = $reflect->getShortName();
+        if ($name === 'Prime' || $name === 'Binary') {
+            throw new UnsupportedCurveException("Specified curves aren't supported");
+        }
         if (!isset(Curves::OIDs[$name])) {
             throw new UnsupportedCurveException($name . ' is not a curve that the OpenSSH plugin supports');
         }

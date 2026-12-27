@@ -39,8 +39,10 @@ use phpseclib4\Math\BinaryField\Integer as BinaryInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
 
+use function array_keys;
 use function array_pop;
 use function array_shift;
+use function bin2hex;
 use function chr;
 use function class_exists;
 use function count;
@@ -144,7 +146,7 @@ trait Common
                     }
                     $curve->setBasePoint(...$point);
                     $curve->setOrder($data['order']);
-                    return $curve;
+                    return self::identifyCurve($curve);
                 case 'characteristic-two-field':
                     $curve = new BinaryCurve();
                     $params = ASN1::decodeBER($data['fieldID']['parameters']->value);
@@ -175,12 +177,33 @@ trait Common
                     }
                     $curve->setBasePoint(...$point);
                     $curve->setOrder($data['order']);
-                    return $curve;
+                    return self::identifyCurve($curve);
                 default:
                     throw new UnsupportedCurveException('Field Type of ' . $data['fieldID']['fieldType'] . ' is not supported');
             }
         }
         throw new UnexpectedValueException('No valid parameters are present');
+    }
+
+    /**
+     * Returns the named curve that has the same parameters as a specified curve
+     *
+     * If there isn't one the specified curve is returned
+     */
+    private static function identifyCurve(BaseCurve $curve): BaseCurve
+    {
+        $encoded = bin2hex(self::encodeParameters($curve, false, ['namedCurve' => false]));
+        foreach (array_keys(Curves::OIDs) as $name) {
+            $class = '\phpseclib4\Crypt\EC\Curves\\' . $name;
+            if ((new \ReflectionClass($class))->isFinal()) {
+                continue;
+            }
+            if ($class::PARAMS === $encoded) {
+                return new $class();
+            }
+        }
+
+        return $curve;
     }
 
     /**
@@ -303,82 +326,14 @@ trait Common
 
         $reflect = new \ReflectionClass($curve);
         $name = $reflect->getShortName();
-        if ($useNamedCurves) {
-            if (isset(Curves::OIDs[$name])) {
-                if ($reflect->isFinal()) {
-                    $reflect = $reflect->getParentClass();
-                    $name = $reflect->getShortName();
-                }
-                return $returnArray ?
-                    ['namedCurve' => $name] :
-                    ASN1::encodeDER(['namedCurve' => $name], Maps\ECParameters::MAP);
+        if ($useNamedCurves && isset(Curves::OIDs[$name])) {
+            if ($reflect->isFinal()) {
+                $reflect = $reflect->getParentClass();
+                $name = $reflect->getShortName();
             }
-            foreach (new \DirectoryIterator(__DIR__ . '/../../Curves/') as $file) {
-                if ($file->getExtension() !== 'php') {
-                    continue;
-                }
-                $testName = $file->getBasename('.php');
-                $class = 'phpseclib4\Crypt\EC\Curves\\' . $testName;
-                $reflect = new \ReflectionClass($class);
-                if ($reflect->isFinal()) {
-                    continue;
-                }
-                $candidate = new $class();
-                switch ($name) {
-                    case 'Prime':
-                        if (!$candidate instanceof PrimeCurve) {
-                            break;
-                        }
-                        if (!$candidate->getModulo()->equals($curve->getModulo())) { // @phpstan-ignore method.notFound (BI-014: internal specified-curve decoding supplies the built-in Prime class here, which defines getModulo().)
-                            break;
-                        }
-                        if ($candidate->getA()->toBytes() != $curve->getA()->toBytes()) { // @phpstan-ignore method.notFound (BI-014: internal specified-curve decoding supplies the built-in Prime class here, which defines getA().)
-                            break;
-                        }
-                        if ($candidate->getB()->toBytes() != $curve->getB()->toBytes()) { // @phpstan-ignore method.notFound (BI-014: internal specified-curve decoding supplies the built-in Prime class here, which defines getB().)
-                            break;
-                        }
-
-                        [$candidateX, $candidateY] = $candidate->getBasePoint();
-                        [$curveX, $curveY] = $curve->getBasePoint();
-                        if ($candidateX->toBytes() != $curveX->toBytes()) {
-                            break;
-                        }
-                        if ($candidateY->toBytes() != $curveY->toBytes()) {
-                            break;
-                        }
-
-                        return $returnArray ?
-                            ['namedCurve' => $testName] :
-                            ASN1::encodeDER(['namedCurve' => $testName], Maps\ECParameters::MAP);
-                    case 'Binary':
-                        if (!$candidate instanceof BinaryCurve) {
-                            break;
-                        }
-                        if ($candidate->getModulo() != $curve->getModulo()) { // @phpstan-ignore method.notFound (BI-014: internal specified-curve decoding supplies the built-in Binary class here, which defines getModulo().)
-                            break;
-                        }
-                        if ($candidate->getA()->toBytes() != $curve->getA()->toBytes()) { // @phpstan-ignore method.notFound (BI-014: internal specified-curve decoding supplies the built-in Binary class here, which defines getA().)
-                            break;
-                        }
-                        if ($candidate->getB()->toBytes() != $curve->getB()->toBytes()) { // @phpstan-ignore method.notFound (BI-014: internal specified-curve decoding supplies the built-in Binary class here, which defines getB().)
-                            break;
-                        }
-
-                        [$candidateX, $candidateY] = $candidate->getBasePoint();
-                        [$curveX, $curveY] = $curve->getBasePoint();
-                        if ($candidateX->toBytes() != $curveX->toBytes()) {
-                            break;
-                        }
-                        if ($candidateY->toBytes() != $curveY->toBytes()) {
-                            break;
-                        }
-
-                        return $returnArray ?
-                            ['namedCurve' => $testName] :
-                            ASN1::encodeDER(['namedCurve' => $testName], Maps\ECParameters::MAP);
-                }
-            }
+            return $returnArray ?
+                ['namedCurve' => $name] :
+                ASN1::encodeDER(['namedCurve' => $name], Maps\ECParameters::MAP);
         }
 
         $order = $curve->getOrder();
