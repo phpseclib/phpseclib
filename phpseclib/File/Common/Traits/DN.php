@@ -318,9 +318,11 @@ trait DN
         $rdn = &$dn['rdnSequence'];
         $size = count($rdn);
         for ($i = 0; $i < $size; $i++) {
-            // an RDN should hold at least one attribute (SET SIZE (1..MAX)); skip one that doesn't
-            if (isset($rdn[$i][0]['type']) && $rdn[$i][0]['type'] == $propName) {
-                return true;
+            // an RDN can have more than one attribute (eg. CN=alice+OU=admins)
+            foreach ($rdn[$i] as $attr) {
+                if (isset($attr['type']) && $attr['type'] == $propName) {
+                    return true;
+                }
             }
         }
         return false;
@@ -336,8 +338,17 @@ trait DN
         $rdn = &$dn['rdnSequence'];
         $size = count($rdn);
         for ($i = 0; $i < $size; $i++) {
-            if (isset($rdn[$i][0]['type']) && $rdn[$i][0]['type'] == $propName) {
+            // only the matching attributes are removed from an RDN with more than one
+            $keep = [];
+            foreach ($rdn[$i] as $attr) {
+                if (!isset($attr['type']) || $attr['type'] != $propName) {
+                    $keep[] = $attr;
+                }
+            }
+            if (!count($keep)) {
                 unset($rdn[$i]);
+            } elseif (count($keep) !== count($rdn[$i])) {
+                $rdn[$i] = $keep;
             }
         }
     }
@@ -531,12 +542,25 @@ trait DN
 
         $result = [];
 
+        // RFC 4514 2.2: the attributes of an RDN with more than one are separated by +
+        $attrs = [];
         foreach ($dn['rdnSequence'] as $field) {
-            if (!isset($field[0]['type'])) {
+            if (!count($field)) {
                 throw new UnexpectedValueException('An RDN without attributes was encountered');
             }
-            $prop = (string) $field[0]['type'];
-            $value = $field[0]['value'];
+            $startRDN = true;
+            foreach ($field as $attr) {
+                if (!isset($attr['type'])) {
+                    throw new UnexpectedValueException('An RDN attribute without a type was encountered');
+                }
+                $attrs[] = [$attr, $startRDN];
+                $startRDN = false;
+            }
+        }
+
+        foreach ($attrs as [$attr, $startRDN]) {
+            $prop = (string) $attr['type'];
+            $value = $attr['value'];
             // RFC 4514 2.4: a value of a type with no string form is written as '#' and the hex
             // of its BER encoding (eg. a BOOLEAN, which can't be converted to a string)
             if ($value instanceof BaseType && !$value instanceof \Stringable && $value->hasEncoded()) {
@@ -561,7 +585,7 @@ trait DN
             };
 
             if (!$start) {
-                $output .= ', ';
+                $output .= $startRDN ? ', ' : ' + ';
             }
             if (is_array($value)) {
                 self::encodeDNS($prop, $value);
@@ -591,8 +615,8 @@ trait DN
             $callback = fn (array $x): string => '\\' . strtoupper(bin2hex($x[0]));
             $value = preg_replace_callback('#[^\x20-\x7E]#', $callback, $value);
             switch (true) {
-                // if there are spaces on either end or a comma in the middle then encapsulate with double quotes
-                case preg_match('#^ +| +$|,#', $value):
+                // if there are spaces on either end or a comma or plus in the middle then encapsulate with double quotes
+                case preg_match('#^ +| +$|[,+]#', $value):
                 case preg_match('/^#./', $value) && !$isConstructed:
                     $value = '"' . $value . '"';
             }
@@ -613,8 +637,12 @@ trait DN
         $dn = $dn['rdnSequence'];
         $result = [];
         for ($i = 0; $i < count($dn); $i++) {
-            if (isset($dn[$i][0]['type']) && $dn[$i][0]['type'] == $propName) {
-                $v = $dn[$i][0]['value'];
+            // an RDN can have more than one attribute (eg. CN=alice+OU=admins)
+            foreach ($dn[$i] as $attr) {
+                if (!isset($attr['type']) || $attr['type'] != $propName) {
+                    continue;
+                }
+                $v = $attr['value'];
                 if (is_string($v)) {
                     $v = new UTF8String($v);
                 } elseif (is_array($v)) {

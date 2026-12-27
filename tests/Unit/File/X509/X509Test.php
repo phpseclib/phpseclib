@@ -36,6 +36,7 @@ use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
 use function array_keys;
+use function array_map;
 use function base64_decode;
 use function base64_encode;
 use function bin2hex;
@@ -2895,5 +2896,41 @@ cKVMm1WnOQd4aQgCvzv2r7/gsdX++496vRpBMTfwa1qLBjG6
             } catch (UnexpectedValueException) {
             }
         }
+    }
+
+    public function testMultiValuedRDN(): void
+    {
+        $dn = fn (string $o): array => ['rdnSequence' => [
+            [
+                ['type' => 'id-at-commonName', 'value' => new UTF8String('alice')],
+                ['type' => 'id-at-organizationName', 'value' => new UTF8String($o)],
+            ],
+            [['type' => 'id-at-organizationName', 'value' => new UTF8String('Example')]],
+        ]];
+
+        $admins = new X509();
+        $admins->setSubjectDN($dn('Admins'));
+        $users = new X509();
+        $users->setSubjectDN($dn('Users'));
+
+        // every attribute of an RDN is included and not just the first
+        $this->assertSame('CN = alice + O = Admins, O = Example', $admins->getSubjectDN(X509::DN_STRING));
+        $this->assertSame('CN = alice + O = Users, O = Example', $users->getSubjectDN(X509::DN_STRING));
+        $this->assertSame(['CN' => 'alice', 'O' => ['Admins', 'Example']], $admins->getSubjectDN(X509::DN_OPENSSL));
+        $this->assertSame(['Admins', 'Example'], array_map('strval', $admins->getSubjectDNProps('O')));
+
+        // removing an attribute leaves the other attributes of its RDN alone
+        $admins->removeSubjectDNProps('CN');
+        $this->assertFalse($admins->hasSubjectDNProp('CN'));
+        $this->assertSame('O = Admins, O = Example', $admins->getSubjectDN(X509::DN_STRING));
+        $users->removeSubjectDNProps('O');
+        $this->assertSame('CN = alice', $users->getSubjectDN(X509::DN_STRING));
+        $reloaded = new X509();
+        $reloaded->setSubjectDN(new Element($users->getSubjectDN(X509::DN_ASN1)));
+        $this->assertSame('CN = alice', $reloaded->getSubjectDN(X509::DN_STRING));
+
+        $x509 = new X509();
+        $x509->setSubjectDN(['O' => 'a+b']);
+        $this->assertSame('O = "a+b"', $x509->getSubjectDN(X509::DN_STRING));
     }
 }
