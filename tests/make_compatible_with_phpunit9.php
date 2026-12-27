@@ -16,12 +16,6 @@ foreach ($files as $file) {
             '~(n assertIsString\([^\)]*\))~' => '$1: void',
             '~(n assertStringContainsString\([^\)]*\))~' => '$1: void',
             '~(n assertStringNotContainsString\([^\)]*\))~' => '$1: void',
-            '~^class Unit_Crypt_(AES|Hash|RSA)_~m' => 'class ',
-            '~^class Unit_File_X509_~m' => 'class ',
-            '~^class Unit_Math_BigInteger_~m' => 'class ',
-            '~^class Unit_(Crypt|File|Math|Net)_~m' => 'class ',
-            '~^class Functional_Net__~m' => 'class ',
-            '~extends Unit_Crypt_Hash_(SHA512Test|SHA256Test)~' => 'extends $1'
         );
         $updatedFileContents = preg_replace(
             array_keys($patternToReplacementMap),
