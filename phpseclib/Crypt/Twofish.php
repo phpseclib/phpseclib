@@ -523,7 +523,8 @@ class Twofish extends BlockCipher
 
             // Shift the others up.
             $B = ($B << 8) | (0xff & ($A >> 24));
-            $A <<= 8;
+            // PHP 8.1 to 8.3's JIT gets $A <<= 8 wrong on arm64
+            $A = ($A & 0xffffff) << 8;
 
             $u = $t << 1;
 
@@ -544,7 +545,8 @@ class Twofish extends BlockCipher
             }
 
             // Remove t * (a + 1/a) * (x^3 + x).
-            $B ^= ($u << 24) | ($u << 8);
+            // PHP 8.1 to 8.3's JIT gets ($u << 24) | ($u << 8) wrong on arm64
+            $B ^= (($u << 16) | $u) << 8;
         }
 
         return [
