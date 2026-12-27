@@ -474,7 +474,8 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
             $ssh->bitmap = SSH2::MASK_CONNECTED;
             $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
             list($ssh->fsock, $server) = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
-            foreach (array($kexinit, $reply) as $payload) {
+            // the second KEXINIT arrives instead of NEWKEYS, so a valid reply doesn't leave the client waiting for a timeout
+            foreach (array($kexinit, $reply, $kexinit) as $payload) {
                 $padding = 8 - ((strlen($payload) + 5) % 8);
                 $padding+= $padding < 4 ? 8 : 0;
                 fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
@@ -482,11 +483,7 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
             $ssh->curTimeout = 1;
 
             $errors = $this->failedKeyExchangeErrors($ssh);
-            if ($valid) {
-                $this->assertNotContains('Server Host Key Algorithm Mismatch', $errors);
-            } else {
-                $this->assertSame(array('Server Host Key Algorithm Mismatch'), $errors);
-            }
+            $this->assertSame(array($valid ? 'Expected SSH_MSG_NEWKEYS' : 'Server Host Key Algorithm Mismatch'), $errors);
         }
     }
 
