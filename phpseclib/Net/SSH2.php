@@ -3867,7 +3867,7 @@ class SSH2
      * See '6. Binary Packet Protocol' of rfc4253 for more info.
      *
      * @see self::_send_binary_packet()
-     * @return string
+     * @return bool|string
      * @access private
      */
     function _read_binary_packet($skip_channel_filter = false)
