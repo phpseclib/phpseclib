@@ -4405,17 +4405,37 @@ class SSH2
      */
     function _get_channel_packet($client_channel, $skip_extended = false)
     {
+        // _get_channel_packet_helper() returns null when it has to start over, which it does after certain packets. if
+        // it were to call itself instead the call stack would grow with every one of them and a server could make PHP
+        // run out of memory
+        $channels_opened = 0;
+        do {
+            $result = $this->_get_channel_packet_helper($client_channel, $skip_extended, $channels_opened);
+        } while ($result === null);
+
+        while ($channels_opened--) {
+            $this->_on_channel_open();
+        }
+
+        return $result;
+    }
+
+    /**
+     * Gets channel data, or null if it has to start over
+     *
+     * @see self::_get_channel_packet()
+     * @param int $client_channel
+     * @param bool $skip_extended
+     * @param int $channels_opened Incremented for each channel that the server confirms it has opened
+     * @return mixed|bool|null null if self::_get_channel_packet() should call this again
+     * @access private
+     */
+    function _get_channel_packet_helper($client_channel, $skip_extended, &$channels_opened)
+    {
         if (!empty($this->channel_buffers[$client_channel])) {
             switch ($this->channel_status[$client_channel]) {
                 case NET_SSH2_MSG_CHANNEL_REQUEST:
-                    foreach ($this->channel_buffers[$client_channel] as $i => $packet) {
-                        switch (ord($packet[0])) {
-                            case NET_SSH2_MSG_CHANNEL_SUCCESS:
-                            case NET_SSH2_MSG_CHANNEL_FAILURE:
-                                unset($this->channel_buffers[$client_channel][$i]);
-                                return substr($packet, 1);
-                        }
-                    }
+                    // data that arrived before the reply to the request is kept until the reply has been read
                     break;
                 default:
                     return substr(array_shift($this->channel_buffers[$client_channel]), 1);
@@ -4576,9 +4596,8 @@ class SSH2
                                 }
                                 $temp = unpack('Npacket_size_client_to_server', $this->_string_shift($response, 4));
                                 $this->packet_size_client_to_server[$channel] = $temp['packet_size_client_to_server'];
-                                $result = $client_channel == $channel ? true : $this->_get_channel_packet($client_channel, $skip_extended);
-                                $this->_on_channel_open();
-                                return $result;
+                                $channels_opened++;
+                                return $client_channel == $channel ? true : null;
                             case NET_SSH2_MSG_CHANNEL_OPEN_FAILURE:
                                 user_error('Unable to open channel');
                                 return $this->_disconnect(NET_SSH2_DISCONNECT_BY_APPLICATION);
@@ -4587,7 +4606,7 @@ class SSH2
                                     user_error('Unexpected response to open request');
                                     return $this->_disconnect(NET_SSH2_DISCONNECT_BY_APPLICATION);
                                 }
-                                return $this->_get_channel_packet($client_channel, $skip_extended);
+                                return null;
                         }
                         break;
                     case NET_SSH2_MSG_CHANNEL_REQUEST:
@@ -4603,13 +4622,13 @@ class SSH2
                                 extract(unpack('Nlength', $this->_string_shift($response, 4)));
                                 $data = $this->_string_shift($response, $length);
                                 $this->channel_buffers[$channel][] = chr($type) . $data;
-                                return $this->_get_channel_packet($client_channel, $skip_extended);
+                                return null;
                             default:
                                 user_error('Unable to fulfill channel request');
                                 return $this->_disconnect(NET_SSH2_DISCONNECT_BY_APPLICATION);
                         }
                     case NET_SSH2_MSG_CHANNEL_CLOSE:
-                        return $type == NET_SSH2_MSG_CHANNEL_CLOSE ? true : $this->_get_channel_packet($client_channel, $skip_extended);
+                        return $type == NET_SSH2_MSG_CHANNEL_CLOSE ? true : null;
                 }
             }
 
