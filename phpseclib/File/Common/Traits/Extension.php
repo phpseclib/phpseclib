@@ -161,7 +161,7 @@ trait Extension
                     break;
                 // see https://datatracker.ietf.org/doc/html/rfc5280#section-4.2.1.10
                 case 'id-ce-nameConstraints':
-                    $rules['permittedSubtrees']['*']['base'] = $rules['excludedSubtrees']['*']['base'] = function (Choice $el): void {
+                    $rules['permittedSubtrees']['*']['base'] = function (Choice $el): void {
                         // an address and a mask, IPv4 or IPv6; anything else stays an OCTET STRING
                         if (isset($el['iPAddress']) && in_array(strlen((string) $el['iPAddress']), [8, 32], true)) {
                             $ip = (string) $el['iPAddress'];
@@ -171,6 +171,7 @@ trait Extension
                             $el['iPAddress'] = [inet_ntop($ip), inet_ntop($mask)];
                         }
                     };
+                    $rules['excludedSubtrees']['*']['base'] = $rules['permittedSubtrees']['*']['base'];
                     break;
                 // see https://datatracker.ietf.org/doc/html/rfc5280#section-4.2.1.6
                 case 'id-ce-subjectAltName':

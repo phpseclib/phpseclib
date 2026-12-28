@@ -1169,7 +1169,8 @@ abstract class SymmetricKey
                 $iv = $this->encryptIV;
 
                 for ($i = 0; $i < $len; ++$i) {
-                    $ciphertext .= ($c = $plaintext[$i] ^ $this->encryptBlock($iv));
+                    $c = $plaintext[$i] ^ $this->encryptBlock($iv);
+                    $ciphertext .= $c;
                     $iv = substr($iv, 1) . $c;
                 }
 
@@ -2566,7 +2567,8 @@ abstract class SymmetricKey
                     for ($_i = 0; $_i < $_len; ++$_i) {
                         $in = $_iv;
                         ' . $encrypt_block . '
-                        $_ciphertext .= ($_c = $_text[$_i] ^ $in);
+                        $_c = $_text[$_i] ^ $in;
+                        $_ciphertext .= $_c;
                         $_iv = substr($_iv, 1) . $_c;
                     }
 
@@ -2754,7 +2756,8 @@ abstract class SymmetricKey
                     $_iv = $this->decryptIV;
 
                     for ($_i = 0; $_i < $_ciphertext_len; $_i+= ' . $block_size . ') {
-                        $in = $_block = substr($_text, $_i, ' . $block_size . ');
+                        $in = substr($_text, $_i, ' . $block_size . ');
+                        $_block = $in;
                         ' . $decrypt_block . '
                         $_plaintext.= $in ^ $_iv;
                         $_iv = $_block;
