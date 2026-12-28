@@ -138,7 +138,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
             $passwordWorked = false;
             $passwordFailed = false;
             $firstError = null;
-            $skip = function (string $type, \Throwable $e) use (&$skipped, &$firstError): void {
+            $skip = static function (string $type, \Throwable $e) use (&$skipped, &$firstError): void {
                 $skipped[] = ['type' => $type, 'reason' => $e->getMessage()];
                 $firstError ??= $e;
             };

@@ -58,7 +58,7 @@ final class OpenSSLTest extends TestCase
      */
     private static function withoutOFB8(array $combos): array
     {
-        return array_values(array_filter($combos, fn (array $combo): bool => !in_array('ofb8', $combo, true)));
+        return array_values(array_filter($combos, static fn (array $combo): bool => !in_array('ofb8', $combo, true)));
     }
 
     public function testBlockLength(): void

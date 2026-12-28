@@ -98,7 +98,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
         $probeCiphertext = $probePublickey->encrypt($probePlaintext);
         $probeOutput = '';
 
-        set_error_handler(function (): bool {
+        set_error_handler(static function (): bool {
             return true;
         });
 
@@ -128,7 +128,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
         $ciphertext = $publickey->encrypt($plaintext);
 
         RSA::forceEngine('OpenSSL');
-        set_error_handler(function (int $errno, string $errstr): never {
+        set_error_handler(static function (int $errno, string $errstr): never {
             throw new \ErrorException($errstr, 0, $errno);
         });
 

@@ -90,7 +90,7 @@ final class SSH2UnitTest extends PhpseclibTestCase
         self::requireInternals(SSH2::class);
 
         $reflection = new \ReflectionClass(SSH2::class);
-        $masks = array_filter($reflection->getConstants(), fn (string $k): bool => str_starts_with($k, 'MASK_'), ARRAY_FILTER_USE_KEY);
+        $masks = array_filter($reflection->getConstants(), static fn (string $k): bool => str_starts_with($k, 'MASK_'), ARRAY_FILTER_USE_KEY);
         $bitmap = 0;
         foreach ($masks as $mask => $bit) {
             $this->assertSame(0, $bitmap & $bit, "Got unexpected mask {$mask}");
@@ -234,7 +234,7 @@ final class SSH2UnitTest extends PhpseclibTestCase
         $sent = [];
         $ssh->expects($this->once())
             ->method('send_binary_packet')
-            ->willReturnCallback(function (string $data) use (&$sent): void {
+            ->willReturnCallback(static function (string $data) use (&$sent): void {
                 $sent[] = $data;
             });
 
@@ -291,7 +291,7 @@ final class SSH2UnitTest extends PhpseclibTestCase
         $depths = [];
         $ssh->expects($this->atLeastOnce())
             ->method('send_binary_packet')
-            ->willReturnCallback(function (string $data) use (&$depths): void {
+            ->willReturnCallback(static function (string $data) use (&$depths): void {
                 if (ord($data[0]) === MessageType::USERAUTH_INFO_RESPONSE) {
                     $depths[] = count(debug_backtrace());
                 }
@@ -559,7 +559,7 @@ final class SSH2UnitTest extends PhpseclibTestCase
         $ssh->expects($this->once())
             ->method('get_channel_packet')
             ->with(-1)
-            ->willReturnCallback(function () use ($ssh): bool {
+            ->willReturnCallback(static function () use ($ssh): bool {
                 self::setVar($ssh, 'window_size_client_to_server', [1 => 0x7FFFFFFF]);
                 return true;
             });
@@ -586,7 +586,7 @@ final class SSH2UnitTest extends PhpseclibTestCase
         $ssh->expects($this->once())
             ->method('get_channel_packet')
             ->with(-1)
-            ->willReturnCallback(function () use ($ssh): bool {
+            ->willReturnCallback(static function () use ($ssh): bool {
                 self::setVar($ssh, 'window_size_client_to_server', [1 => 0x7FFFFFFF]);
                 return true;
             });
@@ -617,7 +617,7 @@ final class SSH2UnitTest extends PhpseclibTestCase
         $ssh->expects($this->once())
             ->method('get_channel_packet')
             ->with(-1)
-            ->willReturnCallback(function () use ($ssh): bool {
+            ->willReturnCallback(static function () use ($ssh): bool {
                 self::setVar($ssh, 'is_timeout', true);
                 return true;
             });
@@ -670,7 +670,7 @@ final class SSH2UnitTest extends PhpseclibTestCase
             ->willReturn(true);
         $ssh->expects($this->once())
             ->method('send_binary_packet')
-            ->willReturnCallback(function () use ($ssh): never {
+            ->willReturnCallback(static function () use ($ssh): never {
                 self::callFunc($ssh, 'disconnect_helper', [1]);
                 throw new \Exception('catch me');
             });
