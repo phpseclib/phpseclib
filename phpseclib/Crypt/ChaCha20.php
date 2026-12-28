@@ -280,9 +280,11 @@ class ChaCha20 extends Salsa20
             return;
         }
 
-        $this->enbuffer = $this->debuffer = ['ciphertext' => '', 'counter' => $this->counter];
+        $this->enbuffer = ['ciphertext' => '', 'counter' => $this->counter];
+        $this->debuffer = ['ciphertext' => '', 'counter' => $this->counter];
 
-        $this->changed = $this->nonIVChanged = false;
+        $this->changed = false;
+        $this->nonIVChanged = false;
 
         if ($this->nonce === null) {
             throw new InvalidStateException('No nonce has been defined - call setNonce() first');

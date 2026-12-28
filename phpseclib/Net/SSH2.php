@@ -1273,7 +1273,8 @@ class SSH2 implements \Stringable
                     throw new TimeoutException('Connection timed out whilst receiving server identification string');
                 }
                 $read = [$this->fsock];
-                $write = $except = null;
+                $write = null;
+                $except = null;
                 $start = hrtime(true);
                 $sec = (int) floor($this->curTimeout);
                 $usec = (int) (1000000 * ($this->curTimeout - $sec));
@@ -1801,7 +1802,8 @@ class SSH2 implements \Stringable
         $this->keyExchangeInProgress = false;
 
         if ($this->strict_kex_flag) {
-            $this->get_seq_no = $this->send_seq_no = 0;
+            $this->get_seq_no = 0;
+            $this->send_seq_no = 0;
         }
 
         $keyBytes = pack('Na*', strlen($keyBytes), $keyBytes);
@@ -1947,7 +1949,8 @@ class SSH2 implements \Stringable
             $this->hmac_check_etm = (bool) preg_match('#-etm@openssh\.com$#', $mac_algorithm_in);
         }
 
-        $this->regenerate_compression_context = $this->regenerate_decompression_context = true;
+        $this->regenerate_compression_context = true;
+        $this->regenerate_decompression_context = true;
 
         return true;
     }
@@ -2117,7 +2120,8 @@ class SSH2 implements \Stringable
                             }
                             break;
                         case 'keyboard-interactive':
-                            $hasArray = $hasString = false;
+                            $hasArray = false;
+                            $hasString = false;
                             foreach ($args as $arg) {
                                 // @phpstan-ignore booleanOr.leftAlwaysFalse (FLOW-008: suspected MFA selection defect remains open; preserve behavior pending validation; see FLOW-008-ssh2-mfa-argument-selection.md.)
                                 if ($hasArray || is_array($arg)) {
@@ -2358,7 +2362,8 @@ class SSH2 implements \Stringable
     private function keyboard_interactive_process_helper(#[\SensitiveParameter] array $responses): ?bool
     {
         if (strlen($this->last_interactive_response)) {
-            $orig = $response = $this->last_interactive_response;
+            $orig = $this->last_interactive_response;
+            $response = $this->last_interactive_response;
         } else {
             $orig = $response = $this->get_binary_packet_or_close();
         }
@@ -3281,12 +3286,16 @@ class SSH2 implements \Stringable
         $this->fsock = null;
         $this->bitmap = 0;
         $this->binary_packet_buffer = null;
-        $this->decrypt = $this->encrypt = null;
-        $this->decrypt_block_size = $this->encrypt_block_size = 8;
-        $this->hmac_check = $this->hmac_create = null;
+        $this->decrypt = null;
+        $this->encrypt = null;
+        $this->decrypt_block_size = 8;
+        $this->encrypt_block_size = 8;
+        $this->hmac_check = null;
+        $this->hmac_create = null;
         $this->hmac_size = null;
         $this->session_id = null;
-        $this->get_seq_no = $this->send_seq_no = 0;
+        $this->get_seq_no = 0;
+        $this->send_seq_no = 0;
         $this->channel_status = [];
         $this->channel_id_last_interactive = 0;
         $this->channel_buffers = [];
@@ -4377,7 +4386,8 @@ class SSH2 implements \Stringable
             case self::LOG_REALTIME:
                 switch (PHP_SAPI) {
                     case 'cli':
-                        $start = $stop = "\r\n";
+                        $start = "\r\n";
+                        $stop = "\r\n";
                         break;
                     default:
                         $start = '<pre>';

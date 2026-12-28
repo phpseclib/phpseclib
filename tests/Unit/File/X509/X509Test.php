@@ -2508,7 +2508,8 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
     {
         $x509 = X509::load(file_get_contents(__DIR__ . '/google.crt'));
         $CRLCache = [];
-        $cacheMisses = $cacheHits = 0;
+        $cacheMisses = 0;
+        $cacheHits = 0;
         // crl.bin stands in for the CRL at the cert's distribution point, so the test needs no network
         X509::setCRLLookupCallback(function (string $url, BigInteger $serial) use (&$CRLCache, &$cacheHits, &$cacheMisses): bool {
             $this->assertSame('http://crl.thawte.com/ThawteSGCCA.crl', $url);

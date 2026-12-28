@@ -259,7 +259,8 @@ class RC2 extends BlockCipher
             throw new LengthException('Key size of ' . $length . ' bits is not supported by this algorithm. Only keys between 1 and 1024 bits, inclusive, are supported');
         }
 
-        $this->default_key_length = $this->current_key_length = $length;
+        $this->default_key_length = $length;
+        $this->current_key_length = $length;
         $this->explicit_key_length = $length >> 3;
     }
 
@@ -325,7 +326,8 @@ class RC2 extends BlockCipher
 
         $this->key = pack(...$l);
         $this->key_length = strlen($this->key);
-        $this->changed = $this->nonIVChanged = true;
+        $this->changed = true;
+        $this->nonIVChanged = true;
         $this->setEngine();
     }
 

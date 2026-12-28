@@ -416,7 +416,11 @@ class Twofish extends BlockCipher
         $q0 = self::$q0;
         $q1 = self::$q1;
 
-        $K = $S0 = $S1 = $S2 = $S3 = [];
+        $K = [];
+        $S0 = [];
+        $S1 = [];
+        $S2 = [];
+        $S3 = [];
 
         switch (strlen($this->key)) {
             case 16:

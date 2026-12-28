@@ -197,7 +197,8 @@ abstract class PuTTY
             }
             $lines = array_splice($lines, 1, -1);
             $lines = array_map(fn (string $line): string => rtrim($line, "\r\n"), $lines);
-            $data = $current = '';
+            $data = '';
+            $current = '';
             $values = [];
             $in_value = false;
             foreach ($lines as $line) {

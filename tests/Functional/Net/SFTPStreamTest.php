@@ -91,7 +91,8 @@ final class SFTPStreamTest extends SFTPTestCase
         $fp = fopen($this->buildUrl('fooo.txt'), 'wb', false, $context);
         $this->assertIsResource($fp);
         $read = [$fp];
-        $write = $except = null;
+        $write = null;
+        $except = null;
         stream_select($read, $write, $except, 0);
     }
 

@@ -422,7 +422,8 @@ abstract class XML
         }
 
         if (empty(self::$namespace)) {
-            $pre = $post = '';
+            $pre = '';
+            $post = '';
         } else {
             $pre = self::$namespace . ':';
             $post = ':' . self::$namespace;

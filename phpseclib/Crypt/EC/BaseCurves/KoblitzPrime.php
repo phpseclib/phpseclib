@@ -111,7 +111,8 @@ class KoblitzPrime extends Prime
             $this->basis = static::extendedGCD($lambda->toBigInteger(), $this->order);
         }
 
-        $npoints = $nscalars = [];
+        $npoints = [];
+        $nscalars = [];
         for ($i = 0; $i < count($points); $i++) {
             $p = $points[$i];
             $k = $scalars[$i]->toBigInteger();

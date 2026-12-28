@@ -213,7 +213,8 @@ class Rijndael extends BlockCipher
 
         $this->Nb = $length >> 5;
         $this->block_size = $length >> 3;
-        $this->changed = $this->nonIVChanged = true;
+        $this->changed = true;
+        $this->nonIVChanged = true;
         $this->setEngine();
     }
 
@@ -519,7 +520,9 @@ class Rijndael extends BlockCipher
         //        2. Apply InvMixColumn to all Round Keys except the first and the last one."
         // also, see fips-197.pdf#page=27, "5.3.5 Equivalent Inverse Cipher"
         [$dt0, $dt1, $dt2, $dt3] = $this->getInvTables();
-        $temp = $wRows = $dwRows = [];
+        $temp = [];
+        $wRows = [];
+        $dwRows = [];
         for ($i = $row = $col = 0; $i < $length; $i++, $col++) {
             if ($col === $this->Nb) {
                 if ($row === 0) {

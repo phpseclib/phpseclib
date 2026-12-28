@@ -587,7 +587,8 @@ abstract class SymmetricKey
             throw new LengthException('Received initialization vector of size ' . strlen($iv) . ', but size ' . $this->block_size . ' is required');
         }
 
-        $this->iv = $this->origIV = $iv;
+        $this->iv = $iv;
+        $this->origIV = $iv;
         $this->changed = true;
     }
 
@@ -956,7 +957,10 @@ abstract class SymmetricKey
                 self::len64($this->aad) .
                 self::len64($ciphertext)
             );
-            $cipher->encryptIV = $this->iv = $this->encryptIV = $this->decryptIV = $oldIV;
+            $cipher->encryptIV = $oldIV;
+            $this->iv = $oldIV;
+            $this->encryptIV = $oldIV;
+            $this->decryptIV = $oldIV;
             $this->newtag = $cipher->encrypt($s);
             return $ciphertext;
         }
@@ -1270,7 +1274,10 @@ abstract class SymmetricKey
                     self::len64($this->aad) .
                     self::len64($ciphertext)
                 );
-                $cipher->encryptIV = $this->iv = $this->encryptIV = $this->decryptIV = $oldIV;
+                $cipher->encryptIV = $oldIV;
+                $this->iv = $oldIV;
+                $this->encryptIV = $oldIV;
+                $this->decryptIV = $oldIV;
                 $newtag = $cipher->encrypt($s);
             }
             if (!hash_equals(substr($newtag, 0, strlen($this->oldtag)), $this->oldtag)) {
@@ -2001,7 +2008,8 @@ abstract class SymmetricKey
             $this->engine = self::ENGINE_INTERNAL;
         }
 
-        $this->changed = $this->nonIVChanged = true;
+        $this->changed = true;
+        $this->nonIVChanged = true;
     }
 
     /**
@@ -2060,7 +2068,8 @@ abstract class SymmetricKey
             $this->createPoly1305Key();
         }
 
-        $this->enbuffer = $this->debuffer = ['ciphertext' => '', 'xor' => '', 'pos' => 0];
+        $this->enbuffer = ['ciphertext' => '', 'xor' => '', 'pos' => 0];
+        $this->debuffer = ['ciphertext' => '', 'xor' => '', 'pos' => 0];
 
         if ($this->usesNonce()) {
             if ($this->nonce === null) {
@@ -2083,7 +2092,8 @@ abstract class SymmetricKey
             throw new InvalidStateException('No key has been defined - call setKey() first');
         }
 
-        $this->encryptIV = $this->decryptIV = $this->iv;
+        $this->encryptIV = $this->iv;
+        $this->decryptIV = $this->iv;
 
         switch ($this->engine) {
             case self::ENGINE_INTERNAL:

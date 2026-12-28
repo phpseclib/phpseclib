@@ -227,7 +227,8 @@ class TripleDES extends DES
         // copied from self::setKey()
         $this->key = $key;
         $this->key_length = strlen($key);
-        $this->changed = $this->nonIVChanged = true;
+        $this->changed = true;
+        $this->nonIVChanged = true;
         $this->setEngine();
 
         if ($this->mode_3cbc) {
