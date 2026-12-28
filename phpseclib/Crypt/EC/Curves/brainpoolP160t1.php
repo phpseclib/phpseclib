@@ -33,6 +33,11 @@ use phpseclib4\Math\BigInteger;
 
 class brainpoolP160t1 extends Prime
 {
+    public const PARAMS = '308195020101302006072a8648ce3d0101021500e95e4a5f737059dc60dfc7ad95b3d8139515620f302c0414e95e4a5f7370' .
+        '59dc60dfc7ad95b3d8139515620c04147a556b6dae535b7b51ed2c4d7daa7a0b5c55f380042904b199b13b9b34efc1397e64' .
+        'baeb05acc265ff2378add6718b7c7c1961f0991b842443772152c9e0ad021500e95e4a5f737059dc60df5991d45029409e60' .
+        'fc09';
+
     public function __construct()
     {
         $this->setModulo(new BigInteger('E95E4A5F737059DC60DFC7AD95B3D8139515620F', 16));

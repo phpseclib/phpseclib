@@ -20,6 +20,10 @@ use phpseclib4\Math\BigInteger;
 
 class secp128r1 extends Prime
 {
+    public const PARAMS = '307d020101301c06072a8648ce3d0101021100fffffffdffffffffffffffffffffffff30240410fffffffdffffffffffffff' .
+        'fffffffffc0410e87579c11079f43dd824993c2cee5ed3042104161ff7528b899b2d0c28607ca52c5b86cf5ac8395bafeb13' .
+        'c02da292dded7a83021100fffffffe0000000075a30d1b9038a115';
+
     public function __construct()
     {
         $this->setModulo(new BigInteger('FFFFFFFDFFFFFFFFFFFFFFFFFFFFFFFF', 16));

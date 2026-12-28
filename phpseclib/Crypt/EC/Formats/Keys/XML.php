@@ -309,7 +309,7 @@ abstract class XML
                 }
                 $curve->setBasePoint(...$point);
                 $curve->setOrder($order);
-                return $curve;
+                return self::identifyCurve($curve);
             case 'gnb':
             case 'tnb':
             case 'pnb':
@@ -375,7 +375,7 @@ abstract class XML
                 );
 
                 $curve->setOrder($order);
-                return $curve;
+                return self::identifyCurve($curve);
             default:
                 throw new UnsupportedCurveException('Field Type of ' . $type . ' is not supported');
         }

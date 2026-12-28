@@ -374,16 +374,18 @@ abstract class EC extends AsymmetricKey
             return $this->curveName;
         }
 
-        $params = $this->getParameters()->toString('PKCS8', ['namedCurve' => true]);
-        $decoded = ASN1::extractBER($params);
-        $decoded = ASN1::decodeBER($decoded);
-        $decoded = ASN1::map($decoded, ECParameters::MAP)->toArray();
-        if (isset($decoded['namedCurve'])) {
-            $this->curveName = (string) $decoded['namedCurve'];
-            return (string) $decoded['namedCurve'];
+        $reflect = new \ReflectionClass($this->curve);
+        if ($reflect->getNamespaceName() === __NAMESPACE__ . '\EC\Curves') {
+            $this->curveName = $reflect->isFinal() ?
+                $reflect->getParentClass()->getShortName() :
+                $reflect->getShortName();
+            return $this->curveName;
         }
 
-        return $decoded;
+        $params = $this->getParameters()->toString('PKCS8');
+        $decoded = ASN1::extractBER($params);
+        $decoded = ASN1::decodeBER($decoded);
+        return ASN1::map($decoded, ECParameters::MAP)->toArray();
     }
 
     public function isBinaryCurve(): bool
