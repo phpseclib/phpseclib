@@ -888,7 +888,7 @@ lA0hIrEDiB6ihpC3f2lHgwEaRLh9D6whampzKI8LcPkZFXgjecw7iA==
             'accessLocation' => ['uniformResourceIdentifier' => $this->startURLFetchServer('body', $issuer->toString(['binary' => true]))],
         ]]);
         $key->withPadding(RSA::SIGNATURE_PKCS1)->sign($x509);
-        X509::setURLFetchCallback(fn (): bool => true);
+        X509::setURLFetchCallback(static fn (): bool => true);
 
         X509::setRecurLimit(0);
         $this->assertFalse($x509->validateSignature());
@@ -1024,7 +1024,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
     {
         [$caKey, $ca] = $this->createNameConstraintsCA(null);
         X509::addCA($ca);
-        X509::setURLFetchCallback(fn (): bool => true);
+        X509::setURLFetchCallback(static fn (): bool => true);
 
         foreach (['id-ce-keyUsage', 'id-ce-basicConstraints'] as $name) {
             $intKey = EC::createKey('Ed25519');
@@ -1089,7 +1089,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
             'accessLocation' => ['uniformResourceIdentifier' => $this->startURLFetchServer('body', X509::load("$issuer")->toString(['binary' => true]))],
         ]]);
         $issuerKey->sign($leaf);
-        X509::setURLFetchCallback(fn (): bool => true);
+        X509::setURLFetchCallback(static fn (): bool => true);
 
         $result = X509::load("$leaf")->validateSignature();
         X509::clearCAStore();
@@ -1243,7 +1243,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
             $int = X509::load("$int");
 
             $url = $this->startURLFetchServer('body', $int->toString(['binary' => true]));
-            X509::setURLFetchCallback(fn (): bool => true);
+            X509::setURLFetchCallback(static fn (): bool => true);
             // the authority key identifier is what tells the self-issued intermediate apart from the CA
             $keyID = $int->getExtension('id-ce-subjectKeyIdentifier')['extnValue'];
             $this->assertInstanceOf(OctetString::class, $keyID);
@@ -1398,7 +1398,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
     {
         // the server keeps sending, so this needs the timeout to cover the whole request
         $url = $this->startURLFetchServer('trickle');
-        X509::setURLFetchCallback(fn (): bool => true);
+        X509::setURLFetchCallback(static fn (): bool => true);
         X509::setURLFetchTimeout(1);
 
         $start = microtime(true);
@@ -1409,7 +1409,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
     public function testURLFetchConnectTimeoutStaysWithinTimeout(): void
     {
         // 192.0.2.1 is reserved for documentation (RFC 5737), so connecting to it hangs
-        X509::setURLFetchCallback(fn (): bool => true);
+        X509::setURLFetchCallback(static fn (): bool => true);
         X509::setURLFetchTimeout(1);
 
         $start = microtime(true);
@@ -1425,7 +1425,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
     {
         // the callback stands in for a slow host name lookup, which comes before connecting too
         $url = $this->startURLFetchServer('keepalive');
-        X509::setURLFetchCallback(function (): bool {
+        X509::setURLFetchCallback(static function (): bool {
             usleep(300000);
             return true;
         });
@@ -1457,7 +1457,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
 
     public function testURLFetchMaxSize(): void
     {
-        X509::setURLFetchCallback(fn (): bool => true);
+        X509::setURLFetchCallback(static fn (): bool => true);
         $this->assertNull(self::callFunc(new X509(), 'fetchURL', [$this->startURLFetchServer('large')]));
 
         X509::setURLFetchMaxSize(70000);
@@ -1467,7 +1467,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
     public function testURLFetchStopsAtAnError(): void
     {
         $url = $this->startURLFetchServer('error');
-        X509::setURLFetchCallback(fn (): bool => true);
+        X509::setURLFetchCallback(static fn (): bool => true);
 
         $start = microtime(true);
         $this->assertNull(self::callFunc(new X509(), 'fetchURL', [$url]));
@@ -1476,7 +1476,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
 
     public function testURLFetchClosesTheConnection(): void
     {
-        X509::setURLFetchCallback(fn (): bool => true);
+        X509::setURLFetchCallback(static fn (): bool => true);
         X509::setURLFetchTimeout(2);
         $this->assertSame('hello', self::callFunc(new X509(), 'fetchURL', [$this->startURLFetchServer('keepalive')]));
     }
@@ -1485,7 +1485,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
     {
         // the response takes more than one read, and the connection closes a second later. On
         // Windows, PHP 8.3+ said the read that returned the rest of it had timed out
-        X509::setURLFetchCallback(fn (): bool => true);
+        X509::setURLFetchCallback(static fn (): bool => true);
         X509::setURLFetchTimeout(5);
         $this->assertSame(str_repeat('a', 1481), self::callFunc(new X509(), 'fetchURL', [$this->startURLFetchServer('pause')]));
     }
@@ -1497,7 +1497,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
             $this->markTestSkipped('getrusage(), needed to measure the CPU time, is missing');
         }
         $url = $this->startURLFetchServer('late');
-        X509::setURLFetchCallback(fn (): bool => true);
+        X509::setURLFetchCallback(static fn (): bool => true);
         X509::setURLFetchTimeout(INF);
 
         $start = $this->getCPUTime();
@@ -1516,7 +1516,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
     {
         // the server answers with the Host header, which has to name the URL's port too
         $url = $this->startURLFetchServer('host');
-        X509::setURLFetchCallback(fn (): bool => true);
+        X509::setURLFetchCallback(static fn (): bool => true);
         $this->assertSame('127.0.0.1:' . parse_url($url, PHP_URL_PORT), self::callFunc(new X509(), 'fetchURL', [$url]));
     }
 
@@ -2774,7 +2774,7 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
     public function testValidateURLCommonName(): void
     {
         $key = EC::createKey('Ed25519');
-        $create = function (string $dn) use ($key): X509 {
+        $create = static function (string $dn) use ($key): X509 {
             $x509 = new X509($key->getPublicKey());
             $x509->setDN($dn);
             $key->sign($x509);
@@ -2902,7 +2902,7 @@ cKVMm1WnOQd4aQgCvzv2r7/gsdX++496vRpBMTfwa1qLBjG6
 
     public function testMultiValuedRDN(): void
     {
-        $dn = fn (string $o): array => ['rdnSequence' => [
+        $dn = static fn (string $o): array => ['rdnSequence' => [
             [
                 ['type' => 'id-at-commonName', 'value' => new UTF8String('alice')],
                 ['type' => 'id-at-organizationName', 'value' => new UTF8String($o)],

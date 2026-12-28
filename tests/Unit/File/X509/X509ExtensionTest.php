@@ -79,7 +79,7 @@ final class X509ExtensionTest extends PhpseclibTestCase
         $this->assertInstanceOf(BigInteger::class, $customExtensionDecodedData['num']);
         $this->assertSame('3', (string) $customExtensionDecodedData['num']);
         $this->assertSame('Johnny', (string) $customExtensionDecodedData['name']);
-        $this->assertSame(['foo', 'bar'], array_map(fn (OctetString $x): string => "$x", $customExtensionDecodedData['list']->toArray()));
+        $this->assertSame(['foo', 'bar'], array_map(static fn (OctetString $x): string => "$x", $customExtensionDecodedData['list']->toArray()));
         $this->assertSame($customExtensionMapping, X509::getRegisteredExtension($customExtensionName));
     }
 

@@ -99,6 +99,7 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame('09', $field->newInteger(new BigInteger(260))->toHex());
 
         $this->expectException(InvalidArgumentException::class);
+        // phpcs:ignore SlevomatCodingStandard.Functions.StaticClosure -- setReduction() has to reject it
         $field->setReduction(fn (BigInteger $x): BigInteger => $x);
     }
 }

@@ -559,31 +559,31 @@ final class ASN1Test extends PhpseclibTestCase
         // a SEQUENCE without the constructed bit set
         $bad = "\x10\x00";
         // ContentInfo SEQUENCE whose content is $bad
-        $cms = fn(string $oid): string => ASN1::encodeDER(['contentType' => $oid, 'content' => new Element($bad)], Maps\ContentInfo::MAP);
+        $cms = static fn(string $oid): string => ASN1::encodeDER(['contentType' => $oid, 'content' => new Element($bad)], Maps\ContentInfo::MAP);
         // PFX whose AuthenticatedSafe has id-data SafeContents that are $bad
-        $pfx = function () use ($bad): string {
+        $pfx = static function () use ($bad): string {
             $safe = ASN1::encodeDER([['contentType' => '1.2.840.113549.1.7.1', 'content' => new OctetString($bad)]], Maps\AuthenticatedSafe::MAP);
             return ASN1::encodeDER(['version' => 'v3', 'authSafe' => ['contentType' => '1.2.840.113549.1.7.1', 'content' => new OctetString($safe)]], Maps\PFX::MAP);
         };
         return [
-            'X509' => [fn(): X509 => X509::load($bad, ASN1::FORMAT_DER)],
-            'CSR' => [fn(): CSR => CSR::load($bad, ASN1::FORMAT_DER)],
-            'CRL' => [fn(): CRL => CRL::load($bad, ASN1::FORMAT_DER)],
-            'SPKAC' => [fn(): SPKAC => SPKAC::load($bad, ASN1::FORMAT_DER)],
-            'KEKRecipient' => [fn(): KEKRecipient => KEKRecipient::load($bad)],
-            'KeyAgreeRecipient' => [fn(): KeyAgreeRecipient => KeyAgreeRecipient::load($bad)],
-            'EncryptedKey' => [fn(): EncryptedKey => EncryptedKey::load($bad)],
-            'KeyTransRecipient' => [fn(): KeyTransRecipient => KeyTransRecipient::load($bad)],
-            'PasswordRecipient' => [fn(): PasswordRecipient => PasswordRecipient::load($bad)],
-            'Signer' => [fn(): Signer => Signer::load($bad)],
-            'SignedData' => [fn(): SignedData => SignedData::load($bad)],
-            'SignedData content' => [fn(): SignedData => SignedData::load($cms('1.2.840.113549.1.7.2'))],
-            'DigestedData content' => [fn(): DigestedData => DigestedData::load($cms('1.2.840.113549.1.7.5'))],
-            'CompressedData content' => [fn(): CompressedData => CompressedData::load($cms('1.2.840.113549.1.9.16.1.9'))],
-            'EncryptedData content' => [fn(): EncryptedData => EncryptedData::load($cms('1.2.840.113549.1.7.6'))],
-            'EnvelopedData content' => [fn(): EncryptedData => EncryptedData::load($cms('1.2.840.113549.1.7.3'))],
-            'PFX' => [fn(): PFX => PFX::load($bad)],
-            'PFX SafeContents' => [fn(): PFX => PFX::load($pfx())],
+            'X509' => [static fn(): X509 => X509::load($bad, ASN1::FORMAT_DER)],
+            'CSR' => [static fn(): CSR => CSR::load($bad, ASN1::FORMAT_DER)],
+            'CRL' => [static fn(): CRL => CRL::load($bad, ASN1::FORMAT_DER)],
+            'SPKAC' => [static fn(): SPKAC => SPKAC::load($bad, ASN1::FORMAT_DER)],
+            'KEKRecipient' => [static fn(): KEKRecipient => KEKRecipient::load($bad)],
+            'KeyAgreeRecipient' => [static fn(): KeyAgreeRecipient => KeyAgreeRecipient::load($bad)],
+            'EncryptedKey' => [static fn(): EncryptedKey => EncryptedKey::load($bad)],
+            'KeyTransRecipient' => [static fn(): KeyTransRecipient => KeyTransRecipient::load($bad)],
+            'PasswordRecipient' => [static fn(): PasswordRecipient => PasswordRecipient::load($bad)],
+            'Signer' => [static fn(): Signer => Signer::load($bad)],
+            'SignedData' => [static fn(): SignedData => SignedData::load($bad)],
+            'SignedData content' => [static fn(): SignedData => SignedData::load($cms('1.2.840.113549.1.7.2'))],
+            'DigestedData content' => [static fn(): DigestedData => DigestedData::load($cms('1.2.840.113549.1.7.5'))],
+            'CompressedData content' => [static fn(): CompressedData => CompressedData::load($cms('1.2.840.113549.1.9.16.1.9'))],
+            'EncryptedData content' => [static fn(): EncryptedData => EncryptedData::load($cms('1.2.840.113549.1.7.6'))],
+            'EnvelopedData content' => [static fn(): EncryptedData => EncryptedData::load($cms('1.2.840.113549.1.7.3'))],
+            'PFX' => [static fn(): PFX => PFX::load($bad)],
+            'PFX SafeContents' => [static fn(): PFX => PFX::load($pfx())],
         ];
     }
 
@@ -1284,7 +1284,7 @@ RVJUSU5PTUlTX1VOSVRFX0hPUk9EQVRBR0VfODE2MTBfMDA1MDAwMDQyMA==');
         $m = ASN1::map(
             ASN1::decodeBER(hex2bin('30023000')),
             ['type' => ASN1::TYPE_SEQUENCE, 'min' => 0, 'max' => -1, 'children' => ['type' => ASN1::TYPE_SEQUENCE, 'children' => []]],
-            ['*' => function (): never {
+            ['*' => static function (): never {
                 throw new ExcessivelyDeepDataException('Depth exceeds safe limits');
             }]
         );

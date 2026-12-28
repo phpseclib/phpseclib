@@ -756,7 +756,7 @@ ybcPA9iklr0wAwYBAAMBAA==
     public function testCMSAlgorithmProtection(): void
     {
         [$private, $x509] = self::createSigningKey();
-        $sign = function (array $protection) use ($private, $x509): string {
+        $sign = static function (array $protection) use ($private, $x509): string {
             $cms = new SignedData('signed document');
             $signer = $cms->addSigner($x509);
             $signer->setSignedAttr('id-aa-CMSAlgorithmProtection', $protection);
@@ -779,7 +779,7 @@ ybcPA9iklr0wAwYBAAMBAA==
         $x509->setDN('O=phpseclib');
         $x509->makeCA();
         $private->sign($x509);
-        $sign = function (array $protection) use ($private, $x509): string {
+        $sign = static function (array $protection) use ($private, $x509): string {
             $cms = new SignedData('signed document');
             $signer = $cms->addSigner($x509);
             $signer->setSignedAttr('id-aa-CMSAlgorithmProtection', $protection);
