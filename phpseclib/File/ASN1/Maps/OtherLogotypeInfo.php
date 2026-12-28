@@ -18,8 +18,6 @@ namespace phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1;
 
 /**
- * OtherLogotypeInfo
- *
  * logotypeType is one of id-logo-loyalty, id-logo-background or
  * id-logo-certImage.
  *

@@ -258,8 +258,6 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
     }
 
     /**
-     * Verifies the MAC
-     *
      * The MAC is the only thing that protects the integrity of unencrypted bags and it's also the only way to tell if
      * the password is correct when the bags aren't encrypted
      *
@@ -318,17 +316,11 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         self::$defaultHashAlgorithm = $algo;
     }
 
-    /**
-     * Sets the iteration count
-     */
     public static function setIterationCount(int $count): void
     {
         self::$defaultIterationCount = $count;
     }
 
-    /**
-     * Sets the salt length
-     */
     public static function setSaltLength(int $length): void
     {
         self::$defaultSaltLength = $length;

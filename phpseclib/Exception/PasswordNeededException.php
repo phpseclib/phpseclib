@@ -16,8 +16,6 @@ declare(strict_types=1);
 namespace phpseclib4\Exception;
 
 /**
- * PasswordNeededException
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 class PasswordNeededException extends UnsupportedValueException

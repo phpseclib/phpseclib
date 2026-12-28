@@ -894,8 +894,6 @@ abstract class Engine implements \JsonSerializable, \Stringable
     }
 
     /**
-     * Tests Primality
-     *
      * Uses the {@link http://en.wikipedia.org/wiki/Miller%E2%80%93Rabin_primality_test Miller-Rabin primality test}.
      * See {@link http://www.cacr.math.uwaterloo.ca/hac/about/chap4.pdf#page=8 HAC 4.24} for more info.
      */

@@ -18,8 +18,6 @@ namespace phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1;
 
 /**
- * LogotypeImageResolution
- *
  * numBits is the resolution in bits, tableSize the number of colors or grey tones.
  *
  * https://datatracker.ietf.org/doc/html/rfc9399#appendix-A.1

@@ -631,8 +631,6 @@ abstract class SymmetricKey
     }
 
     /**
-     * Sets the nonce.
-     *
      * setNonce() is only required when gcm is used
      */
     public function setNonce(string $nonce): void
@@ -708,8 +706,6 @@ abstract class SymmetricKey
     }
 
     /**
-     * Sets the key length.
-     *
      * Keys with explicitly set lengths need to be treated accordingly
      */
     public function setKeyLength(int $length): void
@@ -722,8 +718,6 @@ abstract class SymmetricKey
     }
 
     /**
-     * Sets the key.
-     *
      * The min/max length(s) of the key depends on the cipher which is used.
      * If the key not fits the length(s) of the cipher it will paded with null bytes
      * up to the closest valid key length.  If the key is more than max length,
@@ -745,8 +739,6 @@ abstract class SymmetricKey
     }
 
     /**
-     * Sets the password.
-     *
      * Depending on what $method is set to, setPassword()'s (optional) parameters are as follows:
      *     {@link http://en.wikipedia.org/wiki/PBKDF2 pbkdf2} or pbkdf1:
      *         $hash, $salt, $count, $dkLen
@@ -2013,15 +2005,11 @@ abstract class SymmetricKey
     }
 
     /**
-     * Encrypts a block
-     *
      * Note: Must be extended by the child \phpseclib4\Crypt\* class
      */
     abstract protected function encryptBlock(string $in): string;
 
     /**
-     * Decrypts a block
-     *
      * Note: Must be extended by the child \phpseclib4\Crypt\* class
      */
     abstract protected function decryptBlock(string $in): string;

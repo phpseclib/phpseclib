@@ -359,8 +359,6 @@ class Twofish extends BlockCipher
     }
 
     /**
-     * Sets the key length.
-     *
      * Valid key lengths are 128, 192 or 256 bits
      */
     public function setKeyLength(int $length): void
@@ -378,10 +376,6 @@ class Twofish extends BlockCipher
     }
 
     /**
-     * Sets the key.
-     *
-     * Rijndael supports five different key lengths
-     *
      * @throws LengthException if the key length isn't supported
      * @see self::setKeyLength()
      */
@@ -556,9 +550,6 @@ class Twofish extends BlockCipher
             0xff & $B, ];
     }
 
-    /**
-     * Encrypts a block
-     */
     protected function encryptBlock(string $in): string
     {
         $S0 = $this->S0;
@@ -609,9 +600,6 @@ class Twofish extends BlockCipher
         );
     }
 
-    /**
-     * Decrypts a block
-     */
     protected function decryptBlock(string $in): string
     {
         $S0 = $this->S0;

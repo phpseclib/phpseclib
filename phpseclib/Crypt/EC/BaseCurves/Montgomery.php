@@ -91,9 +91,6 @@ class Montgomery extends Base
         return $this->factory->randomInteger();
     }
 
-    /**
-     * Sets the modulo
-     */
     public function setModulo(BigInteger $modulo): void
     {
         $this->modulo = $modulo;

@@ -15,8 +15,6 @@ declare(strict_types=1);
 namespace phpseclib4\Math\Common;
 
 /**
- * Finite Fields
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 abstract class FiniteField

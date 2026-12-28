@@ -19,8 +19,6 @@ declare(strict_types=1);
 namespace phpseclib4\File\ASN1\Maps;
 
 /**
- * SMIMECapability
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 abstract class SMIMECapability extends AlgorithmIdentifier

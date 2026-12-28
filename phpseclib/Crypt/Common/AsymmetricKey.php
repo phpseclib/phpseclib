@@ -180,8 +180,6 @@ abstract class AsymmetricKey implements \Stringable
     }
 
     /**
-     * Loads a private key
-     *
      * @param string|array<BigInteger|array<int, BigInteger>> $key
      */
     public static function loadPrivateKey(
@@ -196,8 +194,6 @@ abstract class AsymmetricKey implements \Stringable
     }
 
     /**
-     * Loads a public key
-     *
      * @param string|array<BigInteger|array<int, BigInteger>> $key
      */
     public static function loadPublicKey(string|array $key): PublicKey
@@ -213,9 +209,6 @@ abstract class AsymmetricKey implements \Stringable
         return $key;
     }
 
-    /**
-     * Loads parameters
-     */
     public static function loadParameters(string $key): static
     {
         try {

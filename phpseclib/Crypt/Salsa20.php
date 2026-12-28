@@ -88,8 +88,6 @@ class Salsa20 extends StreamCipher
     }
 
     /**
-     * Sets the key length.
-     *
      * SymmetricKey::setPassword() relies on this to reject derived key lengths it can't use before doing any work.
      */
     public function setKeyLength(int $length): void
@@ -105,9 +103,6 @@ class Salsa20 extends StreamCipher
         parent::setKeyLength($length);
     }
 
-    /**
-     * Sets the key.
-     */
     public function setKey(#[\SensitiveParameter] string $key): void
     {
         switch (strlen($key)) {
@@ -121,9 +116,6 @@ class Salsa20 extends StreamCipher
         parent::setKey($key);
     }
 
-    /**
-     * Sets the nonce.
-     */
     public function setNonce(string $nonce): void
     {
         if (strlen($nonce) !== 8) {
@@ -135,9 +127,6 @@ class Salsa20 extends StreamCipher
         $this->setEngine();
     }
 
-    /**
-     * Sets the counter.
-     */
     public function setCounter(int $counter): void
     {
         $this->counter = $counter;
@@ -285,18 +274,12 @@ class Salsa20 extends StreamCipher
         return $this->crypt($ciphertext, self::DECRYPT);
     }
 
-    /**
-     * Encrypts a block
-     */
     protected function encryptBlock(string $in): string
     {
         // Salsa20 does not utilize this method
         return '';
     }
 
-    /**
-     * Decrypts a block
-     */
     protected function decryptBlock(string $in): string
     {
         // Salsa20 does not utilize this method
@@ -413,9 +396,6 @@ class Salsa20 extends StreamCipher
         return $r1 | $r2;
     }
 
-    /**
-     * The quarterround function
-     */
     protected static function quarterRound(int &$a, int &$b, int &$c, int &$d): void
     {
         $b ^= self::leftRotate($a + $d, 7);
@@ -424,9 +404,6 @@ class Salsa20 extends StreamCipher
         $a ^= self::leftRotate($d + $c, 18);
     }
 
-    /**
-     * The doubleround function
-     */
     protected static function doubleRound(int &$x0, int &$x1, int &$x2, int &$x3, int &$x4, int &$x5, int &$x6, int &$x7, int &$x8, int &$x9, int &$x10, int &$x11, int &$x12, int &$x13, int &$x14, int &$x15): void
     {
         // columnRound

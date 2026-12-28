@@ -508,9 +508,6 @@ class GMP extends Engine
         gmp_setbit($this->value, 0);
     }
 
-    /**
-     * Tests Primality
-     */
     protected function testPrimality(int $t): bool
     {
         return gmp_prob_prime($this->value, $t) !== 0;

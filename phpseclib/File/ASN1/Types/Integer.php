@@ -18,8 +18,6 @@ namespace phpseclib4\File\ASN1\Types;
 use phpseclib4\Math\BigInteger;
 
 /**
- * Integer
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 class Integer extends BigInteger implements BaseType

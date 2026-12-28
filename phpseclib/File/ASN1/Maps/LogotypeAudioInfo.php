@@ -18,8 +18,6 @@ namespace phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1;
 
 /**
- * LogotypeAudioInfo
- *
  * fileSize is in octets, playTime in milliseconds, channels is 1 for mono,
  * 2 for stereo and 4 for quad. sampleRate is in samples per second and
  * language, when present, uses the syntax of RFC 5646.

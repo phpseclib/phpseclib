@@ -325,8 +325,6 @@ class SFTP extends SSH2
     private bool $canonicalize_paths = true;
 
     /**
-     * Request Buffers
-     *
      * @var array<int, array{packet_type: int, packet: string}>
      * @see self::_get_sftp_packet()
      */
@@ -685,9 +683,6 @@ class SFTP extends SSH2
         return new FileSystemException("Error from server ($error)", $status);
     }
 
-    /**
-     * Logs errors
-     */
     private function logError(string $response, int $status, string $filename): void
     {
         $error = 'SSH_FX_' . StatusCode::getConstantNameByValue($status);
@@ -2827,8 +2822,6 @@ class SFTP extends SSH2
     }
 
     /**
-     * Sends SFTP Packets
-     *
      * See '6. General Packet Format' of draft-ietf-secsh-filexfer-13 for more info.
      *
      * @see self::_get_sftp_packet()

@@ -20,8 +20,6 @@ use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\File\{ASN1, X509};
 
 /**
- * PublicKeyLoader
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 abstract class PublicKeyLoader
@@ -84,8 +82,6 @@ abstract class PublicKeyLoader
     }
 
     /**
-     * Loads a private key
-     *
      * @param string|array<mixed> $key
      */
     public static function loadPrivateKey(
@@ -100,8 +96,6 @@ abstract class PublicKeyLoader
     }
 
     /**
-     * Loads a public key
-     *
      * @param string|array<mixed> $key
      */
     public static function loadPublicKey(string|array $key): PublicKey
@@ -113,9 +107,6 @@ abstract class PublicKeyLoader
         return $key;
     }
 
-    /**
-     * Loads parameters
-     */
     public static function loadParameters(string $key): AsymmetricKey
     {
         $key = self::load($key);

@@ -246,8 +246,6 @@ class RC2 extends BlockCipher
     }
 
     /**
-     * Sets the key length.
-     *
      * Valid key lengths are 8 to 1024.
      * Calling this function after setting the key has no effect until the next
      *  RC2::setKey() call.
@@ -274,8 +272,6 @@ class RC2 extends BlockCipher
     }
 
     /**
-     * Sets the key.
-     *
      * Keys can be of any length. RC2, itself, uses 8 to 1024 bit keys (eg.
      * strlen($key) <= 128), however, we only use the first 128 bytes if $key
      * has more then 128 bytes in it, and set $key to a single null byte if
@@ -374,8 +370,6 @@ class RC2 extends BlockCipher
     }
 
     /**
-     * Encrypts a block
-     *
      * @see Common\SymmetricKey::encryptBlock()
      * @see Common\SymmetricKey::encrypt()
      */
@@ -416,8 +410,6 @@ class RC2 extends BlockCipher
     }
 
     /**
-     * Decrypts a block
-     *
      * @see Common\SymmetricKey::decryptBlock()
      * @see Common\SymmetricKey::decrypt()
      */
