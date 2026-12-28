@@ -26,6 +26,7 @@ use Rector\DeadCode\Rector\Property\RemoveUselessVarTagRector;
 use Rector\DeadCode\Rector\Switch_\RemoveDuplicatedCaseInSwitchRector;
 use Rector\Php70\Rector\MethodCall\ThisCallOnStaticMethodToStaticCallRector;
 use Rector\Php70\Rector\Variable\WrapVariableVariableNameInCurlyBracesRector;
+use Rector\Php71\Rector\List_\ListToArrayDestructRector;
 use Rector\Php80\Rector\Catch_\RemoveUnusedVariableInCatchRector;
 use Rector\Php80\Rector\FuncCall\ClassOnObjectRector;
 use Rector\Php80\Rector\Identical\StrStartsWithRector;
@@ -72,6 +73,7 @@ return RectorConfig::configure()
         RemoveDuplicatedCaseInSwitchRector::class,
         ThisCallOnStaticMethodToStaticCallRector::class,
         WrapVariableVariableNameInCurlyBracesRector::class,
+        ListToArrayDestructRector::class,
         RemoveUnusedVariableInCatchRector::class,
         ClassOnObjectRector::class,
         StrStartsWithRector::class,

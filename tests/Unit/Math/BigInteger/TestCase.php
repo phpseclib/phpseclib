@@ -305,7 +305,7 @@ abstract class TestCase extends PhpseclibTestCase
 
     public function testGCDOfNegativeNumbers(): void
     {
-        foreach ([[12, -18], [-12, 18], [-12, -18]] as list($x, $y)) {
+        foreach ([[12, -18], [-12, 18], [-12, -18]] as [$x, $y]) {
             $x = $this->getInstance($x);
             $y = $this->getInstance($y);
 
