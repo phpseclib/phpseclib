@@ -42,6 +42,7 @@ use function ord;
 use function pack;
 use function preg_match;
 use function random_bytes;
+use function sha1;
 use function str_pad;
 
 final class CurveTest extends PhpseclibTestCase
