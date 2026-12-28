@@ -182,10 +182,12 @@ abstract class EC extends AsymmetricKey
         $curve = new $curve();
         if ($curve instanceof TwistedEdwardsCurve) {
             $arr = $curve->extractSecret(random_bytes($curve instanceof Ed448 ? 57 : 32)); // @phpstan-ignore method.notFound (Built-in Ed25519 and Ed448 curves provide extractSecret().)
-            $privatekey->dA = $dA = $arr['dA'];
+            $dA = $arr['dA'];
+            $privatekey->dA = $dA;
             $privatekey->secret = $arr['secret'];
         } else {
-            $privatekey->dA = $dA = $curve->createRandomMultiplier();
+            $dA = $curve->createRandomMultiplier();
+            $privatekey->dA = $dA;
         }
         $privatekey->curve = $curve;
         $privatekey->curveName = $curveName;

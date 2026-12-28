@@ -2365,7 +2365,8 @@ class SSH2 implements \Stringable
             $orig = $this->last_interactive_response;
             $response = $this->last_interactive_response;
         } else {
-            $orig = $response = $this->get_binary_packet_or_close();
+            $orig = $this->get_binary_packet_or_close();
+            $response = $orig;
         }
 
         [$type] = Strings::unpackSSH2('C', $response);
@@ -2425,7 +2426,8 @@ class SSH2 implements \Stringable
                    MUST respond with an SSH_MSG_USERAUTH_INFO_RESPONSE message.
                 */
                 // see http://tools.ietf.org/html/rfc4256#section-3.4
-                $packet = $logged = pack('CN', MessageType::USERAUTH_INFO_RESPONSE, count($responses));
+                $packet = pack('CN', MessageType::USERAUTH_INFO_RESPONSE, count($responses));
+                $logged = $packet;
                 for ($i = 0; $i < count($responses); $i++) {
                     $packet .= Strings::packSSH2('s', $responses[$i]);
                     $logged .= Strings::packSSH2('s', 'dummy-answer');

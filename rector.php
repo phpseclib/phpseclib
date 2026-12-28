@@ -118,18 +118,6 @@ return RectorConfig::configure()
             __DIR__ . '/phpseclib/File/CMS/EncryptedData.php',
             __DIR__ . '/phpseclib/File/CMS/SignedData.php',
         ],
-        // performance-sensitive code, shared function call results and shared eval() code
-        SplitDoubleAssignRector::class => [
-            __DIR__ . '/phpseclib/Crypt/Blowfish.php',
-            __DIR__ . '/phpseclib/Crypt/Common/SymmetricKey.php',
-            __DIR__ . '/phpseclib/Crypt/EC.php',
-            __DIR__ . '/phpseclib/Crypt/Hash.php',
-            __DIR__ . '/phpseclib/Crypt/RC2.php',
-            __DIR__ . '/phpseclib/Crypt/Salsa20.php',
-            __DIR__ . '/phpseclib/Math/BigInteger/Engines/Engine.php',
-            __DIR__ . '/phpseclib/Math/BigInteger/Engines/PHP.php',
-            __DIR__ . '/phpseclib/Net/SSH2.php',
-        ],
         // the ASN1 mapping values are mixed
         StrictArraySearchRector::class => [
             __DIR__ . '/phpseclib/File/ASN1.php',

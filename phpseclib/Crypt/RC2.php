@@ -480,13 +480,14 @@ class RC2 extends BlockCipher
         $keys = $this->keys;
 
         // $in is the current 8 bytes block which has to be en/decrypt
-        $encrypt_block = $decrypt_block = '
+        $encrypt_block = '
             $in = unpack("v4", $in);
             $r0 = $in[1];
             $r1 = $in[2];
             $r2 = $in[3];
             $r3 = $in[4];
         ';
+        $decrypt_block = $encrypt_block;
 
         // Create code for encryption.
         $limit = 20;

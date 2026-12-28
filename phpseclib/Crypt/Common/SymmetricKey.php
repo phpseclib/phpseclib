@@ -891,7 +891,8 @@ abstract class SymmetricKey
                         $i = 1;
                         $hashObj->setKey($password);
                         while (strlen($key) < $dkLen) {
-                            $f = $u = $hashObj->hash($salt . pack('N', $i++));
+                            $f = $hashObj->hash($salt . pack('N', $i++));
+                            $u = $f;
                             for ($j = 2; $j <= $count; ++$j) {
                                 $u = $hashObj->hash($u);
                                 $f ^= $u;

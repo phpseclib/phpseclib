@@ -470,7 +470,8 @@ class Blowfish extends BlockCipher
         while (32 * count($results) < $keylen) {
             $countsalt = $salt . pack('N', $count++);
             $sha2salt = hash('sha512', $countsalt, true);
-            $out = $tmpout = self::bcrypt_hash($sha2pass, $sha2salt);
+            $out = self::bcrypt_hash($sha2pass, $sha2salt);
+            $tmpout = $out;
             for ($i = 1; $i < $rounds; $i++) {
                 $sha2salt = hash('sha512', $tmpout, true);
                 $tmpout = self::bcrypt_hash($sha2pass, $sha2salt);
