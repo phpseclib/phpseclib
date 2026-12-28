@@ -607,7 +607,7 @@ abstract class ASN1
             case self::TYPE_GENERALIZED_TIME:
                 try {
                     $current['content'] = self::decodeTime($content, $tag);
-                } catch (UnexpectedValueException $e) {
+                } catch (UnexpectedValueException) {
                     $current['content'] = new Element($headercontent . $content);
                 }
                 break;

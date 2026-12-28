@@ -360,7 +360,7 @@ final class ChaCha20Test extends PhpseclibTestCase
                     $rejected = false;
                     try {
                         $c->decrypt($ciphertext);
-                    } catch (BadDecryptionException $e) {
+                    } catch (BadDecryptionException) {
                         $rejected = true;
                     }
                     $this->assertTrue($rejected, "Failed asserting that an invalid $tagLength-byte tag is rejected with $engine engine and $nonceLength-byte nonce");
