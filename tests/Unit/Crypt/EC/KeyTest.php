@@ -1306,7 +1306,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE=
                 try {
                     PublicKeyLoader::load("$type " . base64_encode(base64_decode($key) . $suffix));
                     $this->fail("$type key with " . strlen($suffix) . ' bytes of trailing data should not have loaded');
-                } catch (NoKeyLoadedException $e) {
+                } catch (NoKeyLoadedException) {
                     $this->addToAssertionCount(1);
                 }
             }

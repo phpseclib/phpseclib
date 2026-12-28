@@ -2059,7 +2059,7 @@ Ao8eayMp6FcvNucIpUndo1X8dKMv3Y26ZQIDAQAB
                 try {
                     PublicKeyLoader::load($key);
                     $this->fail('Key with ' . strlen($suffix) . ' bytes of trailing data should not have loaded');
-                } catch (NoKeyLoadedException $e) {
+                } catch (NoKeyLoadedException) {
                     $this->addToAssertionCount(1);
                 }
             }

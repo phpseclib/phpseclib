@@ -156,7 +156,7 @@ final class SFTPUnitTest extends PhpseclibTestCase
             try {
                 $sftp->getSupportedVersions();
                 $this->fail('An exception should have been thrown');
-            } catch (TimeoutException $e) {
+            } catch (TimeoutException) {
             }
         }
 
@@ -512,7 +512,7 @@ final class SFTPUnitTest extends PhpseclibTestCase
         try {
             $sftp->get('dir/file.txt', null, 0, 8);
             $this->fail('Expected a relative path to be refused');
-        } catch (InvalidStateException $e) {
+        } catch (InvalidStateException) {
         }
         $this->assertNull($sftp->opened);
 
