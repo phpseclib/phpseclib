@@ -42,7 +42,6 @@ use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
 use function array_keys;
 use function array_pop;
 use function array_shift;
-use function bin2hex;
 use function chr;
 use function class_exists;
 use function count;
@@ -53,6 +52,7 @@ use function openssl_pkey_get_details;
 use function openssl_pkey_get_private;
 use function ord;
 use function preg_match;
+use function sha1;
 use function sodium_crypto_box_publickey_from_secretkey;
 use function str_pad;
 use function strlen;
@@ -192,13 +192,13 @@ trait Common
      */
     private static function identifyCurve(BaseCurve $curve): BaseCurve
     {
-        $encoded = bin2hex(self::encodeParameters($curve, false, ['namedCurve' => false]));
+        $hash = sha1(self::encodeParameters($curve, false, ['namedCurve' => false]));
         foreach (array_keys(Curves::OIDs) as $name) {
             $class = '\phpseclib4\Crypt\EC\Curves\\' . $name;
             if ((new \ReflectionClass($class))->isFinal()) {
                 continue;
             }
-            if ($class::PARAMS === $encoded) {
+            if ($class::PARAMS_SHA1 === $hash) {
                 return new $class();
             }
         }

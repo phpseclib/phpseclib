@@ -20,11 +20,7 @@ use phpseclib4\Math\BigInteger;
 
 class brainpoolP256r1 extends Prime
 {
-    public const PARAMS = '3081dd020101302c06072a8648ce3d0101022100a9fb57dba1eea9bc3e660a909d838d726e3bf623d52620282013481d1f6e' .
-        '5377304404207d5a0975fc2c3057eef67530417affe7fb8055c126dc5c6ce94a4b44f330b5d9042026dc5c6ce94a4b44f330' .
-        'b5d9bbd77cbf958416295cf7e1ce6bccdc18ff8c07b60441048bd2aeb9cb7e57cb2c4b482ffc81b7afb9de27e1e3bd23c23a' .
-        '4453bd9ace3262547ef835c3dac4fd97f8461a14611dc9c27745132ded8e545c1d54c72f046997022100a9fb57dba1eea9bc' .
-        '3e660a909d838d718c397aa3b561a6f7901e0e82974856a7';
+    public const PARAMS_SHA1 = '03d6fe8d787500f7bea5de99fee4630b39488699';
 
     public function __construct()
     {

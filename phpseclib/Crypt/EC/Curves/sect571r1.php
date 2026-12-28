@@ -20,13 +20,7 @@ use phpseclib4\Math\BigInteger;
 
 class sect571r1 extends Binary
 {
-    public const PARAMS = '30820157020101302506072a8648ce3d0102301a0202023b06092a8648ce3d01020303300902010202010502010a304d0401' .
-        '01044802f40e7e2221f295de297117b7f3d62f5c6a97ffcb8ceff1cd6ba8ce4a9a18ad84ffabbd8efa59332be7ad6756a66e' .
-        '294afd185a78ff12aa520e4de739baca0c7ffeff7f2955727a048191040303001d34b856296c16c0d40d3cd7750a93d1d295' .
-        '5fa80aa5f40fc8db7b2abdbde53950f4c0d293cdd711a35b67fb1499ae60038614f1394abfa3b4c850d927e1e7769c8eec2d' .
-        '19037bf27342da639b6dccfffeb73d69d78c6c27a6009cbbca1980f8533921e8a684423e43bab08a576291af8f461bb2a8b3' .
-        '531d2f0485c19b16e2f1516e23dd3c1a4827af1b8ac15b024803ffffffffffffffffffffffffffffffffffffffffffffffff' .
-        'ffffffffffffffffffffffe661ce18ff55987308059b186823851ec7dd9ca1161de93d5174d66e8382e9bb2fe84e47';
+    public const PARAMS_SHA1 = 'd7683a4717083cf4fcb532b0bb04386a08762f39';
 
     public function __construct()
     {

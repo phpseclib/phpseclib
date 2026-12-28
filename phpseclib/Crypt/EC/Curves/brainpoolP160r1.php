@@ -20,10 +20,7 @@ use phpseclib4\Math\BigInteger;
 
 class brainpoolP160r1 extends Prime
 {
-    public const PARAMS = '308195020101302006072a8648ce3d0101021500e95e4a5f737059dc60dfc7ad95b3d8139515620f302c0414340e7be2a280' .
-        'eb74e2be61bada745d97e8f7c30004141e589a8595423412134faa2dbdec95c8d8675e58042904bed5af16ea3f6a4f62938c' .
-        '4631eb5af7bdbcdbc31667cb477a1a8ec338f94741669c976316da6321021500e95e4a5f737059dc60df5991d45029409e60' .
-        'fc09';
+    public const PARAMS_SHA1 = '568d95f133e4d5fdb52560d9d5703a829e351496';
 
     public function __construct()
     {
