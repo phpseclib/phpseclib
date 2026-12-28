@@ -176,7 +176,7 @@ class CSR implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $rules = [];
         $rules['certificationRequestInfo']['attributes']['*'] = self::mapInAttributes(...);
         $rules['certificationRequestInfo']['subject']['rdnSequence']['*']['*'] = self::mapInDNs(...);
-        $rules['certificationRequestInfo']['subjectPKInfo'] = function (Constructed &$csr): void {
+        $rules['certificationRequestInfo']['subjectPKInfo'] = static function (Constructed &$csr): void {
             try {
                 $csr = PublicKeyLoader::load($csr->getEncoded());
                 if ($csr instanceof RSA && $csr->getLoadedFormat() === 'PKCS8') {

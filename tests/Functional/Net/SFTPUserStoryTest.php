@@ -183,7 +183,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     public function testPutSizeGetFileCallback(SFTP $sftp): SFTP
     {
         self::$buffer = self::$exampleData;
-        $closure = function (int $length): ?string {
+        $closure = static function (int $length): ?string {
             $r = substr(self::$buffer, 0, $length);
             self::$buffer = substr(self::$buffer, $length);
             if (strlen($r)) {
@@ -816,7 +816,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     public function testRawlistCallback(SFTP $sftp): SFTP
     {
         $files = [];
-        $callback = function (string $dir, string $filename, array $attributes) use (&$files): void {
+        $callback = static function (string $dir, string $filename, array $attributes) use (&$files): void {
             $files[] = $filename;
         };
 

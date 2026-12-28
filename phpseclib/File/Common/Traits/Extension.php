@@ -150,7 +150,7 @@ trait Extension
             $rules = [];
             switch ($extnId) {
                 case 'id-ce-certificatePolicies':
-                    $rules['*']['policyQualifiers']['*'] = function (Constructed $el): void {
+                    $rules['*']['policyQualifiers']['*'] = static function (Constructed $el): void {
                         if ("$el[policyQualifierId]" === 'id-qt-unotice' && $el['qualifier'] instanceof ASN1\Element) {
                             $el['qualifier'] = ASN1::map(ASN1::decodeBER($el['qualifier']->getEncoded()), Maps\UserNotice::MAP);
                         }
@@ -161,7 +161,7 @@ trait Extension
                     break;
                 // see https://datatracker.ietf.org/doc/html/rfc5280#section-4.2.1.10
                 case 'id-ce-nameConstraints':
-                    $rules['permittedSubtrees']['*']['base'] = function (Choice $el): void {
+                    $rules['permittedSubtrees']['*']['base'] = static function (Choice $el): void {
                         // an address and a mask, IPv4 or IPv6; anything else stays an OCTET STRING
                         if (isset($el['iPAddress']) && in_array(strlen((string) $el['iPAddress']), [8, 32], true)) {
                             $ip = (string) $el['iPAddress'];
@@ -183,7 +183,7 @@ trait Extension
                     $rule = &Arrays::subArray($rules, $path, true);
                     // pretty much every $extnId requires Choice, save for id-pe-authorityInfoAccess,
                     // which needs Constructed
-                    $rule = function (Choice|Constructed $el): void {
+                    $rule = static function (Choice|Constructed $el): void {
                         // IPv4 or IPv6; anything else stays an OCTET STRING (inet_ntop would give false)
                         if (isset($el['iPAddress']) && in_array(strlen("$el[iPAddress]"), [4, 16], true)) {
                             $el['iPAddress'] = inet_ntop("$el[iPAddress]");
@@ -191,7 +191,7 @@ trait Extension
                     };
                     break;
                 case 'id-pe-qcStatements':
-                    $rules['*'] = function (Constructed $el): void {
+                    $rules['*'] = static function (Constructed $el): void {
                         if ("$el[statementId]" === 'id-etsi-qcs-QcLimitValue' && $el['qualifier'] instanceof ASN1\Element) {
                             $el['statementInfo'] = ASN1::map(ASN1::decodeBER($el['statementInfo']->getEncoded()), Maps\QcEuLimitValue::MAP);
                         }
@@ -257,7 +257,7 @@ trait Extension
                 case 'id-ce-cRLDistributionPoints':
                     $oldValue = $value instanceof Constructed ? $value->toArray() : $value;
                     $path = self::getPathToIPAddress($id);
-                    Arrays::subArrayMapWithWildcards($value, $path, function (Choice|Element|array $val): Choice|Element|array {
+                    Arrays::subArrayMapWithWildcards($value, $path, static function (Choice|Element|array $val): Choice|Element|array {
                         if ($val instanceof Element || !isset($val['iPAddress']) || $val['iPAddress'] instanceof OctetString) {
                             return $val;
                         }
@@ -268,7 +268,7 @@ trait Extension
                     $oldValue = $value instanceof Constructed ? $value->toArray() : $value;
                     $paths = ['permittedSubtrees/*/base', 'excludedSubtrees/*/base'];
                     foreach ($paths as $path) {
-                        Arrays::subArrayMapWithWildcards($value, $path, function (Choice|Element|array $val): Choice|Element|array {
+                        Arrays::subArrayMapWithWildcards($value, $path, static function (Choice|Element|array $val): Choice|Element|array {
                             // an is_array() check is done here vs the instanceof OctetString check that's done above because
                             // this extension, uniquely, has an IP address and a subnet mask that can be denoted as an array
                             if ($val instanceof Element || !isset($val['iPAddress']) || !is_array($val['iPAddress'])) {
@@ -281,7 +281,7 @@ trait Extension
                 case 'id-ce-certificatePolicies':
                     $oldValue = $value instanceof Constructed ? $value->toArray() : $value;
                     $path = '*/policyQualifiers/*';
-                    Arrays::subArrayMapWithWildcards($value, $path, function (Constructed|Element|array $val): Constructed|Element|array {
+                    Arrays::subArrayMapWithWildcards($value, $path, static function (Constructed|Element|array $val): Constructed|Element|array {
                         if ($val instanceof Element || "$val[policyQualifierId]" !== 'id-qt-unotice') {
                             return $val;
                         }
@@ -298,7 +298,7 @@ trait Extension
                 case 'id-pe-qcStatements':
                     $oldValue = $value instanceof Constructed ? $value->toArray() : $value;
                     $path = '*';
-                    Arrays::subArrayMapWithWildcards($value, $path, function (Choice|Element|array $val): Choice|Element|array {
+                    Arrays::subArrayMapWithWildcards($value, $path, static function (Choice|Element|array $val): Choice|Element|array {
                         if ($val instanceof Element || "$val[statementId]" !== 'id-etsi-qcs-QcLimitValue') {
                             return $val;
                         }

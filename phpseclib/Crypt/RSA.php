@@ -1093,9 +1093,9 @@ abstract class RSA extends AsymmetricKey
                 'e' => clone $this->publicExponent,
                 'n' => clone $this->modulus,
                 'd' => clone $this->exponent,
-                'primes' => array_map(fn (BigInteger $var): BigInteger => clone $var, $this->primes),
-                'exponents' => array_map(fn (BigInteger $var): BigInteger => clone $var, $this->exponents),
-                'coefficients' => array_map(fn (BigInteger $var): BigInteger => clone $var, $this->coefficients),
+                'primes' => array_map(static fn (BigInteger $var): BigInteger => clone $var, $this->primes),
+                'exponents' => array_map(static fn (BigInteger $var): BigInteger => clone $var, $this->exponents),
+                'coefficients' => array_map(static fn (BigInteger $var): BigInteger => clone $var, $this->coefficients),
             ];
         }
         return [

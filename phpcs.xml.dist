@@ -24,6 +24,9 @@
         </properties>
     </rule>
 
+    <!-- non-static closures keep the object that created them in memory -->
+    <rule ref="SlevomatCodingStandard.Functions.StaticClosure"/>
+
     <!-- the OID classes' OIDs constants are part of the public API -->
     <rule ref="Generic.NamingConventions.UpperCaseConstantName.ClassConstantNotUpperCase">
         <exclude-pattern>*/phpseclib/File/ASN1/OIDs/*</exclude-pattern>
