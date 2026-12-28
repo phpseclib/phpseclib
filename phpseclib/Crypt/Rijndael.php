@@ -523,9 +523,7 @@ class Rijndael extends BlockCipher
         $temp = [];
         $wRows = [];
         $dwRows = [];
-        $row = 0;
-        $col = 0;
-        for ($i = 0; $i < $length; $i++, $col++) {
+        for ($i = 0, $row = 0, $col = 0; $i < $length; $i++, $col++) {
             if ($col === $this->Nb) {
                 if ($row === 0) {
                     $dwRows[0] = $wRows[0];
