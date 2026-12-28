@@ -135,7 +135,8 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
             //
             // if a password was used, nothing could be decrypted with it and there's no MAC to say the password
             // is correct then the password is almost certainly incorrect and an exception is thrown instead.
-            $passwordWorked = $passwordFailed = false;
+            $passwordWorked = false;
+            $passwordFailed = false;
             $firstError = null;
             $skip = function (string $type, \Throwable $e) use (&$skipped, &$firstError): void {
                 $skipped[] = ['type' => $type, 'reason' => $e->getMessage()];

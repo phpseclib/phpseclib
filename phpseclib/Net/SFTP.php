@@ -718,7 +718,8 @@ class SFTP extends SSH2
                 $path = $this->pwd . '/' . $path;
             }
             $parts = explode('/', $path);
-            $afterPWD = $beforePWD = [];
+            $afterPWD = [];
+            $beforePWD = [];
             foreach ($parts as $part) {
                 switch ($part) {
                     //case '': // some SFTP servers /require/ double /'s. see https://github.com/phpseclib/phpseclib/pull/1137
@@ -1902,7 +1903,8 @@ class SFTP extends SSH2
         $sftp_packet_size = $this->max_sftp_packet;
         // make the SFTP packet be exactly the SFTP packet size by including the bytes in the PacketType::WRITE packets "header"
         $sftp_packet_size -= strlen($handle) + 25;
-        $i = $j = 0;
+        $i = 0;
+        $j = 0;
         while ($dataCallback || ($size === 0 || $sent < $size)) {
             if ($dataCallback) {
                 $temp = $dataCallback($sftp_packet_size);

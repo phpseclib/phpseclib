@@ -82,7 +82,8 @@ abstract class PuTTY extends Progenitor
 
         $isPublicKey = false;
 
-        $primes = $coefficients = [];
+        $primes = [];
+        $coefficients = [];
         [$publicExponent, $modulus] = Strings::unpackSSH2('ii', $public);
         [$privateExponent, $primes[1], $primes[2], $coefficients[2]] = Strings::unpackSSH2('iiii', $private);
 

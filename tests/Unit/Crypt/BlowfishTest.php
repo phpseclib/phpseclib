@@ -102,7 +102,8 @@ final class BlowfishTest extends PhpseclibTestCase
 
     public function testKeySizes(): void
     {
-        $objects = $engines = [];
+        $objects = [];
+        $engines = [];
         $temp = new Blowfish('ctr');
         $temp->setPreferredEngine('PHP');
         $objects[] = $temp;

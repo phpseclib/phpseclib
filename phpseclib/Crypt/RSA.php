@@ -318,7 +318,9 @@ abstract class RSA extends AsymmetricKey
 
         do {
             $n = clone self::$one;
-            $exponents = $coefficients = $primes = [];
+            $exponents = [];
+            $coefficients = [];
+            $primes = [];
             $lcm = [
                 'top' => clone self::$one,
                 'bottom' => false,

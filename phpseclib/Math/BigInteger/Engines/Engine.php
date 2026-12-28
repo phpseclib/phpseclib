@@ -202,7 +202,8 @@ abstract class Engine implements \JsonSerializable, \Stringable
 
                 $is_negative = false;
                 if ($base < 0 && hexdec($x[0]) >= 8) {
-                    $this->is_negative = $is_negative = true;
+                    $this->is_negative = true;
+                    $is_negative = true;
                     $x = Strings::bin2hex(~Strings::hex2bin($x));
                 }
 
