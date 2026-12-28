@@ -4370,18 +4370,38 @@ class SSH2
      */
     protected function get_channel_packet($client_channel, $skip_extended = false)
     {
+        // get_channel_packet_helper() returns null when it has to start over, which it does after certain packets. if it
+        // were to call itself instead the call stack would grow with every one of them and a server could make PHP run
+        // out of memory
+        $channels_opened = 0;
+        do {
+            $result = $this->get_channel_packet_helper($client_channel, $skip_extended, $channels_opened);
+        } while ($result === null);
+
+        while ($channels_opened--) {
+            $this->on_channel_open();
+        }
+
+        return $result;
+    }
+
+    /**
+     * Gets channel data, or null if it has to start over
+     *
+     * @see self::get_channel_packet()
+     * @param int $client_channel
+     * @param bool $skip_extended
+     * @param int $channels_opened Incremented for each channel that the server confirms it has opened
+     * @return mixed null if self::get_channel_packet() should call this again
+     * @throws \RuntimeException on connection error
+     */
+    private function get_channel_packet_helper($client_channel, $skip_extended, &$channels_opened)
+    {
         if (!empty($this->channel_buffers[$client_channel])) {
             // in phpseclib 4.0 this should be changed to $this->channel_status[$client_channel] ?? null
             switch (isset($this->channel_status[$client_channel]) ? $this->channel_status[$client_channel] : null) {
                 case NET_SSH2_MSG_CHANNEL_REQUEST:
-                    foreach ($this->channel_buffers[$client_channel] as $i => $packet) {
-                        switch (ord($packet[0])) {
-                            case NET_SSH2_MSG_CHANNEL_SUCCESS:
-                            case NET_SSH2_MSG_CHANNEL_FAILURE:
-                                unset($this->channel_buffers[$client_channel][$i]);
-                                return substr($packet, 1);
-                        }
-                    }
+                    // data that arrived before the reply to the request is kept until the reply has been read
                     break;
                 default:
                     return substr(array_shift($this->channel_buffers[$client_channel]), 1);
@@ -4505,9 +4525,8 @@ class SSH2
                                     $window_size += 0x80000000;
                                 }
                                 $this->window_size_client_to_server[$channel] = $window_size;
-                                $result = $client_channel == $channel ? true : $this->get_channel_packet($client_channel, $skip_extended);
-                                $this->on_channel_open();
-                                return $result;
+                                $channels_opened++;
+                                return $client_channel == $channel ? true : null;
                             case NET_SSH2_MSG_CHANNEL_OPEN_FAILURE:
                                 $this->disconnect_helper(NET_SSH2_DISCONNECT_BY_APPLICATION);
                                 throw new \RuntimeException('Unable to open channel');
@@ -4516,7 +4535,7 @@ class SSH2
                                     $this->disconnect_helper(NET_SSH2_DISCONNECT_BY_APPLICATION);
                                     throw new \RuntimeException('Unexpected response to open request');
                                 }
-                                return $this->get_channel_packet($client_channel, $skip_extended);
+                                return null;
                         }
                         break;
                     case NET_SSH2_MSG_CHANNEL_REQUEST:
@@ -4528,7 +4547,7 @@ class SSH2
                             case NET_SSH2_MSG_CHANNEL_DATA:
                                 list($data) = Strings::unpackSSH2('s', $response);
                                 $this->channel_buffers[$channel][] = chr($type) . $data;
-                                return $this->get_channel_packet($client_channel, $skip_extended);
+                                return null;
                             default:
                                 $this->disconnect_helper(NET_SSH2_DISCONNECT_BY_APPLICATION);
                                 throw new \RuntimeException('Unable to fulfill channel request');
@@ -4540,7 +4559,7 @@ class SSH2
                                 return true;
                             }
                         }
-                        return $this->get_channel_packet($client_channel, $skip_extended);
+                        return null;
                 }
             }
 

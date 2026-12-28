@@ -340,6 +340,77 @@ class SSH2UnitTest extends PhpseclibTestCase
         $ssh->exec('id');
     }
 
+    public function testChannelDataBeforeRequestReply()
+    {
+        $confirmation = pack('CN4', NET_SSH2_MSG_CHANNEL_OPEN_CONFIRMATION, SSH2::CHANNEL_EXEC, 0, 0x7FFFFFFF, 0x4000);
+        $success = pack('CN', NET_SSH2_MSG_CHANNEL_SUCCESS, SSH2::CHANNEL_EXEC);
+        $eof = pack('CN', NET_SSH2_MSG_CHANNEL_EOF, SSH2::CHANNEL_EXEC);
+        $close = pack('CN', NET_SSH2_MSG_CHANNEL_CLOSE, SSH2::CHANNEL_EXEC);
+        // for a channel that was never opened, which makes phpseclib throw an exception
+        $unopened = pack('CN', NET_SSH2_MSG_CHANNEL_EOF, SSH2::CHANNEL_SHELL);
+        $data = [];
+        foreach (['a', 'b', 'c'] as $output) {
+            $data[] = pack('CN2a*', NET_SSH2_MSG_CHANNEL_DATA, SSH2::CHANNEL_EXEC, strlen($output), $output);
+        }
+
+        // output that the server sends before it replies to the exec request is returned ahead of what it sends after.
+        // packets in the buffer are processed the same way that packets read from the socket are
+        list($ssh, $server) = $this->createLoggedInSSH();
+        self::setVar($ssh, 'kex_buffer', [$confirmation, $data[0], $data[1], $success, $data[2], $eof, $close]);
+        $this->assertSame('abc', $ssh->exec('id'));
+
+        // the server can send as much as it likes before its reply. if every packet added to the call stack the trace
+        // would be over 1000 calls deep
+        self::setVar($ssh, 'kex_buffer', array_merge([$confirmation], array_fill(0, 1000, $data[0]), [$unopened]));
+        try {
+            $ssh->exec('id');
+            $this->fail('An exception should have been thrown');
+        } catch (\UnexpectedValueException $e) {
+            $this->assertLessThan(1000, count($e->getTrace()));
+        }
+        $this->assertFalse($ssh->isConnected());
+    }
+
+    public function testPacketsForClosingChannelDontGrowCallStack()
+    {
+        $confirmation = pack('CN4', NET_SSH2_MSG_CHANNEL_OPEN_CONFIRMATION, SSH2::CHANNEL_EXEC, 0, 0x7FFFFFFF, 0x4000);
+        $success = pack('CN', NET_SSH2_MSG_CHANNEL_SUCCESS, SSH2::CHANNEL_EXEC);
+        $data = pack('CN2a*', NET_SSH2_MSG_CHANNEL_DATA, SSH2::CHANNEL_EXEC, 1, 'a');
+        // for a channel that was never opened, which makes phpseclib throw an exception
+        $unopened = pack('CN', NET_SSH2_MSG_CHANNEL_EOF, SSH2::CHANNEL_SHELL);
+
+        // the callback stops exec() at the first packet, so phpseclib closes the channel and waits for the server to do
+        // the same, discarding what the server sends for the channel until then. if every packet added to the call
+        // stack the trace would be over 1000 calls deep
+        list($ssh, $server) = $this->createLoggedInSSH();
+        self::setVar($ssh, 'kex_buffer', array_merge([$confirmation, $success], array_fill(0, 1001, $data), [$unopened]));
+        try {
+            $ssh->exec('id', function () {
+                return true;
+            });
+            $this->fail('An exception should have been thrown');
+        } catch (\UnexpectedValueException $e) {
+            $this->assertLessThan(1000, count($e->getTrace()));
+        }
+        $this->assertFalse($ssh->isConnected());
+    }
+
+    /**
+     * @return array an SSH2 object as it is after login(), and the server's end of its connection
+     */
+    private function createLoggedInSSH()
+    {
+        self::requireInternals(SSH2::class);
+
+        $ssh = new SSH2('localhost');
+        self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED | SSH2::MASK_LOGIN);
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        list($client, $server) = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        self::setVar($ssh, 'fsock', $client);
+
+        return [$ssh, $server];
+    }
+
     public function testPacketsAfterChannelCloseTimesOut()
     {
         list($ssh, $server) = $this->createSSHWithOpenChannels();
