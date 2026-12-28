@@ -17,8 +17,6 @@ use phpseclib4\Crypt\Common\PrivateKey;
 use phpseclib4\File\X509;
 
 /**
- * Signable interface
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 interface Signable

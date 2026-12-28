@@ -16,8 +16,6 @@ declare(strict_types=1);
 namespace phpseclib4\File\ASN1\Maps;
 
 /**
- * CompressionAlgorithmIdentifier
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 abstract class CompressionAlgorithmIdentifier extends AlgorithmIdentifier

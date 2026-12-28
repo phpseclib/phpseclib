@@ -154,8 +154,6 @@ class Rijndael extends BlockCipher
     private array $kl;
 
     /**
-     * Sets the key length.
-     *
      * Valid key lengths are 128, 160, 192, 224, and 256.
      *
      * Note: phpseclib extends Rijndael (and AES) for using 160- and 224-bit keys but they are officially not defined
@@ -176,8 +174,6 @@ class Rijndael extends BlockCipher
     }
 
     /**
-     * Sets the key.
-     *
      * Rijndael supports five different key lengths
      *
      * @throws LengthException if the key length isn't supported
@@ -200,8 +196,6 @@ class Rijndael extends BlockCipher
     }
 
     /**
-     * Sets the block length
-     *
      * Valid block lengths are 128, 160, 192, 224, and 256.
      */
     public function setBlockLength(int $length): void
@@ -259,9 +253,6 @@ class Rijndael extends BlockCipher
         return parent::isValidEngineHelper($engine);
     }
 
-    /**
-     * Encrypts a block
-     */
     protected function encryptBlock(string $in): string
     {
         static $tables;
@@ -345,9 +336,6 @@ class Rijndael extends BlockCipher
         return pack('N*', ...$temp);
     }
 
-    /**
-     * Decrypts a block
-     */
     protected function decryptBlock(string $in): string
     {
         static $invtables;

@@ -16,8 +16,6 @@ declare(strict_types=1);
 namespace phpseclib4\File\ASN1\Maps;
 
 /**
- * PKCS8ShroudedKeyBag
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 abstract class PKCS8ShroudedKeyBag

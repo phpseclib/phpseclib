@@ -16,8 +16,6 @@ declare(strict_types=1);
 namespace phpseclib4\Exception;
 
 /**
- * ConnectionClosedException
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 class ConnectionClosedException extends UnexpectedValueException

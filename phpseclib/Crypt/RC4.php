@@ -111,8 +111,6 @@ class RC4 extends StreamCipher
     }
 
     /**
-     * Sets the key length
-     *
      * Keys can be between 1 and 256 bytes long.
      *
      * @throws LengthException if the key length is invalid
@@ -176,18 +174,12 @@ class RC4 extends StreamCipher
         return $this->crypt($ciphertext, self::DECRYPT);
     }
 
-    /**
-     * Encrypts a block
-     */
     protected function encryptBlock(string $in): string
     {
         // RC4 does not utilize this method
         return '';
     }
 
-    /**
-     * Decrypts a block
-     */
     protected function decryptBlock(string $in): string
     {
         // RC4 does not utilize this method

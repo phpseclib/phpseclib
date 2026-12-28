@@ -73,8 +73,6 @@ class AES extends Rijndael
     }
 
     /**
-     * Sets the key length
-     *
      * Valid key lengths are 128, 192, and 256.  Set the link to bool(false) to disable a fixed key length
      *
      * @see Rijndael:setKeyLength()
@@ -93,8 +91,6 @@ class AES extends Rijndael
     }
 
     /**
-     * Sets the key.
-     *
      * Rijndael supports five different key lengths, AES only supports three.
      *
      * @see Rijndael:setKey()

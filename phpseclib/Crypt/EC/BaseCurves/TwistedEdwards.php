@@ -81,9 +81,6 @@ class TwistedEdwards extends Base
      */
     protected PrimeInteger $two;
 
-    /**
-     * Sets the modulo
-     */
     public function setModulo(BigInteger $modulo): void
     {
         $this->modulo = $modulo;

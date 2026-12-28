@@ -181,8 +181,6 @@ class TripleDES extends DES
     }
 
     /**
-     * Sets the key length.
-     *
      * Valid key lengths are 128 and 192 bits.
      *
      * If you want to use a 64-bit key use DES.php
@@ -203,8 +201,6 @@ class TripleDES extends DES
     }
 
     /**
-     * Sets the key.
-     *
      * Triple DES can use 128-bit (eg. strlen($key) == 16) or 192-bit (eg. strlen($key) == 24) keys.
      *
      * DES also requires that every eighth bit be a parity bit, however, we'll ignore that.

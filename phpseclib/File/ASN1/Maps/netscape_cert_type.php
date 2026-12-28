@@ -18,8 +18,6 @@ namespace phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1;
 
 /**
- * netscape_cert_type
- *
  * mapping is from <http://www.mozilla.org/projects/security/pki/nss/tech-notes/tn3.html>
  *
  * @author  Jim Wigginton <terrafrost@php.net>

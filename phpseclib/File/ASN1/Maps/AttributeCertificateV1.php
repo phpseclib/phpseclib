@@ -18,8 +18,6 @@ namespace phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1;
 
 /**
- * AttributeCertificateV1
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 abstract class AttributeCertificateV1
