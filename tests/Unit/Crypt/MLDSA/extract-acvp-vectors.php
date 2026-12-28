@@ -42,7 +42,7 @@ if (count($argv) !== 3) {
 $dir = rtrim($argv[1], '/\\');
 $commit = $argv[2];
 
-$read = function (string $mode, string $kind) use ($dir): array {
+$read = static function (string $mode, string $kind) use ($dir): array {
     $file = "$dir/ML-DSA-$mode-FIPS204.$kind.json";
     $json = file_get_contents($file);
     if ($json === false) {
@@ -63,7 +63,7 @@ foreach (['keyGen', 'sigGen', 'sigVer'] as $mode) {
 }
 
 // indexes the tests of every group by tcId so that prompt, expectedResults and internalProjection can be joined
-$index = function (array $data): array {
+$index = static function (array $data): array {
     $tests = [];
     foreach ($data['testGroups'] as $group) {
         foreach ($group['tests'] as $test) {
@@ -73,7 +73,7 @@ $index = function (array $data): array {
     return $tests;
 };
 
-$b64 = fn (string $hex): string => base64_encode(hex2bin($hex));
+$b64 = static fn (string $hex): string => base64_encode(hex2bin($hex));
 
 $output = [
     'source' => [
