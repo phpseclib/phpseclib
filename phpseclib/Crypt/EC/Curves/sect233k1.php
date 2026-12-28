@@ -20,9 +20,7 @@ use phpseclib4\Math\BigInteger;
 
 class sect233k1 extends Binary
 {
-    public const PARAMS = '308189020101301d06072a8648ce3d01023012020200e906092a8648ce3d0102030202014a3006040100040101043d040172' .
-        '32ba853a7e731af129f22ff4149563a419c26bf50a4c9d6eefad612601db537dece819b7f70f555a67c427a8cd9bf18aeb9b' .
-        '56e0c11056fae6a3021e008000000000000000000000000000069d5bb915bcd46efb1ad5f173abdf';
+    public const PARAMS_SHA1 = '258c013e136483207ea65b19ccb831f56f4be4b2';
 
     public function __construct()
     {

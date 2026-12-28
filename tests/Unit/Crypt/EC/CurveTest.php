@@ -148,7 +148,7 @@ final class CurveTest extends PhpseclibTestCase
     }
 
     /**
-     * Verify that PARAMS, which specified curves are identified by, matches the parameters of the curve
+     * Verify that PARAMS_SHA1, which specified curves are identified by, matches the parameters of the curve
      */
     #[DataProvider('curvesWithOIDs')]
     public function testEncodedParameters(string $name): void
@@ -159,7 +159,7 @@ final class CurveTest extends PhpseclibTestCase
         $encodeParameters = new \ReflectionMethod(PKCS8::class, 'encodeParameters');
         $encoded = $encodeParameters->invoke(null, new $class(), false, ['namedCurve' => false]);
 
-        $this->assertSame(bin2hex($encoded), $class::PARAMS);
+        $this->assertSame(sha1($encoded), $class::PARAMS_SHA1);
     }
 
     /**

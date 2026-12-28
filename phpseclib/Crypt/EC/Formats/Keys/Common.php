@@ -192,13 +192,13 @@ trait Common
      */
     private static function identifyCurve(BaseCurve $curve): BaseCurve
     {
-        $encoded = bin2hex(self::encodeParameters($curve, false, ['namedCurve' => false]));
+        $hash = sha1(self::encodeParameters($curve, false, ['namedCurve' => false]));
         foreach (array_keys(Curves::OIDs) as $name) {
             $class = '\phpseclib4\Crypt\EC\Curves\\' . $name;
             if ((new \ReflectionClass($class))->isFinal()) {
                 continue;
             }
-            if ($class::PARAMS === $encoded) {
+            if ($class::PARAMS_SHA1 === $hash) {
                 return new $class();
             }
         }

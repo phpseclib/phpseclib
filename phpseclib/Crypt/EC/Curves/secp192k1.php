@@ -20,10 +20,7 @@ use phpseclib4\Math\BigInteger;
 
 class secp192k1 extends KoblitzPrime
 {
-    public const PARAMS = '3081ad020101302406072a8648ce3d0101021900fffffffffffffffffffffffffffffffffffffffeffffee37303404180000' .
-        '0000000000000000000000000000000000000000000004180000000000000000000000000000000000000000000000030431' .
-        '04db4ff10ec057e9ae26b07d0280b7f4341da5d1b1eae06c7d9b2f2f6d9c5628a7844163d015be86344082aa88d95e2f9d02' .
-        '1900fffffffffffffffffffffffe26f2fc170f69466a74defd8d';
+    public const PARAMS_SHA1 = 'a6f2c30cc6549394579544ffffa7012065f021d6';
 
     public function __construct()
     {
