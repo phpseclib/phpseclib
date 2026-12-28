@@ -23,11 +23,10 @@ use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\ASN1\Types\OctetString;
 use phpseclib4\File\{ASN1, CMS};
+use phpseclib4\File\Common\Structure;
 
 use function chunk_split;
-use function count;
 use function hash_equals;
-use function is_array;
 use function is_string;
 use function str_replace;
 use function str_starts_with;
@@ -36,16 +35,9 @@ use function str_starts_with;
  * Pure-PHP CMS / DigestedData Parser
  *
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements \ArrayAccess<string, mixed>
- * @implements \Iterator<string, mixed>
  */
-class DigestedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
+class DigestedData extends Structure
 {
-    /**
-     * @var Constructed|array<string, mixed>
-     */
-    private Constructed|array $cms;
-
     public function __construct(string $data, string $hashAlgorithm = 'sha256')
     {
         ASN1::loadOIDs('Hashes');
@@ -53,7 +45,7 @@ class DigestedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         if (!str_starts_with($hashAlgorithm, 'md')) {
             $hashAlgorithm = "id-$hashAlgorithm";
         }
-        $this->cms = [
+        $this->constructed = [
             'contentType' => 'id-digestedData',
             'content' => [
                 // "If the encapsulated content type is id-data, then the value of version MUST be 0; however, if
@@ -79,7 +71,7 @@ class DigestedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
     {
         $r = new \ReflectionClass(self::class);
         $cms = $r->newInstanceWithoutConstructor();
-        $cms->cms = is_string($encoded) ? self::loadString($encoded) : $encoded;
+        $cms->constructed = is_string($encoded) ? self::loadString($encoded) : $encoded;
         return $cms;
     }
 
@@ -99,77 +91,21 @@ class DigestedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return $cms;
     }
 
-    public function &offsetGet(mixed $offset): mixed
-    {
-        $this->compile();
-        return $this->cms[$offset];
-    }
-
-    public function offsetExists(mixed $offset): bool
-    {
-        return isset($this->cms[$offset]);
-    }
-
-    public function offsetSet(mixed $offset, mixed $value): void
-    {
-        $this->cms[$offset] = $value;
-    }
-
-    public function offsetUnset(mixed $offset): void
-    {
-        unset($this->cms[$offset]);
-    }
-
-    public function count(): int
-    {
-        return is_array($this->cms) ? count($this->cms) : $this->cms->count();
-    }
-
-    public function rewind(): void
-    {
-        $this->compile();
-        $this->cms->rewind();
-    }
-
-    public function current(): mixed
-    {
-        $this->compile();
-        return $this->cms->current();
-    }
-
-    public function key(): mixed
-    {
-        $this->compile();
-        return $this->cms->key();
-    }
-
-    public function next(): void
-    {
-        $this->compile();
-        $this->cms->next();
-    }
-
-    public function valid(): bool
-    {
-        $this->compile();
-        return $this->cms->valid();
-    }
-
     /**
      * @param array{binary?: bool, ...} $options
      */
     public function toString(array $options = []): string
     {
-        if ($this->cms instanceof Constructed) {
-            ASN1::encodeDER($this->cms['content'], Maps\DigestedData::MAP);
-            $cms = ASN1::encodeDER($this->cms, Maps\ContentInfo::MAP);
+        if ($this->constructed instanceof Constructed) {
+            ASN1::encodeDER($this->constructed['content'], Maps\DigestedData::MAP);
+            $cms = ASN1::encodeDER($this->constructed, Maps\ContentInfo::MAP);
         } else {
             $temp = [
-                'contentType' => $this->cms['contentType'], // 99% of the time this'll be 'id-digestedData'
-                'content' => new Element(ASN1::encodeDER($this->cms['content'], Maps\DigestedData::MAP)),
+                'contentType' => $this->constructed['contentType'], // 99% of the time this'll be 'id-digestedData'
+                'content' => new Element(ASN1::encodeDER($this->constructed['content'], Maps\DigestedData::MAP)),
             ];
             $cms = ASN1::encodeDER($temp, Maps\ContentInfo::MAP);
-            $this->cms = self::load($cms)->cms;
+            $this->constructed = self::load($cms)->constructed;
         }
 
         if ($options['binary'] ?? CMS::$binary) {
@@ -179,39 +115,11 @@ class DigestedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return "-----BEGIN CMS-----\r\n" . chunk_split(Strings::base64_encode($cms), 64) . '-----END CMS-----';
     }
 
-    public function __toString(): string
-    {
-        return $this->toString();
-    }
-
-    public function compile(): void
-    {
-        if (!$this->cms instanceof Constructed || !$this->cms->hasEncoded()) {
-            $temp = self::load($this->toString(['binary' => true]));
-            $this->cms = $temp->cms;
-        }
-    }
-
-    public function __debugInfo(): array
-    {
-        $this->compile();
-        return $this->cms->__debugInfo();
-    }
-
     public function validate(): bool
     {
-        $hash = new Hash(str_replace('id-', '', (string) $this->cms['content']['digestAlgorithm']['algorithm']));
-        $actual = $hash->hash((string) $this->cms['content']['encapContentInfo']['eContent']);
-        $expected = (string) $this->cms['content']['digest'];
+        $hash = new Hash(str_replace('id-', '', (string) $this->constructed['content']['digestAlgorithm']['algorithm']));
+        $actual = $hash->hash((string) $this->constructed['content']['encapContentInfo']['eContent']);
+        $expected = (string) $this->constructed['content']['digest'];
         return hash_equals($actual, $expected);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function toArray(bool $convertPrimitives = false): array
-    {
-        $this->compile();
-        return $this->cms instanceof Constructed ? $this->cms->toArray($convertPrimitives) : $this->cms;
     }
 }

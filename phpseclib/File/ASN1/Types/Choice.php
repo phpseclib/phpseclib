@@ -24,10 +24,8 @@ use phpseclib4\Exception\{
     UnsupportedValueException
 };
 use phpseclib4\File\ASN1\{Constructed, Element};
-use phpseclib4\File\{ASN1, CRL, X509};
-use phpseclib4\File\CMS\EnvelopedData\KeyAgreeRecipient\EncryptedKey;
-use phpseclib4\File\CMS\EnvelopedData\Recipient;
-use phpseclib4\File\CMS\SignedData\Signer;
+use phpseclib4\File\ASN1;
+use phpseclib4\File\Common\{NonExpandableStructure, Structure};
 
 /**
  * ASN.1 Choice
@@ -54,7 +52,7 @@ class Choice implements \ArrayAccess, \Countable, \Iterator, BaseType, \Stringab
 
     public function __debugInfo(): array
     {
-        if ($this->value instanceof X509) {
+        if ($this->value instanceof NonExpandableStructure) {
             $this->value->enableHideFullDecode();
         }
         if (isset($this->rules[$this->index]) && ($this->value instanceof Constructed || $this->value instanceof Choice)) {
@@ -196,14 +194,13 @@ class Choice implements \ArrayAccess, \Countable, \Iterator, BaseType, \Stringab
             }
             return [$this->index => $this->value->toArray($convertPrimitives)];
         }
-        if ($this->value instanceof Signer || $this->value instanceof Recipient || $this->value instanceof EncryptedKey) {
+        if ($this->value instanceof Structure && !$this->value instanceof NonExpandableStructure) {
             return [$this->index => $this->value->toArray($convertPrimitives)];
         }
         $convertible = $this->value instanceof BaseType
             || $this->value instanceof Element
             || $this->value instanceof PublicKey
-            || $this->value instanceof X509
-            || $this->value instanceof CRL;
+            || $this->value instanceof NonExpandableStructure;
         return [$this->index => $convertPrimitives && $convertible ? ASN1::convertToPrimitive($this->value) : $this->value];
     }
 

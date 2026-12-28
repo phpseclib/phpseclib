@@ -31,9 +31,8 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\ASN1\Types\{BaseString, BaseType, OctetString};
-use phpseclib4\File\Common\Signable;
+use phpseclib4\File\Common\{Signable, Structure};
 
-use function array_keys;
 use function array_unique;
 use function array_values;
 use function count;
@@ -48,17 +47,15 @@ use function strtolower;
  * Pure-PHP PFX (PKCS#12) Parser
  *
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements \ArrayAccess<string, mixed>
- * @implements \Iterator<string, mixed>
  */
-class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
+class PFX extends Structure
 {
     use ASN1AlgorithmIdentifier;
 
     /**
      * @var Constructed|array<string, mixed>
      */
-    public Constructed|array $pfx = [
+    protected Constructed|array $constructed = [
         'version' => 'v3',
         'authSafe' => [
             'contentType' => 'id-data',
@@ -93,13 +90,13 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
     ): self {
         $temp = new self();
         try {
-            $temp->pfx = is_string($pfx) ? self::loadString($pfx, $password, $temp->skipped) : $pfx;
+            $temp->constructed = is_string($pfx) ? self::loadString($pfx, $password, $temp->skipped) : $pfx;
         } catch (PasswordNeededException $e) {
             if (isset($password)) {
                 throw $e;
             }
             $temp->skipped = [];
-            $temp->pfx = self::loadString($pfx, $password = '', $temp->skipped);
+            $temp->constructed = self::loadString($pfx, $password = '', $temp->skipped);
         }
         $temp->password = $password;
         return $temp;
@@ -336,8 +333,8 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
             return;
         }
         if (isset($this->password)) { // there already is a password; simply changing the password is sufficient
-            foreach ($this->pfx['authSafe']['content'] as $key => $value) {
-                $value = &$this->pfx['authSafe']['content'][$key];
+            foreach ($this->constructed['authSafe']['content'] as $key => $value) {
+                $value = &$this->constructed['authSafe']['content'][$key];
                 foreach ($value['content'] as $subkey => $subvalue) {
                     $subvalue = &$value['content'][$subkey];
                     if ($subvalue['bagId'] == 'PKCS8ShroudedKeyBag') {
@@ -350,8 +347,8 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         } else { // there is no password but there will be; CertBag's need to be moved around
             $certs = [];
             $attributes = ['friendlyNames' => [], 'localKeyIDs' => []];
-            foreach ($this->pfx['authSafe']['content'] as $key => $value) {
-                $value = &$this->pfx['authSafe']['content'][$key];
+            foreach ($this->constructed['authSafe']['content'] as $key => $value) {
+                $value = &$this->constructed['authSafe']['content'][$key];
                 if ($value['contentType'] == 'id-encryptedData') {
                     throw new UnexpectedValueException('Found id-encryptedData in an unencrypted PFX file');
                 }
@@ -425,8 +422,8 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
 
         $this->password = null;
 
-        foreach ($this->pfx['authSafe']['content'] as $key => $value) {
-            $value = &$this->pfx['authSafe']['content'][$key];
+        foreach ($this->constructed['authSafe']['content'] as $key => $value) {
+            $value = &$this->constructed['authSafe']['content'][$key];
             foreach ($value['content'] as $subkey => $subvalue) {
                 $subvalue = &$value['content'][$subkey];
                 if ($subvalue['bagId'] == 'PKCS8ShroudedKeyBag') {
@@ -440,7 +437,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
             }
             unset($value);
         }
-        unset($this->pfx['macData']);
+        unset($this->constructed['macData']);
     }
 
     /**
@@ -505,7 +502,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
                     'bagValue' => $obj->withoutPassword(),
                 ] + $extra;
             }
-            $this->pfx['authSafe']['content'][] = [
+            $this->constructed['authSafe']['content'][] = [
                 'contentType' => 'id-data',
                 'content' => [$obj]
             ];
@@ -517,7 +514,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
                     'certValue' => $obj,
                 ]
             ] + $extra;
-            $this->pfx['authSafe']['content'][] = [
+            $this->constructed['authSafe']['content'][] = [
                 'contentType' => isset($this->password) ? 'id-encryptedData' : 'id-data',
                 'content' => [$obj]
             ];
@@ -537,8 +534,8 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
      */
     public function toString(array $options = []): string
     {
-        foreach ($this->pfx['authSafe']['content'] as $key => $value) {
-            $value = &$this->pfx['authSafe']['content'][$key];
+        foreach ($this->constructed['authSafe']['content'] as $key => $value) {
+            $value = &$this->constructed['authSafe']['content'][$key];
             switch ($value['contentType']) {
                 case 'id-data':
                     foreach ($value['content'] as $subkey => $subvalue) {
@@ -570,7 +567,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
             unset($value);
         }
 
-        $this->pfx['authSafe']['content'] = new OctetString(ASN1::encodeDER($this->pfx['authSafe']['content'], Maps\AuthenticatedSafe::MAP));
+        $this->constructed['authSafe']['content'] = new OctetString(ASN1::encodeDER($this->constructed['authSafe']['content'], Maps\AuthenticatedSafe::MAP));
 
         $hashAlgorithm = $options['hashAlgorithm'] ?? self::$defaultHashAlgorithm;
         $saltLength = $options['saltLength'] ?? self::$defaultSaltLength;
@@ -579,8 +576,8 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
             $salt = random_bytes($saltLength);
             $hash = new Hash($hashAlgorithm);
             $hash->setPassword($this->password, $salt, $iterationCount);
-            $mac = $hash->hash($this->pfx['authSafe']['content']->value);
-            $this->pfx['macData'] = [
+            $mac = $hash->hash($this->constructed['authSafe']['content']->value);
+            $this->constructed['macData'] = [
                 'mac' => [
                     'digestAlgorithm' => [
                         'algorithm' => 'id-' . $hashAlgorithm,
@@ -593,10 +590,10 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
             ];
         }
 
-        $output = ASN1::encodeDER($this->pfx, Maps\PFX::MAP);
+        $output = ASN1::encodeDER($this->constructed, Maps\PFX::MAP);
 
         $temp = self::load($output, $this->password);
-        $this->pfx = $temp->pfx;
+        $this->constructed = $temp->constructed;
 
         return $output;
     }
@@ -625,7 +622,7 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
      */
     public function hasMAC(): bool
     {
-        return isset($this->pfx['macData']);
+        return isset($this->constructed['macData']);
     }
 
     /**
@@ -641,15 +638,6 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return $this->skipped;
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function toArray(): array
-    {
-        $this->compile();
-        return $this->pfx instanceof Constructed ? $this->pfx->toArray() : $this->pfx;
-    }
-
     private static function handleCertBag(string $value): Constructed
     {
         $decoded = ASN1::decodeBER($value);
@@ -660,94 +648,19 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return $result;
     }
 
-    public function __toString(): string
-    {
-        return $this->toString();
-    }
-
-    public function &offsetGet(mixed $offset): mixed
-    {
-        $this->compile();
-        return $this->pfx[$offset];
-    }
-
-    public function offsetExists(mixed $offset): bool
-    {
-        return isset($this->pfx[$offset]);
-    }
-
-    public function offsetSet(mixed $offset, mixed $value): void
-    {
-        $this->pfx[$offset] = $value;
-    }
-
-    public function offsetUnset(mixed $offset): void
-    {
-        unset($this->pfx[$offset]);
-    }
-
-    public function count(): int
-    {
-        return is_array($this->pfx) ? count($this->pfx) : $this->pfx->count();
-    }
-
-    public function rewind(): void
-    {
-        $this->compile();
-        $this->pfx->rewind();
-    }
-
-    public function current(): mixed
-    {
-        $this->compile();
-        return $this->pfx->current();
-    }
-
-    public function key(): mixed
-    {
-        $this->compile();
-        return $this->pfx->key();
-    }
-
-    public function next(): void
-    {
-        $this->compile();
-        $this->pfx->next();
-    }
-
-    public function valid(): bool
-    {
-        $this->compile();
-        return $this->pfx->valid();
-    }
-
-    /**
-     * @return list<string>
-     */
-    public function keys(): array
-    {
-        return $this->pfx instanceof Constructed ? $this->pfx->keys() : array_keys($this->pfx);
-    }
-
-    public function __debugInfo(): array
-    {
-        $this->compile();
-        return $this->pfx->__debugInfo();
-    }
-
     public function getEncoded(): string
     {
         $this->compile();
         return $this->toString();
     }
 
-    private function compile(): void
+    protected function compile(): void
     {
-        if (!$this->pfx instanceof Constructed) {
+        if (!$this->constructed instanceof Constructed) {
             $temp = self::load("$this", $this->password);
-            $this->pfx = $temp->pfx;
+            $this->constructed = $temp->constructed;
         }
-        if ($this->pfx->hasEncoded()) {
+        if ($this->constructed->hasEncoded()) {
             return;
         }
         "$this";
@@ -760,8 +673,8 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
     {
         $names = [];
 
-        foreach ($this->pfx['authSafe']['content'] as $key => $value) {
-            $value = $this->pfx['authSafe']['content'][$key];
+        foreach ($this->constructed['authSafe']['content'] as $key => $value) {
+            $value = $this->constructed['authSafe']['content'][$key];
             foreach ($value['content'] as $subkey => $subvalue) {
                 $subvalue = $value['content'][$subkey];
                 if (isset($subvalue['bagAttributes'])) {
@@ -802,8 +715,8 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
     {
         $objects = [];
 
-        foreach ($this->pfx['authSafe']['content'] as $key => $value) {
-            $value = $this->pfx['authSafe']['content'][$key];
+        foreach ($this->constructed['authSafe']['content'] as $key => $value) {
+            $value = $this->constructed['authSafe']['content'][$key];
             foreach ($value['content'] as $subkey => $subvalue) {
                 if (isset($type)) {
                     if (!isset($subvalue['bagAttributes'])) {

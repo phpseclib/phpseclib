@@ -38,6 +38,7 @@ use phpseclib4\File\CMS\EnvelopedData\{
     Recipient,
     SearchableKey
 };
+use phpseclib4\File\Common\Structure;
 use phpseclib4\File\Common\Traits\KeyDerivation;
 
 use function array_key_first;
@@ -64,17 +65,11 @@ use function substr;
  * Pure-PHP CMS / EncryptedData Parser
  *
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements \ArrayAccess<string, mixed>
- * @implements \Iterator<string, mixed>
  */
-class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
+class EncryptedData extends Structure
 {
     use KeyDerivation;
 
-    /**
-     * @var Constructed|array<string, mixed>
-     */
-    private Constructed|array $cms;
     public string $cek; // content encryption key
 
     public function __construct(
@@ -92,7 +87,7 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         $iv = random_bytes($cipher->getBlockLengthInBytes());
         $cipher->setIV($iv);
         $encrypted = $cipher->encrypt($data);
-        $this->cms = [
+        $this->constructed = [
             'contentType' => 'id-encryptedData',
             'content' => [
                 // "If unprotectedAttrs is present, then the version MUST be 2.  If unprotectedAttrs is
@@ -118,16 +113,16 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
     {
         $r = new \ReflectionClass(self::class);
         $cms = $r->newInstanceWithoutConstructor();
-        $cms->cms = is_string($encoded) ? self::loadString($encoded) : $encoded;
+        $cms->constructed = is_string($encoded) ? self::loadString($encoded) : $encoded;
 
-        if (!isset($cms->cms['content']['recipientInfos'])) {
+        if (!isset($cms->constructed['content']['recipientInfos'])) {
             return $cms;
         }
 
         ASN1::disableCacheInvalidation();
         try {
-            foreach ($cms->cms['content']['recipientInfos'] as $i => $recipient) {
-                $recipient = &$cms->cms['content']['recipientInfos'][$i];
+            foreach ($cms->constructed['content']['recipientInfos'] as $i => $recipient) {
+                $recipient = &$cms->constructed['content']['recipientInfos'][$i];
                 $key = $recipient->index;
                 if ($recipient instanceof Choice) {
                     $encoded = chr(ASN1::TYPE_SEQUENCE | 0x20) . substr($recipient->value->getEncoded(), 1);
@@ -211,7 +206,7 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
 
     public function getAlgorithm(): string
     {
-        return (string) $this->cms['content']['encryptedContentInfo']['contentEncryptionAlgorithm']['algorithm'];
+        return (string) $this->constructed['content']['encryptedContentInfo']['contentEncryptionAlgorithm']['algorithm'];
     }
 
     public function getKey(): string
@@ -221,7 +216,7 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
 
     public function getKeyLength(): int
     {
-        $cea = ASN1::decodeBER((string) $this->cms['content']['encryptedContentInfo']['contentEncryptionAlgorithm']);
+        $cea = ASN1::decodeBER((string) $this->constructed['content']['encryptedContentInfo']['contentEncryptionAlgorithm']);
         $cea = ASN1::map($cea, ASN1\Maps\AlgorithmIdentifier::MAP);
         $contentCipher = self::getPBES2EncryptionObject((string) $cea['algorithm']);
         return $contentCipher->getKeyLength();
@@ -232,84 +227,28 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return $this->getKeyLength() >> 3;
     }
 
-    public function &offsetGet(mixed $offset): mixed
-    {
-        $this->compile();
-        return $this->cms[$offset];
-    }
-
-    public function offsetExists(mixed $offset): bool
-    {
-        return isset($this->cms[$offset]);
-    }
-
-    public function offsetSet(mixed $offset, mixed $value): void
-    {
-        $this->cms[$offset] = $value;
-    }
-
-    public function offsetUnset(mixed $offset): void
-    {
-        unset($this->cms[$offset]);
-    }
-
-    public function count(): int
-    {
-        return is_array($this->cms) ? count($this->cms) : $this->cms->count();
-    }
-
-    public function rewind(): void
-    {
-        $this->compile();
-        $this->cms->rewind();
-    }
-
-    public function current(): mixed
-    {
-        $this->compile();
-        return $this->cms->current();
-    }
-
-    public function key(): mixed
-    {
-        $this->compile();
-        return $this->cms->key();
-    }
-
-    public function next(): void
-    {
-        $this->compile();
-        $this->cms->next();
-    }
-
-    public function valid(): bool
-    {
-        $this->compile();
-        return $this->cms->valid();
-    }
-
     /**
      * @param array{binary?: bool, ...} $options
      */
     public function toString(array $options = []): string
     {
-        if (isset($this->cms['content']['recipientInfos']) && count($this->cms['content']['recipientInfos'])) {
+        if (isset($this->constructed['content']['recipientInfos']) && count($this->constructed['content']['recipientInfos'])) {
             $map = Maps\EnvelopedData::MAP;
-            $this->cms['contentType'] = new OID('id-envelopedData');
+            $this->constructed['contentType'] = new OID('id-envelopedData');
         } else {
             $map = Maps\EncryptedDataCMS::MAP;
-            $this->cms['contentType'] = new OID('id-encryptedData');
+            $this->constructed['contentType'] = new OID('id-encryptedData');
         }
-        if ($this->cms instanceof Constructed) {
-            ASN1::encodeDER($this->cms['content'], $map);
-            $cms = ASN1::encodeDER($this->cms, Maps\ContentInfo::MAP);
+        if ($this->constructed instanceof Constructed) {
+            ASN1::encodeDER($this->constructed['content'], $map);
+            $cms = ASN1::encodeDER($this->constructed, Maps\ContentInfo::MAP);
         } else {
             $temp = [
-                'contentType' => $this->cms['contentType'],
-                'content' => new Element(ASN1::encodeDER($this->cms['content'], $map)),
+                'contentType' => $this->constructed['contentType'],
+                'content' => new Element(ASN1::encodeDER($this->constructed['content'], $map)),
             ];
             $cms = ASN1::encodeDER($temp, Maps\ContentInfo::MAP);
-            $this->cms = self::load($cms)->cms;
+            $this->constructed = self::load($cms)->constructed;
         }
 
         if ($options['binary'] ?? CMS::$binary) {
@@ -319,24 +258,19 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return "-----BEGIN CMS-----\r\n" . chunk_split(Strings::base64_encode($cms), 64) . '-----END CMS-----';
     }
 
-    public function __toString(): string
+    protected function compile(): void
     {
-        return $this->toString();
-    }
-
-    public function compile(): void
-    {
-        if (!$this->cms instanceof Constructed) {
+        if (!$this->constructed instanceof Constructed) {
             $temp = self::load($this->toString(['binary' => true]));
-            $this->cms = $temp->cms;
+            $this->constructed = $temp->constructed;
             return;
         }
 
-        if ($this->cms->hasEncoded()) {
+        if ($this->constructed->hasEncoded()) {
             return;
         }
-        $temp = self::load($this->toString(['binary' => true]))->cms['content'];
-        $content = &$this->cms['content'];
+        $temp = self::load($this->toString(['binary' => true]))->constructed['content'];
+        $content = &$this->constructed['content'];
         foreach ($temp as $key => $val) {
             if ($key == 'recipientInfos' && !is_array($content['recipientInfos'])) {
                 continue;
@@ -345,62 +279,47 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         }
     }
 
-    public function __debugInfo(): array
-    {
-        $this->compile();
-        return $this->cms->__debugInfo();
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function toArray(bool $convertPrimitives = false): array
-    {
-        $this->compile();
-        return $this->cms instanceof Constructed ? $this->cms->toArray($convertPrimitives) : $this->cms;
-    }
-
     private function calculateVersion(): void
     {
         // based on https://www.rfc-editor.org/rfc/rfc5652#page-19
         $this->compile();
-        if (isset($this->cms['content']['originatorInfo'])) {
-            foreach ($this->cms['content']['originatorInfo']['certs'] as $cert) {
+        if (isset($this->constructed['content']['originatorInfo'])) {
+            foreach ($this->constructed['content']['originatorInfo']['certs'] as $cert) {
                 if (isset($cert['other'])) {
-                    $this->cms['content']['version'] = 'v4';
+                    $this->constructed['content']['version'] = 'v4';
                     return;
                 }
             }
-            foreach ($this->cms['content']['originatorInfo']['crls'] as $crl) {
+            foreach ($this->constructed['content']['originatorInfo']['crls'] as $crl) {
                 if (isset($crl['other'])) {
-                    $this->cms['content']['version'] = 'v4';
+                    $this->constructed['content']['version'] = 'v4';
                     return;
                 }
             }
-            foreach ($this->cms['content']['originatorInfo']['certs'] as $cert) {
+            foreach ($this->constructed['content']['originatorInfo']['certs'] as $cert) {
                 if (isset($cert['v2AttrCert'])) {
-                    $this->cms['content']['version'] = 'v3';
+                    $this->constructed['content']['version'] = 'v3';
                     return;
                 }
             }
         }
-        foreach ($this->cms['content']['recipientInfos'] as $recipient) {
+        foreach ($this->constructed['content']['recipientInfos'] as $recipient) {
             if (isset($recipient['pwri']) || isset($recipient['ori'])) {
-                $this->cms['content']['version'] = 'v3';
+                $this->constructed['content']['version'] = 'v3';
                 return;
             }
         }
-        if (isset($this->cms['content']['originatorInfo']) || isset($this->cms['content']['unprotectedAttrs'])) {
-            $this->cms['content']['version'] = 'v2';
+        if (isset($this->constructed['content']['originatorInfo']) || isset($this->constructed['content']['unprotectedAttrs'])) {
+            $this->constructed['content']['version'] = 'v2';
             return;
         }
-        foreach ($this->cms['content']['recipientInfos'] as $recipient) {
+        foreach ($this->constructed['content']['recipientInfos'] as $recipient) {
             if ($recipient->value['version'] != 'v0') {
-                $this->cms['content']['version'] = 'v2';
+                $this->constructed['content']['version'] = 'v2';
                 return;
             }
         }
-        $this->cms['content']['version'] = 'v0';
+        $this->constructed['content']['version'] = 'v0';
     }
 
     /** @return DerivableKey[] */
@@ -408,7 +327,7 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
     {
         $this->compile();
         $result = [];
-        foreach ($this->cms['content']['recipientInfos'] as $recipient) {
+        foreach ($this->constructed['content']['recipientInfos'] as $recipient) {
             switch ($recipient->index) {
                 case 'pwri':
                 case 'kekri':
@@ -431,14 +350,14 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         $this->compile();
         $recipients = [];
         if (is_string($keyIdentifier)) {
-            foreach ($this->cms['content']['recipientInfos'] as $recipient) {
+            foreach ($this->constructed['content']['recipientInfos'] as $recipient) {
                 if (isset($recipient['kekri']) && $recipient['kekri']['kekid']['keyIdentifier'] == $keyIdentifier) {
                     $recipients[] = $recipient['kekri'];
                 }
             }
             return $recipients;
         }
-        foreach ($this->cms['content']['recipientInfos'] as $recipient) {
+        foreach ($this->constructed['content']['recipientInfos'] as $recipient) {
             switch ($recipient->index) {
                 case 'ktri':
                     if ($recipient->value->matchesX509($keyIdentifier)) {
@@ -466,7 +385,7 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
     public function deriveFromKey(#[\SensitiveParameter] string|EC\PrivateKey|RSA\PrivateKey $key): self
     {
         $this->compile();
-        foreach ($this->cms['content']['recipientInfos'] as $recipient) {
+        foreach ($this->constructed['content']['recipientInfos'] as $recipient) {
             switch (true) {
                 case isset($recipient['kekri']) && is_string($key):
                     try {
@@ -498,7 +417,7 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
     public function deriveFromPassword(#[\SensitiveParameter] string $password): self
     {
         $this->compile();
-        foreach ($this->cms['content']['recipientInfos'] as $recipient) {
+        foreach ($this->constructed['content']['recipientInfos'] as $recipient) {
             if (isset($recipient['pwri'])) {
                 try {
                     $recipient['pwri']->withPassword($password);
@@ -534,7 +453,7 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
 
         // see https://datatracker.ietf.org/doc/html/rfc3211
         $keyCheck = ~substr($this->cek, 0, 3);
-        $contentCipher = self::getPBES2EncryptionObject((string) $this->cms['content']['encryptedContentInfo']['contentEncryptionAlgorithm']['algorithm']);
+        $contentCipher = self::getPBES2EncryptionObject((string) $this->constructed['content']['encryptedContentInfo']['contentEncryptionAlgorithm']['algorithm']);
         $length = max(
             $keyCipher->getBlockLengthInBytes(),
             2 * $contentCipher->getBlockLengthInBytes()
@@ -684,15 +603,15 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
 
     private function placeRecipient(Recipient $recipient, string $type): void
     {
-        if (isset($this->cms['content']['recipientInfos'])) {
+        if (isset($this->constructed['content']['recipientInfos'])) {
             $this->compile();
         } else {
-            $this->cms['content']['recipientInfos'][] = ['ori' => ['oriType' => '0.0', 'oriValue' => '']];
+            $this->constructed['content']['recipientInfos'][] = ['ori' => ['oriType' => '0.0', 'oriValue' => '']];
             $this->compile();
-            unset($this->cms['content']['recipientInfos'][0]);
+            unset($this->constructed['content']['recipientInfos'][0]);
         }
 
-        $recipients = &$this->cms['content']['recipientInfos'];
+        $recipients = &$this->constructed['content']['recipientInfos'];
         $idx = count($recipients);
         $recipient->compile();
         $recipients[$idx] = new Choice($type, $recipient);
@@ -771,18 +690,18 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
 
     public function addCertificate(X509 $cert): void
     {
-        if (!isset($this->cms['content']['recipientInfos'])) {
+        if (!isset($this->constructed['content']['recipientInfos'])) {
             throw new BadMethodCallException('Certificates can only be added if recipients exist');
         }
-        $this->cms['content']['originatorInfo']['certs'][] = ['certificate' => $cert];
+        $this->constructed['content']['originatorInfo']['certs'][] = ['certificate' => $cert];
     }
 
     public function addCRL(CRL $crl): void
     {
-        if (!isset($this->cms['content']['recipientInfos'])) {
+        if (!isset($this->constructed['content']['recipientInfos'])) {
             throw new BadMethodCallException('CRLs can only be added if recipients exist');
         }
-        $this->cms['content']['originatorInfo']['crls'][] = $crl;
+        $this->constructed['content']['originatorInfo']['crls'][] = $crl;
     }
 
     /**
@@ -791,11 +710,11 @@ class EncryptedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
     public function getCertificates(): array
     {
         // EncryptedData does not have anywhere to add certs - just EnvelopedData
-        if (!isset($this->cms['content']['recipientInfos'])) {
+        if (!isset($this->constructed['content']['recipientInfos'])) {
             return [];
         }
         $certs = [];
-        foreach ($this->cms['content']['originatorInfo']['certs'] as $cert) {
+        foreach ($this->constructed['content']['originatorInfo']['certs'] as $cert) {
             switch (true) {
                 // standard X509 cert
                 case isset($cert['certificate']):

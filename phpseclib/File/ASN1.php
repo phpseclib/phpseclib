@@ -57,9 +57,7 @@ use phpseclib4\File\ASN1\Types\{
     VideotexString,
     VisibleString
 };
-use phpseclib4\File\CMS\EnvelopedData\KeyAgreeRecipient\EncryptedKey;
-use phpseclib4\File\CMS\EnvelopedData\Recipient;
-use phpseclib4\File\CMS\SignedData\Signer;
+use phpseclib4\File\Common\{NonExpandableStructure, Structure};
 use phpseclib4\Math\BigInteger;
 
 use function array_fill;
@@ -997,7 +995,7 @@ abstract class ASN1
         if ($source instanceof Element) {
             return $source->value;
         }
-        if ($source instanceof X509 || $source instanceof CRL || $source instanceof Signer || $source instanceof Recipient || $source instanceof EncryptedKey) {
+        if ($source instanceof Structure) {
             return $source->getEncoded();
         }
 
@@ -1789,7 +1787,7 @@ abstract class ASN1
      * produced, as well as a BaseType. Rules also turn elements into public keys,
      * certificates and CRLs, which are converted to their string form.
      */
-    public static function convertToPrimitive(Element|BaseType|PublicKey|X509|CRL $value): string|bool|null
+    public static function convertToPrimitive(Element|BaseType|PublicKey|NonExpandableStructure $value): string|bool|null
     {
         return match ($value::class) {
             ExplicitNull::class => null,

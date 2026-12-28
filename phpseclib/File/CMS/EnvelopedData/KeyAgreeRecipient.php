@@ -61,19 +61,19 @@ class KeyAgreeRecipient extends Recipient
         }
     }
 
-    public function toString(): string
+    public function toString(array $options = []): string
     {
-        return ASN1::encodeDER($this->recipient, Maps\KeyAgreeRecipientInfo::MAP);
+        return ASN1::encodeDER($this->constructed, Maps\KeyAgreeRecipientInfo::MAP);
     }
 
-    public function compile(): void
+    protected function compile(): void
     {
-        if (!$this->recipient instanceof Constructed) {
+        if (!$this->constructed instanceof Constructed) {
             $temp = self::load("$this");
-            $this->recipient = $temp->recipient;
+            $this->constructed = $temp->constructed;
             return;
         }
-        if ($this->recipient->hasEncoded()) {
+        if ($this->constructed->hasEncoded()) {
             return;
         }
         $temp = self::load("$this");
@@ -81,7 +81,7 @@ class KeyAgreeRecipient extends Recipient
             if ($key === 'recipientEncryptedKeys') {
                 continue;
             }
-            $this->recipient[$key] = $val;
+            $this->constructed[$key] = $val;
         }
     }
 
@@ -91,7 +91,7 @@ class KeyAgreeRecipient extends Recipient
     public function getEncryptedKeys(): array
     {
         $result = [];
-        foreach ($this->recipient['recipientEncryptedKeys'] as $key) {
+        foreach ($this->constructed['recipientEncryptedKeys'] as $key) {
             $result[] = $key;
         }
         return $result;

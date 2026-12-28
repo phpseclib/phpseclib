@@ -58,26 +58,26 @@ class PasswordRecipient extends Recipient implements DerivableKey, SearchableKey
 
     public function withPassword(#[\SensitiveParameter] string $password): self
     {
-        if ($this->recipient['keyEncryptionAlgorithm']['algorithm'] != 'id-alg-PWRI-KEK') {
+        if ($this->constructed['keyEncryptionAlgorithm']['algorithm'] != 'id-alg-PWRI-KEK') {
             throw new UnsupportedAlgorithmException(
                 'id-alg-PWRI-KEK is the only supported keyEncryptionAlgorithm (' .
-                $this->recipient['keyEncryptionAlgorithm']['algorithm'] . ' found)'
+                $this->constructed['keyEncryptionAlgorithm']['algorithm'] . ' found)'
             );
         }
 
         // see https://datatracker.ietf.org/doc/html/rfc3211
-        $keyCipher = self::getPBES2EncryptionObject((string) $this->recipient['keyEncryptionAlgorithm']['parameters']['algorithm']);
+        $keyCipher = self::getPBES2EncryptionObject((string) $this->constructed['keyEncryptionAlgorithm']['parameters']['algorithm']);
         $keyCipher->disablePadding();
-        self::setupPBKDF2($this->recipient['keyDerivationAlgorithm'], $password, $keyCipher);
+        self::setupPBKDF2($this->constructed['keyDerivationAlgorithm'], $password, $keyCipher);
 
         $blockSize = $keyCipher->getBlockLengthInBytes();
 
-        $encrypted = (string) $this->recipient['encryptedKey'];
+        $encrypted = (string) $this->constructed['encryptedKey'];
         $keyCipher->setIV(substr($encrypted, 0, $blockSize));
         $result = $keyCipher->decrypt(substr($encrypted, $blockSize));
         $keyCipher->setIV(substr($result, -$keyCipher->getBlockLengthInBytes()));
         $result = $keyCipher->decrypt(substr($encrypted, 0, $blockSize)) . $result;
-        $keyCipher->setIV((string) $this->recipient['keyEncryptionAlgorithm']['parameters']['parameters']);
+        $keyCipher->setIV((string) $this->constructed['keyEncryptionAlgorithm']['parameters']['parameters']);
         $result = $keyCipher->decrypt($result);
 
         $length = ord($result[0]);
@@ -92,8 +92,8 @@ class PasswordRecipient extends Recipient implements DerivableKey, SearchableKey
         return $this;
     }
 
-    public function toString(): string
+    public function toString(array $options = []): string
     {
-        return ASN1::encodeDER($this->recipient, Maps\PasswordRecipientInfo::MAP);
+        return ASN1::encodeDER($this->constructed, Maps\PasswordRecipientInfo::MAP);
     }
 }

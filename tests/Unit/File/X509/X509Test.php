@@ -1288,7 +1288,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
             $bases[] = $subtree['base']->value;
         }
         $this->assertSame(['10.0.0.0', '255.0.0.0'], $bases[1]);
-        $this->assertTrue(self::getVar($cert, 'cert')->hasEncoded());
+        $this->assertTrue($cert->hasEncoded());
         $this->assertSame(ASN1::extractBER($ca), $cert->toString(['binary' => true]));
     }
 

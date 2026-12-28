@@ -25,11 +25,10 @@ use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\ASN1\Types\{Choice, OID, OctetString};
 use phpseclib4\File\{ASN1, CMS, CRL, X509};
 use phpseclib4\File\CMS\SignedData\Signer;
-use phpseclib4\File\Common\Signable;
+use phpseclib4\File\Common\{Signable, Structure};
 use phpseclib4\File\Common\Traits\{ASN1Signature, Extension};
 
 use function array_column;
-use function array_keys;
 use function chunk_split;
 use function count;
 use function date_default_timezone_get;
@@ -46,18 +45,12 @@ use function stream_get_contents;
  * Pure-PHP CMS / SignedData Parser
  *
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements \ArrayAccess<string, mixed>
- * @implements \Iterator<string, mixed>
  */
-class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
+class SignedData extends Structure implements Signable
 {
     use ASN1Signature;
     use Extension; // pretty much just for extensionMatch()
 
-    /**
-     * @var Constructed|array<string, mixed>
-     */
-    public Constructed|array $cms;
     private ?Signer $tempSigner = null;
     /**
      * @var resource|null
@@ -72,7 +65,7 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
         if (!is_string($data) && !is_resource($data)) {
             throw new UnexpectedValueException('$data must be a string or resource');
         }
-        $this->cms = [
+        $this->constructed = [
             'contentType' => 'id-signedData',
             'content' => [
                 'version' => 'v1',
@@ -87,7 +80,7 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
             ]
         ];
         if (is_string($data)) {
-            $this->cms['content']['encapContentInfo']['eContent'] = $data;
+            $this->constructed['content']['encapContentInfo']['eContent'] = $data;
         } else {
             $this->fp = $data;
         }
@@ -103,7 +96,7 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
     {
         $r = new \ReflectionClass(self::class);
         $cms = $r->newInstanceWithoutConstructor();
-        $cms->cms = is_string($encoded) ? self::loadString($encoded) : $encoded;
+        $cms->constructed = is_string($encoded) ? self::loadString($encoded) : $encoded;
         foreach ($cms['content']['signerInfos'] as $i => $signerInfo) {
             if (is_array($signerInfo)) {
                 $cms['content']['signerInfos'][$i] = new Signer($signerInfo);
@@ -113,9 +106,9 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
             $signerInfo->parent = $cms['content']['signerInfos'];
             $signerInfo->depth = $cms['content']['signerInfos']->depth + 1;
             $signerInfo->key = $i;
-            $signerInfo->signer->parent = $cms['content']['signerInfos'];
-            $signerInfo->signer->depth = $signerInfo->depth;
-            $signerInfo->signer->key = $i;
+            $signerInfo->constructed->parent = $cms['content']['signerInfos'];
+            $signerInfo->constructed->depth = $signerInfo->depth;
+            $signerInfo->constructed->key = $i;
             unset($signerInfo);
         }
         return $cms;
@@ -148,24 +141,18 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
         return $cms;
     }
 
-    public function __debugInfo(): array
+    protected function compile(): void
     {
-        $this->compile();
-        return $this->cms->__debugInfo();
-    }
-
-    private function compile(): void
-    {
-        if (!$this->cms instanceof Constructed) {
+        if (!$this->constructed instanceof Constructed) {
             $temp = self::load($this->toString(['binary' => true]));
-            $this->cms = $temp->cms;
+            $this->constructed = $temp->constructed;
             return;
         }
-        if ($this->cms->hasEncoded()) {
+        if ($this->constructed->hasEncoded()) {
             return;
         }
         $temp = self::load($this->toString(['binary' => true]))['content'];
-        $content = &$this->cms['content'];
+        $content = &$this->constructed['content'];
         foreach ($temp as $key => $val) {
             if ($key == 'signerInfos') {
                 continue;
@@ -235,16 +222,16 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
      */
     public function toString(array $options = []): string
     {
-        if ($this->cms instanceof Constructed) {
-            ASN1::encodeDER($this->cms['content'], Maps\SignedData::MAP);
-            $cms = ASN1::encodeDER($this->cms, Maps\ContentInfo::MAP);
+        if ($this->constructed instanceof Constructed) {
+            ASN1::encodeDER($this->constructed['content'], Maps\SignedData::MAP);
+            $cms = ASN1::encodeDER($this->constructed, Maps\ContentInfo::MAP);
         } else {
             $temp = [
-                'contentType' => $this->cms['contentType'], // 99% of the time this'll be 'id-signedData'
-                'content' => new Element(ASN1::encodeDER($this->cms['content'], Maps\SignedData::MAP)),
+                'contentType' => $this->constructed['contentType'], // 99% of the time this'll be 'id-signedData'
+                'content' => new Element(ASN1::encodeDER($this->constructed['content'], Maps\SignedData::MAP)),
             ];
             $cms = ASN1::encodeDER($temp, Maps\ContentInfo::MAP);
-            $this->cms = self::load($cms)->cms;
+            $this->constructed = self::load($cms)->constructed;
         }
 
         if ($options['binary'] ?? CMS::$binary) {
@@ -291,7 +278,7 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
         // based on https://www.rfc-editor.org/rfc/rfc5652#page-10
         $this->compile();
         $final = 1;
-        foreach ($this->cms['content']['certificates'] as $cert) {
+        foreach ($this->constructed['content']['certificates'] as $cert) {
             $temp = match ($cert->index) {
                 'other' => 5,
                 'v2AttrCert' => 4,
@@ -303,7 +290,7 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
             }
         }
 
-        foreach ($this->cms['content']['crls'] as $crl) {
+        foreach ($this->constructed['content']['crls'] as $crl) {
             $temp = match ($crl->index) {
                 'other' => 5,
                 default => 1,
@@ -312,7 +299,7 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
                 $final = $temp;
             }
         }
-        foreach ($this->cms['content']['signerInfos'] as $signer) {
+        foreach ($this->constructed['content']['signerInfos'] as $signer) {
             $temp = match ($signer['version']) {
                 'v3' => 3,
                 default => 1,
@@ -321,18 +308,18 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
                 $final = $temp;
             }
         }
-        $temp = self::extensionMatch('id-data', $this->cms['content']['encapContentInfo']['eContentType']) ? 1 : 3;
+        $temp = self::extensionMatch('id-data', $this->constructed['content']['encapContentInfo']['eContentType']) ? 1 : 3;
         if ($temp > $final) {
             $final = $temp;
         }
-        $this->cms['content']['version'] = "v$final";
+        $this->constructed['content']['version'] = "v$final";
     }
 
     public function calculateFileHash(string $hash): string
     {
         $hash = new Hash($hash);
-        if (isset($this->cms['content']['encapContentInfo']['eContent'])) {
-            return $hash->hash((string) $this->cms['content']['encapContentInfo']['eContent']);
+        if (isset($this->constructed['content']['encapContentInfo']['eContent'])) {
+            return $hash->hash((string) $this->constructed['content']['encapContentInfo']['eContent']);
         } elseif ($this->fp !== null) {
             return $hash->hash($this->fp);
         } else {
@@ -356,7 +343,7 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
      */
     private function createSignedAttrSkeleton(X509 $x509, int $type): array
     {
-        $this->cms['content']['certificates'][] = ['certificate' => $x509];
+        $this->constructed['content']['certificates'][] = ['certificate' => $x509];
 
         $sid = CMS::createSIDRID($x509, $type);
         // version is the syntax version number.  If the SignerIdentifier is
@@ -367,7 +354,7 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
 
         $signingTime = new \DateTimeImmutable('now', new \DateTimeZone(@date_default_timezone_get()));
         $hash = $this->calculateFileHash('sha256');
-        $contentType = (string) $this->cms['content']['encapContentInfo']['eContentType'];
+        $contentType = (string) $this->constructed['content']['encapContentInfo']['eContentType'];
         return [
             'version' => $version,
             'sid' => $sid,
@@ -408,7 +395,7 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
             }
             $algos[] = $signer['digestAlgorithm'];
         }
-        $this->cms['content']['digestAlgorithms'] = $algos;
+        $this->constructed['content']['digestAlgorithms'] = $algos;
     }
 
     /**
@@ -432,20 +419,20 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
         $signer->cms = $this;
         $signer->compile();
         $this->compile();
-        $this->cms['content']['signerInfos'][] = $signer;
+        $this->constructed['content']['signerInfos'][] = $signer;
         // make Signer Constructed point to SignedData Constructed
-        $signer->signer->parent = $this->cms['content']['signerInfos'];
-        $signer->signer->key = count($this->cms['content']['signerInfos']) - 1;
+        $signer->constructed->parent = $this->constructed['content']['signerInfos'];
+        $signer->constructed->key = count($this->constructed['content']['signerInfos']) - 1;
         // [digestAlgorithms] is intended to list the message digest algorithms employed by all of the signers, in any
         // order, to facilitate one-pass signature verification. Implementations MAY fail to validate signatures that
         // use a digest algorithm that is not included in this set.
-        $algorithms = $this->cms['content']['digestAlgorithms'];
+        $algorithms = $this->constructed['content']['digestAlgorithms'];
         if ($algorithms instanceof Constructed) {
             $algorithms = $algorithms->toArray();
         }
         $list = array_column($algorithms, 'algorithm');
         if (!in_array('id-sha256', $list)) {
-            $this->cms['content']['digestAlgorithms'][] = ['algorithm' => 'id-sha256'];
+            $this->constructed['content']['digestAlgorithms'][] = ['algorithm' => 'id-sha256'];
         }
         $this->calculateVersion();
         return $signer;
@@ -494,88 +481,10 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
     {
         $this->compile();
         $this->addCertificate(($signer->getCertificate()));
-        $this->cms['content']['signerInfos'][] = $signer;
-        $signer->parent = $this->cms['content']['signerInfos'];
-        $signer->key = count($this->cms['content']['signerInfos']) - 1;
-        $signer->depth = $this->cms['content']['signerInfos']->depth + 1;
-    }
-
-    public function __toString(): string
-    {
-        return $this->toString();
-    }
-
-    public function &offsetGet(mixed $offset): mixed
-    {
-        $this->compile();
-        return $this->cms[$offset];
-    }
-
-    public function offsetExists(mixed $offset): bool
-    {
-        return isset($this->cms[$offset]);
-    }
-
-    public function offsetSet(mixed $offset, mixed $value): void
-    {
-        $this->cms[$offset] = $value;
-    }
-
-    public function offsetUnset(mixed $offset): void
-    {
-        unset($this->cms[$offset]);
-    }
-
-    public function count(): int
-    {
-        return is_array($this->cms) ? count($this->cms) : $this->cms->count();
-    }
-
-    public function rewind(): void
-    {
-        $this->compile();
-        $this->cms->rewind();
-    }
-
-    public function current(): mixed
-    {
-        $this->compile();
-        return $this->cms->current();
-    }
-
-    public function key(): mixed
-    {
-        $this->compile();
-        return $this->cms->key();
-    }
-
-    public function next(): void
-    {
-        $this->compile();
-        $this->cms->next();
-    }
-
-    public function valid(): bool
-    {
-        $this->compile();
-        return $this->cms->valid();
-    }
-
-    /**
-     * @return list<string>
-     */
-    public function keys(): array
-    {
-        return $this->cms instanceof Constructed ? $this->cms->keys() : array_keys($this->cms);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function toArray(bool $convertPrimitives = false): array
-    {
-        $this->compile();
-        return $this->cms instanceof Constructed ? $this->cms->toArray($convertPrimitives) : $this->cms;
+        $this->constructed['content']['signerInfos'][] = $signer;
+        $signer->parent = $this->constructed['content']['signerInfos'];
+        $signer->key = count($this->constructed['content']['signerInfos']) - 1;
+        $signer->depth = $this->constructed['content']['signerInfos']->depth + 1;
     }
 
     /**
@@ -585,7 +494,7 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
     {
         $this->compile();
         $signers = [];
-        foreach ($this->cms['content']['signerInfos'] as $signer) {
+        foreach ($this->constructed['content']['signerInfos'] as $signer) {
             $signers[] = $signer;
         }
         return $signers;
@@ -594,7 +503,7 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
     public function findSigner(X509 $x509): ?Signer
     {
         $this->compile();
-        foreach ($this->cms['content']['signerInfos'] as $signer) {
+        foreach ($this->constructed['content']['signerInfos'] as $signer) {
             if ($signer->matchesX509($x509)) {
                 return $signer;
             }
@@ -612,10 +521,10 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
         }
         if (is_resource($data)) {
             // the attached data replaces any content the message already has, just as a string does
-            unset($this->cms['content']['encapContentInfo']['eContent']);
+            unset($this->constructed['content']['encapContentInfo']['eContent']);
             $this->fp = $data;
         } else {
-            $this->cms['content']['encapContentInfo']['eContent'] = $data;
+            $this->constructed['content']['encapContentInfo']['eContent'] = $data;
         }
     }
 
@@ -624,8 +533,8 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
      */
     public function getContent(): string
     {
-        if (isset($this->cms['content']['encapContentInfo']['eContent'])) {
-            return (string) $this->cms['content']['encapContentInfo']['eContent'];
+        if (isset($this->constructed['content']['encapContentInfo']['eContent'])) {
+            return (string) $this->constructed['content']['encapContentInfo']['eContent'];
         }
         if ($this->fp === null) {
             throw new BadMethodCallException('There is no content');
@@ -640,7 +549,7 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
     public function detach(): void
     {
         $this->fp = null;
-        unset($this->cms['content']['encapContentInfo']['eContent']);
+        unset($this->constructed['content']['encapContentInfo']['eContent']);
     }
 
     /**
@@ -649,7 +558,7 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
     public function getCertificates(): array
     {
         $certs = [];
-        foreach ($this->cms['content']['certificates'] as $cert) {
+        foreach ($this->constructed['content']['certificates'] as $cert) {
             switch (true) {
                 // standard X509 cert
                 case isset($cert['certificate']):
@@ -677,41 +586,30 @@ class SignedData implements \ArrayAccess, \Countable, \Iterator, Signable, \Stri
 
     public function addCertificate(X509 $cert): void
     {
-        $this->cms['content']['certificates'][] = ['certificate' => $cert];
+        $this->constructed['content']['certificates'][] = ['certificate' => $cert];
     }
 
     public function addCRL(CRL $crl): void
     {
-        $this->cms['content']['crls'][] = $crl;
+        $this->constructed['content']['crls'][] = $crl;
     }
 
     public function validateSignature(bool $caonly = true): bool
     {
         $this->compile();
 
-        $expected = count($this->cms['content']['signerInfos']);
+        $expected = count($this->constructed['content']['signerInfos']);
         if (!$expected) {
             return false;
         }
 
         $matches = 0;
-        foreach ($this->cms['content']['signerInfos'] as $signer) {
+        foreach ($this->constructed['content']['signerInfos'] as $signer) {
             if ($signer->validateSignature($caonly)) {
                 $matches++;
             }
         }
 
         return $expected === $matches;
-    }
-
-    public function getEncoded(): string
-    {
-        $this->compile();
-        return $this->cms->getEncoded();
-    }
-
-    public function hasEncoded(): bool
-    {
-        return $this->cms->hasEncoded();
     }
 }

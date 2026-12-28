@@ -30,10 +30,8 @@ use phpseclib4\Exception\{
     UnexpectedValueException
 };
 use phpseclib4\File\ASN1\Types\{BaseType, BitString, Boolean, Choice, Integer, OctetString};
-use phpseclib4\File\{ASN1, CRL, X509};
-use phpseclib4\File\CMS\EnvelopedData\KeyAgreeRecipient\EncryptedKey;
-use phpseclib4\File\CMS\EnvelopedData\Recipient;
-use phpseclib4\File\CMS\SignedData\Signer;
+use phpseclib4\File\ASN1;
+use phpseclib4\File\Common\{NonExpandableStructure, Structure};
 
 use function array_diff_key;
 use function array_key_first;
@@ -992,7 +990,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
             }
             // ideally for an X509 cert, unless __debugInfo were called _directly_ on it, we'd
             // render the X509 cert differently. eg. as the PEM vs the broken down PEM
-            if ($value instanceof X509 || $value instanceof CRL) {
+            if ($value instanceof NonExpandableStructure) {
                 $value->enableHideFullDecode();
             }
         }
@@ -1160,7 +1158,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
         $result = [];
         foreach ($this->decoded as $key => $value) {
             try {
-                if ($value instanceof Constructed || $value instanceof Choice || $value instanceof Signer || $value instanceof Recipient || $value instanceof EncryptedKey) {
+                if ($value instanceof Constructed || $value instanceof Choice || ($value instanceof Structure && !$value instanceof NonExpandableStructure)) {
                     $value = $value->toArray($convertPrimitives);
                 } elseif ($convertPrimitives) {
                     $value = ASN1::convertToPrimitive($value);
