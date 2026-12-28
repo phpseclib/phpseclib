@@ -18,8 +18,6 @@ namespace phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1;
 
 /**
- * SMIMECapabilities
- *
  * From https://datatracker.ietf.org/doc/html/rfc2985#section-5.6
  *
  * @author  Jim Wigginton <terrafrost@php.net>

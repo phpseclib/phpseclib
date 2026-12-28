@@ -318,17 +318,11 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
         self::$defaultHashAlgorithm = $algo;
     }
 
-    /**
-     * Sets the iteration count
-     */
     public static function setIterationCount(int $count): void
     {
         self::$defaultIterationCount = $count;
     }
 
-    /**
-     * Sets the salt length
-     */
     public static function setSaltLength(int $length): void
     {
         self::$defaultSaltLength = $length;

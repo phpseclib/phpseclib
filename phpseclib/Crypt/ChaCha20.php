@@ -234,9 +234,6 @@ class ChaCha20 extends Salsa20
         // engine
     }
 
-    /**
-     * Sets the nonce.
-     */
     public function setNonce(string $nonce): void
     {
         /*

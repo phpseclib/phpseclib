@@ -18,8 +18,6 @@ namespace phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1;
 
 /**
- * RelativeDistinguishedName
- *
  * In practice, RDNs containing multiple name-value pairs (called "multivalued RDNs") are rare,
  * but they can be useful at times when either there is no unique attribute in the entry or you
  * want to ensure that the entry's DN contains some useful identifying information.

@@ -570,8 +570,6 @@ class DES extends BlockCipher
     }
 
     /**
-     * Sets the key length.
-     *
      * Keys must be 64-bits long. SymmetricKey::setPassword() relies on this to reject derived key lengths taken
      * from untrusted files (eg. PBKDF2's keyLength) before doing any work.
      */
@@ -585,8 +583,6 @@ class DES extends BlockCipher
     }
 
     /**
-     * Sets the key.
-     *
      * Keys must be 64-bits long or 8 bytes long.
      *
      * DES also requires that every eighth bit be a parity bit, however, we'll ignore that.
@@ -604,8 +600,6 @@ class DES extends BlockCipher
     }
 
     /**
-     * Encrypts a block
-     *
      * @see self::encrypt()
      * @see Common\SymmetricKey::encryptBlock()
      * @see Common\SymmetricKey::encrypt()
@@ -616,8 +610,6 @@ class DES extends BlockCipher
     }
 
     /**
-     * Decrypts a block
-     *
      * @see self::decrypt()
      * @see Common\SymmetricKey::decryptBlock()
      * @see Common\SymmetricKey::decrypt()

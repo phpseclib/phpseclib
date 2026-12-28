@@ -88,8 +88,6 @@ class Salsa20 extends StreamCipher
     }
 
     /**
-     * Sets the key length.
-     *
      * SymmetricKey::setPassword() relies on this to reject derived key lengths it can't use before doing any work.
      */
     public function setKeyLength(int $length): void
@@ -105,9 +103,6 @@ class Salsa20 extends StreamCipher
         parent::setKeyLength($length);
     }
 
-    /**
-     * Sets the key.
-     */
     public function setKey(#[\SensitiveParameter] string $key): void
     {
         switch (strlen($key)) {
@@ -121,9 +116,6 @@ class Salsa20 extends StreamCipher
         parent::setKey($key);
     }
 
-    /**
-     * Sets the nonce.
-     */
     public function setNonce(string $nonce): void
     {
         if (strlen($nonce) !== 8) {
@@ -135,9 +127,6 @@ class Salsa20 extends StreamCipher
         $this->setEngine();
     }
 
-    /**
-     * Sets the counter.
-     */
     public function setCounter(int $counter): void
     {
         $this->counter = $counter;
@@ -285,18 +274,12 @@ class Salsa20 extends StreamCipher
         return $this->crypt($ciphertext, self::DECRYPT);
     }
 
-    /**
-     * Encrypts a block
-     */
     protected function encryptBlock(string $in): string
     {
         // Salsa20 does not utilize this method
         return '';
     }
 
-    /**
-     * Decrypts a block
-     */
     protected function decryptBlock(string $in): string
     {
         // Salsa20 does not utilize this method

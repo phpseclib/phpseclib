@@ -89,9 +89,6 @@ class Prime extends Base
 
     protected BigInteger $modulo;
 
-    /**
-     * Sets the modulo
-     */
     public function setModulo(BigInteger $modulo): void
     {
         $this->modulo = $modulo;

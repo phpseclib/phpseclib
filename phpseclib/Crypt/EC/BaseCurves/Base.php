@@ -24,8 +24,6 @@ use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
 use function strlen;
 
 /**
- * Base
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  *
  * @method array{0: BinaryInteger|PrimeInteger, 1?: BinaryInteger|PrimeInteger} getBasePoint()
@@ -144,9 +142,6 @@ abstract class Base
         }
     }
 
-    /**
-     * Sets the Order
-     */
     public function setOrder(BigInteger $order): void
     {
         $this->order = $order;
@@ -218,8 +213,6 @@ abstract class Base
     }
 
     /**
-     * Negates a point
-     *
      * @param array{0: BinaryInteger|PrimeInteger, 1: BinaryInteger|PrimeInteger, 2?: BinaryInteger|PrimeInteger, fresh?: true} $p
      * @return array{0: BinaryInteger|PrimeInteger, 1: BinaryInteger|PrimeInteger, 2?: BinaryInteger|PrimeInteger}
      */

@@ -18,8 +18,6 @@ namespace phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1;
 
 /**
- * LogotypeImageInfo
- *
  * fileSize is in octets, xSize and ySize are in pixels; 0 means unspecified.
  * language, when present, uses the syntax of RFC 5646.
  *

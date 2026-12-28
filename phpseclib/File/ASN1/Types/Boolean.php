@@ -16,8 +16,6 @@ declare(strict_types=1);
 namespace phpseclib4\File\ASN1\Types;
 
 /**
- * Boolean
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 class Boolean implements BaseType

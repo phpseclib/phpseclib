@@ -18,8 +18,6 @@ declare(strict_types=1);
 namespace phpseclib4\File\ASN1\Maps;
 
 /**
- * QcEuLimitValue
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 abstract class QcEuLimitValue

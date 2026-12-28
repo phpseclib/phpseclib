@@ -2755,9 +2755,6 @@ class SSH2 implements \Stringable
         return $this->channelCount;
     }
 
-    /**
-     * Opens a channel
-     */
     protected function open_channel(int $channel, bool $skip_extended = false): bool
     {
         // a channel can be opened again once its SSH_MSG_CHANNEL_CLOSE has been sent, without waiting for the server's
@@ -3076,8 +3073,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Stops a subsystem.
-     *
      * @see self::startSubsystem()
      */
     public function stopSubsystem(): void
@@ -3374,8 +3369,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Reads a Binary Packet
-     *
      * See '6. Binary Packet Protocol' of rfc4253 for more info.
      *
      * @see self::_send_binary_packet()

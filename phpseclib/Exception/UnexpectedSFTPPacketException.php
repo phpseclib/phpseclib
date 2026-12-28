@@ -16,8 +16,6 @@ declare(strict_types=1);
 namespace phpseclib4\Exception;
 
 /**
- * UnexpectedSFTPPacketException
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 class UnexpectedSFTPPacketException extends UnexpectedValueException

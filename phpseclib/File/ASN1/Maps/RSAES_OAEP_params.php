@@ -20,8 +20,6 @@ namespace phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1;
 
 /**
- * RSAES_OAEP_params
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 abstract class RSAES_OAEP_params

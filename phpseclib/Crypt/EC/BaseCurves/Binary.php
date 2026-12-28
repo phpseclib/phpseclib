@@ -82,9 +82,6 @@ class Binary extends Base
         throw new BadMethodCallException('Custom reductions are not supported for binary curves');
     }
 
-    /**
-     * Sets the modulo
-     */
     public function setModulo(int ...$modulo): void
     {
         $this->modulo = $modulo;

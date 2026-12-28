@@ -179,9 +179,6 @@ abstract class XML
         return $dom->saveXML($node);
     }
 
-    /**
-     * Decodes the value
-     */
     private static function decodeValue(string $value): string
     {
         return Strings::base64_decode(str_replace(["\r", "\n", ' ', "\t"], '', $value));

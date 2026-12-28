@@ -20,8 +20,6 @@ namespace phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1;
 
 /**
- * ECParameters
- *
  *  ECParameters ::= CHOICE {
  *    namedCurve         OBJECT IDENTIFIER
  *    -- implicitCurve   NULL

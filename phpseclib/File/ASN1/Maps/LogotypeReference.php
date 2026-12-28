@@ -18,8 +18,6 @@ namespace phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1;
 
 /**
- * LogotypeReference
- *
  * https://datatracker.ietf.org/doc/html/rfc9399#appendix-A.1
  *
  * @author  Jim Wigginton <terrafrost@php.net>

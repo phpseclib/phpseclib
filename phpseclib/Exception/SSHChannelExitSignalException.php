@@ -19,8 +19,6 @@ use function ctype_upper;
 use function strlen;
 
 /**
- * SSHChannelExitSignalException
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 class SSHChannelExitSignalException extends UnexpectedValueException

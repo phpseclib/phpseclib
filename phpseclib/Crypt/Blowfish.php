@@ -324,8 +324,6 @@ class Blowfish extends BlockCipher
     protected int $key_length = 16;
 
     /**
-     * Sets the key length.
-     *
      * Key lengths can be between 32 and 448 bits.
      */
     public function setKeyLength(int $length): void
@@ -588,9 +586,6 @@ class Blowfish extends BlockCipher
         }
     }
 
-    /**
-     * Encrypts a block
-     */
     protected function encryptBlock(string $in): string
     {
         $p = $this->bctx['p'];
@@ -670,9 +665,6 @@ class Blowfish extends BlockCipher
         return [$x1 ^ $p[17], $x0];
     }
 
-    /**
-     * Decrypts a block
-     */
     protected function decryptBlock(string $in): string
     {
         $p = $this->bctx['p'];

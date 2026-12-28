@@ -20,8 +20,6 @@ namespace phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1;
 
 /**
- * RSASSA_PSS_params
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 abstract class RSASSA_PSS_params

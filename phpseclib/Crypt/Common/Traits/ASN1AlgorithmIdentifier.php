@@ -66,9 +66,6 @@ trait ASN1AlgorithmIdentifier
         self::$defaultEncryptionScheme = $algo;
     }
 
-    /**
-     * Sets the iteration count
-     */
     public static function setIterationCount(int $count): void
     {
         self::$defaultIterationCount = $count;
