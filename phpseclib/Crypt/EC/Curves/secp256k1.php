@@ -22,11 +22,7 @@ use phpseclib3\Math\BigInteger;
 //class secp256k1 extends Prime
 class secp256k1 extends KoblitzPrime
 {
-    const PARAMS = '3081dd020101302c06072a8648ce3d0101022100fffffffffffffffffffffffffffffffffffffffffffffffffffffffeffff' .
-        'fc2f304404200000000000000000000000000000000000000000000000000000000000000000042000000000000000000000' .
-        '0000000000000000000000000000000000000000000704410479be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959' .
-        'f2815b16f81798483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8022100ffffffffffffffff' .
-        'fffffffffffffffebaaedce6af48a03bbfd25e8cd0364141';
+    const PARAMS_SHA1 = '190269b841ec68e90cc6be2a7e460a164af58540';
 
     public function __construct()
     {

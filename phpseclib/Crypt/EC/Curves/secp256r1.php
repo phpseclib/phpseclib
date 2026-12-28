@@ -18,11 +18,7 @@ use phpseclib3\Math\BigInteger;
 
 class secp256r1 extends Prime
 {
-    const PARAMS = '3081dd020101302c06072a8648ce3d0101022100ffffffff00000001000000000000000000000000ffffffffffffffffffff' .
-        'ffff30440420ffffffff00000001000000000000000000000000fffffffffffffffffffffffc04205ac635d8aa3a93e7b3eb' .
-        'bd55769886bc651d06b0cc53b0f63bce3c3e27d2604b0441046b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4' .
-        'a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5022100ffffffff00000000' .
-        'ffffffffffffffffbce6faada7179e84f3b9cac2fc632551';
+    const PARAMS_SHA1 = '070fcfb150903d2f1497fe2d9d5bbb893af6cc3f';
 
     public function __construct()
     {

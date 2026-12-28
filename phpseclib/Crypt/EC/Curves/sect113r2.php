@@ -18,9 +18,7 @@ use phpseclib3\Math\BigInteger;
 
 class sect113r2 extends Binary
 {
-    const PARAMS = '3075020101301c06072a8648ce3d0102301102017106092a8648ce3d010203020201093020040e689918dbec7e5a0dd6dfc0' .
-        'aa55c7040e95e9a9ec9b297bd4bf36e059184f041f0401a57a6a7b26ca5ef52fcdb816479700b3adc94ed1fe674c06e695ba' .
-        'ba1d020f010000000000000108789b2496af93';
+    const PARAMS_SHA1 = 'ad98a1be795f1babb688c37bf78741cfb1bb9ee5';
 
     public function __construct()
     {

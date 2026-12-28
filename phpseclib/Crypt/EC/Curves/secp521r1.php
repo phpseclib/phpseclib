@@ -18,15 +18,7 @@ use phpseclib3\Math\BigInteger;
 
 class secp521r1 extends Prime
 {
-    const PARAMS = '308201a9020101304d06072a8648ce3d0101024201ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff' .
-        'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff308188044201ffffffffffffffff' .
-        'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff' .
-        'fffffffffffffc04420051953eb9618e1c9a1f929a21a0b68540eea2da725b99b315f3b8b489918ef109e156193951ec7e93' .
-        '7b1652c0bd3bb1bf073573df883d2c34f1ef451fd46b503f000481850400c6858e06b70404e9cd9e3ecb662395b4429c6481' .
-        '39053fb521f828af606b4d3dbaa14b5e77efe75928fe1dc127a2ffa8de3348b3c1856a429bf97e7e31c2e5bd66011839296a' .
-        '789a3bc0045c8a5fb42c7d1bd998f54449579b446817afbd17273e662c97ee72995ef42640c550b9013fad0761353c7086a2' .
-        '72c24088be94769fd16650024201fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa518687' .
-        '83bf2f966b7fcc0148f709a5d03bb5c9b8899c47aebb6fb71e91386409';
+    const PARAMS_SHA1 = '5317e31e1449db8912cc888c6b02e33b92987658';
 
     public function __construct()
     {

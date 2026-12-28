@@ -18,10 +18,7 @@ use phpseclib3\Math\BigInteger;
 
 class brainpoolP192r1 extends Prime
 {
-    const PARAMS = '3081ad020101302406072a8648ce3d0101021900c302f41d932a36cda7a3463093d18db78fce476de1a86297303404186a91' .
-        '174076b1e0e19c39c031fe8685c1cae040e5c69a28ef0418469a28ef7c28cca3dc721d044f4496bcca7ef4146fbf25c90431' .
-        '04c0a0647eaab6a48753b033c56cb0f0900a2f5c4853375fd614b690866abd5bb88b5f4828c1490002e6773fa2fa299b8f02' .
-        '1900c302f41d932a36cda7a3462f9e9e916b5be8f1029ac4acc1';
+    const PARAMS_SHA1 = '259588ec3979eb6dccdedd72e93bb3423d63e778';
 
     public function __construct()
     {

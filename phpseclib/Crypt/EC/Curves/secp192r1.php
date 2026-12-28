@@ -20,10 +20,7 @@ use phpseclib3\Math\BigInteger;
 
 class secp192r1 extends Prime
 {
-    const PARAMS = '3081ad020101302406072a8648ce3d0101021900fffffffffffffffffffffffffffffffeffffffffffffffff30340418ffff' .
-        'fffffffffffffffffffffffffffefffffffffffffffc041864210519e59c80e70fa7e9ab72243049feb8deecc146b9b10431' .
-        '04188da80eb03090f67cbf20eb43a18800f4ff0afd82ff101207192b95ffc8da78631011ed6b24cdd573f977a11e79481102' .
-        '1900ffffffffffffffffffffffff99def836146bc9b1b4d22831';
+    const PARAMS_SHA1 = '00b0d4092c0ad76928bf10514c93dd638137ea3f';
 
     public function __construct()
     {
