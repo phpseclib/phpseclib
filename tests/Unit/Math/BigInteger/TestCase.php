@@ -474,7 +474,7 @@ abstract class TestCase extends PhpseclibTestCase
     {
         $parts = $this->getInstance('-49')->bitwise_split(4);
 
-        $this->assertSame(['3', '1'], array_map('strval', $parts));
+        $this->assertSame(['3', '1'], array_map(strval(...), $parts));
     }
 
     public function testSerializable(): void

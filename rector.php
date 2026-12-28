@@ -14,6 +14,7 @@ use Rector\CodeQuality\Rector\If_\SimplifyIfReturnBoolRector;
 use Rector\CodeQuality\Rector\Isset_\IssetOnPropertyObjectToPropertyExistsRector;
 use Rector\CodeQuality\Rector\Switch_\SingularSwitchToIfRector;
 use Rector\CodingStyle\Rector\FuncCall\ClosureFromCallableToFirstClassCallableRector;
+use Rector\CodingStyle\Rector\FuncCall\FunctionFirstClassCallableRector;
 use Rector\CodingStyle\Rector\FuncCall\StrictArraySearchRector;
 use Rector\CodingStyle\Rector\FuncCall\StrictInArrayRector;
 use Rector\CodingStyle\Rector\String_\SimplifyQuoteEscapeRector;
@@ -62,6 +63,7 @@ return RectorConfig::configure()
         IssetOnPropertyObjectToPropertyExistsRector::class,
         SingularSwitchToIfRector::class,
         ClosureFromCallableToFirstClassCallableRector::class,
+        FunctionFirstClassCallableRector::class,
         StrictArraySearchRector::class,
         StrictInArrayRector::class,
         SimplifyQuoteEscapeRector::class,
