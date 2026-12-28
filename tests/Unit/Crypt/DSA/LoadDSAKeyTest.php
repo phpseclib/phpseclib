@@ -443,7 +443,7 @@ Mf7Jz8+drwf9tboRi44=
             try {
                 PublicKeyLoader::load('ssh-dss ' . base64_encode(base64_decode($key) . $suffix));
                 $this->fail('Key with ' . strlen($suffix) . ' bytes of trailing data should not have loaded');
-            } catch (NoKeyLoadedException $e) {
+            } catch (NoKeyLoadedException) {
                 $this->addToAssertionCount(1);
             }
         }

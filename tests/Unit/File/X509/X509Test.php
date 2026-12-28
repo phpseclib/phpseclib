@@ -58,6 +58,7 @@ use function proc_terminate;
 use function str_repeat;
 use function str_replace;
 use function strlen;
+use function strval;
 use function trim;
 use function usleep;
 
@@ -2917,7 +2918,7 @@ cKVMm1WnOQd4aQgCvzv2r7/gsdX++496vRpBMTfwa1qLBjG6
         $this->assertSame('CN = alice + O = Admins, O = Example', $admins->getSubjectDN(X509::DN_STRING));
         $this->assertSame('CN = alice + O = Users, O = Example', $users->getSubjectDN(X509::DN_STRING));
         $this->assertSame(['CN' => 'alice', 'O' => ['Admins', 'Example']], $admins->getSubjectDN(X509::DN_OPENSSL));
-        $this->assertSame(['Admins', 'Example'], array_map('strval', $admins->getSubjectDNProps('O')));
+        $this->assertSame(['Admins', 'Example'], array_map(strval(...), $admins->getSubjectDNProps('O')));
 
         // removing an attribute leaves the other attributes of its RDN alone
         $admins->removeSubjectDNProps('CN');

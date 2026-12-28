@@ -131,7 +131,7 @@ abstract class PKCS1 extends PKCS
             $key = preg_replace('#^(?:Proc-Type|DEK-Info): .*#m', '', $key);
             try {
                 $ciphertext = ASN1::extractBER($key);
-            } catch (\Exception $e) {
+            } catch (\Exception) {
                 $ciphertext = $key;
             }
             $crypto = self::getEncryptionObject($matches[1]);
