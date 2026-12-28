@@ -587,7 +587,8 @@ abstract class SymmetricKey
             throw new LengthException('Received initialization vector of size ' . strlen($iv) . ', but size ' . $this->block_size . ' is required');
         }
 
-        $this->iv = $this->origIV = $iv;
+        $this->iv = $iv;
+        $this->origIV = $iv;
         $this->changed = true;
     }
 
@@ -890,7 +891,8 @@ abstract class SymmetricKey
                         $i = 1;
                         $hashObj->setKey($password);
                         while (strlen($key) < $dkLen) {
-                            $f = $u = $hashObj->hash($salt . pack('N', $i++));
+                            $f = $hashObj->hash($salt . pack('N', $i++));
+                            $u = $f;
                             for ($j = 2; $j <= $count; ++$j) {
                                 $u = $hashObj->hash($u);
                                 $f ^= $u;
@@ -956,7 +958,10 @@ abstract class SymmetricKey
                 self::len64($this->aad) .
                 self::len64($ciphertext)
             );
-            $cipher->encryptIV = $this->iv = $this->encryptIV = $this->decryptIV = $oldIV;
+            $cipher->encryptIV = $oldIV;
+            $this->iv = $oldIV;
+            $this->encryptIV = $oldIV;
+            $this->decryptIV = $oldIV;
             $this->newtag = $cipher->encrypt($s);
             return $ciphertext;
         }
@@ -1164,7 +1169,8 @@ abstract class SymmetricKey
                 $iv = $this->encryptIV;
 
                 for ($i = 0; $i < $len; ++$i) {
-                    $ciphertext .= ($c = $plaintext[$i] ^ $this->encryptBlock($iv));
+                    $c = $plaintext[$i] ^ $this->encryptBlock($iv);
+                    $ciphertext .= $c;
                     $iv = substr($iv, 1) . $c;
                 }
 
@@ -1270,7 +1276,10 @@ abstract class SymmetricKey
                     self::len64($this->aad) .
                     self::len64($ciphertext)
                 );
-                $cipher->encryptIV = $this->iv = $this->encryptIV = $this->decryptIV = $oldIV;
+                $cipher->encryptIV = $oldIV;
+                $this->iv = $oldIV;
+                $this->encryptIV = $oldIV;
+                $this->decryptIV = $oldIV;
                 $newtag = $cipher->encrypt($s);
             }
             if (!hash_equals(substr($newtag, 0, strlen($this->oldtag)), $this->oldtag)) {
@@ -2001,7 +2010,8 @@ abstract class SymmetricKey
             $this->engine = self::ENGINE_INTERNAL;
         }
 
-        $this->changed = $this->nonIVChanged = true;
+        $this->changed = true;
+        $this->nonIVChanged = true;
     }
 
     /**
@@ -2060,7 +2070,8 @@ abstract class SymmetricKey
             $this->createPoly1305Key();
         }
 
-        $this->enbuffer = $this->debuffer = ['ciphertext' => '', 'xor' => '', 'pos' => 0];
+        $this->enbuffer = ['ciphertext' => '', 'xor' => '', 'pos' => 0];
+        $this->debuffer = ['ciphertext' => '', 'xor' => '', 'pos' => 0];
 
         if ($this->usesNonce()) {
             if ($this->nonce === null) {
@@ -2083,7 +2094,8 @@ abstract class SymmetricKey
             throw new InvalidStateException('No key has been defined - call setKey() first');
         }
 
-        $this->encryptIV = $this->decryptIV = $this->iv;
+        $this->encryptIV = $this->iv;
+        $this->decryptIV = $this->iv;
 
         switch ($this->engine) {
             case self::ENGINE_INTERNAL:
@@ -2555,7 +2567,8 @@ abstract class SymmetricKey
                     for ($_i = 0; $_i < $_len; ++$_i) {
                         $in = $_iv;
                         ' . $encrypt_block . '
-                        $_ciphertext .= ($_c = $_text[$_i] ^ $in);
+                        $_c = $_text[$_i] ^ $in;
+                        $_ciphertext .= $_c;
                         $_iv = substr($_iv, 1) . $_c;
                     }
 
@@ -2743,7 +2756,8 @@ abstract class SymmetricKey
                     $_iv = $this->decryptIV;
 
                     for ($_i = 0; $_i < $_ciphertext_len; $_i+= ' . $block_size . ') {
-                        $in = $_block = substr($_text, $_i, ' . $block_size . ');
+                        $in = substr($_text, $_i, ' . $block_size . ');
+                        $_block = $in;
                         ' . $decrypt_block . '
                         $_plaintext.= $in ^ $_iv;
                         $_iv = $_block;

@@ -286,7 +286,8 @@ class Hash implements \Stringable
     public function setHash(string $hash): void
     {
         $oldHash = $this->hashParam ?? null;
-        $this->hashParam = $hash = strtolower(str_replace('/', '-', $hash));
+        $hash = strtolower(str_replace('/', '-', $hash));
+        $this->hashParam = $hash;
         switch ($hash) {
             case 'umac-32':
             case 'umac-64':
@@ -1165,7 +1166,8 @@ class Hash implements \Stringable
 
         foreach ($p as $pi) {
             $pi = unpack('V*', $pi);
-            $x = $y = 0;
+            $x = 0;
+            $y = 0;
             for ($i = 1; $i <= $num_ints; $i += 2) {
                 $s[$x][$y][0] ^= $pi[$i + 1];
                 $s[$x][$y][1] ^= $pi[$i];
@@ -1178,7 +1180,8 @@ class Hash implements \Stringable
         }
 
         $z = '';
-        $i = $j = 0;
+        $i = 0;
+        $j = 0;
         while (strlen($z) < $d) {
             $z .= pack('V2', $s[$i][$j][1], $s[$i][$j++][0]);
             if ($j === 5) {
@@ -1241,7 +1244,8 @@ class Hash implements \Stringable
 
         for ($round = 0; $round < 24; $round++) {
             // theta step
-            $parity = $rotated = [];
+            $parity = [];
+            $rotated = [];
             for ($i = 0; $i < 5; $i++) {
                 $parity[] = [
                     $s[0][$i][0] ^ $s[1][$i][0] ^ $s[2][$i][0] ^ $s[3][$i][0] ^ $s[4][$i][0],
@@ -1347,7 +1351,8 @@ class Hash implements \Stringable
 
         foreach ($p as $pi) {
             $pi = unpack('P*', $pi);
-            $x = $y = 0;
+            $x = 0;
+            $y = 0;
             foreach ($pi as $subpi) {
                 $s[$x][$y++] ^= $subpi;
                 if ($y === 5) {
@@ -1359,7 +1364,8 @@ class Hash implements \Stringable
         }
 
         $z = '';
-        $i = $j = 0;
+        $i = 0;
+        $j = 0;
         while (strlen($z) < $d) {
             $z .= pack('P', $s[$i][$j++]);
             if ($j === 5) {

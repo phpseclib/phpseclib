@@ -870,7 +870,8 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
     {
         $this->rawheader = '';
         $this->buffer = '';
-        $this->contentStart = $this->contentEnd = 0;
+        $this->contentStart = 0;
+        $this->contentEnd = 0;
         $this->wrapping = '';
 
         if ($this->parent) {

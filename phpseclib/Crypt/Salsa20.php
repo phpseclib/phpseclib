@@ -186,9 +186,11 @@ class Salsa20 extends StreamCipher
             return;
         }
 
-        $this->enbuffer = $this->debuffer = ['ciphertext' => '', 'counter' => $this->counter];
+        $this->enbuffer = ['ciphertext' => '', 'counter' => $this->counter];
+        $this->debuffer = ['ciphertext' => '', 'counter' => $this->counter];
 
-        $this->changed = $this->nonIVChanged = false;
+        $this->changed = false;
+        $this->nonIVChanged = false;
 
         if ($this->nonce === null) {
             throw new InvalidStateException('No nonce has been defined - call setNonce() first');
@@ -423,7 +425,8 @@ class Salsa20 extends StreamCipher
      */
     protected static function salsa20(string $x): string
     {
-        $z = $x = unpack('V*', $x);
+        $x = unpack('V*', $x);
+        $z = $x;
         for ($i = 0; $i < 10; $i++) {
             static::doubleRound($z[1], $z[2], $z[3], $z[4], $z[5], $z[6], $z[7], $z[8], $z[9], $z[10], $z[11], $z[12], $z[13], $z[14], $z[15], $z[16]);
         }

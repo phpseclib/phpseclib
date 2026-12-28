@@ -226,7 +226,8 @@ final class RC4Test extends PhpseclibTestCase
 
     public function testKeySizes(): void
     {
-        $objects = $engines = [];
+        $objects = [];
+        $engines = [];
         $temp = new RC4();
         $temp->setPreferredEngine('internal');
         $objects[] = $temp;

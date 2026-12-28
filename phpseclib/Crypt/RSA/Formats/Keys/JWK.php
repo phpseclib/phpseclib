@@ -57,7 +57,8 @@ abstract class JWK extends Progenitor
             throw new UnexpectedValueException('Only RSA JWK keys are supported');
         }
 
-        $count = $publicCount = 0;
+        $count = 0;
+        $publicCount = 0;
         $vars = ['n', 'e', 'd', 'p', 'q', 'dp', 'dq', 'qi'];
         foreach ($vars as $var) {
             if (!isset($key->{$var}) || !is_string($key->{$var})) {

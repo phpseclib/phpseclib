@@ -197,7 +197,8 @@ abstract class PuTTY
             }
             $lines = array_splice($lines, 1, -1);
             $lines = array_map(fn (string $line): string => rtrim($line, "\r\n"), $lines);
-            $data = $current = '';
+            $data = '';
+            $current = '';
             $values = [];
             $in_value = false;
             foreach ($lines as $line) {
@@ -242,7 +243,8 @@ abstract class PuTTY
         if ($version !== 2 && $version !== 3) {
             throw new UnsupportedValueException('Only v2 and v3 PuTTY private keys are supported');
         }
-        $components['type'] = $type = rtrim($key[0]);
+        $type = rtrim($key[0]);
+        $components['type'] = $type;
         if (!in_array($type, static::$types)) {
             $error = count(static::$types) === 1 ?
                 'Only ' . static::$types[0] . ' keys are supported. ' :

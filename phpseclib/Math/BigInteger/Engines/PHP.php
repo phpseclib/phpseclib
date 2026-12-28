@@ -570,7 +570,8 @@ abstract class PHP extends Engine
         $x_sign = $x->is_negative;
         $y_sign = $y->is_negative;
 
-        $x->is_negative = $y->is_negative = false;
+        $x->is_negative = false;
+        $y->is_negative = false;
 
         $diff = $x->compare($y);
 
@@ -1225,7 +1226,8 @@ abstract class PHP extends Engine
         $vals = [];
         $val = $this->value;
 
-        $i = $overflow = 0;
+        $i = 0;
+        $overflow = 0;
         $len = count($val);
         while ($i < $len) {
             if (!$overflow) {
@@ -1285,7 +1287,8 @@ abstract class PHP extends Engine
 
         $mask = (1 << $split) - 1;
 
-        $i = $overflow = 0;
+        $i = 0;
+        $overflow = 0;
         $len = count($val);
         $val[] = 0;
         $remaining = static::BASE;

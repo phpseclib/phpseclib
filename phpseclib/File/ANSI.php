@@ -150,8 +150,10 @@ class ANSI
     {
         $this->max_x = $x - 1;
         $this->max_y = $y - 1;
-        $this->x = $this->y = 0;
-        $this->history = $this->history_attrs = [];
+        $this->x = 0;
+        $this->y = 0;
+        $this->history = [];
+        $this->history_attrs = [];
         $this->attr_row = array_fill(0, $this->max_x + 2, $this->base_attr_cell);
         $this->screen = array_fill(0, $this->max_y + 1, '');
         $this->attrs = array_fill(0, $this->max_y + 1, $this->attr_row);
@@ -209,7 +211,8 @@ class ANSI
                     case "\x1B[H": // Move cursor to upper left corner
                         $this->old_x = $this->x;
                         $this->old_y = $this->y;
-                        $this->x = $this->y = 0;
+                        $this->x = 0;
+                        $this->y = 0;
                         break;
                     case "\x1B[J": // Clear screen from cursor down
                         $this->history = array_merge($this->history, array_slice(array_splice($this->screen, $this->y + 1), 0, $this->old_y));
@@ -404,7 +407,8 @@ class ANSI
         $output = '';
 
         if ($last_attr != $cur_attr) {
-            $close = $open = '';
+            $close = '';
+            $open = '';
             if ($last_attr->foreground != $cur_attr->foreground) {
                 if ($cur_attr->foreground != 'white') {
                     $open .= '<span style="color: ' . $cur_attr->foreground . '">';
