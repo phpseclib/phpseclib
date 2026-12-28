@@ -54,7 +54,7 @@ final class KeyTest extends TestCase
      */
     public static function keyGenVectorsWithExpandedKey(): array
     {
-        return self::vectors('keyGen', fn (array $case): bool => isset($case['sk']));
+        return self::vectors('keyGen', static fn (array $case): bool => isset($case['sk']));
     }
 
     /**
@@ -351,10 +351,10 @@ final class KeyTest extends TestCase
             $this->assertFalse(MLDSA::isSupported());
 
             $operations = [
-                'createKey' => fn (): PrivateKey => MLDSA::createKey('ML-DSA-44'),
-                'sign' => fn (): string|array => $private->sign('phpseclib'),
-                'getPublicKey' => fn (): PublicKey => $private->getPublicKey(),
-                'verify' => fn (): bool => $public->verify('phpseclib', str_repeat("\0", 2420)),
+                'createKey' => static fn (): PrivateKey => MLDSA::createKey('ML-DSA-44'),
+                'sign' => static fn (): string|array => $private->sign('phpseclib'),
+                'getPublicKey' => static fn (): PublicKey => $private->getPublicKey(),
+                'verify' => static fn (): bool => $public->verify('phpseclib', str_repeat("\0", 2420)),
             ];
             foreach ($operations as $name => $operation) {
                 try {
@@ -387,10 +387,10 @@ final class KeyTest extends TestCase
                 $this->assertSame($engine, MLDSA::getForcedEngine());
 
                 $operations = [
-                    'createKey' => fn (): PrivateKey => MLDSA::createKey('ML-DSA-44'),
-                    'sign' => fn (): string|array => $private->sign('phpseclib'),
-                    'getPublicKey' => fn (): PublicKey => $private->getPublicKey(),
-                    'verify' => fn (): bool => $public->verify('phpseclib', str_repeat("\0", 2420)),
+                    'createKey' => static fn (): PrivateKey => MLDSA::createKey('ML-DSA-44'),
+                    'sign' => static fn (): string|array => $private->sign('phpseclib'),
+                    'getPublicKey' => static fn (): PublicKey => $private->getPublicKey(),
+                    'verify' => static fn (): bool => $public->verify('phpseclib', str_repeat("\0", 2420)),
                 ];
                 foreach ($operations as $name => $operation) {
                     try {

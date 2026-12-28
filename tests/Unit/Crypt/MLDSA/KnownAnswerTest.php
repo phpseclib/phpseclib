@@ -53,7 +53,7 @@ final class KnownAnswerTest extends TestCase
      */
     public static function keyGenVectorsWithExpandedKey(): array
     {
-        return self::vectors('keyGen', fn (array $case): bool => isset($case['sk']));
+        return self::vectors('keyGen', static fn (array $case): bool => isset($case['sk']));
     }
 
     /**
@@ -61,7 +61,7 @@ final class KnownAnswerTest extends TestCase
      */
     public static function sigGenVectors(): array
     {
-        return self::vectors('sigGen', fn (array $case) => $case['opensslTestable']);
+        return self::vectors('sigGen', static fn (array $case) => $case['opensslTestable']);
     }
 
     /**
@@ -69,7 +69,7 @@ final class KnownAnswerTest extends TestCase
      */
     public static function sigGenVectorsWithContext(): array
     {
-        return self::vectors('sigGen', fn (array $case): bool => $case['context'] !== '');
+        return self::vectors('sigGen', static fn (array $case): bool => $case['context'] !== '');
     }
 
     /**
@@ -77,7 +77,7 @@ final class KnownAnswerTest extends TestCase
      */
     public static function sigVerVectors(): array
     {
-        return self::vectors('sigVer', fn (array $case) => $case['opensslTestable']);
+        return self::vectors('sigVer', static fn (array $case) => $case['opensslTestable']);
     }
 
     /**
@@ -85,7 +85,7 @@ final class KnownAnswerTest extends TestCase
      */
     public static function sigVerVectorsWithContext(): array
     {
-        return self::vectors('sigVer', fn (array $case): bool => $case['preHash'] == 'pure' && $case['context'] !== '');
+        return self::vectors('sigVer', static fn (array $case): bool => $case['preHash'] == 'pure' && $case['context'] !== '');
     }
 
     /**
@@ -93,7 +93,7 @@ final class KnownAnswerTest extends TestCase
      */
     public static function sigVerPreHashVectors(): array
     {
-        return self::vectors('sigVer', fn (array $case): bool => $case['preHash'] == 'preHash');
+        return self::vectors('sigVer', static fn (array $case): bool => $case['preHash'] == 'preHash');
     }
 
     /**
