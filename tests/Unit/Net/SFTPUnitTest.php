@@ -248,7 +248,7 @@ final class SFTPUnitTest extends PhpseclibTestCase
 
     public function testRecursiveChmodWithNumericFileName(): void
     {
-        $packet = fn (int $type, string $data): string => pack('NCNa*', strlen($data) + 5, $type, 1, $data);
+        $packet = static fn (int $type, string $data): string => pack('NCNa*', strlen($data) + 5, $type, 1, $data);
         $sftp = self::createScriptedSFTP(3, [
             $packet(PacketType::HANDLE, Strings::packSSH2('s', 'handle')),
             $packet(PacketType::NAME, Strings::packSSH2('NssNN', 1, '123', '123', Attribute::PERMISSIONS, 0100644)),

@@ -207,7 +207,7 @@ final class HashTest extends PhpseclibTestCase
     public static function hmac96Data(): array
     {
         // AES-CMAC has no -96 variant
-        return array_filter(self::hmacData(), fn (array $row): bool => $row[0] != 'aes_cmac');
+        return array_filter(self::hmacData(), static fn (array $row): bool => $row[0] != 'aes_cmac');
     }
 
     /**
@@ -436,7 +436,7 @@ final class HashTest extends PhpseclibTestCase
      */
     public static function hash96Data(): array
     {
-        return array_filter(self::hashData(), fn (array $data): bool => !preg_match('#^(?:sha3-|shake|keccak)#', $data[0]));
+        return array_filter(self::hashData(), static fn (array $data): bool => !preg_match('#^(?:sha3-|shake|keccak)#', $data[0]));
     }
 
     #[DataProvider('hash96Data')]

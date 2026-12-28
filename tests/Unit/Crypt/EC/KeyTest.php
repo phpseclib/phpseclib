@@ -1121,7 +1121,7 @@ Jq9z4moG4whp3JsuiBQG9wnaHVrQPA4=
     {
         // ECPrivateKey { 1, privateKey, [0] sect163k1 }: on a binary curve the point at
         // infinity doesn't fail the multiplication, so these loaded
-        $key = fn (string $d): string|false => hex2bin('30' . sprintf('%02x', 14 + strlen($d) / 2) . '020101' . '04' . sprintf('%02x', strlen($d) / 2) . $d . 'a00706052b81040001');
+        $key = static fn (string $d): string|false => hex2bin('30' . sprintf('%02x', 14 + strlen($d) / 2) . '020101' . '04' . sprintf('%02x', strlen($d) / 2) . $d . 'a00706052b81040001');
         return [
             'zero (empty)' => [$key('')],
             'zero' => [$key('00')],
@@ -1291,7 +1291,7 @@ aMkYgqbX0GDi9J8M21Baumkt+KC+ipRcVVjLnWWSDVY=
      */
     public static function malformedKeys(): array
     {
-        $ssh = function (string $type, string $curve, string $point): string {
+        $ssh = static function (string $type, string $curve, string $point): string {
             $str = pack('N', strlen($type)) . $type . pack('N', strlen($curve)) . $curve . pack('N', strlen($point)) . $point;
             return "$type " . base64_encode($str);
         };

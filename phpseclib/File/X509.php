@@ -227,12 +227,12 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             // of time, however, phpseclib, making no assumptions on the underlying filesystem, doesn't
             // really have a mechanism to do this. if you want to save CRLs to some sort of DB then you can
             // replace this function with one that'll cache to the DB and pull from the DB when appropriate
-            self::$inCRLFunction = function (string $url, BigInteger $serial): bool {
+            self::$inCRLFunction = static function (string $url, BigInteger $serial): bool {
                 return false;
             };
         }
 
-        self::$urlFetchCallback ??= function (string $host, string $ip, int $port, string $scheme): bool {
+        self::$urlFetchCallback ??= static function (string $host, string $ip, int $port, string $scheme): bool {
             return false;
         };
 
@@ -425,7 +425,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $rules['tbsCertificate']['extensions']['*'] = self::mapInExtensions(...);
         $rules['tbsCertificate']['subject']['rdnSequence']['*']['*'] = self::mapInDNs(...);
         $rules['tbsCertificate']['issuer']['rdnSequence']['*']['*'] = self::mapInDNs(...);
-        $rules['tbsCertificate']['subjectPublicKeyInfo'] = function (Constructed &$key): void {
+        $rules['tbsCertificate']['subjectPublicKeyInfo'] = static function (Constructed &$key): void {
             try {
                 $key = PublicKeyLoader::load($key->getEncoded());
                 if ($key instanceof RSA && $key->getLoadedFormat() === 'PKCS8') {
