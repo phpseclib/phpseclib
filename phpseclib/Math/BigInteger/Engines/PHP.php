@@ -222,7 +222,7 @@ abstract class PHP extends Engine
         }
 
         if (!count($this->value)) {
-            return $this->precision > 0 ? str_repeat(chr(0), ($this->precision + 1) >> 3) : '';
+            return $this->precision > 0 ? str_repeat(chr(0), ($this->precision + 7) >> 3) : '';
         }
 
         $result = $this->bitwise_small_split(8);
