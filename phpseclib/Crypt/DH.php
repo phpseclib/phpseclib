@@ -38,6 +38,17 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Math\BigInteger;
 
+use function count;
+use function function_exists;
+use function hash_equals;
+use function is_numeric;
+use function is_string;
+use function openssl_error_string;
+use function openssl_pkey_derive;
+use function str_repeat;
+use function strlen;
+use function substr;
+
 /**
  * Pure-PHP (EC)DH implementation
  *
@@ -64,9 +75,6 @@ abstract class DH extends AsymmetricKey
      */
     protected BigInteger $base;
 
-    /**
-     * Public Key
-     */
     protected BigInteger $publicKey;
 
     /**
@@ -85,7 +93,9 @@ abstract class DH extends AsymmetricKey
         }
 
         $params = new Parameters();
-        if (count($args) == 2 && $args[0] instanceof BigInteger && $args[1] instanceof BigInteger) {
+        if (count($args) === 2 && $args[0] instanceof BigInteger && $args[1] instanceof BigInteger) {
+            // this is probably best left disabled. without GMP it can take several seconds for large primes
+            // and SSH2 calls this when doing DH group exchange:
             //if (!$args[0]->isPrime()) {
             //    throw new InvalidArgumentException('The first parameter should be a prime number');
             //}
@@ -93,12 +103,12 @@ abstract class DH extends AsymmetricKey
             $params->prime = $args[0];
             $params->base = $args[1];
             return $params;
-        } elseif (count($args) == 1 && is_numeric($args[0])) {
+        } elseif (count($args) === 1 && is_numeric($args[0])) {
             $params->prime = BigInteger::randomPrime((int) $args[0]);
             $params->base = new BigInteger(2);
             return $params;
-        } elseif (count($args) != 1 || !is_string($args[0])) {
-            throw new InvalidArgumentException('Valid parameters are either: two BigInteger\'s (prime and base), a single integer (the length of the prime; base is assumed to be 2) or a string');
+        } elseif (count($args) !== 1 || !is_string($args[0])) {
+            throw new InvalidArgumentException("Valid parameters are either: two BigInteger's (prime and base), a single integer (the length of the prime; base is assumed to be 2) or a string");
         }
         $prime = match ($args[0]) {
             // see http://tools.ietf.org/html/rfc2409#section-6.2 and
@@ -302,7 +312,7 @@ abstract class DH extends AsymmetricKey
                         }
                     }
                     $curveName = $private->getCurve();
-                    $isMontgomeryCurve = $curveName == 'Curve25519' || $curveName == 'Curve448';
+                    $isMontgomeryCurve = $curveName === 'Curve25519' || $curveName === 'Curve448';
                     if (!$isMontgomeryCurve) {
                         $public = EC::convertPointToPublicKey($curveName, $public, false);
                     }
@@ -313,7 +323,7 @@ abstract class DH extends AsymmetricKey
                          whether K is the all-zero value and abort if so"
                         -- https://datatracker.ietf.org/doc/html/rfc7748#section-6.1 (and #section-6.2)
                         */
-                        $size = $curveName == 'Curve25519' ? 32 : 56;
+                        $size = $curveName === 'Curve25519' ? 32 : 56;
                         // throw exception if hash_equals is false, otherwise, return $point
                         if (hash_equals(str_repeat("\0", $size), $point)) {
                             throw new UnexpectedValueException('All-zero shared secret detected (points order is too small)');
@@ -322,11 +332,6 @@ abstract class DH extends AsymmetricKey
                     }
                     // according to https://www.secg.org/sec1-v2.pdf#page=33 only X is returned
                     $secret = substr($point, 1, (strlen($point) - 1) >> 1);
-                    /*
-                    if (($secret[0] & "\x80") === "\x80") {
-                        $secret = "\0$secret";
-                    }
-                    */
                     return $secret;
                 default:
                     throw new InvalidArgumentException('$public needs to be an instance of EC\PublicKey or a string (an encoded coordinate)');
@@ -364,6 +369,14 @@ abstract class DH extends AsymmetricKey
 
     /**
      * OnLoad Handler
+     *
+     * @param array{
+     *     prime: BigInteger,
+     *     base: BigInteger,
+     *     privateKey?: BigInteger,
+     *     publicKey?: BigInteger,
+     *     ...
+     * } $components
      */
     protected static function onLoad(#[\SensitiveParameter] array $components): Parameters|PrivateKey|PublicKey
     {

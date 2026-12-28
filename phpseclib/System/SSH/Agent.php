@@ -45,17 +45,33 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Net\SSH2;
 use phpseclib4\System\SSH\Agent\Identity;
+use phpseclib4\System\SSH\Common\Traits\ReadBytes;
+
+use function base64_encode;
+use function current;
+use function fopen;
+use function fsockopen;
+use function fwrite;
+use function in_array;
+use function ord;
+use function pack;
+use function str_contains;
+use function str_starts_with;
+use function stream_get_transports;
+use function strlen;
+use function substr;
+use function unpack;
 
 /**
  * Pure-PHP ssh-agent client identity factory
  *
- * requestIdentities() method pumps out \phpseclib4\System\SSH\Agent\Identity objects
+ * requestIdentities() method pumps out Identity objects
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 class Agent
 {
-    use Common\Traits\ReadBytes;
+    use ReadBytes;
 
     // Message numbers
 
@@ -90,9 +106,6 @@ class Agent
      */
     private string $socket_buffer = '';
 
-    /**
-     * Default Constructor
-     */
     public function __construct(?string $address = null)
     {
         $address ??=
@@ -106,7 +119,7 @@ class Agent
                 throw new ServiceUnavailableException("Unable to connect to ssh-agent (Error $errno: $errstr)");
             }
         } else {
-            if (substr($address, 0, 9) != '\\\\.\\pipe\\' || str_contains(substr($address, 9), '\\')) {
+            if (!str_starts_with($address, '\\\\.\\pipe\\') || str_contains(substr($address, 9), '\\')) {
                 throw new UnexpectedValueException('Address is not formatted as a named pipe should be');
             }
 
@@ -118,10 +131,10 @@ class Agent
     }
 
     /**
-     * Request Identities
-     *
      * See "2.5.2 Requesting a list of protocol 2 keys"
-     * Returns an array containing zero or more \phpseclib4\System\SSH\Agent\Identity objects
+     * Returns an array containing zero or more Identity objects
+     *
+     * @return list<Identity>
      */
     public function requestIdentities(): array
     {
@@ -172,9 +185,9 @@ class Agent
     public function findIdentityByPublicKey(PublicKey&AsymmetricKey $key): ?Identity
     {
         $identities = $this->requestIdentities();
-        $key = (string) $key;
+        $key = $key->toString('PKCS8');
         foreach ($identities as $identity) {
-            if (((string) $identity->getPublicKey()) == $key) {
+            if ($identity->getPublicKey()->toString('PKCS8') == $key) {
                 return $identity;
             }
         }
@@ -241,13 +254,13 @@ class Agent
                 break;
             }
             $message = substr($this->socket_buffer, 0, $agent_data_bytes + 4);
-            $this->socket_buffer = (string) substr($this->socket_buffer, $agent_data_bytes + 4);
+            $this->socket_buffer = substr($this->socket_buffer, $agent_data_bytes + 4);
 
             // the server can list keys and get signatures but key management (adding and removing keys, locking the
             // agent, etc) can only be done locally. that includes extensions. session-bind@openssh.com is how the agent
             // finds out that it's being used through forwarding and that has to come from the client. if the server could send it
             // then it could get around the restrictions put on a key by ssh-add -h
-            if (!in_array(ord($message[4]), [self::SSH_AGENTC_REQUEST_IDENTITIES, self::SSH_AGENTC_SIGN_REQUEST])) {
+            if (!in_array(ord($message[4]), [self::SSH_AGENTC_REQUEST_IDENTITIES, self::SSH_AGENTC_SIGN_REQUEST], true)) {
                 $response .= pack('NC', 1, self::SSH_AGENT_FAILURE);
                 continue;
             }

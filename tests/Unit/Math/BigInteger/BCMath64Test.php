@@ -10,24 +10,27 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Math\BigInteger;
 
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Math\BigInteger\Engines\BCMath64;
 
-class BCMath64Test extends TestCase
+use function bcscale;
+
+final class BCMath64Test extends TestCase
 {
     public static function setUpBeforeClass(): void
     {
         if (!BCMath64::isValidEngine()) {
-            self::markTestSkipped('BCMath64 extension is either not available or you\'re on a 32-bit PHP install');
+            self::markTestSkipped("BCMath64 extension is either not available or you're on a 32-bit PHP install");
         }
         BCMath64::setModExpEngine('DefaultEngine');
     }
 
-    public function getInstance($x = 0, $base = 10): BCMath64
+    public function getInstance(int|string $x = 0, int $base = 10): BCMath64
     {
         return new BCMath64($x, $base);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2089')]
+    #[Group('github2089')]
     public function testBCSscale(): void
     {
         bcscale(1);

@@ -10,17 +10,33 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\DSA;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\DSA;
 use phpseclib4\Crypt\DSA\Parameters;
 use phpseclib4\Crypt\DSA\PrivateKey;
 use phpseclib4\Crypt\DSA\PublicKey;
 use phpseclib4\Crypt\PublicKeyLoader;
+use phpseclib4\Exception\KeyConstraintException;
 use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class LoadDSAKeyTest extends PhpseclibTestCase
+use function base64_decode;
+use function base64_encode;
+use function chunk_split;
+use function hex2bin;
+use function intdiv;
+use function preg_match;
+use function preg_replace;
+use function sprintf;
+use function str_repeat;
+use function str_replace;
+use function strlen;
+use function strtolower;
+
+final class LoadDSAKeyTest extends PhpseclibTestCase
 {
     public function testBadKey(): void
     {
@@ -246,6 +262,30 @@ ZpmyOpXM/0opRMIRdmqVW4ardBFNokmlqngwcbaptfRnk9W2cQtx0lmKy6X/vnis
         );
     }
 
+    public function testXMLDoctype(): void
+    {
+        $key = '-----BEGIN PUBLIC KEY-----
+MIIBtjCCASsGByqGSM44BAEwggEeAoGBANqd0zJw9k04TANekgNJ0U4NY5BU7m2W
+e3fzArRffdMmHjBB2o5KJUUj6D5fyt4/jdqDdMQe7luy2uTpmebvLWG1NO9dBVMT
+CnpfdgddskbgVq6XeDTxW53eDNXzjXBOhUIxSKeXQQ7Exg/8I738q9/rooAK2pYh
+PMlgGnAB5Qp/AhUAzx7fE7xqK3JdVGJBFZ5m04jXKr0CgYBuYD5HMhmu0/HWYLkr
+OunCDCA0dttAFPzep40qMSE35LoDjuIjk5W+nF39nCN1ehijsPpHFH7cs1xPrgPJ
+isERm7NDMd6J9o7qUG8NI18vVzDJfHQoxppqal3fgzM4gdsLjhIdj5wTdpVVSyea
+3pSvWdBpVhWzOX4A7qbxs+bhWAOBhAACgYBTpSKcKoVKw+hglVClqvqQdNKGC4a+
+XC4lOh2221ZrTgy/sN92vT7cdBn4ydHoth6/bD236L/FYfiX4S4mOczPhrv/l/2u
+ZpmyOpXM/0opRMIRdmqVW4ardBFNokmlqngwcbaptfRnk9W2cQtx0lmKy6X/vnis
+3AElwP86TYgBhw==
+-----END PUBLIC KEY-----';
+
+        $xml = PublicKeyLoader::load($key)->toString('XML');
+        preg_match('#<Y>(.+)</Y>#', $xml, $matches);
+        $xml = '<?xml version="1.0"?><!DOCTYPE DSAKeyValue [<!ENTITY y "' . $matches[1] . '">]>' .
+            str_replace($matches[0], '<Y>&y;</Y>', $xml);
+
+        $this->expectException(NoKeyLoadedException::class);
+        PublicKeyLoader::load($xml);
+    }
+
     public function testOpenSSHPrivate(): void
     {
         $key = '-----BEGIN OPENSSH PRIVATE KEY-----
@@ -285,7 +325,7 @@ dlN48qLbSmUgsO7gq/1vodebMSHcduV4JTq8ix5Ey87QAAABQhHEzWiduF4V0DestSnJ3q
         $this->assertTrue($key->verify('zzz', $sig));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2149')]
+    #[Group('github2149')]
     public function testInvalidVersion(): void
     {
         $key = '-----BEGIN DSA PRIVATE KEY-----
@@ -304,13 +344,13 @@ Mf7Jz8+drwf9tboRi44=
         PublicKeyLoader::load($key);
     }
 
-    private static function derInteger($h): string
+    private static function derInteger(string $h): string
     {
         return '02' . sprintf('%02x', strlen($h) / 2) . $h;
     }
 
     // PKCS#8 DSA private key { 0, { id-dsa, { p, q, g } }, OCTET STRING { INTEGER x } }
-    private static function pkcs8Key($p, $q, $g, $x): string
+    private static function pkcs8Key(string $p, string $q, string $g, string $x): string
     {
         $params = self::derInteger($p) . self::derInteger($q) . self::derInteger($g);
         $alg = '06072a8648ce380401' . '30' . sprintf('%02x', strlen($params) / 2) . $params;
@@ -319,6 +359,9 @@ Mf7Jz8+drwf9tboRi44=
         return hex2bin('30' . sprintf('%02x', strlen($body) / 2) . $body);
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function outOfRangeKeys(): array
     {
         return [
@@ -334,13 +377,16 @@ Mf7Jz8+drwf9tboRi44=
      * Parameters and keys out of range used to load, and p = 0 or q = 0 then made toString()
      * or sign() fail with a DivisionByZeroError
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('outOfRangeKeys')]
-    public function testOutOfRangeKeysAreRejected($key): void
+    #[DataProvider('outOfRangeKeys')]
+    public function testOutOfRangeKeysAreRejected(string $key): void
     {
         $this->expectException(NoKeyLoadedException::class);
         PublicKeyLoader::load($key);
     }
 
+    /**
+     * @return array{p: BigInteger, q: BigInteger, g: BigInteger, y: BigInteger}
+     */
     private static function rawKey(int $pBits, int $qBits): array
     {
         return [
@@ -366,6 +412,23 @@ Mf7Jz8+drwf9tboRi44=
     }
 
     /**
+     * OpenSSL only accepts q's of 160, 224 or 256 bits
+     */
+    public function testQSize(): void
+    {
+        foreach ([160, 224, 256] as $qBits) {
+            $this->assertInstanceOf(PublicKey::class, DSA::loadFormat('Raw', self::rawKey(2048, $qBits)));
+        }
+        foreach ([16, 128, 200] as $qBits) {
+            try {
+                DSA::loadFormat('Raw', self::rawKey(2048, $qBits));
+                $this->fail("A $qBits-bit q should have been rejected");
+            } catch (KeyConstraintException) {
+            }
+        }
+    }
+
+    /**
      * Data after the end of the key, per RFC 4253 § 6.6, should be rejected
      */
     public function testOpenSSHPublicKeyWithTrailingData(): void
@@ -380,7 +443,7 @@ Mf7Jz8+drwf9tboRi44=
             try {
                 PublicKeyLoader::load('ssh-dss ' . base64_encode(base64_decode($key) . $suffix));
                 $this->fail('Key with ' . strlen($suffix) . ' bytes of trailing data should not have loaded');
-            } catch (NoKeyLoadedException $e) {
+            } catch (NoKeyLoadedException) {
                 $this->addToAssertionCount(1);
             }
         }

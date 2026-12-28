@@ -24,6 +24,16 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\File\ASN1;
 
+use function chunk_split;
+use function md5;
+use function preg_match;
+use function preg_replace;
+use function random_bytes;
+use function strlen;
+use function strtoupper;
+use function substr;
+use function trim;
+
 /**
  * PKCS1 Formatted Key Handler
  *
@@ -31,9 +41,6 @@ use phpseclib4\File\ASN1;
  */
 abstract class PKCS1 extends PKCS
 {
-    /**
-     * Default encryption algorithm
-     */
     private static string $defaultEncryptionAlgorithm = 'AES-128-CBC';
 
     /**
@@ -124,7 +131,7 @@ abstract class PKCS1 extends PKCS
             $key = preg_replace('#^(?:Proc-Type|DEK-Info): .*#m', '', $key);
             try {
                 $ciphertext = ASN1::extractBER($key);
-            } catch (\Exception $e) {
+            } catch (\Exception) {
                 $ciphertext = $key;
             }
             $crypto = self::getEncryptionObject($matches[1]);
@@ -132,12 +139,12 @@ abstract class PKCS1 extends PKCS
             $crypto->setIV($iv);
             $key = $crypto->decrypt($ciphertext);
         } else {
-            if (self::$format != self::MODE_DER) {
+            if (self::$format !== self::MODE_DER) {
                 try {
                     $decoded = ASN1::extractBER($key);
                     $key = $decoded;
                 } catch (\Exception $e) {
-                    if (self::$format == self::MODE_PEM) {
+                    if (self::$format === self::MODE_PEM) {
                         throw $e;
                     }
                 }
@@ -149,6 +156,8 @@ abstract class PKCS1 extends PKCS
 
     /**
      * Wrap a private key appropriately
+     *
+     * @param array{encryptionAlgorithm?: string, ...} $options
      */
     protected static function wrapPrivateKey(
         #[\SensitiveParameter] string $key,

@@ -22,6 +22,8 @@ use phpseclib4\Math\BigInteger;
 
 class secp192r1 extends Prime
 {
+    public const PARAMS_SHA1 = '00b0d4092c0ad76928bf10514c93dd638137ea3f';
+
     public function __construct()
     {
         $modulo = new BigInteger('FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFFFFFFFFFFFF', 16);

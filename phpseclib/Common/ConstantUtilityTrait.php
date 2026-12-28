@@ -6,6 +6,9 @@ namespace phpseclib4\Common;
 
 use phpseclib4\Exception\InvalidArgumentException;
 
+use function array_flip;
+use function sprintf;
+
 /**
  * @internal
  */

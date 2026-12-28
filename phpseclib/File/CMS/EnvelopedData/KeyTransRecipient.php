@@ -23,17 +23,16 @@ use phpseclib4\Exception\UnsupportedAlgorithmException;
 use phpseclib4\File\ASN1\{Constructed, Maps};
 use phpseclib4\File\{ASN1, X509};
 
+use function preg_replace;
+
 class KeyTransRecipient extends Recipient implements DerivableKey, SearchableKey
 {
     protected static function loadString(string $encoded): Constructed
     {
-        //ASN1::disableCacheInvalidation();
         $decoded = ASN1::decodeBER($encoded);
         $rules = [];
         $rules['keyEncryptionAlgorithm'] = self::mapInAlgoParams(...);
-        $recipient = ASN1::mapConstructed($decoded, Maps\KeyTransRecipientInfo::MAP, $rules);
-        //ASN1::enableCacheInvalidation();
-        return $recipient;
+        return ASN1::mapConstructed($decoded, Maps\KeyTransRecipientInfo::MAP, $rules);
     }
 
     public static function mapInAlgoParams(Constructed $algorithm): void
@@ -66,41 +65,37 @@ class KeyTransRecipient extends Recipient implements DerivableKey, SearchableKey
     {
         $kek = &$key;
 
-        $encryptedKey = (string) $this->recipient['encryptedKey'];
-        if ($this->recipient['keyEncryptionAlgorithm']['algorithm'] == 'id-RSAES-OAEP') {
+        $encryptedKey = (string) $this->constructed['encryptedKey'];
+        if ($this->constructed['keyEncryptionAlgorithm']['algorithm'] == 'id-RSAES-OAEP') {
             $kek = $kek->withPadding(RSA::ENCRYPTION_OAEP);
-            $algorithm = Arrays::subArray($this->recipient, 'keyEncryptionAlgorithm/parameters/hashAlgorithm')['algorithm'] ?? 'sha1';
+            $algorithm = Arrays::subArray($this->constructed, 'keyEncryptionAlgorithm/parameters/hashAlgorithm')['algorithm'] ?? 'sha1';
             $kek = $kek->withHash(preg_replace('#^id-#', '', "$algorithm"));
-            $algorithm = Arrays::subArray($this->recipient, 'keyEncryptionAlgorithm/parameters/maskGenAlgorithm')['algorithm'] ?? 'id-mgf1';
+            $algorithm = Arrays::subArray($this->constructed, 'keyEncryptionAlgorithm/parameters/maskGenAlgorithm')['algorithm'] ?? 'id-mgf1';
             if ($algorithm != 'id-mgf1') {
                 throw new UnsupportedAlgorithmException("Unsupported maskGenAlgorithm ($algorithm) found - only id-mgf1 is supported");
             }
-            $algorithm = Arrays::subArray($this->recipient, 'keyEncryptionAlgorithm/parameters/maskGenAlgorithm/parameters')['algorithm'] ?? 'sha1';
+            $algorithm = Arrays::subArray($this->constructed, 'keyEncryptionAlgorithm/parameters/maskGenAlgorithm/parameters')['algorithm'] ?? 'sha1';
             $kek = $kek->withMGFHash(preg_replace('#^id-#', '', "$algorithm"));
-            $algorithm = Arrays::subArray($this->recipient, 'keyEncryptionAlgorithm/parameters/pSourceAlgorithm')['algorithm'] ?? 'id-pSpecified';
+            $algorithm = Arrays::subArray($this->constructed, 'keyEncryptionAlgorithm/parameters/pSourceAlgorithm')['algorithm'] ?? 'id-pSpecified';
             if ($algorithm != 'id-pSpecified') {
                 throw new UnsupportedAlgorithmException("Unsupported maskGenAlgorithm ($algorithm) found - only id-mgf1 is supported");
             }
-            $label = Arrays::subArray($this->recipient, 'keyEncryptionAlgorithm/parameters/pSourceAlgorithm')['parameters'] ?? '';
+            $label = Arrays::subArray($this->constructed, 'keyEncryptionAlgorithm/parameters/pSourceAlgorithm')['parameters'] ?? '';
             $kek = $kek->withLabel("$label");
         }
 
-        //if (!$this->cms instanceof Constructed) {
         $this->cms->cek = $kek->decrypt($encryptedKey);
-        //}
 
         return $this;
     }
 
     public function matchesX509(X509 $x509): bool
     {
-        return $x509->isIssuerOf($this->recipient['rid'], ['keyEncipherment']);
+        return $x509->isIssuerOf($this->constructed['rid'], ['keyEncipherment']);
     }
 
-    public function toString(): string
+    public function toString(array $options = []): string
     {
-        $recipient = ASN1::encodeDER($this->recipient, Maps\KeyTransRecipientInfo::MAP);
-
-        return $recipient;
+        return ASN1::encodeDER($this->constructed, Maps\KeyTransRecipientInfo::MAP);
     }
 }

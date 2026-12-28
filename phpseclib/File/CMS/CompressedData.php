@@ -21,23 +21,24 @@ use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Exception\{BadConfigurationException, UnsupportedValueException, UnexpectedValueException};
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\{ASN1, CMS};
+use phpseclib4\File\Common\Structure;
+
+use function chunk_split;
+use function function_exists;
+use function is_string;
+use function zlib_encode;
 
 /**
  * Pure-PHP CMS / CompressedData Parser
  *
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements \ArrayAccess<string, mixed>
- * @implements \Iterator<string, mixed>
  */
-class CompressedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
+class CompressedData extends Structure
 {
-    private Constructed|array $cms;
     private ?string $decompressed = null;
     private ?string $compressed = null;
+    private static int $maxContentSize = 16 * 1024 * 1024;
 
-    /**
-     * @param string $data
-     */
     public function __construct(string $data)
     {
         if (!function_exists('zlib_encode')) {
@@ -46,7 +47,7 @@ class CompressedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         $this->decompressed = $data;
         $compressed = zlib_encode($data, ZLIB_ENCODING_DEFLATE);
         $this->compressed = (string) $compressed;
-        $this->cms = [
+        $this->constructed = [
             'contentType' => 'id-ct-compressedData',
             'content' => [
                 'version' => 'v0',
@@ -59,14 +60,27 @@ class CompressedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         ];
     }
 
+    /**
+     * Sets the largest content getContent() will decompress, in bytes
+     *
+     * Defaults to 16 MB.
+     */
+    public static function setMaxContentSize(int $size): void
+    {
+        self::$maxContentSize = $size;
+    }
+
     // CMS::load() takes care of the PEM / DER encoding toggling
     // if you want to load an array or Constructed as a SignedData instance you'll
     // need to call CMS\SignedData::load()
+    /**
+     * @param string|array<string, mixed>|Constructed $encoded
+     */
     public static function load(string|array|Constructed $encoded): self
     {
         $r = new \ReflectionClass(self::class);
         $cms = $r->newInstanceWithoutConstructor();
-        $cms->cms = is_string($encoded) ? self::loadString($encoded) : $encoded;
+        $cms->constructed = is_string($encoded) ? self::loadString($encoded) : $encoded;
         return $cms;
     }
 
@@ -86,74 +100,21 @@ class CompressedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return $cms;
     }
 
-    public function &offsetGet(mixed $offset): mixed
-    {
-        $this->compile();
-        return $this->cms[$offset];
-    }
-
-    public function offsetExists(mixed $offset): bool
-    {
-        return isset($this->cms[$offset]);
-    }
-
-    public function offsetSet(mixed $offset, mixed $value): void
-    {
-        $this->cms[$offset] = $value;
-    }
-
-    public function offsetUnset(mixed $offset): void
-    {
-        unset($this->cms[$offset]);
-    }
-
-    public function count(): int
-    {
-        return is_array($this->cms) ? count($this->cms) : $this->cms->count();
-    }
-
-    public function rewind(): void
-    {
-        $this->compile();
-        $this->cms->rewind();
-    }
-
-    public function current(): mixed
-    {
-        $this->compile();
-        return $this->cms->current();
-    }
-
-    public function key(): mixed
-    {
-        $this->compile();
-        return $this->cms->key();
-    }
-
-    public function next(): void
-    {
-        $this->compile();
-        $this->cms->next();
-    }
-
-    public function valid(): bool
-    {
-        $this->compile();
-        return $this->cms->valid();
-    }
-
+    /**
+     * @param array{binary?: bool, ...} $options
+     */
     public function toString(array $options = []): string
     {
-        if ($this->cms instanceof Constructed) {
-            ASN1::encodeDER($this->cms['content'], Maps\CompressedData::MAP);
-            $cms = ASN1::encodeDER($this->cms, Maps\ContentInfo::MAP);
+        if ($this->constructed instanceof Constructed) {
+            ASN1::encodeDER($this->constructed['content'], Maps\CompressedData::MAP);
+            $cms = ASN1::encodeDER($this->constructed, Maps\ContentInfo::MAP);
         } else {
             $temp = [
-                'contentType' => $this->cms['contentType'], // 99% of the time this'll be 'id-compressedData'
-                'content' => new Element(ASN1::encodeDER($this->cms['content'], Maps\CompressedData::MAP)),
+                'contentType' => $this->constructed['contentType'], // 99% of the time this'll be 'id-compressedData'
+                'content' => new Element(ASN1::encodeDER($this->constructed['content'], Maps\CompressedData::MAP)),
             ];
             $cms = ASN1::encodeDER($temp, Maps\ContentInfo::MAP);
-            $this->cms = self::load($cms)->cms;
+            $this->constructed = self::load($cms)->constructed;
         }
 
         if ($options['binary'] ?? CMS::$binary) {
@@ -163,45 +124,17 @@ class CompressedData implements \ArrayAccess, \Countable, \Iterator, \Stringable
         return "-----BEGIN CMS-----\r\n" . chunk_split(Strings::base64_encode($cms), 64) . '-----END CMS-----';
     }
 
-    public function __toString(): string
-    {
-        return $this->toString();
-    }
-
-    public function compile(): void
-    {
-        if (!$this->cms instanceof Constructed || !$this->cms->hasEncoded()) {
-            $temp = self::load($this->toString(['binary' => true]));
-            $this->cms = $temp->cms;
-        }
-    }
-
-    public function __debugInfo(): array
-    {
-        $this->compile();
-        return $this->cms->__debugInfo();
-    }
-
     public function getContent(): string
     {
-        $compressed = (string) $this->cms['content']['encapContentInfo']['eContent'];
+        $compressed = (string) $this->constructed['content']['encapContentInfo']['eContent'];
         if ($this->decompressed === null || $this->compressed !== $compressed) {
-            if (!function_exists('zlib_decode')) {
-                throw new BadConfigurationException('zlib_decode() is not available');
-            }
-            $result = zlib_decode($compressed);
-            if ($result === false) {
-                throw new UnsupportedValueException('zlib_decode() returned false');
+            $result = Strings::decompress($compressed, self::$maxContentSize);
+            if ($result === null) {
+                throw new UnsupportedValueException('Unable to decompress the content');
             }
             $this->decompressed = $result;
             $this->compressed = $compressed;
         }
         return $this->decompressed;
-    }
-
-    public function toArray(bool $convertPrimitives = false): array
-    {
-        $this->compile();
-        return $this->cms instanceof Constructed ? $this->cms->toArray($convertPrimitives) : $this->cms;
     }
 }

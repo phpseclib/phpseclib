@@ -38,6 +38,17 @@ use phpseclib4\File\ASN1\OIDs\Curves;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
 
+use function array_search;
+use function class_exists;
+use function explode;
+use function libxml_get_last_error;
+use function libxml_use_internal_errors;
+use function preg_replace;
+use function str_replace;
+use function str_starts_with;
+use function strtolower;
+use function strtoupper;
+
 /**
  * XML Formatted EC Key Handler
  *
@@ -99,6 +110,11 @@ abstract class XML
             libxml_use_internal_errors($use_errors);
             throw new UnexpectedValueException($message, $e->code);
         }
+        // entities declared in a DOCTYPE are expanded, without limit, when a node's text is read
+        if ($dom->doctype) {
+            libxml_use_internal_errors($use_errors);
+            throw new UnsupportedValueException('XML keys with a DOCTYPE are not supported');
+        }
         $xpath = new \DOMXPath($dom);
         libxml_use_internal_errors($use_errors);
         $curve = self::loadCurveByParam($xpath);
@@ -116,6 +132,8 @@ abstract class XML
 
     /**
      * Case-insensitive xpath query
+     *
+     * @return ($error is null ? \DOMNodeList<\DOMNode> : string)
      */
     private static function query(
         \DOMXPath $xpath,
@@ -145,7 +163,7 @@ abstract class XML
     private static function isolateNamespace(string $xml, string $ns): ?string
     {
         $dom = new \DOMDocument();
-        if (!$dom->loadXML($xml)) {
+        if (!$dom->loadXML($xml) || $dom->doctype) {
             return null;
         }
         $xpath = new \DOMXPath($dom);
@@ -161,9 +179,6 @@ abstract class XML
         return $dom->saveXML($node);
     }
 
-    /**
-     * Decodes the value
-     */
     private static function decodeValue(string $value): string
     {
         return Strings::base64_decode(str_replace(["\r", "\n", ' ', "\t"], '', $value));
@@ -171,15 +186,17 @@ abstract class XML
 
     /**
      * Extract points from an XML document
+     *
+     * @return array{Integer, Integer}
      */
     private static function extractPointRFC4050(\DOMXPath $xpath, BaseCurve $curve): array
     {
         $x = self::query($xpath, 'publickey/x');
         $y = self::query($xpath, 'publickey/y');
-        if ($x->length != 1 || !$x->item(0)->hasAttribute('Value')) { // @phpstan-ignore method.notFound (XPath selects the X element; DOM list typing is broader)
+        if ($x->length !== 1 || !$x->item(0)->hasAttribute('Value')) { // @phpstan-ignore method.notFound (XPath selects the X element; DOM list typing is broader)
             throw new UnexpectedValueException('Exactly one Public Key / X coordinate must be present');
         }
-        if ($y->length != 1 || !$y->item(0)->hasAttribute('Value')) { // @phpstan-ignore method.notFound (XPath selects the Y element; DOM list typing is broader)
+        if ($y->length !== 1 || !$y->item(0)->hasAttribute('Value')) { // @phpstan-ignore method.notFound (XPath selects the Y element; DOM list typing is broader)
             throw new UnexpectedValueException('Exactly one Public Key / Y coordinate must be present');
         }
         $point = [
@@ -212,7 +229,7 @@ abstract class XML
     }
 
     /**
-     * Returns an instance of \phpseclib4\Crypt\EC\BaseCurves\Base based
+     * Returns an instance of BaseCurve based
      * on the curve parameters
      */
     private static function loadCurveByParam(\DOMXPath $xpath): BaseCurve
@@ -221,13 +238,13 @@ abstract class XML
         if ($namedCurve->length > 1) {
             throw new UnexpectedValueException('Exactly one NamedCurve must be present');
         }
-        if ($namedCurve->length == 1) {
+        if ($namedCurve->length === 1) {
             // XML Signature 1.1 uses the URI attribute whereas RFC4050 uses URN
             $namedCurve = $namedCurve->item(0);
             $attribute = $namedCurve->hasAttribute('URI') ? 'URI' : 'URN'; // @phpstan-ignore method.notFound (XPath selects the NamedCurve element; DOM list typing is broader)
             $oid = $namedCurve->getAttribute($attribute); // @phpstan-ignore method.notFound (XPath selects the NamedCurve element; DOM list typing is broader)
             $oid = preg_replace('#[^\d.]#', '', $oid);
-            $name = array_search($oid, Curves::OIDs);
+            $name = array_search($oid, Curves::OIDs, true);
             if ($name === false) {
                 throw new UnsupportedCurveException('Curve with OID of ' . $oid . ' is not supported');
             }
@@ -287,9 +304,12 @@ abstract class XML
                     new BigInteger($b, 256)
                 );
                 $point = self::extractPoint("\0" . $base, $curve);
+                if ($point === []) {
+                    throw new UnexpectedValueException('The base point is the point at infinity');
+                }
                 $curve->setBasePoint(...$point);
                 $curve->setOrder($order);
-                return $curve;
+                return self::identifyCurve($curve);
             case 'gnb':
             case 'tnb':
             case 'pnb':
@@ -299,7 +319,7 @@ abstract class XML
     }
 
     /**
-     * Returns an instance of \phpseclib4\Crypt\EC\BaseCurves\Base based
+     * Returns an instance of BaseCurve based
      * on the curve parameters
      */
     private static function loadCurveByParamRFC4050(\DOMXPath $xpath): BaseCurve
@@ -355,7 +375,7 @@ abstract class XML
                 );
 
                 $curve->setOrder($order);
-                return $curve;
+                return self::identifyCurve($curve);
             default:
                 throw new UnsupportedCurveException('Field Type of ' . $type . ' is not supported');
         }
@@ -391,6 +411,7 @@ abstract class XML
      * Convert a public key to the appropriate format
      *
      * @param Integer[] $publicKey
+     * @param array{namedCurve?: bool, ...} $options
      */
     public static function savePublicKey(BaseCurve $curve, array $publicKey, array $options = []): string
     {
@@ -401,7 +422,8 @@ abstract class XML
         }
 
         if (empty(self::$namespace)) {
-            $pre = $post = '';
+            $pre = '';
+            $post = '';
         } else {
             $pre = self::$namespace . ':';
             $post = ':' . self::$namespace;
@@ -432,6 +454,8 @@ abstract class XML
 
     /**
      * Encode Parameters
+     *
+     * @param array{namedCurve?: bool, ...} $options
      */
     private static function encodeXMLParameters(BaseCurve $curve, string $pre, array $options = []): string
     {

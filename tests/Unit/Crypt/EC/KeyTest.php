@@ -10,7 +10,12 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\EC;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\EC;
+use phpseclib4\Crypt\EC\BaseCurves\Binary;
+use phpseclib4\Crypt\EC\BaseCurves\Prime;
+use phpseclib4\Crypt\EC\Curves\secp256r1;
 use phpseclib4\Crypt\EC\Curves\secp384r1;
 use phpseclib4\Crypt\EC\Curves\sect163r2;
 use phpseclib4\Crypt\EC\Formats\Keys\OpenSSH;
@@ -26,10 +31,33 @@ use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Exception\PasswordNeededException;
+use phpseclib4\Exception\UnsupportedCurveException;
+use phpseclib4\File\ASN1;
+use phpseclib4\File\ASN1\Maps\ECParameters;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class KeyTest extends PhpseclibTestCase
+use function array_keys;
+use function base64_decode;
+use function base64_encode;
+use function chr;
+use function function_exists;
+use function hex2bin;
+use function microtime;
+use function ord;
+use function pack;
+use function preg_replace;
+use function sodium_crypto_sign_keypair;
+use function sodium_crypto_sign_publickey;
+use function sodium_crypto_sign_secretkey;
+use function sprintf;
+use function str_repeat;
+use function str_replace;
+use function strlen;
+use function substr;
+use function substr_replace;
+
+final class KeyTest extends PhpseclibTestCase
 {
     public function tearDown(): void
     {
@@ -82,7 +110,6 @@ oUQDQgAEFuVcVb9iCUhg2cknHPE+BouHGhQ39ORjMaMI3T4RfRxr6dj5HAXdEqVZ
 -----END EC PRIVATE KEY-----');
         $this->assertInstanceOf(PrivateKey::class, $key);
         $this->assertSameNL('secp256k1', $key->getCurve());
-        //PKCS1::useNamedCurve();
         $this->assertSameNL($expected, $key->toString('PKCS1'));
     }
 
@@ -571,12 +598,28 @@ pomV7r6gmoMYteGVABfgAAAAD3ZhZ3JhbnRAdmFncmFudAECAwQFBg==
         $dom->loadXML($orig);
         $expected = $dom->C14N();
 
-        //$dom = new DOMDocument();
-        //$dom->preserveWhiteSpace = false;
         $dom->loadXML($key->toString('XML'));
         $actual = $dom->C14N();
 
         $this->assertSameNL($expected, $actual);
+    }
+
+    public function testXMLDoctype(): void
+    {
+        $key = '<?xml version="1.0"?>
+<!DOCTYPE ECDSAKeyValue [<!ENTITY x "58511060653801744393249179046482833320204931884267326155134056258624064349885">]>
+<ECDSAKeyValue>
+<DomainParameters>
+  <NamedCurve URN="urn:oid:1.2.840.10045.3.1.7" />
+</DomainParameters>
+<PublicKey>
+  <X Value="&x;" />
+  <Y Value="102403352136827775240910267217779508359028642524881540878079119895764161434936" />
+</PublicKey>
+</ECDSAKeyValue>';
+
+        $this->expectException(NoKeyLoadedException::class);
+        PublicKeyLoader::load($key);
     }
 
     public function testXMLRoundTrip(): void
@@ -660,7 +703,7 @@ pomV7r6gmoMYteGVABfgAAAAD3ZhZ3JhbnRAdmFncmFudAECAwQFBg==
 </ECDSAKeyValue>';
     }
 
-    public function assertSameNL($expected, $actual, $message = ''): void
+    public function assertSameNL(string $expected, string $actual, string $message = ''): void
     {
         $expected = str_replace("\r\n", "\n", $expected);
         $actual = str_replace("\r\n", "\n", $actual);
@@ -694,6 +737,72 @@ AQIDBA==
         $this->assertTrue($key->verify('zzz', $sig));
     }
 
+    // openssl ecparam -name prime256v1 -genkey -noout -param_enc explicit
+    public function testSpecifiedCurveToOtherFormats(): void
+    {
+        $key = PublicKeyLoader::load('-----BEGIN EC PRIVATE KEY-----
+MIIBaAIBAQQg4FJEoVm5DhftCVK/y4kIGXgoZnLzAdVgg5F1PEaQ6laggfowgfcC
+AQEwLAYHKoZIzj0BAQIhAP////8AAAABAAAAAAAAAAAAAAAA////////////////
+MFsEIP////8AAAABAAAAAAAAAAAAAAAA///////////////8BCBaxjXYqjqT57Pr
+vVV2mIa8ZR0GsMxTsPY7zjw+J9JgSwMVAMSdNgiG5wSTamZ44ROdJreBn36QBEEE
+axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpZP40Li/hp/m47n60p8D54W
+K84zV2sxXs7LtkBoN79R9QIhAP////8AAAAA//////////+85vqtpxeehPO5ysL8
+YyVRAgEBoUQDQgAE8lmDG2sVe/gXRiD6HB4rShsEKJabRW4z/2B3a+dURzwSZ5Bw
+Je0YxgYbzBTaHxwxFwjUDUdEYvScXa2BiqmuKw==
+-----END EC PRIVATE KEY-----');
+        $this->assertInstanceOf(PrivateKey::class, $key);
+        $this->assertSame('secp256r1', $key->getCurve());
+
+        foreach (['OpenSSH', 'PuTTY', 'JWK'] as $format) {
+            $key2 = PublicKeyLoader::load($key->toString($format));
+            $this->assertInstanceOf(PrivateKey::class, $key2);
+            $this->assertSame($key->toString('PKCS8'), $key2->toString('PKCS8'));
+        }
+
+        $public = $key->getPublicKey();
+        foreach ([false, true] as $rfc4050) {
+            $rfc4050 ? XML::enableRFC4050Syntax() : XML::disableRFC4050Syntax();
+            $key2 = EC::loadFormat('XML', $public->toString('XML', ['namedCurve' => false]));
+            $this->assertSame($public->toString('OpenSSH'), $key2->toString('OpenSSH'));
+        }
+    }
+
+    public function testSpecifiedCurveWithoutName(): void
+    {
+        // secp256r1 with five times its base point as the base point
+        $key = PublicKeyLoader::load($expected = '-----BEGIN EC PRIVATE KEY-----
+MIIBTgIBAQQgmYVbv4SFpZFa3v9lhArKmnSYCgMkHTxwfgMQ0S0trfuggeAwgd0C
+AQEwLAYHKoZIzj0BAQIhAP////8AAAABAAAAAAAAAAAAAAAA////////////////
+MEQEIP////8AAAABAAAAAAAAAAAAAAAA///////////////8BCBaxjXYqjqT57Pr
+vVV2mIa8ZR0GsMxTsPY7zjw+J9JgSwRBBFFZC3pRUUDS14TIVghmj9/vjIL9H1vl
+JCFVSg3D0DPt4MF9qJBKcn2K4b82v4p5Jg0BLwDU2AiI0dC7RP2hbaQCIQD/////
+AAAAAP//////////vOb6racXnoTzucrC/GMlUaFEA0IABMgMZYCeSvK8qtzPpXbT
+3BJv9H/z5zgyiQpMiLp/O3Gs7ZgO4KAKiuWGwpsx+iVIPrwmwGEpSjq7XEsd9oxB
+ZSE=
+-----END EC PRIVATE KEY-----');
+        $this->assertInstanceOf(PrivateKey::class, $key);
+        $this->assertSame(['specifiedCurve'], array_keys($key->getCurve()));
+        $this->assertSameNL($expected, $key->toString('PKCS1'));
+
+        foreach (['OpenSSH', 'PuTTY', 'JWK'] as $format) {
+            try {
+                $key->toString($format);
+                $this->fail("$format should not support specified curves");
+            } catch (UnsupportedCurveException $e) {
+                $this->assertSame("Specified curves aren't supported", $e->getMessage());
+            }
+        }
+    }
+
+    public function testSpecifiedCurveWithDifferentOrder(): void
+    {
+        $order = (new secp256r1())->getOrder()->toBytes();
+        $key = EC::createKey('secp256r1')->getPublicKey()->toString('PKCS8', ['namedCurve' => false]);
+        $key = str_replace($order, substr($order, 0, -1) . "\x4F", ASN1::extractBER($key), $count);
+        $this->assertSame(1, $count);
+        $this->assertSame(['specifiedCurve'], array_keys(EC::loadFormat('PKCS8', $key)->getCurve()));
+    }
+
     public function testOpenSSHPrivateEd25519(): void
     {
         $key = '-----BEGIN OPENSSH PRIVATE KEY-----
@@ -717,7 +826,7 @@ lEIq93iMVzIArjGaKrFDAAAADHJvb3RAdmFncmFudAE=
         $this->assertTrue($key->withSignatureFormat('SSH2')->verify('zzz', $sig2));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1712')]
+    #[Group('github1712')]
     public function testKeyTooLarge(): void
     {
         $this->expectException(UnexpectedValueException::class);
@@ -750,7 +859,7 @@ MIIEDwIBADATBgcqhkjOPQIBBggqhkjOPQMBBwSCA/MwggPvAgEBBIID6P//////
         EC::loadFormat('PKCS8', $key);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1712')]
+    #[Group('github1712')]
     public function testLargeCurve25519Key(): void
     {
         $raw = pack('H*', '8426220e7a57dc8d685d3966e3a23600e32563ce6033e07d0c89dbb5bd296577');
@@ -759,7 +868,7 @@ MIIEDwIBADATBgcqhkjOPQIBBggqhkjOPQMBBwSCA/MwggPvAgEBBIID6P//////
         $this->assertSameNL($raw, $key->toString('MontgomeryPrivate'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2368')]
+    #[Group('github2368')]
     public function testMontgomeryPrivateLeadingZero(): void
     {
         $raws = [
@@ -778,7 +887,7 @@ MIIEDwIBADATBgcqhkjOPQIBBggqhkjOPQMBBwSCA/MwggPvAgEBBIID6P//////
 
     public function testOpenSSHEncryptedCreation(): void
     {
-        if (PHP_INT_SIZE == 4) {
+        if (PHP_INT_SIZE === 4) {
             self::markTestSkipped('32-bit integers slow OpenSSH encrypted keys down too much');
         }
 
@@ -788,6 +897,15 @@ MIIEDwIBADATBgcqhkjOPQIBBggqhkjOPQMBBwSCA/MwggPvAgEBBIID6P//////
 
         $key = PublicKeyLoader::load($key, 'test');
         $this->assertInstanceOf(PrivateKey::class, $key);
+    }
+
+    public function testLoadFormatSetsComment(): void
+    {
+        $private = EC::createKey('Ed25519');
+        foreach ([$private, $private->getPublicKey()] as $key) {
+            $openSSH = $key->toString('OpenSSH', ['comment' => 'user@host']);
+            $this->assertSame('user@host', EC::loadFormat('OpenSSH', $openSSH)->getComment());
+        }
     }
 
     public function testECasJWK(): void
@@ -905,7 +1023,7 @@ cN6W+k8UvGf+Y/lDWNbFitQocabsDUvSN0edHH3UKP5QPTz4cOlyIPMrXQ==
         $this->assertInstanceOf(PublicKey::class, $key);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1956')]
+    #[Group('github1956')]
     public function testIEEESignature(): void
     {
         $key = '{"alg":"ES256","crv":"P-256","ext":true,"key_ops":["verify"],"kty":"EC","x":"FKwqyGd4i2NAl8RUXCCBRCAIbcpeGyfyXwgA_AWHb8Y","y":"njxhw5O6zGVkBlcPDKYj0E-6VO1giHTUkJWBhgKNqd8"}';
@@ -975,12 +1093,6 @@ kbZNIHu+PaE0osExnxdlkiC+VYqhRANCAAS8yEueJvIAnCk++0rsD8X9dk3hAmyb
     {
         PKCS1::setImplicitCurve(new secp384r1());
 
-        /*
-        $temp = ['implicitCurve' => new ExplicitNull()];
-        $output = ASN1::encodeDER($temp, Maps\ECParameters::MAP);
-        echo base64_encode($output);
-        */
-
         $key = '-----BEGIN EC PARAMETERS-----
 BQA=
 -----END EC PARAMETERS-----
@@ -1002,11 +1114,14 @@ Jq9z4moG4whp3JsuiBQG9wnaHVrQPA4=
         $this->assertStringNotContainsString(' ENCRYPTED ', $private);
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function outOfRangePrivateKeys(): array
     {
         // ECPrivateKey { 1, privateKey, [0] sect163k1 }: on a binary curve the point at
         // infinity doesn't fail the multiplication, so these loaded
-        $key = fn (string $d) => hex2bin('30' . sprintf('%02x', 14 + strlen($d) / 2) . '020101' . '04' . sprintf('%02x', strlen($d) / 2) . $d . 'a00706052b81040001');
+        $key = static fn (string $d): string|false => hex2bin('30' . sprintf('%02x', 14 + strlen($d) / 2) . '020101' . '04' . sprintf('%02x', strlen($d) / 2) . $d . 'a00706052b81040001');
         return [
             'zero (empty)' => [$key('')],
             'zero' => [$key('00')],
@@ -1019,13 +1134,16 @@ Jq9z4moG4whp3JsuiBQG9wnaHVrQPA4=
      * SEC1 loader didn't range check it at all and rangeCheck() let n through, and toString()
      * then failed with "Undefined array key 0"
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('outOfRangePrivateKeys')]
+    #[DataProvider('outOfRangePrivateKeys')]
     public function testPrivateKeyOutOfRange(string $key): void
     {
         $this->expectException(NoKeyLoadedException::class);
         PublicKeyLoader::load($key);
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function publicKeysAtInfinity(): array
     {
         return [
@@ -1040,7 +1158,7 @@ Jq9z4moG4whp3JsuiBQG9wnaHVrQPA4=
      * The point at infinity (encoded as the single octet 00) was accepted as a public key;
      * toString() then failed with "Undefined array key 0"
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('publicKeysAtInfinity')]
+    #[DataProvider('publicKeysAtInfinity')]
     public function testPublicKeyAtInfinityIsRejected(string $key): void
     {
         $this->expectException(NoKeyLoadedException::class);
@@ -1064,6 +1182,40 @@ K84zV2sxXs7LtkBoN79R9QIhAP////8AAAAA//////////+85vqtpxeehPO5ysL8
 YyVRAgEBoUQDQgAELw3f9ZZLOpEWTag6y8zEklit8Kru5PlNsqS0f9p/+/VEqrq5
 6m8cK85MaP7owhxTU+NKDiNCQmAJbwCUUjpYWg==
 -----END EC PRIVATE KEY-----');
+    }
+
+    /**
+     * @return array<string, array{secp384r1|sect163r2}>
+     */
+    public static function curvesWithBasePointAtInfinity(): array
+    {
+        return [
+            'prime' => [new secp384r1()],
+            'binary' => [new sect163r2()],
+        ];
+    }
+
+    #[DataProvider('curvesWithBasePointAtInfinity')]
+    public function testBasePointAtInfinityIsRejected(Prime|Binary $curve): void
+    {
+        $length = 2 * $curve->getLengthInBytes() + 1;
+        $params = PKCS1::saveParameters($curve, ['namedCurve' => false]);
+        $params = ASN1::map(ASN1::decodeBER(ASN1::extractBER($params)), ECParameters::MAP)->toArray();
+        $this->assertSame($length, strlen((string) $params['specifiedCurve']['base']));
+        $params['specifiedCurve']['base'] = "\0";
+
+        $this->expectException(UnexpectedValueException::class);
+        PKCS1::load(ASN1::encodeDER($params, ECParameters::MAP));
+    }
+
+    public function testXMLBasePointAtInfinityIsRejected(): void
+    {
+        $key = EC::createKey('secp256r1')->getPublicKey()->toString('XML', ['namedCurve' => false]);
+        $key = preg_replace('#<((?:\w+:)?Base)>[^<]+<#', '<$1>AA==<', $key, count: $count);
+        $this->assertSame(1, $count);
+
+        $this->expectException(UnexpectedValueException::class);
+        XML::load($key);
     }
 
     public function testCompressedSecp224r1PublicKey(): void
@@ -1093,7 +1245,7 @@ aMkYgqbX0GDi9J8M21Baumkt+KC+ipRcVVjLnWWSDVY=
         $key = EC::createKey('Ed25519')->withPassword('0');
 
         $formats = ['PKCS8'];
-        if (PHP_INT_SIZE == 8) {
+        if (PHP_INT_SIZE === 8) {
             // 32-bit integers slow OpenSSH encrypted keys down too much
             $formats[] = 'OpenSSH';
         }
@@ -1127,16 +1279,19 @@ aMkYgqbX0GDi9J8M21Baumkt+KC+ipRcVVjLnWWSDVY=
      * Malformed keys must be rejected with an \Exception (the type callers catch),
      * never an uncaught \Error such as "Class not found" or "Cannot assign an empty string to a string offset".
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('malformedKeys')]
+    #[DataProvider('malformedKeys')]
     public function testMalformedKeysThrowException(string $key): void
     {
         $this->expectException(\Exception::class);
         PublicKeyLoader::load($key);
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function malformedKeys(): array
     {
-        $ssh = function ($type, $curve, $point): string {
+        $ssh = static function (string $type, string $curve, string $point): string {
             $str = pack('N', strlen($type)) . $type . pack('N', strlen($curve)) . $curve . pack('N', strlen($point)) . $point;
             return "$type " . base64_encode($str);
         };
@@ -1220,7 +1375,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE=
                 try {
                     PublicKeyLoader::load("$type " . base64_encode(base64_decode($key) . $suffix));
                     $this->fail("$type key with " . strlen($suffix) . ' bytes of trailing data should not have loaded');
-                } catch (NoKeyLoadedException $e) {
+                } catch (NoKeyLoadedException) {
                     $this->addToAssertionCount(1);
                 }
             }
@@ -1242,5 +1397,48 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE=
         $blob = substr_replace($blob, '256', 20, 3);
         $this->expectException(NoKeyLoadedException::class);
         PublicKeyLoader::load('ecdsa-sha2-nistp256 ' . base64_encode($blob));
+    }
+
+    public function testCreatedKeyHasNoComment(): void
+    {
+        $key = EC::createKey('Ed25519');
+        $this->assertNull($key->getComment());
+        $this->assertNull($key->getPublicKey()->getComment());
+    }
+
+    /**
+     * Returns non-DER encodings of an ASN1 signature that BER decoders accept
+     *
+     * @return array<string, string>
+     */
+    private static function nonDERVariants(string $sig): array
+    {
+        // short form lengths are assumed
+        $rLength = ord($sig[3]);
+        $r = substr($sig, 4, $rLength);
+        $rest = substr($sig, 4 + $rLength);
+        return [
+            'long form length' => "\x30\x81" . substr($sig, 1),
+            'extra leading zero' => "\x30" . chr(ord($sig[1]) + 1) . "\x02" . chr($rLength + 1) . "\0" . $r . $rest,
+            'trailing data' => $sig . "\0",
+        ];
+    }
+
+    public function testNonDERSignaturesAreRejected(): void
+    {
+        $private = EC::createKey('nistp256');
+        $public = $private->getPublicKey();
+        $sig = $private->sign('zzz');
+        foreach (['PHP', null] as $engine) {
+            EC::forceEngine($engine);
+            try {
+                $this->assertTrue($public->verify('zzz', $sig));
+                foreach (self::nonDERVariants($sig) as $name => $variant) {
+                    $this->assertFalse($public->verify('zzz', $variant), $name . ' (' . ($engine ?? 'default') . ')');
+                }
+            } finally {
+                EC::forceEngine();
+            }
+        }
     }
 }

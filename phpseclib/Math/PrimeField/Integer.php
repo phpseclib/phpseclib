@@ -19,6 +19,8 @@ use phpseclib4\Exception\{InvalidArgumentException, UnexpectedValueException};
 use phpseclib4\Math\{BigInteger, PrimeField};
 use phpseclib4\Math\Common\FiniteField\Integer as Base;
 
+use function str_pad;
+
 /**
  * Prime Finite Fields
  *
@@ -70,22 +72,16 @@ class Integer extends Base
     protected static array $reduce = [];
 
     /**
-     * Zero
-     *
      * @var BigInteger[]
      */
     protected static array $zero = [];
 
     /**
-     * One
-     *
      * @var BigInteger[]
      */
     protected static array $one = [];
 
     /**
-     * Two
-     *
      * @var BigInteger[]
      */
     protected static array $two = [];
@@ -97,9 +93,6 @@ class Integer extends Base
      */
     protected static array $mask = [];
 
-    /**
-     * Default constructor
-     */
     public function __construct(int $instanceID, ?BigInteger $num = null)
     {
         $this->instanceID = $instanceID;
@@ -177,7 +170,7 @@ class Integer extends Base
      */
     public static function checkInstance(self $x, self $y): void
     {
-        if ($x->instanceID != $y->instanceID) {
+        if ($x->instanceID !== $y->instanceID) {
             throw new UnexpectedValueException('The instances of the two PrimeField\Integer objects do not match');
         }
     }
@@ -317,7 +310,7 @@ class Integer extends Base
             $i = 0;
             $temp = $t;
             do {
-                if (++$i == $m) {
+                if (++$i === $m) {
                     return null;
                 }
                 $temp = $reduce($temp->multiply($temp));
@@ -336,17 +329,12 @@ class Integer extends Base
         return new static($this->instanceID, $r);
     }
 
-    /**
-     * Is Odd?
-     */
     public function isOdd(): bool
     {
         return $this->value->isOdd();
     }
 
     /**
-     * Negate
-     *
      * A negative number can be written as 0-12. With modulos, 0 is the same thing as the modulo
      * so 0-12 is the same thing as modulo-12
      */
@@ -396,7 +384,6 @@ class Integer extends Base
 
         $mask = new BigInteger((1 << $w) - 1);
         $sub = new BigInteger(1 << $w);
-        //$sub = new BigInteger(1 << ($w - 1));
         $d = $this->toBigInteger();
         $d_i = [];
 
@@ -407,7 +394,6 @@ class Integer extends Base
 
                 $bigInteger = $d->testBit($w - 1) ?
                     $d->bitwise_and($mask)->subtract($sub) :
-                    //$sub->subtract($d->bitwise_and($mask)) :
                     $d->bitwise_and($mask);
                 // end mods
                 $d = $d->subtract($bigInteger);

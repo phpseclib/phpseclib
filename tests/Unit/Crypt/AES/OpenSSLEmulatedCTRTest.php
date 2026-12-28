@@ -10,11 +10,21 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\AES;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\AES;
 use phpseclib4\Crypt\Common\SymmetricKey;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class OpenSSLEmulatedCTRTest extends PhpseclibTestCase
+use function array_sum;
+use function bin2hex;
+use function chr;
+use function in_array;
+use function openssl_encrypt;
+use function openssl_get_cipher_methods;
+use function str_repeat;
+use function substr;
+
+final class OpenSSLEmulatedCTRTest extends PhpseclibTestCase
 {
     /**
      * @return list<array{string, list<int>}>
@@ -53,7 +63,7 @@ class OpenSSLEmulatedCTRTest extends PhpseclibTestCase
      *
      * @param list<int> $test
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('emulatedCTRCombos')]
+    #[DataProvider('emulatedCTRCombos')]
     public function testContinuousBuffer(string $op, array $test): void
     {
         $key = str_repeat('a', 16);
@@ -63,14 +73,14 @@ class OpenSSLEmulatedCTRTest extends PhpseclibTestCase
         $aes = new class ('ctr') extends AES {
             protected function openssl_translate_mode(): ?string
             {
-                return $this->mode == self::MODE_CTR ? 'unavailable' : parent::openssl_translate_mode();
+                return $this->mode === self::MODE_CTR ? 'unavailable' : parent::openssl_translate_mode();
             }
         };
         $aes->setPreferredEngine('OpenSSL');
         $aes->enableContinuousBuffer();
         $aes->setKey($key);
         $aes->setIV($iv);
-        if ($aes->getEngine() != 'OpenSSL' || !in_array('aes-128-ctr', openssl_get_cipher_methods())) {
+        if ($aes->getEngine() !== 'OpenSSL' || !in_array('aes-128-ctr', openssl_get_cipher_methods())) {
             self::markTestSkipped('Unable to initialize OpenSSL engine');
         }
 
@@ -84,7 +94,7 @@ class OpenSSLEmulatedCTRTest extends PhpseclibTestCase
         $result = '';
         $pos = 0;
         foreach ($test as $len) {
-            $result .= $aes->$op(substr($input, $pos, $len));
+            $result .= $aes->{$op}(substr($input, $pos, $len));
             $pos += $len;
         }
 

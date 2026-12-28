@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File\CMS;
 
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\{DH, EC, Hash};
 use phpseclib4\Crypt\Common\PublicKey;
 use phpseclib4\Crypt\EC\PublicKey as ECPublicKey;
@@ -24,7 +25,14 @@ use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\File\ASN1;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class EnvelopedDataTest extends PhpseclibTestCase
+use function base64_decode;
+use function hex2bin;
+use function pack;
+use function preg_match;
+use function random_bytes;
+use function str_repeat;
+
+final class EnvelopedDataTest extends PhpseclibTestCase
 {
     public function testPasswordDecrypt(): void
     {
@@ -40,7 +48,7 @@ iq8UL3JxiWPigBC7AYnIQlC/X7rq8bcaeP9y
         $recipient = $cms->getRecipients()[0];
         $this->assertInstanceOf(PasswordRecipient::class, $recipient);
         $decrypted = $recipient->withPassword('correct horse battery staple')->decrypt();
-        $this->assertEquals("hello, world!\n", $decrypted);
+        $this->assertSame("hello, world!\n", $decrypted);
     }
 
     public function testKeyDecrypt(): void
@@ -54,7 +62,7 @@ CSqGSIb3DQEHATAdBglghkgBZQMEASoEEA2rq3jrXhfcwE8Doq+lErqAEFqBE6fW
         $recipient = $cms->getRecipients()[0];
         $this->assertInstanceOf(KEKRecipient::class, $recipient);
         $decrypted = $recipient->withKey(hex2bin('00112233445566778899AABBCCDDEEFF'))->decrypt();
-        $this->assertEquals("hello, world!\n", $decrypted);
+        $this->assertSame("hello, world!\n", $decrypted);
     }
 
     public function testNewPassword(): void
@@ -62,15 +70,14 @@ CSqGSIb3DQEHATAdBglghkgBZQMEASoEEA2rq3jrXhfcwE8Doq+lErqAEFqBE6fW
         $plaintext = 'zzz';
         $password = 'password';
         $cms = new CMS\EncryptedData($plaintext);
-        //CMS\EncryptedData::setPRF('id-hmacWithSHA1');
         $recipient = $cms->createNewRecipientFromPassword($password);
         $decrypted = $recipient->withPassword($password)->decrypt();
-        $this->assertEquals($plaintext, $decrypted);
+        $this->assertSame($plaintext, $decrypted);
         $cms = CMS::load("$cms");
         $recipient = $cms->getRecipients()[0];
         $this->assertInstanceOf(PasswordRecipient::class, $recipient);
         $decrypted = $recipient->withPassword($password)->decrypt();
-        $this->assertEquals($plaintext, $decrypted);
+        $this->assertSame($plaintext, $decrypted);
     }
 
     public function testNewKey(): void
@@ -81,12 +88,12 @@ CSqGSIb3DQEHATAdBglghkgBZQMEASoEEA2rq3jrXhfcwE8Doq+lErqAEFqBE6fW
         $cms = new CMS\EncryptedData('zzz');
         $recipient = $cms->createNewRecipientFromKeyWithIdentifier($key, $identifier);
         $decrypted = $recipient->withKey($key)->decrypt();
-        $this->assertEquals($plaintext, $decrypted);
+        $this->assertSame($plaintext, $decrypted);
         $cms = CMS::load("$cms");
         $recipient = $cms->getRecipients()[0];
         $this->assertInstanceOf(KEKRecipient::class, $recipient);
         $decrypted = $recipient->withKey($key)->decrypt();
-        $this->assertEquals($plaintext, $decrypted);
+        $this->assertSame($plaintext, $decrypted);
     }
 
     public function testOAEPNonDefaultDecrypt(): void
@@ -137,7 +144,7 @@ FndAlFnyh782RoE6ORRHxKgaO1qomK0ewReUTrO6mEt1SdbQDAHJX8XU2ro43Xl9
         $recipient = $cms->getRecipients()[0];
         $this->assertInstanceOf(KeyTransRecipient::class, $recipient);
         $decrypted = $recipient->withKey($private)->decrypt();
-        $this->assertEquals("hello, world!\n", $decrypted);
+        $this->assertSame("hello, world!\n", $decrypted);
     }
 
     public function testOAEPDefaultDecrypt(): void
@@ -186,7 +193,7 @@ FndAlFnyh782RoE6ORRHxKgaO1qomK0ewReUTrO6mEt1SdbQDAHJX8XU2ro43Xl9
         $recipient = $cms->getRecipients()[0];
         $this->assertInstanceOf(KeyTransRecipient::class, $recipient);
         $decrypted = $recipient->withKey($private)->decrypt();
-        $this->assertEquals("hello, world!\n", $decrypted);
+        $this->assertSame("hello, world!\n", $decrypted);
     }
 
     public function testECEncrypt(): void
@@ -206,7 +213,7 @@ FndAlFnyh782RoE6ORRHxKgaO1qomK0ewReUTrO6mEt1SdbQDAHJX8XU2ro43Xl9
         $recipient = $cms->getRecipients()[0];
         $this->assertInstanceOf(EncryptedKey::class, $recipient);
         $decrypted = $recipient->withKey($private)->decrypt();
-        $this->assertEquals($plaintext, $decrypted);
+        $this->assertSame($plaintext, $decrypted);
     }
 
     /**
@@ -257,7 +264,8 @@ FndAlFnyh782RoE6ORRHxKgaO1qomK0ewReUTrO6mEt1SdbQDAHJX8XU2ro43Xl9
         $encryptedKey = new class ([]) extends CMS\EnvelopedData\KeyAgreeRecipient\EncryptedKey {
         };
         $loaded = $encryptedKey::load([]);
-        $this->assertSame(get_class($encryptedKey), get_class($loaded));
+        // @phpstan-ignore method.alreadyNarrowedType (load() must return the anonymous subclass.)
+        $this->assertSame($encryptedKey::class, $loaded::class);
 
         $private = EC::createKey('nistp256');
         $x509 = new X509($private->getPublicKey());
@@ -345,7 +353,7 @@ JXhYfxbdvEUY6P4PO+Y9EqdrGwb8gsZTWDF5Hldhcu1VO5ECp4WkLPN2
         $recipient = $cms->getRecipients()[0];
         $this->assertInstanceOf(EncryptedKey::class, $recipient);
         $decrypted = $recipient->withKey($private)->decrypt();
-        $this->assertEquals("hello, world!\n", $decrypted);
+        $this->assertSame("hello, world!\n", $decrypted);
     }
 
     public function testFindRecipientsByID(): void
@@ -359,12 +367,12 @@ CSqGSIb3DQEHATAdBglghkgBZQMEASoEEA2rq3jrXhfcwE8Doq+lErqAEFqBE6fW
         $recipient = $cms->findRecipients("\xde\xad\xbe\xef")[0];
         $this->assertInstanceOf(KEKRecipient::class, $recipient);
         $decrypted = $recipient->withKey(hex2bin('00112233445566778899AABBCCDDEEFF'))->decrypt();
-        $this->assertEquals("hello, world!\n", $decrypted);
+        $this->assertSame("hello, world!\n", $decrypted);
 
         $recipient = $cms->findRecipient("\xde\xad\xbe\xef");
         $this->assertInstanceOf(KEKRecipient::class, $recipient);
         $decrypted = $recipient->withKey(hex2bin('00112233445566778899AABBCCDDEEFF'))->decrypt();
-        $this->assertEquals("hello, world!\n", $decrypted);
+        $this->assertSame("hello, world!\n", $decrypted);
     }
 
     public function testFindKeyTransWithX509(): void
@@ -421,7 +429,30 @@ FndAlFnyh782RoE6ORRHxKgaO1qomK0ewReUTrO6mEt1SdbQDAHJX8XU2ro43Xl9
         $recipient = $cms->findRecipients($x509)[0];
         $this->assertInstanceOf(KeyTransRecipient::class, $recipient);
         $decrypted = $recipient->withKey($private)->decrypt();
-        $this->assertEquals("hello, world!\n", $decrypted);
+        $this->assertSame("hello, world!\n", $decrypted);
+    }
+
+    #[Group('github2605')]
+    public function testFindKeyTransWithSubjectKeyID(): void
+    {
+        $private = RSA::createKey(1024);
+        $x509 = new X509($private->getPublicKey());
+        $x509->setDN('O=phpseclib demo');
+        $x509->setSubjectKeyIdentifier('zzz');
+        $x509->setExtension('id-ce-keyUsage', ['keyEncipherment']);
+        $private->sign($x509);
+
+        $cms = new CMS\EncryptedData('hello, world!');
+        $cms->createNewRecipientFromX509($x509, CMS::KEY_ID);
+
+        $cms = CMS::load("$cms");
+        $this->assertInstanceOf(CMS\EncryptedData::class, $cms);
+        $recipient = $cms->findRecipient($x509);
+        $this->assertInstanceOf(KeyTransRecipient::class, $recipient);
+        $this->assertSame('hello, world!', $recipient->withKey($private)->decrypt());
+
+        $x509->setSubjectKeyIdentifier('yyy');
+        $this->assertNull($cms->findRecipient($x509));
     }
 
     public function testFindKeyAgreementWithX509(): void
@@ -452,7 +483,7 @@ JXhYfxbdvEUY6P4PO+Y9EqdrGwb8gsZTWDF5Hldhcu1VO5ECp4WkLPN2
         $recipient = $cms->findRecipients($x509)[0];
         $this->assertInstanceOf(EncryptedKey::class, $recipient);
         $decrypted = $recipient->withKey($private)->decrypt();
-        $this->assertEquals("hello, world!\n", $decrypted);
+        $this->assertSame("hello, world!\n", $decrypted);
     }
 
     public function testDecryptWithKey(): void
@@ -464,7 +495,7 @@ CSqGSIb3DQEHATAdBglghkgBZQMEASoEEA2rq3jrXhfcwE8Doq+lErqAEFqBE6fW
 17lonTkG3xsJwzY=
 -----END CMS-----');
         $decrypted = $cms->deriveFromKey(hex2bin('00112233445566778899AABBCCDDEEFF'))->decrypt();
-        $this->assertEquals("hello, world!\n", $decrypted);
+        $this->assertSame("hello, world!\n", $decrypted);
     }
 
     public function testCertAddition(): void
@@ -518,11 +549,11 @@ HZ5LFXx7/Cul
         $cms->createNewRecipientFromX509($x509a);
         $cms->createNewRecipientFromX509($x509);
         $cms = CMS::load("$cms");
-        $this->assertEquals($plaintext, $cms->deriveFromKey($ec)->decrypt());
-        $this->assertEquals($plaintext, $cms->deriveFromKey(str_repeat('x', 16))->decrypt());
-        $this->assertEquals($plaintext, $cms->deriveFromKey($rsa)->decrypt());
-        $this->assertEquals($plaintext, $cms->deriveFromPassword('password')->decrypt());
-        $this->assertEquals($plaintext, $cms->withKey($key)->decrypt());
+        $this->assertSame($plaintext, $cms->deriveFromKey($ec)->decrypt());
+        $this->assertSame($plaintext, $cms->deriveFromKey(str_repeat('x', 16))->decrypt());
+        $this->assertSame($plaintext, $cms->deriveFromKey($rsa)->decrypt());
+        $this->assertSame($plaintext, $cms->deriveFromPassword('password')->decrypt());
+        $this->assertSame($plaintext, $cms->withKey($key)->decrypt());
 
         RSA\Formats\Keys\PKCS8::setIterationCount(2048);
         CMS\EnvelopedData\Recipient::setIterationCount(2048);
@@ -562,7 +593,7 @@ HZ5LFXx7/Cul
         $this->assertSame(['algorithm' => 'rsaEncryption'], $recipient['keyEncryptionAlgorithm']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2289')]
+    #[Group('github2289')]
     public function testOAEPWithSHA512tAndSHA3(): void
     {
         $plaintext = 'hello, world!';
@@ -583,6 +614,6 @@ HZ5LFXx7/Cul
         $recipient = $cms->getRecipients()[0];
         $this->assertInstanceOf(KeyTransRecipient::class, $recipient);
         $decrypted = $recipient->withKey($private)->decrypt();
-        $this->assertEquals($plaintext, $decrypted);
+        $this->assertSame($plaintext, $decrypted);
     }
 }

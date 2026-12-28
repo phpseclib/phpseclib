@@ -22,65 +22,71 @@ namespace phpseclib4\File;
 
 use phpseclib4\Common\Functions\{Arrays, Strings};
 use phpseclib4\Crypt\Common\PrivateKey;
-use phpseclib4\Exception\UnexpectedValueException;
+use phpseclib4\Exception\{UnexpectedValueException, UnsupportedAlgorithmException};
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\ASN1\Maps\CRLReason;
-use phpseclib4\File\ASN1\Types\{BitString, Choice, OctetString};
-use phpseclib4\File\Common\Signable;
+use phpseclib4\File\ASN1\Types\{BaseType, BitString, Choice, OctetString, OID};
+use phpseclib4\File\Common\{NonExpandableStructure, Signable};
+use phpseclib4\File\Common\Traits\{ASN1Signature, DN, Extension};
 use phpseclib4\Math\BigInteger;
+
+use function array_diff_key;
+use function array_keys;
+use function array_values;
+use function chunk_split;
+use function count;
+use function date_default_timezone_get;
+use function is_bool;
+use function is_string;
+use function strtolower;
 
 /**
  * Pure-PHP CRL Parser
  *
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements \ArrayAccess<string, mixed>
- * @implements \Iterator<string, mixed>
  */
-class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
+class CRL extends NonExpandableStructure implements Signable
 {
-    use \phpseclib4\File\Common\Traits\Extension;
-    use \phpseclib4\File\Common\Traits\DN;
-    use \phpseclib4\File\Common\Traits\ASN1Signature;
+    use Extension;
+    use DN;
+    use ASN1Signature;
 
     /**
      * Return internal array representation
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_ARRAY = 0;
     /**
      * Return string
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_STRING = 1;
     /**
      * Return ASN.1 name string
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_ASN1 = 2;
     /**
      * Return OpenSSL compatible array
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_OPENSSL = 3;
     /**
      * Return canonical ASN.1 RDNs string
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_CANON = 4;
     /**
      * Return name hash for file indexing
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see X509::getDN()
      */
     public const DN_HASH = 5;
-
-    private Constructed|array $crl;
-    private bool $hideFullDecode = false;
 
     /**
      * Binary key flag
@@ -93,12 +99,12 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
         $date = new \DateTimeImmutable('now', new \DateTimeZone(@date_default_timezone_get()));
 
-        $this->crl = [
+        $this->constructed = [
             'tbsCertList' => [
                 'version' => 'v2',
                 'signature' => ['algorithm' => '0.0'],
                 'issuer' => ['rdnSequence' => []],
-                'thisUpdate' => ['utcTime' => $date->format('Y-m-d H:i:s')],
+                'thisUpdate' => ASN1::formatTime($date),
             ],
             'signatureAlgorithm' => [
                 'algorithm' => '0.0',
@@ -107,18 +113,21 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         ];
     }
 
+    /**
+     * @param string|array<string, mixed>|Constructed $crl
+     */
     public static function load(string|array|Constructed $crl, int $mode = ASN1::FORMAT_AUTO_DETECT): CRL
     {
         $new = new self();
-        $new->crl = is_string($crl) ? self::loadString($crl, $mode) : $crl;
+        $new->constructed = is_string($crl) ? self::loadString($crl, $mode) : $crl;
         return $new;
     }
 
     private static function loadString(string $crl, int $mode): Constructed
     {
-        if ($mode != ASN1::FORMAT_DER) {
+        if ($mode !== ASN1::FORMAT_DER) {
             $newcrl = ASN1::extractBER($crl);
-            if ($mode == ASN1::FORMAT_PEM && $crl == $newcrl) {
+            if ($mode === ASN1::FORMAT_PEM && $crl == $newcrl) {
                 throw new UnexpectedValueException('Unable to decode PEM');
             }
             $crl = $newcrl;
@@ -134,42 +143,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return ASN1::mapConstructed($decoded, Maps\CertificateList::MAP, $rules);
     }
 
-    public function __debugInfo(): array
-    {
-        if ($this->hideFullDecode) {
-            $this->hideFullDecode = false;
-            return ['value' => (string) $this];
-        }
-        $this->compile();
-        return $this->crl->__debugInfo();
-    }
-
-    public function keys(): array
-    {
-        return $this->crl instanceof Constructed ? $this->crl->keys() : array_keys($this->crl);
-    }
-
-    public function &offsetGet(mixed $offset): mixed
-    {
-        $this->compile();
-        return $this->crl[$offset];
-    }
-
-    public function offsetExists(mixed $offset): bool
-    {
-        return isset($this->crl[$offset]);
-    }
-
-    public function offsetSet(mixed $offset, mixed $value): void
-    {
-        $this->crl[$offset] = $value;
-    }
-
-    public function offsetUnset(mixed $offset): void
-    {
-        unset($this->crl[$offset]);
-    }
-
+    /**
+     * @return list<BaseType|Element|array<mixed>>
+     */
     public function getDNProps(string $propName): array
     {
         return $this->getIssuerDNProps($propName);
@@ -180,11 +156,19 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return $this->hasIssuerDNProp($propName);
     }
 
+    /**
+     * @return ($format is self::DN_ARRAY ? array{rdnSequence: array<int, mixed>} : (
+     *     $format is self::DN_OPENSSL ? array<string, string|BaseType|list<string|BaseType>> : string
+     * ))
+     */
     public function getDN(int $format = self::DN_STRING): array|string
     {
         return $this->getIssuerDN($format);
     }
 
+    /**
+     * @param array<string, mixed>|string|Element $props
+     */
     public function setDN(array|string|Element $props): void
     {
         $this->setIssuerDN($props);
@@ -198,29 +182,40 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     public function hasIssuerDNProp(string $propName): bool
     {
         $this->decodeElementDN('issuer');
-        return self::hasDNPropsInternal($this->crl['tbsCertList']['issuer'], $propName);
+        return self::hasDNPropsInternal($this->constructed['tbsCertList']['issuer'], $propName);
     }
 
+    /**
+     * @return list<BaseType|Element|array<mixed>>
+     */
     public function getIssuerDNProps(string $propName): array
     {
         $this->decodeElementDN('issuer');
-        return self::retrieveDNProps($this->crl['tbsCertList']['issuer'], $propName);
+        return self::retrieveDNProps($this->constructed['tbsCertList']['issuer'], $propName);
     }
 
+    /**
+     * @return ($format is self::DN_ARRAY ? array{rdnSequence: array<int, mixed>} : (
+     *     $format is self::DN_OPENSSL ? array<string, string|BaseType|list<string|BaseType>> : string
+     * ))
+     */
     public function getIssuerDN(int $format = self::DN_STRING): array|string
     {
         $this->decodeElementDN('issuer');
-        return self::formatDN($this->crl['tbsCertList']['issuer'], $format);
+        return self::formatDN($this->constructed['tbsCertList']['issuer'], $format);
     }
 
+    /**
+     * @param array<string, mixed>|string|Element $props
+     */
     public function setIssuerDN(array|string|Element $props): void
     {
-        self::setDNInternal($this->crl['tbsCertList']['issuer'], $props);
+        self::setDNInternal($this->constructed['tbsCertList']['issuer'], $props);
     }
 
     public function resetIssuerDN(): void
     {
-        self::setDNInternal($this->crl['tbsCertList']['issuer'], []);
+        self::setDNInternal($this->constructed['tbsCertList']['issuer'], []);
     }
 
     /**
@@ -228,7 +223,7 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      */
     private function decodeElementDN(string $which): void
     {
-        if ($this->crl['tbsCertList'][$which] instanceof Element) {
+        if ($this->constructed['tbsCertList'][$which] instanceof Element) {
             $this->compile();
         }
     }
@@ -239,11 +234,14 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return isset($idx);
     }
 
+    /**
+     * @return array<string, mixed>|null
+     */
     public function getRevokedInfo(BigInteger|X509 $sn): ?array
     {
         $this->compile();
         $idx = $this->getRevokedIndex($sn);
-        return isset($idx) ? $this->crl['tbsCertList']['revokedCertificates'][$idx]->toArray() : null;
+        return isset($idx) ? $this->constructed['tbsCertList']['revokedCertificates'][$idx]->toArray() : null;
     }
 
     public function getRevokedIndex(BigInteger|X509 $sn): ?int
@@ -251,10 +249,10 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         if ($sn instanceof X509) {
             $sn = $sn['tbsCertificate']['serialNumber'];
         }
-        if (!isset($this->crl['tbsCertList']['revokedCertificates'])) {
+        if (!isset($this->constructed['tbsCertList']['revokedCertificates'])) {
             return null;
         }
-        $list = &$this->crl['tbsCertList']['revokedCertificates'];
+        $list = &$this->constructed['tbsCertList']['revokedCertificates'];
         $total = count($list);
         for ($i = 0; $i < $total; $i++) {
             if ($list[$i]['userCertificate']->equals($sn)) {
@@ -266,14 +264,20 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return null;
     }
 
+    /**
+     * @return array<int|string, array{revocationDate: string, reason?: string}|list<array{
+     *     revocationDate: string,
+     *     reason?: string,
+     * }>>
+     */
     public function getRevokedAsArray(): array
     {
         $this->compile();
         $result = [];
-        if (!isset($this->crl['tbsCertList']['revokedCertificates'])) {
+        if (!isset($this->constructed['tbsCertList']['revokedCertificates'])) {
             return $result;
         }
-        $list = &$this->crl['tbsCertList']['revokedCertificates'];
+        $list = &$this->constructed['tbsCertList']['revokedCertificates'];
         $total = count($list);
         for ($i = 0; $i < $total; $i++) {
             $temp = ['revocationDate' => (string) $list[$i]['revocationDate']];
@@ -301,19 +305,22 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     public function numRevoked(): int
     {
-        if (!isset($this->crl['tbsCertList']['revokedCertificates'])) {
+        if (!isset($this->constructed['tbsCertList']['revokedCertificates'])) {
             return 0;
         }
-        return count($this->crl['tbsCertList']['revokedCertificates']);
+        return count($this->constructed['tbsCertList']['revokedCertificates']);
     }
 
+    /**
+     * @return array<string, mixed>|null
+     */
     public function getRevokedByIndex(int $idx): ?array
     {
         $this->compile();
-        if (!isset($this->crl['tbsCertList']['revokedCertificates'][$idx])) {
+        if (!isset($this->constructed['tbsCertList']['revokedCertificates'][$idx])) {
             return null;
         }
-        return $this->crl['tbsCertList']['revokedCertificates'][$idx]->toArray();
+        return $this->constructed['tbsCertList']['revokedCertificates'][$idx]->toArray();
     }
 
     public function revoke(BigInteger|X509 $cert, ?string $reason = null, \DateTimeInterface|string|null $date = null): void
@@ -340,7 +347,7 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             ];
         }
 
-        $this->crl['tbsCertList']['revokedCertificates'][] = $temp;
+        $this->constructed['tbsCertList']['revokedCertificates'][] = $temp;
     }
 
     // returns true if the cert you're trying to revoke is in the cert
@@ -351,10 +358,10 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         if (!isset($idx)) {
             return false;
         }
-        $list = &$this->crl['tbsCertList']['revokedCertificates'];
+        $list = &$this->constructed['tbsCertList']['revokedCertificates'];
         unset($list[$idx]);
         if (!count($list)) {
-            unset($this->crl['tbsCertList']['revokedCertificates']);
+            unset($this->constructed['tbsCertList']['revokedCertificates']);
         } elseif ($list instanceof Constructed) {
             $list->rekey();
         } else {
@@ -371,34 +378,34 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $this->setThisDate($date);
     }
 
-    /**
-     * Set this date
-     */
     public function setThisDate(\DateTimeInterface|string $date): void
     {
-        $this->crl['tbsCertList']['thisUpdate'] = ASN1::formatTime($date);
+        $this->constructed['tbsCertList']['thisUpdate'] = ASN1::formatTime($date);
+    }
+
+    public function setNextDate(\DateTimeInterface|string $date): void
+    {
+        $this->constructed['tbsCertList']['nextUpdate'] = ASN1::formatTime($date);
     }
 
     /**
-     * Set next date
+     * @return list<string>
      */
-    public function setNextDate(\DateTimeInterface|string $date): void
-    {
-        $this->crl['tbsCertList']['nextUpdate'] = ASN1::formatTime($date);
-    }
-
     public static function listValidRevocationReasons(): array
     {
         return array_values(CRLReason::MAP['mapping']);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toArray(bool $convertPrimitives = false): array
     {
         $this->compile();
 
-        $tbs = $this->crl['tbsCertList'];
+        $tbs = $this->constructed['tbsCertList'];
         if (!isset($tbs['revokedCertificates'])) {
-            return $this->crl->toArray($convertPrimitives);
+            return $this->constructed->toArray($convertPrimitives);
         }
         $list = $tbs['revokedCertificates'];
 
@@ -407,7 +414,7 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $tbsDecoded = $tbs->decoded;
         $tbs->decoded = array_diff_key($tbsDecoded, ['revokedCertificates' => true]);
         try {
-            $result = $this->crl->toArray($convertPrimitives);
+            $result = $this->constructed->toArray($convertPrimitives);
         } finally {
             $tbs->decoded = $tbsDecoded;
         }
@@ -478,12 +485,15 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         self::$binary = false;
     }
 
+    /**
+     * @param array{binary?: bool, ...} $options
+     */
     public function toString(array $options = []): string
     {
         $this->mapOutDNs();
         $this->mapOutExtensions();
 
-        $crl = ASN1::encodeDER($this->crl, Maps\CertificateList::MAP);
+        $crl = ASN1::encodeDER($this->constructed, Maps\CertificateList::MAP);
 
         if ($options['binary'] ?? self::$binary) {
             return $crl;
@@ -492,14 +502,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return "-----BEGIN X509 CRL-----\r\n" . chunk_split(Strings::base64_encode($crl), 64) . '-----END X509 CRL-----';
     }
 
-    public function __toString(): string
-    {
-        return $this->toString();
-    }
-
     private function mapOutDNs(): void
     {
-        $dns = &Arrays::subArray($this->crl, 'tbsCertList/issuer/rdnSequence');
+        $dns = &Arrays::subArray($this->constructed, 'tbsCertList/issuer/rdnSequence');
         if (!$dns) {
             return;
         }
@@ -509,11 +514,11 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     private function mapOutExtensions(): void
     {
-        $extensions = &Arrays::subArray($this->crl, 'tbsCertList/crlExtensions');
+        $extensions = &Arrays::subArray($this->constructed, 'tbsCertList/crlExtensions');
         if ($extensions) {
             self::mapOutExtensionsHelper($extensions);
         }
-        $rclist = &Arrays::subArray($this->crl, 'tbsCertList/revokedCertificates');
+        $rclist = &Arrays::subArray($this->constructed, 'tbsCertList/revokedCertificates');
         if ($rclist) {
             foreach ($rclist as $i => $extension) {
                 $extension = &Arrays::subArray($rclist, "$i/crlEntryExtensions");
@@ -525,48 +530,35 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         }
     }
 
-    private function compile(): void
-    {
-        if (!$this->crl instanceof Constructed) {
-            $temp = self::load("$this");
-            $this->crl = $temp->crl;
-        }
-        if ($this->crl->hasEncoded()) {
-            return;
-        }
-        $temp = self::load("$this");
-        $this->crl = $temp->crl;
-    }
-
     public function getSignableSection(): string
     {
         $this->compile();
-        return $this->crl['tbsCertList']->getEncoded();
+        return $this->constructed['tbsCertList']->getEncoded();
     }
 
     public function setSignature(string $signature): void
     {
-        $this->crl['signature'] = new BitString("\0$signature");
+        $this->constructed['signature'] = new BitString("\0$signature");
     }
 
     /**
      * Identify signature algorithm from private key
      *
-     * @throws \phpseclib4\Exception\UnsupportedAlgorithmException if the algorithm is unsupported
+     * @throws UnsupportedAlgorithmException if the algorithm is unsupported
      */
     public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
     {
         $algorithm = self::identifySignatureAlgorithmHelper($key);
-        $this->crl['tbsCertList']['signature'] = $algorithm;
-        $this->crl['signatureAlgorithm'] = $algorithm;
+        $this->constructed['tbsCertList']['signature'] = $algorithm;
+        $this->constructed['signatureAlgorithm'] = $algorithm;
     }
 
     public function copySigningX509Attributes(X509 $x509): void
     {
         $this->setIssuerDN($x509->getSubjectDN(X509::DN_ARRAY));
-        $subjectKeyIdentifier = $x509->getExtension('id-ce-subjectKeyIdentifier');
-        if (isset($subjectKeyIdentifier)) {
-            $this->setAuthorityKeyIdentifier($subjectKeyIdentifier['extnValue']);
+        $subjectKeyIdentifier = $x509->getExtension('id-ce-subjectKeyIdentifier')['extnValue'] ?? null;
+        if ($subjectKeyIdentifier instanceof OctetString) {
+            $this->setAuthorityKeyIdentifier($subjectKeyIdentifier);
         }
     }
 
@@ -576,9 +568,11 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             $value = new OctetString($value);
         }
         $this->setExtension('id-ce-authorityKeyIdentifier', [
+            // these could be set as well, to identify the exact CA certificate, but $issuer (the CA's
+            // certificate) would need to be passed in:
             //'authorityCertIssuer' => [
             //    [
-            //        'directoryName' => $issuer['tbsCertificate']['subject']
+            //        'directoryName' => $issuer['tbsCertificate']['issuer']
             //    ]
             //],
             //'authorityCertSerialNumber' => $issuer['tbsCertificate']['serialNumber'],
@@ -586,18 +580,24 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         ]);
     }
 
+    /**
+     * @return list<string>
+     */
     public function listExtensions(): array
     {
-        if (!isset($this->crl['tbsCertList']['crlExtensions'])) {
+        if (!isset($this->constructed['tbsCertList']['crlExtensions'])) {
             return [];
         }
         $exts = [];
-        foreach ($this->crl['tbsCertList']['crlExtensions'] as $ext) {
+        foreach ($this->constructed['tbsCertList']['crlExtensions'] as $ext) {
             $exts[] = (string) $ext['extnId'];
         }
         return $exts;
     }
 
+    /**
+     * @return list<string>
+     */
     public function listRevokedExtensions(BigInteger|X509 $cert): array
     {
         $r = $this->getRevokedInfo($cert);
@@ -611,15 +611,19 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return $exts;
     }
 
-    // returns the first instance of an extension even if there are multiple instances
-    // or null if said extension isn't present
+    /**
+     * Returns the first instance of an extension even if there are multiple instances
+     * or null if said extension isn't present
+     *
+     * @return array{extnId: string, extnValue: BaseType|Element, critical: bool}|null
+     */
     public function getExtension(string $name): ?array
     {
         $this->compile();
-        if (!isset($this->crl['tbsCertList']['crlExtensions'])) {
+        if (!isset($this->constructed['tbsCertList']['crlExtensions'])) {
             return null;
         }
-        foreach ($this->crl['tbsCertList']['crlExtensions'] as $ext) {
+        foreach ($this->constructed['tbsCertList']['crlExtensions'] as $ext) {
             if (self::extensionMatch($name, $ext['extnId'])) {
                 return [
                     'extnId' => $name,
@@ -633,6 +637,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     // returns the first instance of an extension even if there are multiple instances
     // or null if said extension isn't present
+    /**
+     * @return array{extnId: OID, extnValue: BaseType|Element|array<int|string, mixed>, critical: bool}|null
+     */
     public function getRevokedExtension(BigInteger|X509 $cert, string $name): ?array
     {
         $this->compile();
@@ -654,10 +661,10 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     public function hasExtension(string $name): bool
     {
-        if (!isset($this->crl['tbsCertList']['crlExtensions'])) {
+        if (!isset($this->constructed['tbsCertList']['crlExtensions'])) {
             return false;
         }
-        foreach ($this->crl['tbsCertList']['crlExtensions'] as $ext) {
+        foreach ($this->constructed['tbsCertList']['crlExtensions'] as $ext) {
             if ("$ext[extnId]" == $name) {
                 return true;
             }
@@ -681,12 +688,12 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     public function removeExtension(string $name): void
     {
-        if (!isset($this->crl['tbsCertList']['crlExtensions'])) {
+        if (!isset($this->constructed['tbsCertList']['crlExtensions'])) {
             return;
         }
-        foreach ($this->crl['tbsCertList']['crlExtensions'] as $i => $ext) {
+        foreach ($this->constructed['tbsCertList']['crlExtensions'] as $i => $ext) {
             if ("$ext[extnId]" == $name) {
-                unset($this->crl['tbsCertList']['crlExtensions'][$i]);
+                unset($this->constructed['tbsCertList']['crlExtensions'][$i]);
             }
         }
     }
@@ -697,7 +704,7 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         if (!isset($idx)) {
             return;
         }
-        $revoked = &$this->crl['tbsCertList']['revokedCertificates'][$idx];
+        $revoked = &$this->constructed['tbsCertList']['revokedCertificates'][$idx];
         if (!isset($revoked['crlEntryExtensions'])) {
             return;
         }
@@ -715,9 +722,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     {
         $origCritical = $critical;
         $critical ??= self::getExtensionCriticalValue($name);
-        if (isset($this->crl['tbsCertList']['crlExtensions'])) {
-            foreach ($this->crl['tbsCertList']['crlExtensions'] as $i => $ext) {
-                $ext = &$this->crl['tbsCertList']['crlExtensions'][$i];
+        if (isset($this->constructed['tbsCertList']['crlExtensions'])) {
+            foreach ($this->constructed['tbsCertList']['crlExtensions'] as $i => $ext) {
+                $ext = &$this->constructed['tbsCertList']['crlExtensions'][$i];
                 if ("$ext[extnId]" == $name) {
                     $ext['extnValue'] = $value;
                     if (isset($origCritical)) {
@@ -728,10 +735,10 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                 unset($ext);
             }
         } else {
-            $this->crl['tbsCertList']['crlExtensions'] = [];
+            $this->constructed['tbsCertList']['crlExtensions'] = [];
         }
 
-        $this->crl['tbsCertList']['crlExtensions'][] = [
+        $this->constructed['tbsCertList']['crlExtensions'][] = [
             'extnId' => $name,
             'critical' => $critical,
             'extnValue' => $value,
@@ -752,7 +759,7 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         }
         $origCritical = $critical;
         $critical ??= self::getExtensionCriticalValue($name);
-        $revoked = &$this->crl['tbsCertList']['revokedCertificates'][$idx];
+        $revoked = &$this->constructed['tbsCertList']['revokedCertificates'][$idx];
         if (!isset($revoked['crlEntryExtensions'])) {
             $revoked['crlEntryExtensions'][] = [
                 'extnId' => $name,
@@ -779,44 +786,7 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         ];
     }
 
-    public function count(): int
-    {
-        return is_array($this->crl) ? count($this->crl) : $this->crl->count();
-    }
-
-    public function rewind(): void
-    {
-        $this->compile();
-        $this->crl->rewind();
-    }
-
-    public function current(): mixed
-    {
-        $this->compile();
-        return $this->crl->current();
-    }
-
-    public function key(): mixed
-    {
-        $this->compile();
-        return $this->crl->key();
-    }
-
-    public function next(): void
-    {
-        $this->compile();
-        $this->crl->next();
-    }
-
-    public function valid(): bool
-    {
-        $this->compile();
-        return $this->crl->valid();
-    }
-
     /**
-     * Validate a signature
-     *
      * Returns true if the signature is verified, false if it is not correct or on error
      *
      * The behavior of this function is inspired by {@link http://php.net/openssl-verify openssl_verify}.
@@ -836,20 +806,9 @@ class CRL implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $this->compile();
         return self::validateSignatureHelper(
             $signingCert->getPublicKey(),
-            $this->crl['signatureAlgorithm']['algorithm'],
-            $this->crl['signature'],
-            $this->crl['tbsCertList']->getEncoded()
+            $this->constructed['signatureAlgorithm']['algorithm'],
+            $this->constructed['signature'],
+            $this->constructed['tbsCertList']->getEncoded()
         );
-    }
-
-    public function getEncoded(): string
-    {
-        $this->compile();
-        return $this->crl->getEncoded();
-    }
-
-    public function enableHideFullDecode(): void
-    {
-        $this->hideFullDecode = true;
     }
 }

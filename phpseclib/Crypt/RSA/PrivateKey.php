@@ -19,6 +19,16 @@ use phpseclib4\File\Common\Signable;
 use phpseclib4\File\CSR;
 use phpseclib4\Math\BigInteger;
 
+use function chr;
+use function count;
+use function hash_equals;
+use function ord;
+use function random_bytes;
+use function str_repeat;
+use function strlen;
+use function strpos;
+use function substr;
+
 /**
  * RSA Private Key
  *
@@ -49,14 +59,9 @@ final class PrivateKey extends RSA implements Common\PrivateKey
      */
     protected array $coefficients;
 
-    /**
-     * Private Exponent
-     */
     protected BigInteger $privateExponent;
 
     /**
-     * RSADP
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-5.1.2 RFC3447#section-5.1.2}.
      */
     private function rsadp(BigInteger $c): BigInteger
@@ -68,8 +73,6 @@ final class PrivateKey extends RSA implements Common\PrivateKey
     }
 
     /**
-     * RSASP1
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-5.2.1 RFC3447#section-5.2.1}.
      */
     private function rsasp1(BigInteger $m): BigInteger
@@ -80,10 +83,7 @@ final class PrivateKey extends RSA implements Common\PrivateKey
         return $this->exponentiate($m);
     }
 
-    /**
-     * Exponentiate
-     */
-    protected function exponentiate(BigInteger $x): BigInteger
+    private function exponentiate(BigInteger $x): BigInteger
     {
         switch (true) {
             case empty($this->primes):
@@ -97,7 +97,7 @@ final class PrivateKey extends RSA implements Common\PrivateKey
 
         $num_primes = count($this->primes);
 
-        if (!static::$enableBlinding) {
+        if (!self::$enableBlinding) {
             $m_i = [
                 1 => $x->modPow($this->exponents[1], $this->primes[1]),
                 2 => $x->modPow($this->exponents[2], $this->primes[2]),
@@ -174,8 +174,6 @@ final class PrivateKey extends RSA implements Common\PrivateKey
     }
 
     /**
-     * EMSA-PSS-ENCODE
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-9.1.1 RFC3447#section-9.1.1}.
      */
     private function emsa_pss_encode(string $m, int $emBits): string
@@ -183,7 +181,7 @@ final class PrivateKey extends RSA implements Common\PrivateKey
         // if $m is larger than two million terrabytes and you're using sha1, PKCS#1 suggests a "Label too long" error
         // be output.
 
-        $emLen = ($emBits + 1) >> 3; // ie. ceil($emBits / 8)
+        $emLen = ($emBits + 7) >> 3; // ie. ceil($emBits / 8)
         $sLen = $this->sLen ?? $this->hLen;
 
         $mHash = $this->hash->hash($m);
@@ -198,37 +196,31 @@ final class PrivateKey extends RSA implements Common\PrivateKey
         $db = $ps . chr(1) . $salt;
         $dbMask = $this->mgf1($h, $emLen - $this->hLen - 1); // ie. stlren($db)
         $maskedDB = $db ^ $dbMask;
-        $maskedDB[0] = ~chr(256 - (1 << ($emBits & 7))) & $maskedDB[0];
-        $em = $maskedDB . $h . chr(0xBC);
+        $maskedDB[0] = chr(0xFF >> (8 * $emLen - $emBits)) & $maskedDB[0];
 
-        return $em;
+        return $maskedDB . $h . chr(0xBC);
     }
 
     /**
-     * RSASSA-PSS-SIGN
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-8.1.1 RFC3447#section-8.1.1}.
      */
     private function rsassa_pss_sign(string $m): string
     {
         // EMSA-PSS encoding
 
-        $em = $this->emsa_pss_encode($m, 8 * $this->k - 1);
+        $em = $this->emsa_pss_encode($m, strlen($this->modulus->toBits()) - 1);
 
         // RSA signature
 
         $m = $this->os2ip($em);
         $s = $this->rsasp1($m);
-        $s = $this->i2osp($s, $this->k);
 
         // Output the signature S
 
-        return $s;
+        return $this->i2osp($s, $this->k);
     }
 
     /**
-     * RSASSA-PKCS1-V1_5-SIGN
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-8.2.1 RFC3447#section-8.2.1}.
      */
     private function rsassa_pkcs1_v1_5_sign(string $m): string
@@ -247,11 +239,10 @@ final class PrivateKey extends RSA implements Common\PrivateKey
 
         $m = $this->os2ip($em);
         $s = $this->rsasp1($m);
-        $s = $this->i2osp($s, $this->k);
 
         // Output the signature S
 
-        return $s;
+        return $this->i2osp($s, $this->k);
     }
 
     /**
@@ -292,15 +283,13 @@ final class PrivateKey extends RSA implements Common\PrivateKey
     }
 
     /**
-     * RSAES-PKCS1-V1_5-DECRYPT
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-7.2.2 RFC3447#section-7.2.2}.
      */
     private function rsaes_pkcs1_v1_5_decrypt(string $c): string
     {
         // Length checking
 
-        if (strlen($c) != $this->k) { // or if k < 11
+        if (strlen($c) !== $this->k) { // or if k < 11
             throw new KeyConstraintException('Ciphertext representative too long');
         }
 
@@ -314,20 +303,16 @@ final class PrivateKey extends RSA implements Common\PrivateKey
 
         // PS starts at offset 2 and needs at least 8 octets, and (int) turns a missing separator into 0
         $separator = (int) strpos($em, chr(0), 2);
-        if ((ord($em[0]) != 0) | (ord($em[1]) != 2) | ($separator < 10)) {
+        if ((ord($em[0]) !== 0) | (ord($em[1]) !== 2) | ($separator < 10)) {
             throw new BadDecryptionException('Decryption error');
         }
 
-        $m = substr($em, $separator + 1);
-
         // Output M
 
-        return $m;
+        return substr($em, $separator + 1);
     }
 
     /**
-     * RSAES-OAEP-DECRYPT
-     *
      * See {@link http://tools.ietf.org/html/rfc3447#section-7.1.2 RFC3447#section-7.1.2}.  The fact that the error
      * messages aren't distinguishable from one another hinders debugging, but, to quote from RFC3447#section-7.1.2:
      *
@@ -346,7 +331,7 @@ final class PrivateKey extends RSA implements Common\PrivateKey
         // if $l is larger than two million terrabytes and you're using sha1, PKCS#1 suggests a "Label too long" error
         // be output.
 
-        if (strlen($c) != $this->k || $this->k < 2 * $this->hLen + 2) {
+        if (strlen($c) !== $this->k || $this->k < 2 * $this->hLen + 2) {
             throw new KeyConstraintException('Ciphertext representative too long');
         }
 
@@ -359,7 +344,6 @@ final class PrivateKey extends RSA implements Common\PrivateKey
         // EME-OAEP decoding
 
         $lHash = $this->hash->hash($this->label);
-        //$y = ord($em[0]);
         $maskedSeed = substr($em, 1, $this->hLen);
         $maskedDB = substr($em, $this->hLen + 1);
         $seedMask = $this->mgf1($maskedDB, $this->hLen);

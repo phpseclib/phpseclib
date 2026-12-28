@@ -17,13 +17,13 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt\EC\Curves;
 
-//use phpseclib4\Crypt\EC\BaseCurves\Prime;
 use phpseclib4\Crypt\EC\BaseCurves\KoblitzPrime;
 use phpseclib4\Math\BigInteger;
 
-//class secp256k1 extends Prime
 class secp256k1 extends KoblitzPrime
 {
+    public const PARAMS_SHA1 = '190269b841ec68e90cc6be2a7e460a164af58540';
+
     public function __construct()
     {
         $this->setModulo(new BigInteger('FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2F', 16));

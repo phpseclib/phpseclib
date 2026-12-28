@@ -27,6 +27,20 @@ use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Math\{BigInteger, BinaryField};
 use phpseclib4\Math\Common\FiniteField\Integer as Base;
 
+use function chr;
+use function decbin;
+use function ltrim;
+use function max;
+use function ord;
+use function pack;
+use function str_pad;
+use function str_repeat;
+use function strcmp;
+use function strlen;
+use function strrev;
+use function substr;
+use function unpack;
+
 /**
  * Binary Finite Fields
  *
@@ -77,9 +91,6 @@ class Integer extends Base
      */
     protected static array $reduce = [];
 
-    /**
-     * Default constructor
-     */
     public function __construct(int $instanceID, string $num = '')
     {
         $this->instanceID = $instanceID;
@@ -139,7 +150,7 @@ class Integer extends Base
      */
     private static function checkInstance(self $x, self $y): void
     {
-        if ($x->instanceID != $y->instanceID) {
+        if ($x->instanceID !== $y->instanceID) {
             throw new InvalidArgumentException('The instances of the two BinaryField\Integer objects do not match');
         }
     }
@@ -151,7 +162,7 @@ class Integer extends Base
     {
         self::checkInstance($this, $x);
 
-        return $this->value == $x->value;
+        return $this->value === $x->value;
     }
 
     /**
@@ -227,7 +238,7 @@ class Integer extends Base
         $precomputed = [ltrim($x, "\0")];
         $x = strrev(BinaryField::base256ToBase2($x));
         $y = strrev(BinaryField::base256ToBase2($y));
-        if (strlen($x) == strlen($y)) {
+        if (strlen($x) === strlen($y)) {
             $length = strlen($x);
         } else {
             $length = max(strlen($x), strlen($y));
@@ -262,7 +273,7 @@ class Integer extends Base
      */
     private static function polynomialMultiply(string $x, string $y): string
     {
-        if (strlen($x) == strlen($y)) {
+        if (strlen($x) === strlen($y)) {
             $length = strlen($x);
         } else {
             $length = max(strlen($x), strlen($y));
@@ -271,11 +282,11 @@ class Integer extends Base
         }
 
         switch (true) {
-            case PHP_INT_SIZE == 8 && $length <= 4:
+            case PHP_INT_SIZE === 8 && $length <= 4:
                 return $length != 4 ?
                     self::subMultiply(str_pad($x, 4, "\0", STR_PAD_LEFT), str_pad($y, 4, "\0", STR_PAD_LEFT)) :
                     self::subMultiply($x, $y);
-            case PHP_INT_SIZE == 4 || $length > 32:
+            case PHP_INT_SIZE === 4 || $length > 32:
                 return self::regularPolynomialMultiply($x, $y);
         }
 
@@ -354,7 +365,7 @@ class Integer extends Base
     /**
      * Adds three numbers
      */
-    private static function subAdd3(string $x, string $y, $z): string
+    private static function subAdd3(string $x, string $y, string $z): string
     {
         $length = max(strlen($x), strlen($y), strlen($z));
         $x = str_pad($x, $length, "\0", STR_PAD_LEFT);
@@ -404,7 +415,7 @@ class Integer extends Base
         $remainder0 = static::$modulo[$this->instanceID];
         $remainder1 = $this->value;
 
-        if ($remainder1 == '') {
+        if ($remainder1 === '') {
             return new static($this->instanceID);
         }
 
@@ -441,8 +452,6 @@ class Integer extends Base
     }
 
     /**
-     * Negate
-     *
      * A negative number can be written as 0-12. With modulos, 0 is the same thing as the modulo
      * so 0-12 is the same thing as modulo-12
      */
@@ -482,7 +491,6 @@ class Integer extends Base
      */
     public function toBits(): string
     {
-        //return str_pad(BinaryField::base256ToBase2($this->value), strlen(static::$modulo[$this->instanceID]), '0', STR_PAD_LEFT);
         return BinaryField::base256ToBase2($this->value);
     }
 

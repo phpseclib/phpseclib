@@ -26,6 +26,10 @@ abstract class Classic extends Base
 {
     /**
      * Regular Division
+     *
+     * @param list<int> $x
+     * @param list<int> $n
+     * @return list<int>
      */
     protected static function reduce(array $x, array $n, string $class): array
     {

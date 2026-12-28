@@ -16,8 +16,6 @@ declare(strict_types=1);
 namespace phpseclib4\Exception;
 
 /**
- * CharacterConversionException
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 class CharacterConversionException extends UnexpectedValueException

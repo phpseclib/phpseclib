@@ -35,6 +35,28 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1\OIDs\Curves;
 use phpseclib4\Math\BigInteger;
+use phpseclib4\Math\BinaryField\Integer as BinaryInteger;
+use phpseclib4\Math\Common\FiniteField\Integer;
+use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
+
+use function array_keys;
+use function array_pop;
+use function array_shift;
+use function chr;
+use function class_exists;
+use function count;
+use function function_exists;
+use function ltrim;
+use function openssl_error_string;
+use function openssl_pkey_get_details;
+use function openssl_pkey_get_private;
+use function ord;
+use function preg_match;
+use function sha1;
+use function sodium_crypto_box_publickey_from_secretkey;
+use function str_pad;
+use function strlen;
+use function strrev;
 
 /**
  * Generic EC Key Parsing Helper functions
@@ -43,18 +65,12 @@ use phpseclib4\Math\BigInteger;
  */
 trait Common
 {
-    /**
-     * Use Named Curves
-     */
     private static bool $useNamedCurves = true;
 
     private static bool $oidsLoaded = false;
 
-    private static ?BaseCurve $implicitCurve;
+    private static ?BaseCurve $implicitCurve = null;
 
-    /**
-     * Initialize static variables
-     */
     private static function initialize_static_variables(): void
     {
         if (!self::$oidsLoaded) {
@@ -76,8 +92,21 @@ trait Common
     }
 
     /**
-     * Returns an instance of \phpseclib4\Crypt\EC\BaseCurves\Base based
+     * Returns an instance of BaseCurve based
      * on the curve parameters
+     *
+     * @param array{
+     *     namedCurve?: ASN1\Types\OID|string,
+     *     implicitCurve?: ASN1\Types\ExplicitNull,
+     *     specifiedCurve?: array{
+     *         version: ASN1\Types\Integer,
+     *         fieldID: array{fieldType: ASN1\Types\OID, parameters?: ASN1\Element|ASN1\Types\BaseType},
+     *         curve: array{a: ASN1\Types\OctetString, b: ASN1\Types\OctetString, seed?: ASN1\Types\BitString},
+     *         base: ASN1\Types\OctetString,
+     *         order: ASN1\Types\Integer,
+     *         ...
+     *     },
+     * } $params
      */
     protected static function loadCurveByParam(array $params): BaseCurve
     {
@@ -112,9 +141,12 @@ trait Common
                         new BigInteger((string) $data['curve']['b'], 256)
                     );
                     $point = self::extractPoint("\0" . $data['base'], $curve);
+                    if ($point === []) {
+                        throw new UnexpectedValueException('The base point is the point at infinity');
+                    }
                     $curve->setBasePoint(...$point);
                     $curve->setOrder($data['order']);
-                    return $curve;
+                    return self::identifyCurve($curve);
                 case 'characteristic-two-field':
                     $curve = new BinaryCurve();
                     $params = ASN1::decodeBER($data['fieldID']['parameters']->value);
@@ -135,20 +167,43 @@ trait Common
                     // BinaryField rejects degrees larger than 571 so this is only needed for the order
                     $curve->setModulo(...$modulo);
                     self::checkCurveSize($modulo[0], $data['order']);
-                    //$len = ceil($modulo[0] / 8);
                     $curve->setCoefficients(
                         Strings::bin2hex((string) $data['curve']['a']),
                         Strings::bin2hex((string) $data['curve']['b'])
                     );
                     $point = self::extractPoint("\0" . $data['base'], $curve);
+                    if ($point === []) {
+                        throw new UnexpectedValueException('The base point is the point at infinity');
+                    }
                     $curve->setBasePoint(...$point);
                     $curve->setOrder($data['order']);
-                    return $curve;
+                    return self::identifyCurve($curve);
                 default:
                     throw new UnsupportedCurveException('Field Type of ' . $data['fieldID']['fieldType'] . ' is not supported');
             }
         }
         throw new UnexpectedValueException('No valid parameters are present');
+    }
+
+    /**
+     * Returns the named curve that has the same parameters as a specified curve
+     *
+     * If there isn't one the specified curve is returned
+     */
+    private static function identifyCurve(BaseCurve $curve): BaseCurve
+    {
+        $hash = sha1(self::encodeParameters($curve, false, ['namedCurve' => false]));
+        foreach (array_keys(Curves::OIDs) as $name) {
+            $class = '\phpseclib4\Crypt\EC\Curves\\' . $name;
+            if ((new \ReflectionClass($class))->isFinal()) {
+                continue;
+            }
+            if ($class::PARAMS_SHA1 === $hash) {
+                return new $class();
+            }
+        }
+
+        return $curve;
     }
 
     /**
@@ -181,6 +236,11 @@ trait Common
      * Extract points from a string
      *
      * Supports both compressed and uncompressed points
+     *
+     * @return ($curve is Montgomery ? array{BigInteger} : array{}|array{
+     *     BinaryInteger|PrimeInteger,
+     *     BinaryInteger|PrimeInteger,
+     * })
      */
     public static function extractPoint(string $str, BaseCurve $curve): array
     {
@@ -211,25 +271,25 @@ trait Common
 
         // the first byte of a bit string represents the number of bits in the last byte that are to be ignored but,
         // currently, bit strings wanting a non-zero amount of bits trimmed are not supported
-        if (($val = Strings::shift($str)) != "\0") {
+        if (($val = Strings::shift($str)) !== "\0") {
             throw new UnexpectedValueException('extractPoint expects the first byte to be null - not ' . Strings::bin2hex($val));
         }
-        if ($str == "\0") {
+        if ($str === "\0") {
             return [];
         }
 
         $keylen = strlen($str);
         $order = $curve->getLengthInBytes();
         // point compression is being used
-        if ($keylen == $order + 1) {
+        if ($keylen === $order + 1) {
             return $curve->derivePoint($str); // @phpstan-ignore method.notFound (Earlier family checks leave Prime/Binary implementations, which provide derivePoint().)
         }
 
         // point compression is not being used
-        if ($keylen == 2 * $order + 1) {
+        if ($keylen === 2 * $order + 1) {
             preg_match("#(.)(.{{$order}})(.{{$order}})#s", $str, $matches);
             [, $w, $x, $y] = $matches;
-            if ($w != "\4") {
+            if ($w !== "\4") {
                 throw new UnexpectedValueException('The first byte of an uncompressed point should be 04 - not ' . Strings::bin2hex($val));
             }
             $point = [
@@ -248,8 +308,16 @@ trait Common
     }
 
     /**
-     * Encode Parameters
-     *
+     * @param array{namedCurve?: bool, ...} $options
+     * @return string|array{namedCurve: string}|array{
+     *     specifiedCurve: array{
+     *         version: string,
+     *         fieldID: array{fieldType: string, parameters: ASN1\Element|BigInteger},
+     *         curve: array{a: string, b: string},
+     *         base: string,
+     *         order: BigInteger,
+     *     },
+     * }
      * @todo Maybe at some point this could be moved to __toString() for each of the curves?
      */
     private static function encodeParameters(BaseCurve $curve, bool $returnArray = false, array $options = []): string|array
@@ -258,82 +326,14 @@ trait Common
 
         $reflect = new \ReflectionClass($curve);
         $name = $reflect->getShortName();
-        if ($useNamedCurves) {
-            if (isset(Curves::OIDs[$name])) {
-                if ($reflect->isFinal()) {
-                    $reflect = $reflect->getParentClass();
-                    $name = $reflect->getShortName();
-                }
-                return $returnArray ?
-                    ['namedCurve' => $name] :
-                    ASN1::encodeDER(['namedCurve' => $name], Maps\ECParameters::MAP);
+        if ($useNamedCurves && isset(Curves::OIDs[$name])) {
+            if ($reflect->isFinal()) {
+                $reflect = $reflect->getParentClass();
+                $name = $reflect->getShortName();
             }
-            foreach (new \DirectoryIterator(__DIR__ . '/../../Curves/') as $file) {
-                if ($file->getExtension() != 'php') {
-                    continue;
-                }
-                $testName = $file->getBasename('.php');
-                $class = 'phpseclib4\Crypt\EC\Curves\\' . $testName;
-                $reflect = new \ReflectionClass($class);
-                if ($reflect->isFinal()) {
-                    continue;
-                }
-                $candidate = new $class();
-                switch ($name) {
-                    case 'Prime':
-                        if (!$candidate instanceof PrimeCurve) {
-                            break;
-                        }
-                        if (!$candidate->getModulo()->equals($curve->getModulo())) { // @phpstan-ignore method.notFound (BI-014: internal specified-curve decoding supplies the built-in Prime class here, which defines getModulo().)
-                            break;
-                        }
-                        if ($candidate->getA()->toBytes() != $curve->getA()->toBytes()) { // @phpstan-ignore method.notFound (BI-014: internal specified-curve decoding supplies the built-in Prime class here, which defines getA().)
-                            break;
-                        }
-                        if ($candidate->getB()->toBytes() != $curve->getB()->toBytes()) { // @phpstan-ignore method.notFound (BI-014: internal specified-curve decoding supplies the built-in Prime class here, which defines getB().)
-                            break;
-                        }
-
-                        [$candidateX, $candidateY] = $candidate->getBasePoint();
-                        [$curveX, $curveY] = $curve->getBasePoint();
-                        if ($candidateX->toBytes() != $curveX->toBytes()) {
-                            break;
-                        }
-                        if ($candidateY->toBytes() != $curveY->toBytes()) {
-                            break;
-                        }
-
-                        return $returnArray ?
-                            ['namedCurve' => $testName] :
-                            ASN1::encodeDER(['namedCurve' => $testName], Maps\ECParameters::MAP);
-                    case 'Binary':
-                        if (!$candidate instanceof BinaryCurve) {
-                            break;
-                        }
-                        if ($candidate->getModulo() != $curve->getModulo()) { // @phpstan-ignore method.notFound (BI-014: internal specified-curve decoding supplies the built-in Binary class here, which defines getModulo().)
-                            break;
-                        }
-                        if ($candidate->getA()->toBytes() != $curve->getA()->toBytes()) { // @phpstan-ignore method.notFound (BI-014: internal specified-curve decoding supplies the built-in Binary class here, which defines getA().)
-                            break;
-                        }
-                        if ($candidate->getB()->toBytes() != $curve->getB()->toBytes()) { // @phpstan-ignore method.notFound (BI-014: internal specified-curve decoding supplies the built-in Binary class here, which defines getB().)
-                            break;
-                        }
-
-                        [$candidateX, $candidateY] = $candidate->getBasePoint();
-                        [$curveX, $curveY] = $curve->getBasePoint();
-                        if ($candidateX->toBytes() != $curveX->toBytes()) {
-                            break;
-                        }
-                        if ($candidateY->toBytes() != $curveY->toBytes()) {
-                            break;
-                        }
-
-                        return $returnArray ?
-                            ['namedCurve' => $testName] :
-                            ASN1::encodeDER(['namedCurve' => $testName], Maps\ECParameters::MAP);
-                }
-            }
+            return $returnArray ?
+                ['namedCurve' => $name] :
+                ASN1::encodeDER(['namedCurve' => $name], Maps\ECParameters::MAP);
         }
 
         $order = $curve->getOrder();
@@ -432,7 +432,7 @@ trait Common
 
     /**
      * @param array{curve: BaseCurve, dA: BigInteger} $components
-     * @return array{\phpseclib4\Math\PrimeField\Integer}
+     * @return array{Integer}
      */
     private static function deriveMontgomeryPublicKey(#[\SensitiveParameter] array $components): array
     {
@@ -452,14 +452,15 @@ trait Common
         }
 
         if ($useLibsodium) {
-            //$r = pack('H*', '0900000000000000000000000000000000000000000000000000000000000000');
-            //$QA = sodium_crypto_scalarmult($dA->toBytes(), $r);
+            // this is equivalent to multiplying the base point (9) by the private key:
+            // $r = pack('H*', '0900000000000000000000000000000000000000000000000000000000000000');
+            // $QA = sodium_crypto_scalarmult(str_pad($dA->toBytes(), 32, chr(0), STR_PAD_LEFT), $r);
             $QA = sodium_crypto_box_publickey_from_secretkey(str_pad($dA->toBytes(), 32, chr(0), STR_PAD_LEFT));
-            return [$components['curve']->convertInteger(new BigInteger(strrev($QA), 256))]; // @phpstan-ignore return.type (fixed callers use Curve25519/Curve448; Base::convertInteger() exposes only the common integer type)
+            return [$components['curve']->convertInteger(new BigInteger(strrev($QA), 256))];
         }
 
         $useOpenSSL = !isset($forcedEngine) && function_exists('openssl_pkey_get_private');
-        if ($forcedEngine == 'OpenSSL') {
+        if ($forcedEngine === 'OpenSSL') {
             $useOpenSSL = true;
             if (!function_exists('openssl_pkey_get_private')) {
                 throw new BadConfigurationException('Engine OpenSSL is forced but is not available');
@@ -474,7 +475,7 @@ trait Common
                 return isset($details[$index]['pub_key']) ?
                     [$curve->convertInteger(new BigInteger(strrev($details[$index]['pub_key']), 256))] :
                     PKCS8::load($details['key'])['QA'];
-            } elseif ($forcedEngine == 'OpenSSL') {
+            } elseif ($forcedEngine === 'OpenSSL') {
                 throw new BadConfigurationException('Engine OpenSSL is forced but was unable to derive the public key because of ' . openssl_error_string());
             }
         }
@@ -483,8 +484,6 @@ trait Common
     }
 
     /**
-     * Use Specified Curve
-     *
      * A specified curve has all the coefficients, the base points, etc, explicitly included.
      * A specified curve is a more verbose way of representing a curve
      */
@@ -494,8 +493,6 @@ trait Common
     }
 
     /**
-     * Use Named Curve
-     *
      * A named curve does not include any parameters. It is up to the EC parameters to
      * know what the coefficients, the base points, etc, are from the name of the curve.
      * A named curve is a more concise way of representing a curve

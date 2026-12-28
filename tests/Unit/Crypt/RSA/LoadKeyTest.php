@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\RSA;
 
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Crypt\RC2;
 use phpseclib4\Crypt\RSA;
@@ -25,6 +26,7 @@ use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Exception\KeyConstraintException;
 use phpseclib4\Exception\PasswordNeededException;
 use phpseclib4\Exception\ResourceLimitException;
+use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Exception\UnsupportedValueException;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Element;
@@ -33,7 +35,23 @@ use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
-class LoadKeyTest extends PhpseclibTestCase
+use function base64_decode;
+use function base64_encode;
+use function chunk_split;
+use function function_exists;
+use function hex2bin;
+use function intdiv;
+use function mb_convert_encoding;
+use function microtime;
+use function pack;
+use function preg_replace;
+use function random_bytes;
+use function str_repeat;
+use function str_replace;
+use function strlen;
+use function strtolower;
+
+final class LoadKeyTest extends PhpseclibTestCase
 {
     public static function setUpBeforeClass(): void
     {
@@ -51,6 +69,9 @@ class LoadKeyTest extends PhpseclibTestCase
         parent::tearDown();
     }
 
+    /**
+     * @return list<array{string}>
+     */
     public static function getGarbageStrings(): array
     {
         return [
@@ -80,8 +101,8 @@ class LoadKeyTest extends PhpseclibTestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('getGarbageStrings')]
-    public function testBadKey($key): void
+    #[DataProvider('getGarbageStrings')]
+    public function testBadKey(string $key): void
     {
         $this->expectException(NoKeyLoadedException::class);
         PublicKeyLoader::load($key);
@@ -436,7 +457,7 @@ Ao8eayMp6FcvNucIpUndo1X8dKMv3Y26ZQIDAQAB
      * make phpseclib generated XML keys be unsigned. this may need to be reverted
      * if it is later learned that XML keys are, in fact, supposed to be signed
      */
-    #[\PHPUnit\Framework\Attributes\Group('github468')]
+    #[Group('github468')]
     public function testUnsignedXML(): void
     {
         $key = '<RSAKeyValue>
@@ -450,7 +471,7 @@ Ao8eayMp6FcvNucIpUndo1X8dKMv3Y26ZQIDAQAB
         $this->assertSame(strtolower(preg_replace('#\s#', '', $key)), strtolower(preg_replace('#\s#', '', $newkey)));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github468')]
+    #[Group('github468')]
     public function testSignedPKCS1(): void
     {
         $key = '-----BEGIN PUBLIC KEY-----
@@ -466,7 +487,7 @@ JWrQdxx/WNN+ABG426rgYYbeGcIlWLZCw6Bx/1HtN5ef6nVEoiGNChYKIRB4QFOi
         $this->assertSame(preg_replace('#\s#', '', $key), preg_replace('#\s#', '', $newkey));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github861')]
+    #[Group('github861')]
     public function testPKCS8Only(): void
     {
         $key = '-----BEGIN PRIVATE KEY-----
@@ -614,7 +635,7 @@ ILaEujU=
         $this->assertGreaterThanOrEqual(1, strlen("$rsa"));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github980')]
+    #[Group('github980')]
     public function testZeroComponents(): void
     {
         $key = '-----BEGIN RSA PRIVATE KEY-----
@@ -637,7 +658,7 @@ AAIBAAIBAAIBAAIBAA==
         );
     }
 
-    public function pkcs8tester($key, $pass): void
+    public function pkcs8tester(string $key, string $pass): void
     {
         $rsa = PublicKeyLoader::load($key, $pass);
         $this->assertInstanceOf(PrivateKey::class, $rsa);
@@ -1047,6 +1068,19 @@ OFLPBrLe4Hw=
         $this->assertInstanceOf(PrivateKey::class, $rsa);
     }
 
+    public function testXMLDoctype(): void
+    {
+        $key = '<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE RSAKeyValue [<!ENTITY n "AKoYq6Q7UN7vOFmPr4fSq2NORXHBMKm8p7h4JnQU+quLRxvYll9cn8OBhIXq9SnCYkbzBVBkqN4ZyMM4vlSWy66wWdwLNYFDtEo1RJ6yZBExIaRVvX/eP6yRnpS1b7m7T2Uc2yPq1DnWzVI+sIGR51s1/ROnQZswkPJHh71PThln">]>
+<RSAKeyValue>
+  <Modulus>&n;</Modulus>
+  <Exponent>AQAB</Exponent>
+</RSAKeyValue>';
+
+        $this->expectException(NoKeyLoadedException::class);
+        PublicKeyLoader::load($key);
+    }
+
     public function testPSS(): void
     {
         $key = '-----BEGIN PRIVATE KEY-----
@@ -1214,7 +1248,7 @@ n9dyFZYXxil/cgFG/PDMnuXy1Wcl8hb8iwQag4Y7ohiLXVTJa/0BAgMBAAE=
         $this->assertIsString($result);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1579')]
+    #[Group('github1579')]
     public function testNakedPKCS1PublicKey(): void
     {
         $key = '3082020a0282020100d595c09fbc635612b3ef6a0067d74cb76fa9af62a9272400c2a896f1335b920b88a9accaffe915e38542d296c1a559a586223521da8977030888a8d076910f59489a3a4a10bf950bf2b83278810e4c3bfc027b6b6cb75736cfaabaa83de15c619b8e9f65a60f4cfeba11fb5bf5e93abff68468695948b1843e2e09504281651475f7eff1c30fcb17026f13f04109fc930e489c14a1ef80ec51be6bb73f1679d258c2db535b04f4be82790ac01b4b0e9cb68a9bb5afab4363b5f33ff143ef13d1b2a292a72881d68d765a6c1fc981da0a2644ed284607d19f39802b3967bf9308da1f6515b59a2b0a1c57c14d661a62672f3b9453f931b62c446267d912c0987b7fb4c4fe085e3573ddfd9761ec2c035fa560c6c98343e9d448667b724a919780be2fd8666115d8a75b29e6c1e216cd73a693192f551f72fdf9eac0bb5bda83b11b5159151419249915e6006e6018bc1cda20960d4f1c7df7d401afd322656b4f0810348b8d20d506b08dd8752a0a721efa750b785fb2cb40930d33dd70bd8ad83883470851bd664c648da3f102545f1c54fa803cea5ba3edb51c3b894bd8fbd48d4ed97c251b3eed1d4e636d487a711d3859946acc14f808d777bcc3c5594ac2cd7dcf278ef4e7d3badea740f757a0669f213dadf46e9ff0eeb10720af086ce29e27e0ca2a639f4f3c5825ea5e2774bb3e722ce40e7cf6e2075857797c13d2d50203010001';
@@ -1222,7 +1256,7 @@ n9dyFZYXxil/cgFG/PDMnuXy1Wcl8hb8iwQag4Y7ohiLXVTJa/0BAgMBAAE=
         $this->assertInstanceOf(PublicKey::class, $key);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1711')]
+    #[Group('github1711')]
     public function testRawPrivateKey(): void
     {
         $key = RSA::createKey(512);
@@ -1360,9 +1394,66 @@ Private-MAC: d26baf87446604974287b682ed9e0c00ce54e460e1cb719953a81291147b3c59
         }
     }
 
+    public function testPuTTYV3ExpensiveArgon2(): void
+    {
+        if (!function_exists('sodium_crypto_pwhash')) {
+            self::markTestSkipped('sodium_crypto_pwhash() function is not available.');
+        }
+
+        $key = 'PuTTY-User-Key-File-3: ssh-rsa
+Encryption: aes256-cbc
+Comment: rsa-key-20220216
+Public-Lines: 6
+AAAAB3NzaC1yc2EAAAADAQABAAABAQCJ39DLYw81oZmBMeRze+Plu0p8+kJezer4
+mRpltRoqpZ0yRnyb5k0FtXrDeYL9IyCceOTsse/qks3CtVWQ2q7C2tqyezmk8mDf
+aKXqnaSG3hHZo7vJcy76J7NNB6Mz2BxF9RGvb+sylEKdWOJdgmYC6dzyvpg/0qs6
+yNPQGA5QOOzy2AstxnsujDl16I0GGsjw7ybc5844Hq4VhIQaft2Yd35UqGt5G1hs
+nIZu1cLO/F+8xs+0xEY04FvJRNAoJGlVc8oPx7slU7vF5m22AmBqrhkljbid72OR
+oXpI+4c7zc0dYZBIMoAEIJKTbliQE1WV0lYiXkS9RY3UjUyPLho9
+Key-Derivation: Argon2id
+Argon2-Memory: 8192
+Argon2-Passes: 13
+Argon2-Parallelism: 1
+Argon2-Salt: d9bfa07d14a450a26ada4eb5d30c4dae
+Private-Lines: 14
+L3TUmo97jnxJVYIScxzPIaq19/yNQ5HDQKGSTz4vqUrQR3wXQEyhzxlN2mm5zZtT
+pst7K61P0awtjs4kHUfsKxXh/upv7ndS9u9G7cnnBfP5mjs0wAE2VaghbP4UXprH
+/MQC9Dr13Iuydv5Oih+PLpkvM3DbY5t+nrIWy/29yDLYe/QjLvy346Gz3pnLmCfb
+hbEFfjefdppa+6QZ+qU6ai/NMAM/Q5OxjRlIo1brrKJNvMrbzP7irZ4+Ao2Or/hX
+nb2ZZLY0eUotD8iFuOk2EjjqP9iakag1OHdvdy6EcPzkIObN5YeZGz9/hRDFr9Ml
+xNxdaw5c1BhqU5pm0B0HUDqW5kmYTiugUKQiGr0+1ckliUt6jsb7YImnqJIgL7PS
+vKcqNvz95u4on77gHPl2JdsXxuz6jOkDwc9jvsJCtIMJ8qhAVXGS7WaH2aF9ty7B
+4E+f2yIbsRr0RFCZoTTjTmhtYsVd7DYo0Jftya3Sh/lVO1MLo1z8em0MFJdR683N
+tRDA2lbRPOdKYaiKdyp5bAsl4fqPR1e2GR9ybalPn/XSFDRtDfdMr7hyQboBR7uC
+X3nYsh5OiXakUSr2ST41pP27s8F48590M6xWb9LGFJA+JqmAZ5rxPTxFYjkz27y9
+Yvlq6lvM+XsUREPrxhWrHya4Jyp4WtyVtJXDg626hoZBSEtcOY/mbPfwVFnoU9vz
+V8TI/YU837mUceEJlEQEbT+bFJfh0W5jzAYx2xX6uPnDkodBMK2p6QS3ZKib0NJ7
+W+jQr9TT40H0agZhtAmPKaLGxtgdpUps1CDPV+8Y/pBf28CsI2DjFaOYopZXcW9s
+vCIjXopt4wAKbXiLyb5JXzFfB7CVron48NHB7wzuwvnUoYa/4dbjeEos+1y72xoP
+Private-MAC: d26baf87446604974287b682ed9e0c00ce54e460e1cb719953a81291147b3c59
+';
+
+        $argon2i = str_replace('Key-Derivation: Argon2id', 'Key-Derivation: Argon2i', $key);
+        $tests = [
+            'more than 256MiB of memory' => str_replace('Argon2-Memory: 8192', 'Argon2-Memory: 262145', $key),
+            'more than 16GiB of memory * passes' => str_replace('Argon2-Passes: 13', 'Argon2-Passes: 2049', $key),
+            'too large to be an int' => str_replace('Argon2-Passes: 13', 'Argon2-Passes: 99999999999999999999', $key),
+            'less than 8KiB of memory' => str_replace('Argon2-Memory: 8192', 'Argon2-Memory: 7', $key),
+            'less than 3 passes for Argon2i' => str_replace('Argon2-Passes: 13', 'Argon2-Passes: 2', $argon2i),
+        ];
+        foreach ($tests as $name => $test) {
+            try {
+                PuTTY::load($test, 'demo');
+                $this->fail("$name should have been rejected");
+            } catch (ResourceLimitException | UnexpectedValueException $e) {
+                $this->assertStringContainsString('Argon2', $e->getMessage(), $name);
+            }
+        }
+    }
+
     public function testOpenSSHEncrypted(): void
     {
-        if (PHP_INT_SIZE == 4) {
+        if (PHP_INT_SIZE === 4) {
             self::markTestSkipped('32-bit integers slow OpenSSH encrypted keys down too much');
         }
 
@@ -1495,7 +1586,7 @@ Er4yAw==
         $this->assertTrue($key->verify($plaintext, $sig));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1958')]
+    #[Group('github1958')]
     public function testPKCS8RC2MD5CBC(): void
     {
         // openssl pkcs8 -in private.pem -topk8 -v1 PBE-MD5-RC2-64 -out enckey.pem
@@ -1521,7 +1612,7 @@ NIRifWY=
         $this->pkcs8tester($key, $pass);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1958')]
+    #[Group('github1958')]
     public function testPKCS8DES(): void
     {
         // openssl pkcs8 -in private.pem -topk8 -v2 des -out enckey.pem
@@ -1549,7 +1640,7 @@ vtpiPBM=
         $this->pkcs8tester($key, $pass);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2085')]
+    #[Group('github2085')]
     public function testNegativeModulo(): void
     {
         $key = pack('H*', '3082010902820100A5513062C4CCD2DF578E6C4A84448D4B09E6734113CB133EEFD1F92D427B5981E5824FC619898D414ED5D8D51497985731B5B9720F78802C03D90163D915EABC86437526B4ADCD39E619076B1679114BCEE8194636889620D0CCC1B311FC8D256271D06C2802F25F8F10073DAA046B6F0C7492D93029AB053E5A8E1D87C8D9736082460CAE8B235C2E9DB6CDD932EC4293B694763F8FF8DB8FA4221BDBF0E921E6D8D283728E270761D1D451EBE6A0AE72D2A5DDF3774E91B949EFDA35B6206A00391957520767876800580DF003A6102C993709EDD59AE3E46263BFA125E478950E4890801D51BDF6BA550845018A1C024F24056C064B6A774CF2FD573CDD510203010001');
@@ -1559,7 +1650,7 @@ vtpiPBM=
         $key->encrypt('123');
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2107')]
+    #[Group('github2107')]
     public function testPSSWithoutSaltLen(): void
     {
         $key = '-----BEGIN PRIVATE KEY-----
@@ -1596,7 +1687,7 @@ y8m/iELU++SxNcox
         $this->assertInstanceOf(PrivateKey::class, $key);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2116')]
+    #[Group('github2116')]
     public function testOpenSSHPubKeyWithMultipleSpaces(): void
     {
         $key = 'ssh-rsa      AAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4e' .
@@ -1608,7 +1699,7 @@ y8m/iELU++SxNcox
         $this->assertInstanceOf(PublicKey::class, $rsa);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2116')]
+    #[Group('github2116')]
     public function testOpenSSHPubKeyWithTabs(): void
     {
         $key = "ssh-rsa\tAAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4e" .
@@ -1620,7 +1711,7 @@ y8m/iELU++SxNcox
         $this->assertInstanceOf(PublicKey::class, $rsa);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2137')]
+    #[Group('github2137')]
     public function testOpenSSHPubKeyWithSpacesInComment(): void
     {
         $key = 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAAAgQCqGKukO1De7zhZj6+H0qtjTkVxwTCpvKe4e' .
@@ -1633,7 +1724,7 @@ y8m/iELU++SxNcox
         $this->assertSame('phpseclib generated key', $rsa->getComment());
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2148')]
+    #[Group('github2148')]
     public function testInvalidVersion(): void
     {
         $key = '-----BEGIN RSA PRIVATE KEY-----
@@ -1684,7 +1775,7 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
         PKCS8::requireDER();
         try {
             RSA::loadPrivateKey($str);
-            $this->fail('Key loaded when it shouldn\'t have');
+            $this->fail("Key loaded when it shouldn't have");
         } catch (NoKeyLoadedException) {
         }
         PKCS8::requirePEM();
@@ -1787,7 +1878,7 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
 -----END RSA PRIVATE KEY-----')->withPassword('0');
 
         $formats = ['PKCS1', 'PKCS8'];
-        if (PHP_INT_SIZE == 8) {
+        if (PHP_INT_SIZE === 8) {
             // 32-bit integers slow OpenSSH encrypted keys down too much
             $formats[] = 'OpenSSH';
         }
@@ -1816,13 +1907,16 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
      * Malformed PuTTY keys must be rejected with an \Exception (the type callers catch),
      * never an uncaught \Error such as a TypeError or "Call to a member function on null".
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('malformedPuTTYKeys')]
+    #[DataProvider('malformedPuTTYKeys')]
     public function testMalformedPuTTYKeysThrowException(string $key): void
     {
         $this->expectException(\Exception::class);
         PublicKeyLoader::load($key);
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function malformedPuTTYKeys(): array
     {
         $public = pack('N', 7) . 'ssh-rsa' .
@@ -1838,6 +1932,9 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
         ];
     }
 
+    /**
+     * @return array{n: BigInteger, e: BigInteger}
+     */
     private static function rawKey(int $nBits, int $eBits): array
     {
         return [
@@ -1868,6 +1965,41 @@ v/Ow5T0q5gIJAiEAyS4RaI9YG8EWx/2w0T67ZUVAw8eOMB6BIUg0Xcu+3okCIBOs
     {
         $this->expectException(KeyConstraintException::class);
         RSA::loadFormat('Raw', self::rawKey(2048, 2056));
+    }
+
+    /**
+     * With e = 1 anyone can make signatures that verify. Even exponents and even moduli can't be valid RSA keys.
+     */
+    public function testInvalidExponentsAndModuli(): void
+    {
+        $n = self::rawKey(2048, 24)['n'];
+        $invalid = [
+            'e = 1' => ['n' => $n, 'e' => new BigInteger(1)],
+            'e = 2' => ['n' => $n, 'e' => new BigInteger(2)],
+            'even e' => ['n' => $n, 'e' => new BigInteger(65536)],
+            'even n' => ['n' => $n->add(new BigInteger(1)), 'e' => new BigInteger(65537)],
+        ];
+        foreach ($invalid as $name => $key) {
+            try {
+                RSA::loadFormat('Raw', $key);
+                $this->fail("$name should have been rejected");
+            } catch (KeyConstraintException) {
+            }
+        }
+        $this->assertInstanceOf(PublicKey::class, RSA::loadFormat('Raw', ['n' => $n, 'e' => new BigInteger(3)]));
+        // 0 means that the exponent isn't known (see testZeroComponents) and nothing verifies with it
+        $key = RSA::loadFormat('Raw', ['n' => $n, 'e' => new BigInteger(0)]);
+        $this->assertInstanceOf(PublicKey::class, $key);
+        $this->assertFalse($key->withPadding(RSA::SIGNATURE_PKCS1)->verify('zzz', "\1"));
+    }
+
+    /**
+     * When no key format accepts an array, PublicKeyLoader tries X509 last, which shouldn't emit warnings
+     */
+    public function testInvalidRawKeyWithPublicKeyLoader(): void
+    {
+        $this->expectException(NoKeyLoadedException::class);
+        PublicKeyLoader::load(['n' => self::rawKey(2048, 24)['n'], 'e' => new BigInteger(1)]);
     }
 
     public function testOversizedKeyInOpenSSHFormat(): void
@@ -1927,11 +2059,19 @@ Ao8eayMp6FcvNucIpUndo1X8dKMv3Y26ZQIDAQAB
                 try {
                     PublicKeyLoader::load($key);
                     $this->fail('Key with ' . strlen($suffix) . ' bytes of trailing data should not have loaded');
-                } catch (NoKeyLoadedException $e) {
+                } catch (NoKeyLoadedException) {
                     $this->addToAssertionCount(1);
                 }
             }
         }
+    }
+
+    public function testLoadFormatOfAnotherKeyType(): void
+    {
+        $key = RSA::createKey(1024)->getPublicKey()->toString('PKCS8');
+
+        $this->expectException(NoKeyLoadedException::class);
+        PrivateKey::loadFormat('PKCS8', $key);
     }
 
     public function testOpenSSHPublicKeyCommentWithLineEnding(): void
@@ -2001,5 +2141,15 @@ Ao8eayMp6FcvNucIpUndo1X8dKMv3Y26ZQIDAQAB
             PuTTY::setComment('phpseclib-generated-key');
         }
         $this->assertSame($comment, $rsa->getComment());
+    }
+
+    public function testLoadIgnoresAddedInvisibleFormat(): void
+    {
+        RSA::addFileFormat(InvisibleFormat::class);
+
+        $this->assertInstanceOf(PublicKey::class, RSA::loadFormat('InvisibleFormat', 'invisible'));
+
+        $this->expectException(NoKeyLoadedException::class);
+        RSA::load('invisible');
     }
 }

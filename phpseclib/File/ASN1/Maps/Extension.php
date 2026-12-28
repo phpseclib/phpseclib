@@ -18,8 +18,6 @@ namespace phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1;
 
 /**
- * Extension
- *
  * A certificate using system MUST reject the certificate if it encounters
  * a critical extension it does not recognize; however, a non-critical
  * extension may be ignored if it is not recognized.

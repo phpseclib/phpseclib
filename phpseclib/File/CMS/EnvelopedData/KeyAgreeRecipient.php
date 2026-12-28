@@ -19,19 +19,17 @@ namespace phpseclib4\File\CMS\EnvelopedData;
 
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Constructed, Maps};
+use phpseclib4\File\CMS\EnvelopedData\KeyAgreeRecipient\EncryptedKey;
 
 class KeyAgreeRecipient extends Recipient
 {
     protected static function loadString(string $encoded): Constructed
     {
-        //ASN1::disableCacheInvalidation();
         $decoded = ASN1::decodeBER($encoded);
         $rules = [];
         $rules['keyEncryptionAlgorithm'] = self::mapInAlgoParams(...);
         $rules['recipientEncryptedKeys'] = self::mapInEncryptedKeys(...);
-        $recipient = ASN1::mapConstructed($decoded, Maps\KeyAgreeRecipientInfo::MAP, $rules);
-        //ASN1::enableCacheInvalidation();
-        return $recipient;
+        return ASN1::mapConstructed($decoded, Maps\KeyAgreeRecipientInfo::MAP, $rules);
     }
 
     public static function mapInAlgoParams(Constructed $algorithm): void
@@ -53,48 +51,47 @@ class KeyAgreeRecipient extends Recipient
         ASN1::disableCacheInvalidation();
         try {
             foreach ($keys as $i => $key) {
-                $keys[$i] = new KeyAgreeRecipient\EncryptedKey($key);
+                $keys[$i] = new EncryptedKey($key);
                 $keys[$i]->parent = $keys;
                 $keys[$i]->key = $i;
                 $keys[$i]->depth = $keys->depth + 1;
-                //$keys[$i]->cms = $keys->cms;
-                //$keys[$i]->recipient = $keys->recipient;
             }
         } finally {
             ASN1::enableCacheInvalidation();
         }
     }
 
-    public function toString(): string
+    public function toString(array $options = []): string
     {
-        $recipient = ASN1::encodeDER($this->recipient, Maps\KeyAgreeRecipientInfo::MAP);
-
-        return $recipient;
+        return ASN1::encodeDER($this->constructed, Maps\KeyAgreeRecipientInfo::MAP);
     }
 
-    public function compile(): void
+    protected function compile(): void
     {
-        if (!$this->recipient instanceof Constructed) {
+        if (!$this->constructed instanceof Constructed) {
             $temp = self::load("$this");
-            $this->recipient = $temp->recipient;
+            $this->constructed = $temp->constructed;
             return;
         }
-        if ($this->recipient->hasEncoded()) {
+        if ($this->constructed->hasEncoded()) {
             return;
         }
         $temp = self::load("$this");
         foreach ($temp as $key => $val) {
-            if ($key == 'recipientEncryptedKeys') {
+            if ($key === 'recipientEncryptedKeys') {
                 continue;
             }
-            $this->recipient[$key] = $val;
+            $this->constructed[$key] = $val;
         }
     }
 
+    /**
+     * @return list<KeyAgreeRecipient\EncryptedKey>
+     */
     public function getEncryptedKeys(): array
     {
         $result = [];
-        foreach ($this->recipient['recipientEncryptedKeys'] as $key) {
+        foreach ($this->constructed['recipientEncryptedKeys'] as $key) {
             $result[] = $key;
         }
         return $result;

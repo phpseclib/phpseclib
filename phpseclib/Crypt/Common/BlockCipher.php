@@ -25,14 +25,11 @@ use phpseclib4\Exception\InvalidArgumentException;
  */
 abstract class BlockCipher extends SymmetricKey
 {
-    /**
-     * Default Constructor.
-     */
     public function __construct(string $mode)
     {
         parent::__construct($mode);
 
-        if ($this->mode == self::MODE_STREAM) {
+        if ($this->mode === self::MODE_STREAM) {
             throw new InvalidArgumentException('Block ciphers cannot be ran in stream mode');
         }
     }

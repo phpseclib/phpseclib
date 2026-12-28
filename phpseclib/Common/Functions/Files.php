@@ -17,6 +17,10 @@ namespace phpseclib4\Common\Functions;
 
 use phpseclib4\Exception\FileSystemException;
 
+use function fopen;
+use function restore_error_handler;
+use function set_error_handler;
+
 /**
  * Common File Functions
  *
@@ -31,7 +35,7 @@ abstract class Files
      */
     public static function open(string $filename, string $mode)
     {
-        set_error_handler(function ($errno, $errstr) use ($filename): never {
+        set_error_handler(static function (int $errno, string $errstr) use ($filename): never {
             throw new FileSystemException("Failed to open '$filename': $errstr");
         });
 

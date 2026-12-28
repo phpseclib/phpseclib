@@ -12,9 +12,9 @@ namespace phpseclib4\Tests\Unit\Math\BigInteger;
 
 use phpseclib4\Math\BigInteger;
 
-class DefaultTest extends TestCase
+final class DefaultTest extends TestCase
 {
-    public function getInstance($x = 0, $base = 10): BigInteger
+    public function getInstance(int|string $x = 0, int $base = 10): BigInteger
     {
         return new BigInteger($x, $base);
     }

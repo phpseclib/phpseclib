@@ -21,6 +21,22 @@ use phpseclib4\Exception\{ResourceLimitException, UnsupportedValueException};
 use phpseclib4\Math\BinaryField\Integer;
 use phpseclib4\Math\Common\FiniteField;
 
+use function array_shift;
+use function ceil;
+use function chr;
+use function function_exists;
+use function gmp_import;
+use function gmp_strval;
+use function ltrim;
+use function ord;
+use function rtrim;
+use function str_pad;
+use function str_repeat;
+use function strlen;
+use function strrev;
+use function substr;
+use function substr_replace;
+
 /**
  * Binary Finite Fields
  *
@@ -28,9 +44,6 @@ use phpseclib4\Math\Common\FiniteField;
  */
 class BinaryField extends FiniteField
 {
-    /**
-     * Instance Counter
-     */
     private static int $instanceCounter = 0;
 
     /**
@@ -40,9 +53,6 @@ class BinaryField extends FiniteField
 
     private readonly BigInteger $randomMax;
 
-    /**
-     * Default constructor
-     */
     public function __construct(int ...$indices)
     {
         $m = array_shift($indices);
@@ -74,7 +84,7 @@ class BinaryField extends FiniteField
         $mStart = 2 * $m - 2;
         $t = (int) ceil($m / 8);
         $finalMask = chr((1 << ($m % 8)) - 1);
-        if ($finalMask == "\0") {
+        if ($finalMask === "\0") {
             $finalMask = "\xFF";
         }
         $bitLen = $mStart + 1;
@@ -114,7 +124,7 @@ class BinaryField extends FiniteField
                 }
             }
             $c = substr($c, -$t);
-            if (strlen($c) == $t) {
+            if (strlen($c) === $t) {
                 $c[0] = $c[0] & $finalMask;
             }
             return ltrim($c, "\0");

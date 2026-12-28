@@ -16,8 +16,6 @@ declare(strict_types=1);
 namespace phpseclib4\Exception;
 
 /**
- * ExcessivelyDeepDataException
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 class ExcessivelyDeepDataException extends ResourceLimitException

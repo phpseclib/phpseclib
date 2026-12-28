@@ -20,6 +20,8 @@ use phpseclib4\Crypt\Common\Formats\Keys\PuTTY as Progenitor;
 use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Math\BigInteger;
 
+use function count;
+
 /**
  * PuTTY Formatted RSA Key Handler
  *
@@ -28,14 +30,14 @@ use phpseclib4\Math\BigInteger;
 abstract class PuTTY extends Progenitor
 {
     /**
-     * Public Handler
-     *
      * @var string
      */
     public const PUBLIC_HANDLER = OpenSSH::class;
 
     /**
      * Algorithm Identifier
+     *
+     * @var list<string>
      */
     protected static array $types = ['ssh-rsa'];
 
@@ -56,7 +58,7 @@ abstract class PuTTY extends Progenitor
      *     isPublicKey: true,
      *     modulus: BigInteger,
      *     publicExponent: BigInteger,
-     *     comment: string,
+     *     comment: ?string,
      *     ...<array-key, string>
      * }
      */
@@ -72,7 +74,6 @@ abstract class PuTTY extends Progenitor
             return $components;
         }
         [
-            //'type' => $type,
             'comment' => $comment,
             'public' => $public,
             'private' => $private
@@ -81,7 +82,8 @@ abstract class PuTTY extends Progenitor
 
         $isPublicKey = false;
 
-        $primes = $coefficients = [];
+        $primes = [];
+        $coefficients = [];
         [$publicExponent, $modulus] = Strings::unpackSSH2('ii', $public);
         [$privateExponent, $primes[1], $primes[2], $coefficients[2]] = Strings::unpackSSH2('iiii', $private);
 
@@ -104,6 +106,11 @@ abstract class PuTTY extends Progenitor
 
     /**
      * Convert a private key to the appropriate format.
+     *
+     * @param array<int, BigInteger> $primes
+     * @param array<int, BigInteger> $exponents
+     * @param array<int, BigInteger> $coefficients
+     * @param array{comment?: string, version?: int, ...} $options
      */
     public static function savePrivateKey(
         BigInteger $n,
@@ -115,7 +122,7 @@ abstract class PuTTY extends Progenitor
         #[\SensitiveParameter] ?string $password = null,
         array $options = []
     ): string {
-        if (count($primes) != 2) {
+        if (count($primes) !== 2) {
             throw new InvalidArgumentException('PuTTY does not support multi-prime RSA keys');
         }
 
@@ -127,6 +134,8 @@ abstract class PuTTY extends Progenitor
 
     /**
      * Convert a public key to the appropriate format
+     *
+     * @param array<string, mixed> $options
      */
     public static function savePublicKey(BigInteger $n, BigInteger $e, array $options = []): string
     {

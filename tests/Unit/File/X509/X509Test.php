@@ -10,33 +10,74 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File\X509;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\Common\PrivateKey;
 use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\Crypt\DSA;
 use phpseclib4\Crypt\EC;
+use phpseclib4\Exception\BadMethodCallException;
 use phpseclib4\File\ASN1\ExcessivelyDeepData;
 use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\File\ASN1;
+use phpseclib4\File\ASN1\Constructed;
 use phpseclib4\File\ASN1\Element;
 use phpseclib4\File\ASN1\MalformedData;
 use phpseclib4\File\ASN1\Types\Boolean;
 use phpseclib4\File\ASN1\Types\OctetString;
 use phpseclib4\File\ASN1\Types\PrintableString;
 use phpseclib4\File\ASN1\Types\UTF8String;
+use phpseclib4\File\CMS;
 use phpseclib4\File\CRL;
 use phpseclib4\File\X509;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class X509Test extends PhpseclibTestCase
+use function array_keys;
+use function array_map;
+use function base64_decode;
+use function base64_encode;
+use function bin2hex;
+use function boolval;
+use function chr;
+use function fclose;
+use function fgets;
+use function file_get_contents;
+use function function_exists;
+use function getrusage;
+use function hrtime;
+use function is_resource;
+use function microtime;
+use function pack;
+use function parse_url;
+use function proc_close;
+use function proc_open;
+use function proc_terminate;
+use function str_repeat;
+use function str_replace;
+use function strlen;
+use function strval;
+use function trim;
+use function usleep;
+
+final class X509Test extends PhpseclibTestCase
 {
+    /**
+     * @var resource|false|null
+     */
     private $server;
 
-    private $serverPipes;
+    /**
+     * @var array<int, resource>
+     */
+    private array $serverPipes = [];
 
-    private $urlFetches = [];
+    /**
+     * @var list<string>
+     */
+    private array $urlFetches = [];
 
     public function tearDown(): void
     {
@@ -98,7 +139,7 @@ k6m17mi63YW/+iPCGOWZ2qXmY5HPEyyF2L4L4IDryFJ+8xLyw3pH9/yp5aHZDtp6
         $cert = X509::load($test);
 
         $this->assertIsArray($cert->toArray()['tbsCertificate']['extensions'][3]['extnValue']);
-        $this->assertIsArray($cert->getExtension('id-pe-authorityInfoAccess')['extnValue']->toArray());
+        $this->assertInstanceOf(Constructed::class, $cert->getExtension('id-pe-authorityInfoAccess')['extnValue']);
         $this->assertFalse($cert->getExtension('id-pe-authorityInfoAccess')['critical']);
         $this->assertInstanceOf(Boolean::class, $cert['tbsCertificate']['extensions'][3]['critical']);
 
@@ -238,7 +279,7 @@ IOkKcGQRCMha8X2e7GmlpdWC1ycenlbN0nbVeSv3JUMcafC4+Q==
         //$this->assertCount(4, $x509['tbsCertificate']['extensions']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github705')]
+    #[Group('github705')]
     public function testSaveNullRSAParam(): void
     {
         $privKey = PublicKeyLoader::load('-----BEGIN RSA PRIVATE KEY-----
@@ -273,6 +314,30 @@ aBtsWpliLSex/HHhtRW9AkBGcq67zKmEpJ9kXcYLEjJii3flFS+Ct/rNm+Hhm1l7
         $this->assertArrayHasKey('parameters', $cert['tbsCertificate']['signature']->toArray());
     }
 
+    public function testValidityDatesFrom2050UseGeneralizedTime(): void
+    {
+        $key = RSA::createKey(1024);
+
+        $dates = [
+            '2049-12-31 23:59:59' => 'utcTime',
+            '2050-01-01 00:00:00' => 'generalTime',
+            '2066-06-01 00:00:00' => 'generalTime',
+        ];
+        foreach ($dates as $date => $expected) {
+            $cert = new X509($key->getPublicKey());
+            $cert->addDNProp('id-at-commonName', 'date.example.com');
+            $cert->setStartDate('2025-01-01 00:00:00');
+            $cert->setEndDate($date);
+            $key->sign($cert);
+
+            $validity = X509::load("$cert")->toArray()['tbsCertificate']['validity'];
+            $notAfter = (array) $validity['notAfter'];
+
+            $this->assertSame([$expected], array_keys($notAfter), "notAfter for $date should be encoded as $expected");
+            $this->assertSame($date, $notAfter[$expected]->format('Y-m-d H:i:s'));
+        }
+    }
+
     public function testSetMGFHash(): void
     {
         $publicKey = RSA::createKey(512)->getPublicKey();
@@ -286,7 +351,7 @@ aBtsWpliLSex/HHhtRW9AkBGcq67zKmEpJ9kXcYLEjJii3flFS+Ct/rNm+Hhm1l7
         $this->assertSame('sha256', $publicKey->getMGFHash()->getHash());
 
         $ec = new X509(EC::createKey('ed25519')->getPublicKey());
-        $this->expectException(\phpseclib4\Exception\BadMethodCallException::class);
+        $this->expectException(BadMethodCallException::class);
         $ec->setMGFHash('sha1');
     }
 
@@ -377,10 +442,10 @@ Mj93
             'pomorskie',
         ];
         $actual = $x509->getSubjectDNProps('id-at-postalAddress')[0];
-        $this->assertEquals($expected[0], "$actual[0]");
-        $this->assertEquals($expected[1], "$actual[1]");
-        $this->assertEquals($expected[2], "$actual[2]");
-        $this->assertEquals($expected[3], "$actual[3]");
+        $this->assertSame($expected[0], "$actual[0]");
+        $this->assertSame($expected[1], "$actual[1]");
+        $this->assertSame($expected[2], "$actual[2]");
+        $this->assertSame($expected[3], "$actual[3]");
 
         $expected = 'C = PL, O = Urz\C4\85d Miasta Gdyni, serialNumber = PESEL: 61060603118, CN = Jerzy Przeworski, postalAddress = #30460C22416C2E204D6172737A61C5826B61205069C582737564736B6965676F2035322F35340C0D38312D333832204764796E69610C06506F6C736B610C09706F6D6F72736B6965, GN = Jerzy, SN = Przeworski';
         $this->assertEquals($expected, $x509->getSubjectDN(X509::DN_STRING));
@@ -493,10 +558,9 @@ MCowBQYDK2VwAyEAYs0HIKbQTHBdj22aDVfgbfrnrPwVZTp6H8VkRwotYS0=
 
         $x509 = X509::load("$x509");
         $this->assertSame('CN = example.com', $x509->getSubjectDN());
-        $this->assertSame(
-            [['dNSName' => 'example.com'], ['dNSName' => 'example.net']],
-            $x509->getExtension('id-ce-subjectAltName')['extnValue']->toArray(true)
-        );
+        $san = $x509->getExtension('id-ce-subjectAltName')['extnValue'];
+        $this->assertInstanceOf(Constructed::class, $san);
+        $this->assertSame([['dNSName' => 'example.com'], ['dNSName' => 'example.net']], $san->toArray(true));
     }
 
     public function testRepeatedSubjectAltNameAdditions(): void
@@ -514,8 +578,10 @@ MCowBQYDK2VwAyEAYs0HIKbQTHBdj22aDVfgbfrnrPwVZTp6H8VkRwotYS0=
         $x509->addIPAddresses('192.0.2.2');
         $key->sign($x509);
 
+        $san = X509::load("$x509")->getExtension('id-ce-subjectAltName')['extnValue'];
+        $this->assertInstanceOf(Constructed::class, $san);
         $names = [];
-        foreach (X509::load("$x509")->getExtension('id-ce-subjectAltName')['extnValue'] as $name) {
+        foreach ($san as $name) {
             $names[] = isset($name['dNSName']) ? (string) $name['dNSName'] : (string) $name['iPAddress'];
         }
         $this->assertSame(['a.example.com', 'b.example.com', 'c.example.com', '192.0.2.1', 'd.example.com', '192.0.2.2'], $names);
@@ -596,7 +662,7 @@ C47x9g==
         $this->assertTrue($x509->validateURL('https://www.google.com'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1213')]
+    #[Group('github1213')]
     public function testValidateSignatureWithoutKeyIdentifier(): void
     {
         $x509 = X509::load('-----BEGIN CERTIFICATE-----
@@ -647,7 +713,7 @@ HI8pYRZmT7tKW3HxlZLJGGVo5CgBawdiWngK5v+LwWiNRTqxJA==
         $this->assertTrue($x509->validateSignature());
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1213')]
+    #[Group('github1213')]
     public function testValidateSignatureSelfSignedWithoutKeyIdentifier(): void
     {
         $x509 = X509::load('-----BEGIN CERTIFICATE-----
@@ -678,7 +744,7 @@ HI8pYRZmT7tKW3HxlZLJGGVo5CgBawdiWngK5v+LwWiNRTqxJA==
         $this->assertTrue($x509->validateSignature(false));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1243')]
+    #[Group('github1243')]
     public function testExtensionRemoval(): void
     {
         // Load the CA and its private key.
@@ -822,7 +888,7 @@ lA0hIrEDiB6ihpC3f2lHgwEaRLh9D6whampzKI8LcPkZFXgjecw7iA==
             'accessLocation' => ['uniformResourceIdentifier' => $this->startURLFetchServer('body', $issuer->toString(['binary' => true]))],
         ]]);
         $key->withPadding(RSA::SIGNATURE_PKCS1)->sign($x509);
-        X509::setURLFetchCallback(fn (): bool => true);
+        X509::setURLFetchCallback(static fn (): bool => true);
 
         X509::setRecurLimit(0);
         $this->assertFalse($x509->validateSignature());
@@ -889,6 +955,92 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         $this->assertTrue($cert->isIssuerOf($cert));
     }
 
+    #[Group('github2605')]
+    public function testIsIssuerOfSubjectKeyIdentifier(): void
+    {
+        $cert = new X509();
+        $cert->setSubjectKeyIdentifier('zzz');
+        $cert->setExtension('id-ce-keyUsage', ['digitalSignature']);
+        $sid = CMS::createSIDRID($cert, CMS::KEY_ID);
+        $this->assertTrue($cert->isIssuerOf($sid, ['digitalSignature']));
+        $this->assertFalse($cert->isIssuerOf($sid, ['keyEncipherment']));
+
+        $cert->setSubjectKeyIdentifier('yyy');
+        $this->assertFalse($cert->isIssuerOf($sid, ['digitalSignature']));
+
+        $cert->removeExtension('id-ce-subjectKeyIdentifier');
+        $this->assertFalse($cert->isIssuerOf($sid, ['digitalSignature']));
+    }
+
+    public function testUndecodableExtensions(): void
+    {
+        // an extension that can't be decoded is an Element
+        $undecodable = new Element("\x04\x02\x05\x00");
+        $caKey = EC::createKey('Ed25519');
+        $ca = new X509($caKey->getPublicKey());
+        $ca->setDN('O=phpseclib CA');
+        $ca->makeCA();
+        $caKey->sign($ca);
+        X509::addCA("$ca");
+
+        $cert = new X509(EC::createKey('Ed25519')->getPublicKey());
+        $cert->setSubjectDN('CN=example.com');
+        $cert->setIssuerDN('O=phpseclib CA');
+        $cert->setExtension('id-ce-subjectAltName', $undecodable);
+        $caKey->sign($cert);
+        $this->assertTrue($cert->validateSignature());
+        $this->assertFalse($cert->validateURL('https://example.com'));
+
+        foreach (['id-ce-cRLDistributionPoints', 'id-ce-authorityKeyIdentifier'] as $name) {
+            $cert->setExtension($name, $undecodable);
+            $caKey->sign($cert);
+            $this->assertFalse($cert->validateSignature());
+            $cert->removeExtension($name);
+        }
+
+        $ca->setExtension('id-ce-basicConstraints', $undecodable);
+        $caKey->sign($ca);
+        $this->assertFalse($ca->isIssuerOf($cert));
+        // the basic constraints of a CA that was added with addCA() are only used for the path length
+        X509::clearCAStore();
+        X509::addCA("$ca");
+        $caKey->sign($cert);
+        $this->assertFalse($cert->validateSignature());
+
+        X509::clearCAStore();
+        $cert->setExtension('id-pe-authorityInfoAccess', $undecodable);
+        $caKey->sign($cert);
+        $this->assertFalse($cert->validateSignature());
+
+        $ca->setExtension('id-ce-subjectKeyIdentifier', $undecodable);
+        $caKey->sign($ca);
+        $cert = new X509();
+        $cert->copySigningX509Attributes($ca);
+        $this->assertSame('O = phpseclib CA', $cert->getIssuerDN());
+        $this->assertFalse($cert->hasExtension('id-ce-authorityKeyIdentifier'));
+    }
+
+    public function testAuthorityInfoAccessIssuerWithUndecodableExtensions(): void
+    {
+        [$caKey, $ca] = $this->createNameConstraintsCA(null);
+        X509::addCA($ca);
+        X509::setURLFetchCallback(static fn (): bool => true);
+
+        foreach (['id-ce-keyUsage', 'id-ce-basicConstraints'] as $name) {
+            $intKey = EC::createKey('Ed25519');
+            $int = new X509($intKey->getPublicKey());
+            $int->setSubjectDN('CN=Sub CA');
+            $int->setIssuerDN('O=Tenant A, CN=Tenant CA');
+            $int->makeCA();
+            $int->setExtension($name, new Element("\x04\x02\x05\x00"));
+            $int->removeExtension('id-ce-authorityKeyIdentifier');
+            $caKey->sign($int);
+
+            $url = $this->startURLFetchServer('body', $int->toString(['binary' => true]));
+            $this->assertFalse($this->createLeaf($intKey, 'CN=Sub CA', 'CN=svc', null, $url)->validateSignature());
+        }
+    }
+
     public function testAuthorityInfoAccessIssuerMustBeCA(): void
     {
         // a CA intermediate fetched through AIA can issue the leaf, but a non-CA one, keyCertSign
@@ -900,8 +1052,13 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         $this->assertFalse($this->validateWithAIAIssuer(null, null));
     }
 
-    // validates a leaf whose issuer, issued by a CA in the CA store, has the given basicConstraints
-    // and keyUsage and is only available through the leaf's AIA extension
+    /**
+     * validates a leaf whose issuer, issued by a CA in the CA store, has the given basicConstraints
+     * and keyUsage and is only available through the leaf's AIA extension
+     *
+     * @param array{cA: bool}|null $basicConstraints
+     * @param list<string>|null $keyUsage
+     */
     private function validateWithAIAIssuer(?array $basicConstraints, ?array $keyUsage): bool
     {
         X509::clearCAStore();
@@ -932,7 +1089,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
             'accessLocation' => ['uniformResourceIdentifier' => $this->startURLFetchServer('body', X509::load("$issuer")->toString(['binary' => true]))],
         ]]);
         $issuerKey->sign($leaf);
-        X509::setURLFetchCallback(fn (): bool => true);
+        X509::setURLFetchCallback(static fn (): bool => true);
 
         $result = X509::load("$leaf")->validateSignature();
         X509::clearCAStore();
@@ -1086,9 +1243,10 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
             $int = X509::load("$int");
 
             $url = $this->startURLFetchServer('body', $int->toString(['binary' => true]));
-            X509::setURLFetchCallback(fn (): bool => true);
+            X509::setURLFetchCallback(static fn (): bool => true);
             // the authority key identifier is what tells the self-issued intermediate apart from the CA
             $keyID = $int->getExtension('id-ce-subjectKeyIdentifier')['extnValue'];
+            $this->assertInstanceOf(OctetString::class, $keyID);
             $leaf = $this->createLeaf($intKey, $dn, 'O=Tenant A, CN=svc', [['dNSName' => 'svc.allowed.example']], $url, $keyID);
             $this->assertSame($expected, $leaf->validateSignature());
 
@@ -1130,7 +1288,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
             $bases[] = $subtree['base']->value;
         }
         $this->assertSame(['10.0.0.0', '255.0.0.0'], $bases[1]);
-        $this->assertTrue(self::getVar($cert, 'cert')->hasEncoded());
+        $this->assertTrue($cert->hasEncoded());
         $this->assertSame(ASN1::extractBER($ca), $cert->toString(['binary' => true]));
     }
 
@@ -1183,6 +1341,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         $san = $cert->getExtension('id-ce-subjectAltName')['extnValue'];
         $san[1]['iPAddress'] = '10.0.0.2';
         $reloaded = X509::load("$cert")->getExtension('id-ce-subjectAltName')['extnValue'];
+        $this->assertInstanceOf(Constructed::class, $reloaded);
 
         $this->assertSame(str_replace("\x87\x04\x0a\x00\x00\x01", "\x87\x04\x0a\x00\x00\x02", $original), $reloaded->getEncoded());
         $names = [];
@@ -1192,7 +1351,12 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         $this->assertSame(['directoryName', 'iPAddress', 'dNSName', 'rfc822Name', 'uniformResourceIdentifier'], $names);
     }
 
-    // returns the key and the PEM of a CA, with the given name constraints if any
+    /**
+     * returns the key and the PEM of a CA, with the given name constraints if any
+     *
+     * @param array<string, list<array{base: array<string, mixed>}>>|Element|null $nameConstraints
+     * @return array{EC\PrivateKey, string}
+     */
     private function createNameConstraintsCA(array|Element|null $nameConstraints, string $dn = 'O=Tenant A, CN=Tenant CA'): array
     {
         $key = EC::createKey('Ed25519');
@@ -1206,6 +1370,9 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         return [$key, "$ca"];
     }
 
+    /**
+     * @param list<array<string, string>>|null $subjectAltName
+     */
     private function createLeaf(PrivateKey $issuerKey, string $issuerDN, string $subjectDN, ?array $subjectAltName = null, ?string $caIssuers = null, ?OctetString $authorityKeyID = null): X509
     {
         $leaf = new X509(EC::createKey('Ed25519')->getPublicKey());
@@ -1231,7 +1398,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
     {
         // the server keeps sending, so this needs the timeout to cover the whole request
         $url = $this->startURLFetchServer('trickle');
-        X509::setURLFetchCallback(fn (): bool => true);
+        X509::setURLFetchCallback(static fn (): bool => true);
         X509::setURLFetchTimeout(1);
 
         $start = microtime(true);
@@ -1242,7 +1409,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
     public function testURLFetchConnectTimeoutStaysWithinTimeout(): void
     {
         // 192.0.2.1 is reserved for documentation (RFC 5737), so connecting to it hangs
-        X509::setURLFetchCallback(fn (): bool => true);
+        X509::setURLFetchCallback(static fn (): bool => true);
         X509::setURLFetchTimeout(1);
 
         $start = microtime(true);
@@ -1258,7 +1425,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
     {
         // the callback stands in for a slow host name lookup, which comes before connecting too
         $url = $this->startURLFetchServer('keepalive');
-        X509::setURLFetchCallback(function (): bool {
+        X509::setURLFetchCallback(static function (): bool {
             usleep(300000);
             return true;
         });
@@ -1266,9 +1433,31 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         $this->assertNull(self::callFunc(new X509(), 'fetchURL', [$url]));
     }
 
+    public function testURLFetchCallbackGetsIPv4ForIPv4MappedAddresses(): void
+    {
+        // IPv4-mapped IPv6 addresses connect to the IPv4 address in them, which PHP's FILTER_FLAG_NO_PRIV_RANGE
+        // and FILTER_FLAG_NO_RES_RANGE don't recognize, so the callback needs to see the IPv4 address
+        X509::setURLFetchCallback(function (string $host, string $ip, int $port, string $scheme): bool {
+            $this->urlFetches[] = $ip;
+            return false;
+        });
+        $tests = [
+            'http://[::ffff:127.0.0.1]/' => '127.0.0.1',
+            'http://[::ffff:7f00:1]/' => '127.0.0.1',
+            'http://[::FFFF:169.254.169.254]/' => '169.254.169.254',
+            'http://[::1]/' => '::1',
+            'http://127.0.0.1/' => '127.0.0.1',
+        ];
+        foreach ($tests as $url => $expected) {
+            $this->urlFetches = [];
+            $this->assertNull(self::callFunc(new X509(), 'fetchURL', [$url]));
+            $this->assertSame([$expected], $this->urlFetches, $url);
+        }
+    }
+
     public function testURLFetchMaxSize(): void
     {
-        X509::setURLFetchCallback(fn (): bool => true);
+        X509::setURLFetchCallback(static fn (): bool => true);
         $this->assertNull(self::callFunc(new X509(), 'fetchURL', [$this->startURLFetchServer('large')]));
 
         X509::setURLFetchMaxSize(70000);
@@ -1278,7 +1467,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
     public function testURLFetchStopsAtAnError(): void
     {
         $url = $this->startURLFetchServer('error');
-        X509::setURLFetchCallback(fn (): bool => true);
+        X509::setURLFetchCallback(static fn (): bool => true);
 
         $start = microtime(true);
         $this->assertNull(self::callFunc(new X509(), 'fetchURL', [$url]));
@@ -1287,7 +1476,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
 
     public function testURLFetchClosesTheConnection(): void
     {
-        X509::setURLFetchCallback(fn (): bool => true);
+        X509::setURLFetchCallback(static fn (): bool => true);
         X509::setURLFetchTimeout(2);
         $this->assertSame('hello', self::callFunc(new X509(), 'fetchURL', [$this->startURLFetchServer('keepalive')]));
     }
@@ -1296,7 +1485,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
     {
         // the response takes more than one read, and the connection closes a second later. On
         // Windows, PHP 8.3+ said the read that returned the rest of it had timed out
-        X509::setURLFetchCallback(fn (): bool => true);
+        X509::setURLFetchCallback(static fn (): bool => true);
         X509::setURLFetchTimeout(5);
         $this->assertSame(str_repeat('a', 1481), self::callFunc(new X509(), 'fetchURL', [$this->startURLFetchServer('pause')]));
     }
@@ -1308,7 +1497,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
             $this->markTestSkipped('getrusage(), needed to measure the CPU time, is missing');
         }
         $url = $this->startURLFetchServer('late');
-        X509::setURLFetchCallback(fn (): bool => true);
+        X509::setURLFetchCallback(static fn (): bool => true);
         X509::setURLFetchTimeout(INF);
 
         $start = $this->getCPUTime();
@@ -1327,7 +1516,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
     {
         // the server answers with the Host header, which has to name the URL's port too
         $url = $this->startURLFetchServer('host');
-        X509::setURLFetchCallback(fn (): bool => true);
+        X509::setURLFetchCallback(static fn (): bool => true);
         $this->assertSame('127.0.0.1:' . parse_url($url, PHP_URL_PORT), self::callFunc(new X509(), 'fetchURL', [$url]));
     }
 
@@ -1341,7 +1530,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         $this->urlFetches = [];
 
         // the time for the chain is up, so the issuer's issuer isn't fetched
-        self::setVar($x509, 'urlFetchDeadline', microtime(true));
+        self::setVar($x509, 'urlFetchDeadline', hrtime(true) / 1e9);
         $this->assertFalse(self::callFunc($x509, 'testForIntermediate', [true, 1]));
         $this->assertSame([], $this->urlFetches);
 
@@ -1722,7 +1911,7 @@ A9bhRA0cVk7bAEU2c44CYg==
         ASN1::disableBlobsOnBadDecodes();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1387')]
+    #[Group('github1387')]
     public function testNameConstraintIP(): void
     {
         $x509 = X509::load('-----BEGIN CERTIFICATE-----
@@ -1761,7 +1950,7 @@ ut3+b2Xvzq8yzmHMFtLIJ6Afu1jJpqD82BUAFcvi5vhnP8M7b974R18WCOpgNQvXDI+2/8ZINeU=
         $this->assertSame(['0.0.0.0', '0.0.0.0'], $x509->getExtension('id-ce-nameConstraints')['extnValue']['excludedSubtrees'][1]['base']['iPAddress']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1456')]
+    #[Group('github1456')]
     public function testRandomString(): void
     {
         $a = 'da7e705569d4196cd49cf3b3d92cd435ca34ccbe';
@@ -1771,7 +1960,7 @@ ut3+b2Xvzq8yzmHMFtLIJ6Afu1jJpqD82BUAFcvi5vhnP8M7b974R18WCOpgNQvXDI+2/8ZINeU=
         X509::load($a)->toArray();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1542')]
+    #[Group('github1542')]
     public function testMultiCertPEM(): void
     {
         $a = '-----BEGIN CERTIFICATE-----
@@ -1884,7 +2073,7 @@ qzFkAKWjJj4KjfrbZX4C0Spfxw==
         $this->assertSame('LinkedIn Corporation', (string) $x509->getSubjectDNProps('id-at-organizationName')[0]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1586')]
+    #[Group('github1586')]
     public function testComputeKeyIdentifier(): void
     {
         $key = RSA::createKey(512);
@@ -1893,11 +2082,10 @@ qzFkAKWjJj4KjfrbZX4C0Spfxw==
 
         // @phpstan-ignore method.alreadyNarrowedType (Preserve the key-identifier test assertion.)
         $this->assertIsString($id);
-        // @phpstan-ignore method.alreadyNarrowedType (Preserve the certificate-extension test assertion.)
-        $this->assertIsString((string) $x509->getExtension('id-ce-subjectKeyIdentifier')['extnValue']);
+        $this->assertInstanceOf(OctetString::class, $x509->getExtension('id-ce-subjectKeyIdentifier')['extnValue']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1665')]
+    #[Group('github1665')]
     public function testImplicitV1(): void
     {
         $x509 = X509::load('-----BEGIN CERTIFICATE-----
@@ -1924,7 +2112,7 @@ itRo91vT68U=
         $this->assertEquals('v1', $x509['tbsCertificate']['version']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1657')]
+    #[Group('github1657')]
     public function testSignWithEncryptedPSS(): void
     {
         $private = PublicKeyLoader::load('-----BEGIN ENCRYPTED PRIVATE KEY-----
@@ -1956,7 +2144,7 @@ qL1996ArZnIyIcn+OeOgEriypYL9GUkFdJX1jhEHJuZY
         $this->assertIsString("$subject");
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1676')]
+    #[Group('github1676')]
     public function testMalformedExt(): void
     {
         $a = '-----BEGIN CERTIFICATE-----
@@ -2057,7 +2245,7 @@ dzXhMVAQYlpu27381/Ts2SuDx6v/cZ8lV8D5o/xTtCpWAnLxM2bxSyVnYbk=
         $this->assertFalse($x509->validateURL('https://asdf.cnn2.com/'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1943')]
+    #[Group('github1943')]
     public function testWeirdCharsCert(): void
     {
         $cert = '-----BEGIN CERTIFICATE-----
@@ -2113,7 +2301,7 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
         ASN1::disableBlobsOnBadDecodes();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2051')]
+    #[Group('github2051')]
     public function testRSACertWithECSDASig(): void
     {
         // a secp256r1 key
@@ -2175,7 +2363,7 @@ ek+8xhvMsVmSs20JhR0WWUxNxZblKCJOMTzDnNxTajl8OeGfHLJER20aubB08/Fh
         $this->assertFalse(isset($cert['tbsCertificate']['signature']['parameters']));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1027')]
+    #[Group('github1027')]
     public function testInfiniteLoop(): void
     {
         $cert = '-----BEGIN CERTIFICATE-----
@@ -2320,7 +2508,8 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
     {
         $x509 = X509::load(file_get_contents(__DIR__ . '/google.crt'));
         $CRLCache = [];
-        $cacheMisses = $cacheHits = 0;
+        $cacheMisses = 0;
+        $cacheHits = 0;
         // crl.bin stands in for the CRL at the cert's distribution point, so the test needs no network
         X509::setCRLLookupCallback(function (string $url, BigInteger $serial) use (&$CRLCache, &$cacheHits, &$cacheMisses): bool {
             $this->assertSame('http://crl.thawte.com/ThawteSGCCA.crl', $url);
@@ -2441,7 +2630,7 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
         $this->assertFalse($x509->validateURL('https://bank.internal.test/'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2289')]
+    #[Group('github2289')]
     public function testRSASignatureWithSHA512t(): void
     {
         $private = RSA::createKey(1024)
@@ -2472,10 +2661,12 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
             . 'GGjpHd8NcFvIVgIyjms='
         );
         $x = X509::load($der, ASN1::FORMAT_DER);
-        $san = $x->getExtension('id-ce-subjectAltName')['extnValue']->toArray(true);
-        $this->assertSame('c0a8000101', bin2hex($san[0]['iPAddress']));
-        $nc = $x->getExtension('id-ce-nameConstraints')['extnValue']->toArray(true);
-        $this->assertSame('0a000000ff00000001', bin2hex($nc['permittedSubtrees'][0]['base']['iPAddress']));
+        $san = $x->getExtension('id-ce-subjectAltName')['extnValue'];
+        $this->assertInstanceOf(Constructed::class, $san);
+        $this->assertSame('c0a8000101', bin2hex($san->toArray(true)[0]['iPAddress']));
+        $nc = $x->getExtension('id-ce-nameConstraints')['extnValue'];
+        $this->assertInstanceOf(Constructed::class, $nc);
+        $this->assertSame('0a000000ff00000001', bin2hex($nc->toArray(true)['permittedSubtrees'][0]['base']['iPAddress']));
         $this->assertSame($der, $x->toString(['binary' => true]));
     }
 
@@ -2540,7 +2731,7 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
         $this->assertLessThan(1, microtime(true) - $start);
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('wildcardProvider')]
+    #[DataProvider('wildcardProvider')]
     public function testWildcardMatching(string $name, string $host, bool $expected): void
     {
         // RFC 9525 section 6.3: only one wildcard, as the entire left-most label, matching exactly one label
@@ -2573,7 +2764,30 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
             ['**.example.com', 'www.example.com', false],
             ['*', 'localhost', false],
             ['*.', 'a.', false],
+            ['*.com', 'example.com', false],
+            ['*.example', 'www.example', false],
+            ['*.0.0.1', '127.0.0.1', false],
+            ['127.0.0.1', '127.0.0.1', false],
         ];
+    }
+
+    public function testValidateURLCommonName(): void
+    {
+        $key = EC::createKey('Ed25519');
+        $create = static function (string $dn) use ($key): X509 {
+            $x509 = new X509($key->getPublicKey());
+            $x509->setDN($dn);
+            $key->sign($x509);
+            return X509::load("$x509");
+        };
+
+        // with more than one CN the last one, the most specific, is used
+        $x509 = $create('CN=evil.example, CN=good.example');
+        $this->assertTrue($x509->validateURL('https://good.example/'));
+        $this->assertFalse($x509->validateURL('https://evil.example/'));
+
+        // IP addresses have to be in the subjectAltName
+        $this->assertFalse($create('CN=127.0.0.1')->validateURL('https://127.0.0.1/'));
     }
 
     public function testValidateURLWithIPAddresses(): void
@@ -2684,5 +2898,41 @@ cKVMm1WnOQd4aQgCvzv2r7/gsdX++496vRpBMTfwa1qLBjG6
             } catch (UnexpectedValueException) {
             }
         }
+    }
+
+    public function testMultiValuedRDN(): void
+    {
+        $dn = static fn (string $o): array => ['rdnSequence' => [
+            [
+                ['type' => 'id-at-commonName', 'value' => new UTF8String('alice')],
+                ['type' => 'id-at-organizationName', 'value' => new UTF8String($o)],
+            ],
+            [['type' => 'id-at-organizationName', 'value' => new UTF8String('Example')]],
+        ]];
+
+        $admins = new X509();
+        $admins->setSubjectDN($dn('Admins'));
+        $users = new X509();
+        $users->setSubjectDN($dn('Users'));
+
+        // every attribute of an RDN is included and not just the first
+        $this->assertSame('CN = alice + O = Admins, O = Example', $admins->getSubjectDN(X509::DN_STRING));
+        $this->assertSame('CN = alice + O = Users, O = Example', $users->getSubjectDN(X509::DN_STRING));
+        $this->assertSame(['CN' => 'alice', 'O' => ['Admins', 'Example']], $admins->getSubjectDN(X509::DN_OPENSSL));
+        $this->assertSame(['Admins', 'Example'], array_map(strval(...), $admins->getSubjectDNProps('O')));
+
+        // removing an attribute leaves the other attributes of its RDN alone
+        $admins->removeSubjectDNProps('CN');
+        $this->assertFalse($admins->hasSubjectDNProp('CN'));
+        $this->assertSame('O = Admins, O = Example', $admins->getSubjectDN(X509::DN_STRING));
+        $users->removeSubjectDNProps('O');
+        $this->assertSame('CN = alice', $users->getSubjectDN(X509::DN_STRING));
+        $reloaded = new X509();
+        $reloaded->setSubjectDN(new Element($users->getSubjectDN(X509::DN_ASN1)));
+        $this->assertSame('CN = alice', $reloaded->getSubjectDN(X509::DN_STRING));
+
+        $x509 = new X509();
+        $x509->setSubjectDN(['O' => 'a+b']);
+        $this->assertSame('O = "a+b"', $x509->getSubjectDN(X509::DN_STRING));
     }
 }

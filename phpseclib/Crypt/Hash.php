@@ -33,6 +33,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Crypt;
 
+use phpseclib4\Crypt\Common\Traits\PKCS12Helper;
 use phpseclib4\Exception\{
     BadMethodCallException,
     InvalidStateException,
@@ -44,13 +45,48 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Math\{BigInteger, PrimeField};
 
+use function abs;
+use function array_values;
+use function ceil;
+use function chr;
+use function chunk_split;
+use function count;
+use function fmod;
+use function fseek;
+use function ftell;
+use function hash;
+use function hash_final;
+use function hash_hmac;
+use function hash_init;
+use function hash_update_stream;
+use function in_array;
+use function intval;
+use function is_array;
+use function is_resource;
+use function is_string;
+use function max;
+use function pack;
+use function preg_match;
+use function rewind;
+use function str_pad;
+use function str_repeat;
+use function str_replace;
+use function str_split;
+use function strlen;
+use function strtolower;
+use function substr;
+use function unpack;
+
 /**
  * @author  Jim Wigginton <terrafrost@php.net>
  * @author  Andreas Fischer <bantu@phpbb.com>
+ *
+ * @phpstan-type SHA3Row32 array{array{int, int}, array{int, int}, array{int, int}, array{int, int}, array{int, int}}
+ * @phpstan-type SHA3Row64 array{int, int, int, int, int}
  */
 class Hash implements \Stringable
 {
-    use Common\Traits\PKCS12Helper;
+    use PKCS12Helper;
 
     /**
      * Padding Types
@@ -68,8 +104,6 @@ class Hash implements \Stringable
     public const PADDING_SHAKE = 3;
 
     /**
-     * Padding Type
-     *
      * Only used by SHA3
      */
     private int $paddingType = 0;
@@ -91,32 +125,29 @@ class Hash implements \Stringable
     /**
      * Hash Algorithm
      *
+     * @var string|array{class-string<self>, string}
      * @see self::setHash()
      */
     private string|array $algo;
 
     /**
-     * Key
-     *
      * @see self::setKey()
      */
     private ?string $key = null;
 
     /**
-     * Nonce
-     *
      * @see self::setNonce()
      */
     private ?string $nonce = null;
 
     /**
      * Hash Parameters
+     *
+     * @var array{}|array{capacity: int, rate: int, length: int, padding: int}
      */
     private array $parameters = [];
 
     /**
-     * Computed Key
-     *
      * @see self::_computeKey()
      */
     private ?string $computedKey = null;
@@ -140,8 +171,6 @@ class Hash implements \Stringable
     private string $ipad;
 
     /**
-     * Recompute AES Key
-     *
      * Used only for umac
      *
      * @see self::hash()
@@ -162,9 +191,6 @@ class Hash implements \Stringable
      */
     private string $pad;
 
-    /**
-     * Block Size
-     */
     private int $blockSize;
 
     /**#@+
@@ -181,9 +207,6 @@ class Hash implements \Stringable
     private static PrimeField\Integer $maxwordrange128;
     /**#@-*/
 
-    /**
-     * Default Constructor.
-     */
     public function __construct(string $hash = 'sha256')
     {
         $this->setHash($hash);
@@ -209,9 +232,9 @@ class Hash implements \Stringable
     public function setNonce(?string $nonce = null): void
     {
         switch (true) {
-            case !isset($this->key):
+            case $this->key === null:
             case !isset($nonce):
-            case strlen($nonce) > 0 && strlen($nonce) <= 16:
+            case $nonce !== '' && strlen($nonce) <= 16:
                 $this->recomputeAESKey = true;
                 $this->nonce = $nonce;
                 return;
@@ -232,7 +255,7 @@ class Hash implements \Stringable
      */
     private function computeKey(): void
     {
-        if (!isset($this->key)) {
+        if ($this->key === null) {
             $this->computedKey = null;
             return;
         }
@@ -263,7 +286,8 @@ class Hash implements \Stringable
     public function setHash(string $hash): void
     {
         $oldHash = $this->hashParam ?? null;
-        $this->hashParam = $hash = strtolower(str_replace('/', '-', $hash));
+        $hash = strtolower(str_replace('/', '-', $hash));
+        $this->hashParam = $hash;
         switch ($hash) {
             case 'umac-32':
             case 'umac-64':
@@ -345,10 +369,7 @@ class Hash implements \Stringable
             default => 1024
         };
 
-        if (in_array(substr($hash, 0, 5), ['shake', 'kecca'])) {
-            //preg_match('#(\d+)$#', $hash, $matches);
-            //$this->parameters['capacity'] = 2 * $matches[1]; // 1600 - $this->blockSize
-            //$this->parameters['rate'] = 1600 - $this->parameters['capacity']; // == $this->blockSize
+        if (in_array(substr($hash, 0, 5), ['shake', 'kecca'], true)) {
             if (!$this->paddingType) {
                 $this->paddingType = self::PADDING_SHA3;
             }
@@ -358,7 +379,7 @@ class Hash implements \Stringable
                 'length' => $this->length,
                 'padding' => $this->paddingType,
             ];
-            $hash = [self::class, PHP_INT_SIZE == 8 ? 'sha3_64' : 'sha3_32'];
+            $hash = [self::class, PHP_INT_SIZE === 8 ? 'sha3_64' : 'sha3_32'];
         }
 
         if (is_array($hash)) {
@@ -408,7 +429,7 @@ class Hash implements \Stringable
         //
         if ($taglen <= 8) {
             $last = strlen($nonce) - 1;
-            $mask = $taglen == 4 ? "\3" : "\1";
+            $mask = $taglen === 4 ? "\3" : "\1";
             $index = $nonce[$last] & $mask;
             $nonce[$last] = $nonce[$last] ^ $index;
         }
@@ -453,7 +474,6 @@ class Hash implements \Stringable
         // Define total key needed for all iterations using KDF.
         // L1Key reuses most key material between iterations.
         //
-        //$L1Key  = $this->kdf(1, 1024 + ($iters - 1) * 16);
         $L1Key  = $this->kdf(1, (1024 + ($iters - 1)) * 16);
         $L2Key  = $this->kdf(2, $iters * 24);
         $L3Key1 = $this->kdf(3, $iters * 64);
@@ -506,7 +526,7 @@ class Hash implements \Stringable
 
         for ($i = 0; $i < count($m) - 1; $i++) {
             $m[$i] = pack('N*', ...unpack('V*', $m[$i])); // ENDIAN-SWAP
-            $y .= PHP_INT_SIZE == 8 ?
+            $y .= PHP_INT_SIZE === 8 ?
                 self::nh64($k, $m[$i], $length) :
                 self::nh32($k, $m[$i], $length);
         }
@@ -521,7 +541,7 @@ class Hash implements \Stringable
         $m[$i] = str_pad($m[$i] ?? '', $pad, "\0"); // zeropad
         $m[$i] = pack('N*', ...unpack('V*', $m[$i])); // ENDIAN-SWAP
 
-        $y .= PHP_INT_SIZE == 8 ?
+        $y .= PHP_INT_SIZE === 8 ?
             self::nh64($k, $m[$i], $length * 8) :
             self::nh32($k, $m[$i], $length * 8);
 
@@ -821,7 +841,7 @@ class Hash implements \Stringable
         // Define constants used for fixing out-of-range words
         //
         $wordbytes = $wordbits >> 3;
-        if ($wordbits == 128) {
+        if ($wordbits === 128) {
             $factory = self::$factory128;
             $offset = self::$offset128;
             $marker = self::$marker128;
@@ -878,9 +898,8 @@ class Hash implements \Stringable
             $y = $y->add($m_i->multiply($k_i));
         }
         $y = str_pad(substr($y->toBytes(), -4), 4, "\0", STR_PAD_LEFT);
-        $y = $y ^ $k2;
 
-        return $y;
+        return $y ^ $k2;
     }
 
     /**
@@ -896,16 +915,16 @@ class Hash implements \Stringable
         $algo = $this->algo;
         // https://www.rfc-editor.org/rfc/rfc4493.html
         // https://en.wikipedia.org/wiki/One-key_MAC
-        if ($algo == 'aes_cmac') {
+        if ($algo === 'aes_cmac') {
             if (is_resource($text)) {
                 throw new UnexpectedValueException('aes_cmac only works with strings');
             }
             $constZero = "\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0";
             if ($this->recomputeAESKey) {
-                if (!isset($this->key)) {
+                if ($this->key === null) {
                     throw new InvalidStateException('No key has been set');
                 }
-                if (strlen($this->key) != 16) {
+                if (strlen($this->key) !== 16) {
                     throw new LengthException('Key must be 16 bytes long');
                 }
                 // Algorithm Generate_Subkey
@@ -914,14 +933,14 @@ class Hash implements \Stringable
                 $this->c->setKey($this->key);
                 $this->c->disablePadding();
                 $l = $this->c->encrypt($constZero);
-                $msb = ($l & "\x80") == "\x80";
+                $msb = ($l & "\x80") === "\x80";
                 $l = new BigInteger($l, 256);
                 $l->setPrecision(128);
                 $l = $l->bitwise_leftShift(1)->toBytes();
                 // make it constant time
                 $k1 = $msb ? $l ^ $constRb : $l | $constZero;
 
-                $msb = ($k1 & "\x80") == "\x80";
+                $msb = ($k1 & "\x80") === "\x80";
                 $k2 = new BigInteger($k1, 256);
                 $k2->setPrecision(128);
                 $k2 = $k2->bitwise_leftShift(1)->toBytes();
@@ -936,11 +955,11 @@ class Hash implements \Stringable
             // Step 2
             $n = (int) ceil($len / $const_Bsize);
             // Step 3
-            if ($n == 0) {
+            if ($n === 0) {
                 $n = 1;
                 $flag = false;
             } else {
-                $flag = $len % $const_Bsize == 0;
+                $flag = $len % $const_Bsize === 0;
             }
             // Step 4
             $M_last = $flag ?
@@ -959,18 +978,18 @@ class Hash implements \Stringable
             $y = $M_last ^ $x;
             return $c->encrypt($y);
         }
-        if ($algo == 'umac') {
+        if ($algo === 'umac') {
             if (is_resource($text)) {
                 throw new UnexpectedValueException('umac only works with strings');
             }
             if ($this->recomputeAESKey) {
-                if (!isset($this->nonce)) {
+                if ($this->nonce === null) {
                     throw new InvalidStateException('No nonce has been set');
                 }
-                if (!isset($this->key)) {
+                if ($this->key === null) {
                     throw new InvalidStateException('No key has been set');
                 }
-                if (strlen($this->key) != 16) {
+                if (strlen($this->key) !== 16) {
                     throw new LengthException('Key must be 16 bytes long');
                 }
 
@@ -1018,7 +1037,7 @@ class Hash implements \Stringable
             if (is_resource($text)) {
                 throw new UnsupportedValueException($this->hashParam . ' only works with strings');
             }
-            if (!isset($this->key)) {
+            if ($this->key === null) {
                 return substr($algo($text, ...array_values($this->parameters)), 0, $this->length);
             }
 
@@ -1038,14 +1057,14 @@ class Hash implements \Stringable
         if (is_resource($text)) {
             $pos = ftell($text);
             rewind($text);
-            $ctx = isset($this->key) ?
+            $ctx = $this->key !== null ?
                 hash_init($algo, HASH_HMAC, $this->computedKey) :
                 hash_init($algo);
             hash_update_stream($ctx, $text);
             fseek($text, $pos);
             $output = hash_final($ctx, true);
         } else {
-            $output = isset($this->key) ?
+            $output = $this->key !== null ?
                 hash_hmac($algo, $text, $this->computedKey, true) :
                 hash($algo, $text, true);
         }
@@ -1101,10 +1120,9 @@ class Hash implements \Stringable
                 $temp = chr(0x1F) . str_repeat("\0", $padLength - 1);
                 $temp[$padLength - 1] = $temp[$padLength - 1] | chr(0x80);
                 return $temp;
-            //case self::PADDING_SHA3:
             default:
                 // from https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.202.pdf#page=36
-                return $padLength == 1 ? chr(0x86) : chr(0x06) . str_repeat("\0", $padLength - 2) . chr(0x80);
+                return $padLength === 1 ? chr(0x86) : chr(0x06) . str_repeat("\0", $padLength - 2) . chr(0x80);
         }
     }
 
@@ -1148,11 +1166,12 @@ class Hash implements \Stringable
 
         foreach ($p as $pi) {
             $pi = unpack('V*', $pi);
-            $x = $y = 0;
+            $x = 0;
+            $y = 0;
             for ($i = 1; $i <= $num_ints; $i += 2) {
                 $s[$x][$y][0] ^= $pi[$i + 1];
                 $s[$x][$y][1] ^= $pi[$i];
-                if (++$y == 5) {
+                if (++$y === 5) {
                     $y = 0;
                     $x++;
                 }
@@ -1161,13 +1180,14 @@ class Hash implements \Stringable
         }
 
         $z = '';
-        $i = $j = 0;
+        $i = 0;
+        $j = 0;
         while (strlen($z) < $d) {
             $z .= pack('V2', $s[$i][$j][1], $s[$i][$j++][0]);
-            if ($j == 5) {
+            if ($j === 5) {
                 $j = 0;
                 $i++;
-                if ($i == 5) {
+                if ($i === 5) {
                     $i = 0;
                     self::processSHA3Block32($s);
                 }
@@ -1179,6 +1199,8 @@ class Hash implements \Stringable
 
     /**
      * 32-bit block processing method for SHA3
+     *
+     * @param array{SHA3Row32, SHA3Row32, SHA3Row32, SHA3Row32, SHA3Row32} $s
      */
     private static function processSHA3Block32(array &$s): void
     {
@@ -1222,7 +1244,8 @@ class Hash implements \Stringable
 
         for ($round = 0; $round < 24; $round++) {
             // theta step
-            $parity = $rotated = [];
+            $parity = [];
+            $rotated = [];
             for ($i = 0; $i < 5; $i++) {
                 $parity[] = [
                     $s[0][$i][0] ^ $s[1][$i][0] ^ $s[2][$i][0] ^ $s[3][$i][0] ^ $s[4][$i][0],
@@ -1286,6 +1309,9 @@ class Hash implements \Stringable
 
     /**
      * Rotate 32-bit int
+     *
+     * @param array{int, int} $x
+     * @return array{int, int}
      */
     private static function rotateLeft32(array $x, int $shift): array
     {
@@ -1325,10 +1351,11 @@ class Hash implements \Stringable
 
         foreach ($p as $pi) {
             $pi = unpack('P*', $pi);
-            $x = $y = 0;
+            $x = 0;
+            $y = 0;
             foreach ($pi as $subpi) {
                 $s[$x][$y++] ^= $subpi;
-                if ($y == 5) {
+                if ($y === 5) {
                     $y = 0;
                     $x++;
                 }
@@ -1337,13 +1364,14 @@ class Hash implements \Stringable
         }
 
         $z = '';
-        $i = $j = 0;
+        $i = 0;
+        $j = 0;
         while (strlen($z) < $d) {
             $z .= pack('P', $s[$i][$j++]);
-            if ($j == 5) {
+            if ($j === 5) {
                 $j = 0;
                 $i++;
-                if ($i == 5) {
+                if ($i === 5) {
                     $i = 0;
                     self::processSHA3Block64($s);
                 }
@@ -1355,6 +1383,8 @@ class Hash implements \Stringable
 
     /**
      * 64-bit block processing method for SHA3
+     *
+     * @param array{SHA3Row64, SHA3Row64, SHA3Row64, SHA3Row64, SHA3Row64} $s
      */
     private static function processSHA3Block64(array &$s): void
     {
@@ -1447,8 +1477,6 @@ class Hash implements \Stringable
     }
 
     /**
-     *  OMAC Padding
-     *
      * @link https://www.rfc-editor.org/rfc/rfc4493.html#section-2.4
      */
     private static function OMAC_padding(string $m, int $length): string

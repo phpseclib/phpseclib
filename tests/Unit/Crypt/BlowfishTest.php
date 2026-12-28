@@ -10,11 +10,21 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\Blowfish;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class BlowfishTest extends PhpseclibTestCase
+use function bin2hex;
+use function count;
+use function pack;
+use function random_bytes;
+use function str_repeat;
+
+final class BlowfishTest extends PhpseclibTestCase
 {
+    /**
+     * @return list<array{string, string, string, string}>
+     */
     public static function engineVectors(): array
     {
         $engines = [
@@ -73,8 +83,8 @@ class BlowfishTest extends PhpseclibTestCase
         return $result;
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('engineVectors')]
-    public function testVectors($engine, $key, $plaintext, $expected): void
+    #[DataProvider('engineVectors')]
+    public function testVectors(string $engine, string $key, string $plaintext, string $expected): void
     {
         $bf = new Blowfish('cbc');
         $bf->setKey($key);
@@ -87,12 +97,13 @@ class BlowfishTest extends PhpseclibTestCase
         $bf->disablePadding();
         $result = $bf->encrypt($plaintext);
         $plaintext = bin2hex($plaintext);
-        $this->assertEquals($result, $expected, "Failed asserting that $plaintext yielded expected output in $engine engine");
+        $this->assertSame($result, $expected, "Failed asserting that $plaintext yielded expected output in $engine engine");
     }
 
     public function testKeySizes(): void
     {
-        $objects = $engines = [];
+        $objects = [];
+        $engines = [];
         $temp = new Blowfish('ctr');
         $temp->setPreferredEngine('PHP');
         $objects[] = $temp;
@@ -121,7 +132,7 @@ class BlowfishTest extends PhpseclibTestCase
             $ref = $objects[0]->encrypt($plaintext);
             for ($i = 1; $i < count($objects); $i++) {
                 $objects[$i]->setKey($key);
-                $this->assertEquals($ref, $objects[$i]->encrypt($plaintext), "Failed asserting that {$engines[$i]} yields the same output as the internal engine with a key size of $keyLen");
+                $this->assertSame($ref, $objects[$i]->encrypt($plaintext), "Failed asserting that {$engines[$i]} yields the same output as the internal engine with a key size of $keyLen");
             }
         }
     }

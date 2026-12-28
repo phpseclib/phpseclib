@@ -27,6 +27,8 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Maps;
 use phpseclib4\Math\BigInteger;
 
+use function str_contains;
+
 /**
  * PKCS#8 Formatted DH Key Handler
  *
@@ -35,21 +37,25 @@ use phpseclib4\Math\BigInteger;
 abstract class PKCS8 extends Progenitor
 {
     /**
-     * OID Name
-     *
      * @var string
      */
     public const OID_NAME = 'dhKeyAgreement';
 
     /**
-     * OID Value
-     *
      * @var string
      */
     public const OID_VALUE = '1.2.840.113549.1.3.1';
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     prime: BigInteger,
+     *     base: BigInteger,
+     *     privateValueLength?: BigInteger,
+     *     privateKey?: BigInteger,
+     *     publicKey?: BigInteger,
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -62,9 +68,9 @@ abstract class PKCS8 extends Progenitor
         $type = isset($key['privateKey']) ? 'privateKey' : 'publicKey';
 
         switch (true) {
-            case !$isPublic && $type == 'publicKey':
+            case !$isPublic && $type === 'publicKey':
                 throw new UnexpectedValueException('Human readable string claims non-public key but DER encoded string claims public key');
-            case $isPublic && $type == 'privateKey':
+            case $isPublic && $type === 'privateKey':
                 throw new UnexpectedValueException('Human readable string claims public key but DER encoded string claims private key');
         }
 
@@ -82,6 +88,15 @@ abstract class PKCS8 extends Progenitor
 
     /**
      * Convert a private key to the appropriate format.
+     *
+     * @param array{
+     *     binary?: bool,
+     *     encryptionAlgorithm?: string,
+     *     encryptionScheme?: string,
+     *     PRF?: string,
+     *     iterationCount?: int,
+     *     ...
+     * } $options
      */
     public static function savePrivateKey(
         BigInteger $prime,
@@ -108,6 +123,8 @@ abstract class PKCS8 extends Progenitor
 
     /**
      * Convert a public key to the appropriate format
+     *
+     * @param array{binary?: bool, ...} $options
      */
     public static function savePublicKey(BigInteger $prime, BigInteger $base, BigInteger $publicKey, array $options = []): string
     {

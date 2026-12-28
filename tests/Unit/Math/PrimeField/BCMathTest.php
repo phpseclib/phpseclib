@@ -6,14 +6,19 @@
  * @license   http://www.opensource.org/licenses/mit-license.html  MIT License
  */
 
+declare(strict_types=1);
+
 namespace phpseclib4\Tests\Unit\Math\PrimeField;
 
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\BigInteger\Engines\BCMath;
 
-class BCMathTest extends TestCase
+final class BCMathTest extends TestCase
 {
-    private static $defaultEngine;
+    /**
+     * @var list<string>
+     */
+    private static array $defaultEngine;
 
     public static function setUpBeforeClass(): void
     {

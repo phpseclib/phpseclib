@@ -10,14 +10,22 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\AES;
 use phpseclib4\Exception\BadDecryptionException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class GCMTest extends PhpseclibTestCase
+use function array_unshift;
+use function count;
+use function pack;
+use function str_repeat;
+
+final class GCMTest extends PhpseclibTestCase
 {
     /**
      * Produces all combinations of test values.
+     *
+     * @return list<array{string, string, string, string, string, string, string}>
      */
     public static function engine128Vectors(): array
     {
@@ -104,8 +112,8 @@ class GCMTest extends PhpseclibTestCase
         return $vectors;
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('engine128Vectors')]
-    public function test128Vectors($engine, $key, $plaintext, $nonce, $aad, $ciphertext, $tag): void
+    #[DataProvider('engine128Vectors')]
+    public function test128Vectors(string $engine, string $key, string $plaintext, string $nonce, string $aad, string $ciphertext, string $tag): void
     {
         $aes = new AES('gcm');
         $aes->setKey($key);
@@ -118,14 +126,16 @@ class GCMTest extends PhpseclibTestCase
         $aes->setPreferredEngine($engine);
 
         $ciphertext2 = $aes->encrypt($plaintext);
-        $this->assertEquals($ciphertext, $ciphertext2);
-        $this->assertEquals($tag, $aes->getTag());
+        $this->assertSame($ciphertext, $ciphertext2);
+        $this->assertSame($tag, $aes->getTag());
         $aes->setTag($tag);
-        $this->assertEquals($plaintext, $aes->decrypt($ciphertext));
+        $this->assertSame($plaintext, $aes->decrypt($ciphertext));
     }
 
     /**
      * Produces all combinations of test values.
+     *
+     * @return list<array{string, string, string, string, string, string, string}>
      */
     public static function engine256Vectors(): array
     {
@@ -212,8 +222,8 @@ class GCMTest extends PhpseclibTestCase
         return $vectors;
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('engine256Vectors')]
-    public function test256Vectors($engine, $key, $plaintext, $nonce, $aad, $ciphertext, $tag): void
+    #[DataProvider('engine256Vectors')]
+    public function test256Vectors(string $engine, string $key, string $plaintext, string $nonce, string $aad, string $ciphertext, string $tag): void
     {
         $aes = new AES('gcm');
         $aes->setKey($key);
@@ -226,10 +236,10 @@ class GCMTest extends PhpseclibTestCase
         $aes->setPreferredEngine($engine);
 
         $ciphertext2 = $aes->encrypt($plaintext);
-        $this->assertEquals($ciphertext, $ciphertext2);
-        $this->assertEquals($tag, $aes->getTag());
+        $this->assertSame($ciphertext, $ciphertext2);
+        $this->assertSame($tag, $aes->getTag());
         $aes->setTag($tag);
-        $this->assertEquals($plaintext, $aes->decrypt($ciphertext));
+        $this->assertSame($plaintext, $aes->decrypt($ciphertext));
     }
 
     public function testInvalidTagWithPHPEngine(): void
@@ -243,5 +253,30 @@ class GCMTest extends PhpseclibTestCase
         $aes->setTag(str_repeat("\0", 16));
         $this->expectException(BadDecryptionException::class);
         $aes->decrypt('');
+    }
+
+    /**
+     * PHP's == treats these two keys as the same number, so the hash key of the first was used for the second
+     */
+    public function testChangingToNumericallyEqualKey(): void
+    {
+        $key = '00000000000001e0';
+
+        $aes = new AES('gcm');
+        $aes->setPreferredEngine('PHP');
+        $aes->setNonce(str_repeat("\0", 12));
+        $aes->setKey('0000000000000001');
+        $aes->encrypt('test');
+        $aes->setKey($key);
+        $aes->setNonce(str_repeat("\0", 12));
+        $ciphertext = $aes->encrypt('test');
+
+        $expected = new AES('gcm');
+        $expected->setPreferredEngine('PHP');
+        $expected->setNonce(str_repeat("\0", 12));
+        $expected->setKey($key);
+
+        $this->assertSame($expected->encrypt('test'), $ciphertext);
+        $this->assertSame($expected->getTag(), $aes->getTag());
     }
 }

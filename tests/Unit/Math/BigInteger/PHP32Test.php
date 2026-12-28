@@ -12,14 +12,14 @@ namespace phpseclib4\Tests\Unit\Math\BigInteger;
 
 use phpseclib4\Math\BigInteger\Engines\PHP32;
 
-class PHP32Test extends TestCase
+final class PHP32Test extends TestCase
 {
     public static function setUpBeforeClass(): void
     {
         PHP32::setModExpEngine('DefaultEngine');
     }
 
-    public function getInstance($x = 0, $base = 10): PHP32
+    public function getInstance(int|string $x = 0, int $base = 10): PHP32
     {
         return new PHP32($x, $base);
     }

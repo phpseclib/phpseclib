@@ -21,6 +21,26 @@ use phpseclib4\Exception\{
     DivisionByZeroException,
     InvalidArgumentException
 };
+use phpseclib4\Math\BigInteger\Engines\BCMath\DefaultEngine;
+
+use function abs;
+use function bcadd;
+use function bccomp;
+use function bcdiv;
+use function bcmod;
+use function bcmul;
+use function bcpow;
+use function bcsub;
+use function chr;
+use function extension_loaded;
+use function floatval;
+use function fmod;
+use function ltrim;
+use function sprintf;
+use function str_pad;
+use function strlen;
+use function substr;
+use function unpack;
 
 /**
  * BCMath Engine.
@@ -60,8 +80,6 @@ class BCMath extends Engine
     }
 
     /**
-     * Default constructor
-     *
      * @param int|string|\GMP $x integer Base-10 number or base-$base number if $base set.
      * @see parent::__construct()
      */
@@ -108,10 +126,6 @@ class BCMath extends Engine
                 $this->value = $this->is_negative ? '-' . $temp->value : $temp->value;
                 $this->is_negative = false;
                 break;
-            case 10:
-                // explicitly casting $x to a string is necessary, here, since doing $x[0] on -1 yields different
-                // results then doing it on '-1' does (modInverse does $x[0])
-                $this->value = $this->value === '-' ? '0' : (string) $this->value;
         }
     }
 
@@ -139,7 +153,7 @@ class BCMath extends Engine
         $value = '';
         $current = $this->value;
 
-        if ($current[0] == '-') {
+        if ($current[0] === '-') {
             $current = substr($current, 1);
         }
 
@@ -150,7 +164,6 @@ class BCMath extends Engine
             $value = chr($temp >> 16) . // ie. $remainder >> 24
                 chr(($temp >> 8) & 0xFF) . // ie. $remainder >> 16
                 chr($temp & 0xFF) . // i. $remainder >> 8
-                //chr((int) ($remainder - 256 * $temp)) .
                 chr((int) fmod(floatval($remainder), 256)) .
                 $value;
             $current = $quotient;
@@ -216,8 +229,8 @@ class BCMath extends Engine
         $quotient->value = bcdiv($this->value, $y->value, 0);
         $remainder->value = bcmod($this->value, $y->value, 0);
 
-        if ($remainder->value[0] == '-') {
-            $remainder->value = bcadd($remainder->value, $y->value[0] == '-' ? substr($y->value, 1) : $y->value, 0);
+        if ($remainder->value[0] === '-') {
+            $remainder->value = bcadd($remainder->value, $y->value[0] === '-' ? substr($y->value, 1) : $y->value, 0);
         }
 
         return [$this->normalize($quotient), $this->normalize($remainder)];
@@ -258,7 +271,7 @@ class BCMath extends Engine
         $c = '0';
         $d = '1';
 
-        while (bccomp($v, '0', 0) != 0) {
+        while (bccomp($v, '0', 0) !== 0) {
             $q = bcdiv($u, $v, 0);
 
             $temp = $u;
@@ -305,7 +318,7 @@ class BCMath extends Engine
     public function abs(): static
     {
         $temp = new static();
-        $temp->value = strlen($this->value) && $this->value[0] == '-' ?
+        $temp->value = strlen($this->value) && $this->value[0] === '-' ?
             substr($this->value, 1) :
             $this->value;
 
@@ -344,7 +357,10 @@ class BCMath extends Engine
     public function bitwise_rightShift(int $shift): static
     {
         $temp = new static();
-        $temp->value = bcdiv($this->value, bcpow('2', (string)$shift, 0), 0);
+        $divisor = bcpow('2', (string)$shift, 0);
+        // bcdiv() rounds toward zero, so this rounds a negative dividend down by subtracting $divisor - 1 first
+        $dividend = $this->isNegative() ? bcsub(bcadd($this->value, '1', 0), $divisor, 0) : $this->value;
+        $temp->value = bcdiv($dividend, $divisor, 0);
 
         return $this->normalize($temp);
     }
@@ -423,13 +439,11 @@ class BCMath extends Engine
             $class = static::$modexpEngine[static::class];
             return $class::powModHelper($this, $e, $n, static::class);
         } catch (\Exception) {
-            return BCMath\DefaultEngine::powModHelper($this, $e, $n, static::class);
+            return DefaultEngine::powModHelper($this, $e, $n, static::class);
         }
     }
 
     /**
-     * Normalize
-     *
      * Removes leading zeros and truncates (if necessary) to maintain the appropriate precision
      */
     protected function normalize(BCMath $result): static
@@ -438,7 +452,7 @@ class BCMath extends Engine
         $result->precision = $this->precision;
         $result->bitmask = $this->bitmask;
 
-        if (isset($result->bitmask)) {
+        if ($result->bitmask !== null) {
             $result->value = bcmod($result->value, $result->bitmask->value, 0);
         }
 
@@ -462,7 +476,7 @@ class BCMath extends Engine
         $temp->value = $x->value;
         $temp->is_negative = $x->is_negative;
         $temp->precision = $x->precision;
-        $temp->bitmask = isset($x->bitmask) ? self::toStatic($x->bitmask) : null;
+        $temp->bitmask = $x->bitmask !== null ? self::toStatic($x->bitmask) : null;
 
         return $temp;
     }
@@ -596,8 +610,6 @@ class BCMath extends Engine
     }
 
     /**
-     * Set Bitmask
-     *
      * @see self::setPrecision()
      */
     protected static function setBitmask(int $bits): static
@@ -606,9 +618,6 @@ class BCMath extends Engine
         return $temp->add(static::$one[static::class]);
     }
 
-    /**
-     * Is Odd?
-     */
     public function isOdd(): bool
     {
         // @phpstan-ignore binaryOp.invalid (The last character of the normalized decimal integer is one digit, 0-9; its modulo is safe on 32-bit and 64-bit PHP.)
@@ -618,7 +627,7 @@ class BCMath extends Engine
     /**
      * Tests if a bit is set
      */
-    public function testBit($x): bool
+    public function testBit(int $x): bool
     {
         $divisor = bcpow('2', (string) ($x + 1), 0);
         return bccomp(
@@ -628,17 +637,12 @@ class BCMath extends Engine
         ) >= 0;
     }
 
-    /**
-     * Is Negative?
-     */
     public function isNegative(): bool
     {
-        return strlen($this->value) && $this->value[0] == '-';
+        return strlen($this->value) && $this->value[0] === '-';
     }
 
     /**
-     * Negate
-     *
      * Given $k, returns -$k
      */
     public function negate(): static
@@ -649,7 +653,7 @@ class BCMath extends Engine
             return $temp;
         }
 
-        $temp->value = $temp->value[0] == '-' ?
+        $temp->value = $temp->value[0] === '-' ?
             substr($this->value, 1) :
             '-' . $this->value;
 

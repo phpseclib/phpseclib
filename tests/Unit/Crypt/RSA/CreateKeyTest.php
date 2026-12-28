@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\RSA;
 
+use PHPUnit\Framework\Attributes\Depends;
 use phpseclib4\Crypt\RSA\Formats\Keys\OpenSSH;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\Crypt\RSA\Formats\Keys\PKCS1;
@@ -21,8 +22,13 @@ use phpseclib4\Math\BigInteger;
 use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class CreateKeyTest extends PhpseclibTestCase
+use function array_slice;
+
+final class CreateKeyTest extends PhpseclibTestCase
 {
+    /**
+     * @return array{PublicKey, PrivateKey}
+     */
     public function testCreateKey(): array
     {
         $privatekey = RSA::createKey(768);
@@ -35,12 +41,25 @@ class CreateKeyTest extends PhpseclibTestCase
         return [$publickey, $privatekey];
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testCreateKey')]
+    /**
+     * @param array{PublicKey, PrivateKey} $args
+     */
+    #[Depends('testCreateKey')]
+    public function testCreatedKeyHasNoComment(array $args): void
+    {
+        [$publickey, $privatekey] = $args;
+        $this->assertNull($privatekey->getComment());
+        $this->assertNull($publickey->getComment());
+    }
+
+    /**
+     * @param array{PublicKey, PrivateKey} $args
+     */
+    #[Depends('testCreateKey')]
     public function testEncryptDecrypt(array $args): void
     {
         [$publickey, $privatekey] = $args;
         $ciphertext = $publickey->encrypt('zzz');
-        $this->assertIsString($ciphertext);
         $plaintext = $privatekey->decrypt($ciphertext);
         $this->assertSame('zzz', $plaintext);
     }

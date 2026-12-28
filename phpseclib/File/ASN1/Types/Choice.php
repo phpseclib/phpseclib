@@ -24,10 +24,8 @@ use phpseclib4\Exception\{
     UnsupportedValueException
 };
 use phpseclib4\File\ASN1\{Constructed, Element};
-use phpseclib4\File\{ASN1, CRL, X509};
-use phpseclib4\File\CMS\EnvelopedData\KeyAgreeRecipient\EncryptedKey;
-use phpseclib4\File\CMS\EnvelopedData\Recipient;
-use phpseclib4\File\CMS\SignedData\Signer;
+use phpseclib4\File\ASN1;
+use phpseclib4\File\Common\{NonExpandableStructure, Structure};
 
 /**
  * ASN.1 Choice
@@ -38,6 +36,9 @@ use phpseclib4\File\CMS\SignedData\Signer;
  */
 class Choice implements \ArrayAccess, \Countable, \Iterator, BaseType, \Stringable
 {
+    /**
+     * @var array<string, callable|array<string, mixed>>
+     */
     public array $rules = [];
     public Choice|Constructed|null $parent = null;
     public int $depth = 0;
@@ -45,16 +46,13 @@ class Choice implements \ArrayAccess, \Countable, \Iterator, BaseType, \Stringab
     private bool $forcedCache = false;
     private bool $iteratorStart = true;
 
-    /**
-     * Constructor
-     */
     public function __construct(public string $index, public mixed $value)
     {
     }
 
     public function __debugInfo(): array
     {
-        if ($this->value instanceof X509) {
+        if ($this->value instanceof NonExpandableStructure) {
             $this->value->enableHideFullDecode();
         }
         if (isset($this->rules[$this->index]) && ($this->value instanceof Constructed || $this->value instanceof Choice)) {
@@ -175,7 +173,7 @@ class Choice implements \ArrayAccess, \Countable, \Iterator, BaseType, \Stringab
     {
         if (!Strings::is_stringable($this->value)) {
             $reflect = new \ReflectionClass($this->value);
-            throw new InvalidArgumentException($reflect->getShortName() . ' isn\'t stringable');
+            throw new InvalidArgumentException($reflect->getShortName() . " isn't stringable");
         }
         return (string) $this->value;
     }
@@ -185,6 +183,9 @@ class Choice implements \ArrayAccess, \Countable, \Iterator, BaseType, \Stringab
         return 1;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toArray(bool $convertPrimitives = false): array
     {
         if ($this->value instanceof Constructed || $this->value instanceof Choice) {
@@ -193,14 +194,13 @@ class Choice implements \ArrayAccess, \Countable, \Iterator, BaseType, \Stringab
             }
             return [$this->index => $this->value->toArray($convertPrimitives)];
         }
-        if ($this->value instanceof Signer || $this->value instanceof Recipient || $this->value instanceof EncryptedKey) {
+        if ($this->value instanceof Structure && !$this->value instanceof NonExpandableStructure) {
             return [$this->index => $this->value->toArray($convertPrimitives)];
         }
         $convertible = $this->value instanceof BaseType
             || $this->value instanceof Element
             || $this->value instanceof PublicKey
-            || $this->value instanceof X509
-            || $this->value instanceof CRL;
+            || $this->value instanceof NonExpandableStructure;
         return [$this->index => $convertPrimitives && $convertible ? ASN1::convertToPrimitive($this->value) : $this->value];
     }
 
@@ -209,7 +209,7 @@ class Choice implements \ArrayAccess, \Countable, \Iterator, BaseType, \Stringab
         if (!isset($this->key)) {
             return null;
         }
-        return !isset($this->parent) || !isset($this->parent->key) ? (string) $this->key : $this->parent->reconstituteKeyHelper() . '/' . $this->key;
+        return $this->parent === null || !isset($this->parent->key) ? (string) $this->key : $this->parent->reconstituteKeyHelper() . '/' . $this->key;
     }
 
     public function invalidateCache(): void

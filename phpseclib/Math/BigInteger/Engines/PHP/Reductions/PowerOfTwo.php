@@ -26,6 +26,10 @@ abstract class PowerOfTwo extends Base
 {
     /**
      * Prepare a number for use in Montgomery Modular Reductions
+     *
+     * @param list<int> $x
+     * @param list<int> $n
+     * @return list<int>
      */
     protected static function prepareReduce(array $x, array $n, string $class): array
     {
@@ -34,6 +38,10 @@ abstract class PowerOfTwo extends Base
 
     /**
      * Power Of Two Reduction
+     *
+     * @param list<int> $x
+     * @param list<int> $n
+     * @return list<int>
      */
     protected static function reduce(array $x, array $n, string $class): array
     {

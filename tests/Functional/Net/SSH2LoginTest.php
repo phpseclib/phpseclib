@@ -14,7 +14,7 @@ use phpseclib4\Net\SSH2;
 use phpseclib4\System\SSH\Agent;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
 
-class SSH2LoginTest extends PhpseclibFunctionalTestCase
+final class SSH2LoginTest extends PhpseclibFunctionalTestCase
 {
     public function testKeyboardInteractiveLogin(): void
     {

@@ -29,7 +29,17 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\File\ASN1\OIDs\Curves;
 use phpseclib4\Math\BigInteger;
+use phpseclib4\Math\BinaryField\Integer as BinaryInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
+use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
+
+use function array_filter;
+use function array_keys;
+use function base64_encode;
+use function class_exists;
+use function count;
+use function in_array;
+use function strlen;
 
 /**
  * OpenSSH Formatted EC Key Handler
@@ -42,6 +52,8 @@ abstract class OpenSSH extends Progenitor
 
     /**
      * Supported Key Types
+     *
+     * @var list<string>
      */
     protected static array $types = [
         'ecdsa-sha2-nistp256',
@@ -102,7 +114,7 @@ abstract class OpenSSH extends Progenitor
         if ($parsed['type'] == 'ssh-ed25519') {
             // RFC 8709 § 4: string "ssh-ed25519", string key (32 bytes)
             [$publicKey] = Strings::unpackSSH2('s', $parsed['publicKey']);
-            if (strlen($publicKey) != 32) {
+            if (strlen($publicKey) !== 32) {
                 throw new UnexpectedValueException('Length of ssh-ed25519 key should be 32');
             }
             if (strlen($parsed['publicKey'])) {
@@ -145,11 +157,14 @@ abstract class OpenSSH extends Progenitor
 
         $reflect = new \ReflectionClass($curve);
         $name = $reflect->getShortName();
+        if ($name === 'Prime' || $name === 'Binary') {
+            throw new UnsupportedCurveException("Specified curves aren't supported");
+        }
         if (!isset(Curves::OIDs[$name])) {
             throw new UnsupportedCurveException($name . ' is not a curve that the OpenSSH plugin supports');
         }
         $oid = Curves::OIDs[$name];
-        $aliases = array_filter(Curves::OIDs, fn ($v): bool => $v == $oid);
+        $aliases = array_filter(Curves::OIDs, static fn (string $v): bool => $v === $oid);
         $aliases = array_keys($aliases);
 
         for ($i = 0; $i < count($aliases); $i++) {
@@ -169,7 +184,8 @@ abstract class OpenSSH extends Progenitor
     /**
      * Convert an EC public key to the appropriate format
      *
-     * @param Integer[] $publicKey
+     * @param array{0: BinaryInteger|PrimeInteger, 1?: BinaryInteger|PrimeInteger} $publicKey
+     * @param array{binary?: bool, comment?: string, ...} $options
      */
     public static function savePublicKey(BaseCurve $curve, array $publicKey, array $options = []): string
     {
@@ -181,9 +197,7 @@ abstract class OpenSSH extends Progenitor
             if ($options['binary'] ?? self::$binary) {
                 return $key;
             }
-
-            $key = 'ssh-ed25519 ' . base64_encode($key) . ' ' . $comment;
-            return $key;
+            return 'ssh-ed25519 ' . base64_encode($key) . ' ' . $comment;
         }
 
         $alias = self::getAlias($curve);
@@ -195,15 +209,14 @@ abstract class OpenSSH extends Progenitor
             return $key;
         }
 
-        $key = 'ecdsa-sha2-' . $alias . ' ' . base64_encode($key) . ' ' . $comment;
-
-        return $key;
+        return 'ecdsa-sha2-' . $alias . ' ' . base64_encode($key) . ' ' . $comment;
     }
 
     /**
      * Convert a private key to the appropriate format.
      *
-     * @param Integer[] $publicKey
+     * @param array{0: BinaryInteger|PrimeInteger, 1?: BinaryInteger|PrimeInteger} $publicKey
+     * @param array{comment?: string, rounds?: int, ...} $options
      */
     public static function savePrivateKey(
         #[\SensitiveParameter] BigInteger $privateKey,
@@ -217,7 +230,7 @@ abstract class OpenSSH extends Progenitor
             if (!isset($secret)) {
                 throw new UnsupportedValueException('Private Key does not have a secret set');
             }
-            if (strlen($secret) != 32) {
+            if (strlen($secret) !== 32) {
                 throw new LengthException('Private Key secret is not of the correct length');
             }
 

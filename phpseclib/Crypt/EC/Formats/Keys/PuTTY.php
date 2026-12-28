@@ -20,7 +20,13 @@ use phpseclib4\Crypt\Common\Formats\Keys\PuTTY as Progenitor;
 use phpseclib4\Crypt\EC\BaseCurves\{Base as BaseCurve, TwistedEdwards as TwistedEdwardsCurve};
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Math\BigInteger;
+use phpseclib4\Math\BinaryField\Integer as BinaryInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
+use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
+
+use function explode;
+use function strlen;
+use function unpack;
 
 /**
  * PuTTY Formatted EC Key Handler
@@ -32,14 +38,14 @@ abstract class PuTTY extends Progenitor
     use Common;
 
     /**
-     * Public Handler
-     *
      * @var string
      */
     public const PUBLIC_HANDLER = OpenSSH::class;
 
     /**
      * Supported Key Types
+     *
+     * @var list<string>
      */
     protected static array $types = [
         'ecdsa-sha2-nistp256',
@@ -50,6 +56,14 @@ abstract class PuTTY extends Progenitor
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     curve: BaseCurve,
+     *     QA: list<Integer>,
+     *     dA?: BigInteger,
+     *     secret?: string,
+     *     comment: ?string,
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -67,7 +81,7 @@ abstract class PuTTY extends Progenitor
 
         if ($components['curve'] instanceof TwistedEdwardsCurve) {
             [$private] = Strings::unpackSSH2('s', $private);
-            if (strlen($private) != 32) {
+            if (strlen($private) !== 32) {
                 throw new UnexpectedValueException('Length of ssh-ed25519 key should be 32');
             }
             $arr = $components['curve']->extractSecret($private); // @phpstan-ignore method.notFound (Built-in Ed25519 and Ed448 curves provide extractSecret().)
@@ -84,7 +98,8 @@ abstract class PuTTY extends Progenitor
     /**
      * Convert a private key to the appropriate format.
      *
-     * @param Integer[] $publicKey
+     * @param array{0: BinaryInteger|PrimeInteger, 1?: BinaryInteger|PrimeInteger} $publicKey
+     * @param array{comment?: string, version?: int, ...} $options
      */
     public static function savePrivateKey(
         #[\SensitiveParameter] BigInteger $privateKey,
@@ -121,7 +136,8 @@ abstract class PuTTY extends Progenitor
     /**
      * Convert an EC public key to the appropriate format
      *
-     * @param Integer[] $publicKey
+     * @param array{0: BinaryInteger|PrimeInteger, 1?: BinaryInteger|PrimeInteger} $publicKey
+     * @param array<string, mixed> $options
      */
     public static function savePublicKey(BaseCurve $curve, array $publicKey, array $options = []): string
     {

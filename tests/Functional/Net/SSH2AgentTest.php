@@ -10,11 +10,14 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Functional\Net;
 
+use PHPUnit\Framework\Attributes\Depends;
 use phpseclib4\Net\SSH2;
 use phpseclib4\System\SSH\Agent;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
 
-class SSH2AgentTest extends PhpseclibFunctionalTestCase
+use function trim;
+
+final class SSH2AgentTest extends PhpseclibFunctionalTestCase
 {
     public static function setUpBeforeClass(): void
     {
@@ -26,6 +29,9 @@ class SSH2AgentTest extends PhpseclibFunctionalTestCase
         parent::setUpBeforeClass();
     }
 
+    /**
+     * @return array{ssh: SSH2, ssh-agent: Agent}
+     */
     public function testAgentLogin(): array
     {
         $ssh = new SSH2($this->getEnv('SSH_HOSTNAME'));
@@ -39,7 +45,11 @@ class SSH2AgentTest extends PhpseclibFunctionalTestCase
         return ['ssh' => $ssh, 'ssh-agent' => $agent];
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testAgentLogin')]
+    /**
+     * @param array{ssh: SSH2, ssh-agent: Agent} $args
+     * @return array{ssh: SSH2, ssh-agent: Agent}
+     */
+    #[Depends('testAgentLogin')]
     public function testAgentForward(array $args): array
     {
         $ssh = $args['ssh'];
@@ -48,14 +58,14 @@ class SSH2AgentTest extends PhpseclibFunctionalTestCase
         $hostname = $this->getEnv('SSH_HOSTNAME');
         $username = $this->getEnv('SSH_USERNAME');
 
-        $this->assertEquals($username, trim($ssh->exec('whoami')));
+        $this->assertSame($username, trim($ssh->exec('whoami')));
 
-        $agent->startSSHForwarding($ssh);
+        $agent->startSSHForwarding();
         // this runs a second SSH login on the server, which can take longer than the default 10 s on CI runners
         $ssh->setTimeout(30);
-        $output = $ssh->exec("ssh " . $username . "@" . $hostname . ' \'whoami\'');
+        $output = $ssh->exec("ssh " . $username . "@" . $hostname . " 'whoami'");
         $this->assertFalse($ssh->isTimeout(), 'Timed out waiting for the SSH login through the forwarded agent');
-        $this->assertEquals($username, trim($output));
+        $this->assertSame($username, trim($output));
 
         return $args;
     }

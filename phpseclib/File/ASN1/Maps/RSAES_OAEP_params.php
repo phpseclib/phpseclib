@@ -20,8 +20,6 @@ namespace phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1;
 
 /**
- * RSAES_OAEP_params
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 abstract class RSAES_OAEP_params
@@ -33,19 +31,22 @@ abstract class RSAES_OAEP_params
                 'constant' => 0,
                 'optional' => true,
                 'explicit' => true,
-                //'default'  => 'sha1'
+                // the code that uses this map falls back to this. enabling it breaks decoding if the field is missing:
+                //'default' => 'sha1',
             ] + HashAlgorithm::MAP,
             'maskGenAlgorithm' => [
                 'constant' => 1,
                 'optional' => true,
                 'explicit' => true,
-                //'default'  => 'mgf1SHA1'
+                // the code that uses this map falls back to this. enabling it breaks decoding if the field is missing:
+                //'default' => 'mgf1SHA1',
             ] + MaskGenAlgorithm::MAP,
             'pSourceAlgorithm' => [
                 'constant' => 2,
                 'optional' => true,
                 'explicit' => true,
-                //'default' => 'pSpecifiedEmpty,
+                // the code that uses this map falls back to this. enabling it breaks decoding if the field is missing:
+                //'default' => 'pSpecifiedEmpty',
             ] + PSourceAlgorithm::MAP,
         ],
     ];

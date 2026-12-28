@@ -12,7 +12,7 @@ namespace phpseclib4\Tests\Unit\Math\BigInteger;
 
 use phpseclib4\Math\BigInteger\Engines\GMP;
 
-class GMPTest extends TestCase
+final class GMPTest extends TestCase
 {
     public static function setUpBeforeClass(): void
     {
@@ -22,7 +22,7 @@ class GMPTest extends TestCase
         GMP::setModExpEngine('DefaultEngine');
     }
 
-    public function getInstance($x = 0, $base = 10): GMP
+    public function getInstance(int|string $x = 0, int $base = 10): GMP
     {
         return new GMP($x, $base);
     }

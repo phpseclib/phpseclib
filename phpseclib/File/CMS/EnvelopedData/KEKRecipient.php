@@ -25,18 +25,15 @@ class KEKRecipient extends Recipient implements DerivableKey, SearchableKey
 {
     protected static function loadString(string $encoded): Constructed
     {
-        //ASN1::disableCacheInvalidation();
         $decoded = ASN1::decodeBER($encoded);
-        $recipient = ASN1::mapConstructed($decoded, Maps\KEKRecipientInfo::MAP);
-        //ASN1::enableCacheInvalidation();
-        return $recipient;
+        return ASN1::mapConstructed($decoded, Maps\KEKRecipientInfo::MAP);
     }
 
     public function withKey(#[\SensitiveParameter] string $key): self
     {
         $kek = $key;
-        $encryptedKey = (string) $this->recipient['encryptedKey'];
-        switch ($this->recipient['keyEncryptionAlgorithm']['algorithm']) {
+        $encryptedKey = (string) $this->constructed['encryptedKey'];
+        switch ($this->constructed['keyEncryptionAlgorithm']['algorithm']) {
             case 'id-aes128-wrap':
             case 'id-aes192-wrap':
             case 'id-aes256-wrap':
@@ -48,20 +45,16 @@ class KEKRecipient extends Recipient implements DerivableKey, SearchableKey
                 $cek = self::unwrap3DES($kek, $encryptedKey);
                 break;
             default:
-                throw new UnsupportedAlgorithmException($this->recipient['keyEncryptionAlgorithm']['algorithm'] . ' is not a supported algorithm');
+                throw new UnsupportedAlgorithmException($this->constructed['keyEncryptionAlgorithm']['algorithm'] . ' is not a supported algorithm');
         }
 
-        //if (!$this->cms instanceof Constructed) {
         $this->cms->cek = $cek;
-        //}
 
         return $this;
     }
 
-    public function toString(): string
+    public function toString(array $options = []): string
     {
-        $recipient = ASN1::encodeDER($this->recipient, Maps\KEKRecipientInfo::MAP);
-
-        return $recipient;
+        return ASN1::encodeDER($this->constructed, Maps\KEKRecipientInfo::MAP);
     }
 }

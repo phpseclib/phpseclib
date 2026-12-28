@@ -20,6 +20,8 @@ use phpseclib4\Math\BigInteger;
 
 class sect163k1 extends Binary
 {
+    public const PARAMS_SHA1 = 'b965a0131b283c5d332603c0b3a39f1c0082e19d';
+
     public function __construct()
     {
         $this->setModulo(163, 7, 6, 3, 0);

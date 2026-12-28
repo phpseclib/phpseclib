@@ -42,6 +42,28 @@ use phpseclib4\Exception\{
     UnexpectedValueException
 };
 
+use function basename;
+use function chr;
+use function fclose;
+use function fopen;
+use function fputs;
+use function fread;
+use function fstat;
+use function in_array;
+use function is_bool;
+use function is_file;
+use function is_null;
+use function is_resource;
+use function preg_match;
+use function rewind;
+use function rtrim;
+use function str_contains;
+use function str_replace;
+use function stream_copy_to_stream;
+use function stream_get_meta_data;
+use function strlen;
+use function substr;
+
 /**
  * Pure-PHP implementations of SCP.
  *
@@ -52,13 +74,13 @@ class SCP extends SSH2
     /**
      * Reads data from a local file.
      *
-     * @see \phpseclib4\Net\SCP::put()
+     * @see self::put()
      */
     public const SOURCE_LOCAL_FILE = 1;
     /**
      * Reads data from a string.
      *
-     * @see \phpseclib4\Net\SCP::put()
+     * @see self::put()
      */
     // this value isn't really used anymore but i'm keeping it reserved for historical reasons
     public const SOURCE_STRING = 2;
@@ -70,8 +92,8 @@ class SCP extends SSH2
     /**
      * Uploads a file to the SCP server.
      *
-     * By default, \phpseclib\Net\SCP::put() does not read from the local filesystem.  $data is dumped directly into $remote_file.
-     * So, for example, if you set $data to 'filename.ext' and then do \phpseclib\Net\SCP::get(), you will get a file, twelve bytes
+     * By default, SCP::put() does not read from the local filesystem.  $data is dumped directly into $remote_file.
+     * So, for example, if you set $data to 'filename.ext' and then do SCP::get(), you will get a file, twelve bytes
      * long, containing 'filename.ext' as its contents.
      *
      * Setting $mode to self::SOURCE_LOCAL_FILE will change the above behavior.  With self::SOURCE_LOCAL_FILE, $remote_file will
@@ -97,7 +119,12 @@ class SCP extends SSH2
             throw new InvalidArgumentException('Remote Filename cannot be blank');
         }
 
-        $this->initExec('scp -t ' . escapeshellarg($remote_file)); // -t = to
+        // the file name goes into the "C" record, which a newline ends
+        if (str_contains(basename($remote_file), "\n")) {
+            throw new InvalidArgumentException('Remote Filename cannot contain a newline');
+        }
+
+        $this->initExec('scp -t ' . self::escapeRemotePath($remote_file)); // -t = to
         $this->get_scp_response();
 
         $packet_size = $this->packet_size_client_to_server[self::CHANNEL_EXEC] - 4;
@@ -106,10 +133,10 @@ class SCP extends SSH2
 
         switch (true) {
             case is_resource($data):
-                $mode = $mode & ~self::SOURCE_LOCAL_FILE;
+                $mode &= ~self::SOURCE_LOCAL_FILE;
                 $info = stream_get_meta_data($data);
                 // @phpstan-ignore isset.offset (Valid socket stream metadata may omit wrapper_type; preserve safe handling of resource sources.)
-                if (isset($info['wrapper_type']) && $info['wrapper_type'] == 'PHP' && $info['stream_type'] == 'Input') {
+                if (isset($info['wrapper_type']) && $info['wrapper_type'] === 'PHP' && $info['stream_type'] === 'Input') {
                     $fp = fopen('php://memory', 'w+');
                     stream_copy_to_stream($data, $fp);
                     rewind($fp);
@@ -155,7 +182,7 @@ class SCP extends SSH2
         }
         $this->close_channel(self::CHANNEL_EXEC);
 
-        if ($mode != self::SOURCE_STRING) {
+        if ($mode !== self::SOURCE_STRING) {
             // @phpstan-ignore variable.undefined (Every supported non-string SCP source initializes $fp; other mode values are unsupported.)
             fclose($fp);
         }
@@ -175,7 +202,7 @@ class SCP extends SSH2
             throw new InvalidStateException('Unable to download file. Not connected.');
         }
 
-        $this->initExec('scp -f ' . escapeshellarg($remote_file)); // -f = from
+        $this->initExec('scp -f ' . self::escapeRemotePath($remote_file)); // -f = from
 
         $this->send_channel_packet(self::CHANNEL_EXEC, chr(0));
         $info = $this->get_scp_response();
@@ -257,6 +284,18 @@ class SCP extends SSH2
         return $content;
     }
 
+    /**
+     * Quotes a path for the server's shell
+     *
+     * escapeshellarg() quotes for the shell of the system that PHP is running on, which isn't necessarily the shell
+     * of the server. On Windows, escapeshellarg() uses double quotes, in which a POSIX shell still expands $(...) and
+     * `...`, so the path is quoted for a POSIX shell, as escapeshellarg() does everywhere else.
+     */
+    private static function escapeRemotePath(string $path): string
+    {
+        return "'" . str_replace("'", "'\\''", $path) . "'";
+    }
+
     private function get_scp_response(bool $check_for_null = true): string
     {
         $response = $this->get_channel_packet(self::CHANNEL_EXEC, true);
@@ -266,7 +305,7 @@ class SCP extends SSH2
                 new UnexpectedValueException('Error reading additional SCP data');
         }
         // per https://goteleport.com/blog/scp-familiar-simple-insecure-slow/ non-zero responses mean there are errors
-        if ($check_for_null && in_array($response[0], ["\1", "\2"])) {
+        if ($check_for_null && in_array($response[0], ["\1", "\2"], true)) {
             $type = $response[0] === chr(1) ? 'warning' : 'error';
             $this->close_channel(self::CHANNEL_EXEC);
             throw new FileSystemException("Received a $type from server: " . substr($response, 1));

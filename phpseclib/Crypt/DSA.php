@@ -42,6 +42,15 @@ use phpseclib4\Exception\{
 };
 use phpseclib4\Math\BigInteger;
 
+use function count;
+use function defined;
+use function in_array;
+use function is_int;
+use function openssl_error_string;
+use function openssl_pkey_export;
+use function openssl_pkey_new;
+use function strlen;
+
 /**
  * Pure-PHP FIPS 186-4 compliant implementation of DSA.
  *
@@ -84,8 +93,6 @@ abstract class DSA extends AsymmetricKey
     protected string $sigFormat;
 
     /**
-     * Forced Engine
-     *
      * @see parent::forceEngine()
      */
     protected static ?string $forcedEngine = null;
@@ -108,7 +115,7 @@ abstract class DSA extends AsymmetricKey
         }
 
         switch (true) {
-            case $N == 160:
+            case $N === 160:
             /*
               in FIPS 186-1 and 186-2 N was fixed at 160 whereas K had an upper bound of 1024.
               RFC 4253 (SSH Transport Layer Protocol) references FIPS 186-2 and as such most
@@ -120,9 +127,9 @@ abstract class DSA extends AsymmetricKey
             //case ($L >= 512 || $L <= 1024) && (($L & 0x3F) == 0) && $N == 160:
             // FIPS 186-3 changed this as follows:
             //case $L == 1024 && $N == 160:
-            case $L == 2048 && $N == 224:
-            case $L == 2048 && $N == 256:
-            case $L == 3072 && $N == 256:
+            case $L === 2048 && $N === 224:
+            case $L === 2048 && $N === 256:
+            case $L === 3072 && $N === 256:
                 break;
             default:
                 throw new InvalidArgumentException('Invalid values for N and L');
@@ -137,7 +144,7 @@ abstract class DSA extends AsymmetricKey
             $x = BigInteger::random($L);
             [, $c] = $x->divide($divisor);
             $p = $x->subtract($c->subtract(self::$one));
-        } while ($p->getLength() != $L || !$p->isPrime());
+        } while ($p->getLength() !== $L || !$p->isPrime());
 
         $p_1 = $p->subtract(self::$one);
         [$e] = $p_1->divide($q);
@@ -175,11 +182,11 @@ abstract class DSA extends AsymmetricKey
     {
         self::initialize_static_variables();
 
-        if (self::$forcedEngine == 'libsodium') {
+        if (self::$forcedEngine === 'libsodium') {
             throw new BadConfigurationException('Engine ' . self::$forcedEngine . ' is forced but unsupported for DSA');
         }
 
-        if (self::$forcedEngine == 'OpenSSL' && !defined('OPENSSL_KEYTYPE_DSA')) {
+        if (self::$forcedEngine === 'OpenSSL' && !defined('OPENSSL_KEYTYPE_DSA')) {
             throw new BadConfigurationException("Engine OpenSSL is forced but unsupported for DSA");
         }
 
@@ -188,9 +195,9 @@ abstract class DSA extends AsymmetricKey
             throw new BadMethodCallException('createKey() should not be called from final classes (' . static::class . ')');
         }
 
-        if (count($args) == 2 && is_int($args[0]) && is_int($args[1])) {
+        if (count($args) === 2 && is_int($args[0]) && is_int($args[1])) {
             $params = self::createParameters($args[0], $args[1]);
-        } elseif (count($args) == 1 && $args[0] instanceof Parameters) {
+        } elseif (count($args) === 1 && $args[0] instanceof Parameters) {
             $params = $args[0];
         } elseif (!count($args)) {
             $params = self::createParameters();
@@ -237,9 +244,6 @@ abstract class DSA extends AsymmetricKey
         $private->x = BigInteger::randomRange(self::$one, $private->q->subtract(self::$one));
         $private->y = $private->g->powMod($private->x, $private->p);
 
-        //$public = clone $private;
-        //unset($public->x);
-
         return $private
             ->withHash($params->hash->getHash())
             ->withSignatureFormat($params->shortFormat);
@@ -247,6 +251,15 @@ abstract class DSA extends AsymmetricKey
 
     /**
      * OnLoad Handler
+     *
+     * @param array{
+     *     p: BigInteger,
+     *     q: BigInteger,
+     *     g: BigInteger,
+     *     x?: BigInteger,
+     *     y?: BigInteger,
+     *     ...
+     * } $components
      */
     protected static function onLoad(#[\SensitiveParameter] array $components): Parameters|PrivateKey|PublicKey
     {
@@ -271,8 +284,14 @@ abstract class DSA extends AsymmetricKey
         if ($p->getLength() > 10000) {
             throw new ResourceLimitException('Values of p larger than 10000 bits are not supported');
         }
-        if ($q->getLength() > 256) {
+        $qLength = $q->getLength();
+        if ($qLength > 256) {
             throw new ResourceLimitException('Values of q larger than 256 bits are not supported');
+        }
+        // in addition to dsa_ossl.c, the only sizes mentioned FIPS 186-4 section 4.2 are 160, 224 and 256 bits:
+        // https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.186-4.pdf#page=25
+        if (!in_array($qLength, [160, 224, 256], true)) {
+            throw new KeyConstraintException('q must be 160, 224 or 256 bits');
         }
 
         if (!isset($components['x']) && !isset($components['y'])) {
@@ -310,8 +329,6 @@ abstract class DSA extends AsymmetricKey
     }
 
     /**
-     * Constructor
-     *
      * PublicKey and PrivateKey objects can only be created from abstract RSA class
      */
     protected function __construct()
@@ -325,6 +342,8 @@ abstract class DSA extends AsymmetricKey
      * Returns the key size
      *
      * More specifically, this L (the length of DSA Prime P) and N (the length of DSA Group Order q)
+     *
+     * @return array{L: int, N: int}
      */
     public function getLength(): array
     {

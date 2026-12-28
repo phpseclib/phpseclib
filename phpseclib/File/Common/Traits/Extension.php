@@ -20,6 +20,19 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\ASN1\Types\{BaseType, Choice, OID, OctetString};
 
+use function array_key_last;
+use function array_keys;
+use function array_values;
+use function chr;
+use function count;
+use function in_array;
+use function inet_ntop;
+use function inet_pton;
+use function is_array;
+use function is_string;
+use function strlen;
+use function substr;
+
 /**
  * Extension Helper for misc ASN1 classes
  *
@@ -29,6 +42,22 @@ use phpseclib4\File\ASN1\Types\{BaseType, Choice, OID, OctetString};
  */
 trait Extension
 {
+    /**
+     * @return array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * }|true|null
+     */
     private static function getMapping(string $extnId): array|bool|null
     {
         if (isset(self::$extensions[$extnId])) { // @phpstan-ignore staticProperty.notFound (The extension registry is optional on trait consumers; isset treats an absent registry as unregistered.)
@@ -64,7 +93,7 @@ trait Extension
             'netscape-comment' => Maps\netscape_comment::MAP,
             'netscape-ca-policy-url' => Maps\netscape_ca_policy_url::MAP,
 
-            // the following OIDs are unsupported but we don't want them to give notices when calling saveX509().
+            // the following OIDs are unsupported but we don't want them to be removed when saving.
 
             'entrustVersInfo' => true,
             // http://support.microsoft.com/kb/287547
@@ -121,8 +150,8 @@ trait Extension
             $rules = [];
             switch ($extnId) {
                 case 'id-ce-certificatePolicies':
-                    $rules['*']['policyQualifiers']['*'] = function (Constructed $el): void {
-                        if ("$el[policyQualifierId]" == 'id-qt-unotice' && $el['qualifier'] instanceof ASN1\Element) {
+                    $rules['*']['policyQualifiers']['*'] = static function (Constructed $el): void {
+                        if ("$el[policyQualifierId]" === 'id-qt-unotice' && $el['qualifier'] instanceof ASN1\Element) {
                             $el['qualifier'] = ASN1::map(ASN1::decodeBER($el['qualifier']->getEncoded()), Maps\UserNotice::MAP);
                         }
                         // in theory id-qt-cps maps to Maps\CPSuri::MAP but since id-qt-cps isn't a constructed type it will have
@@ -132,9 +161,9 @@ trait Extension
                     break;
                 // see https://datatracker.ietf.org/doc/html/rfc5280#section-4.2.1.10
                 case 'id-ce-nameConstraints':
-                    $rules['permittedSubtrees']['*']['base'] = $rules['excludedSubtrees']['*']['base'] = function (Choice $el): void {
+                    $rules['permittedSubtrees']['*']['base'] = static function (Choice $el): void {
                         // an address and a mask, IPv4 or IPv6; anything else stays an OCTET STRING
-                        if (isset($el['iPAddress']) && in_array(strlen((string) $el['iPAddress']), [8, 32])) {
+                        if (isset($el['iPAddress']) && in_array(strlen((string) $el['iPAddress']), [8, 32], true)) {
                             $ip = (string) $el['iPAddress'];
                             $size = strlen($ip) >> 1;
                             $mask = substr($ip, $size);
@@ -142,6 +171,7 @@ trait Extension
                             $el['iPAddress'] = [inet_ntop($ip), inet_ntop($mask)];
                         }
                     };
+                    $rules['excludedSubtrees']['*']['base'] = $rules['permittedSubtrees']['*']['base'];
                     break;
                 // see https://datatracker.ietf.org/doc/html/rfc5280#section-4.2.1.6
                 case 'id-ce-subjectAltName':
@@ -153,16 +183,16 @@ trait Extension
                     $rule = &Arrays::subArray($rules, $path, true);
                     // pretty much every $extnId requires Choice, save for id-pe-authorityInfoAccess,
                     // which needs Constructed
-                    $rule = function (Choice|Constructed $el): void {
+                    $rule = static function (Choice|Constructed $el): void {
                         // IPv4 or IPv6; anything else stays an OCTET STRING (inet_ntop would give false)
-                        if (isset($el['iPAddress']) && in_array(strlen("$el[iPAddress]"), [4, 16])) {
+                        if (isset($el['iPAddress']) && in_array(strlen("$el[iPAddress]"), [4, 16], true)) {
                             $el['iPAddress'] = inet_ntop("$el[iPAddress]");
                         }
                     };
                     break;
                 case 'id-pe-qcStatements':
-                    $rules['*'] = function (Constructed $el): void {
-                        if ("$el[statementId]" == 'id-etsi-qcs-QcLimitValue' && $el['qualifier'] instanceof ASN1\Element) {
+                    $rules['*'] = static function (Constructed $el): void {
+                        if ("$el[statementId]" === 'id-etsi-qcs-QcLimitValue' && $el['qualifier'] instanceof ASN1\Element) {
                             $el['statementInfo'] = ASN1::map(ASN1::decodeBER($el['statementInfo']->getEncoded()), Maps\QcEuLimitValue::MAP);
                         }
                     };
@@ -191,6 +221,9 @@ trait Extension
         }
     }
 
+    /**
+     * @param array<int, array{extnId: OID|string, critical?: ASN1\Types\Boolean|bool, extnValue: mixed}|Constructed|Element>|Constructed|Element $extensions
+     */
     private static function mapOutExtensionsHelper(array|Constructed|Element &$extensions): void
     {
         if ($extensions instanceof Element) {
@@ -224,7 +257,7 @@ trait Extension
                 case 'id-ce-cRLDistributionPoints':
                     $oldValue = $value instanceof Constructed ? $value->toArray() : $value;
                     $path = self::getPathToIPAddress($id);
-                    Arrays::subArrayMapWithWildcards($value, $path, function (Choice|Element|array $val): Choice|Element|array {
+                    Arrays::subArrayMapWithWildcards($value, $path, static function (Choice|Element|array $val): Choice|Element|array {
                         if ($val instanceof Element || !isset($val['iPAddress']) || $val['iPAddress'] instanceof OctetString) {
                             return $val;
                         }
@@ -235,7 +268,7 @@ trait Extension
                     $oldValue = $value instanceof Constructed ? $value->toArray() : $value;
                     $paths = ['permittedSubtrees/*/base', 'excludedSubtrees/*/base'];
                     foreach ($paths as $path) {
-                        Arrays::subArrayMapWithWildcards($value, $path, function (Choice|Element|array $val): Choice|Element|array {
+                        Arrays::subArrayMapWithWildcards($value, $path, static function (Choice|Element|array $val): Choice|Element|array {
                             // an is_array() check is done here vs the instanceof OctetString check that's done above because
                             // this extension, uniquely, has an IP address and a subnet mask that can be denoted as an array
                             if ($val instanceof Element || !isset($val['iPAddress']) || !is_array($val['iPAddress'])) {
@@ -248,8 +281,8 @@ trait Extension
                 case 'id-ce-certificatePolicies':
                     $oldValue = $value instanceof Constructed ? $value->toArray() : $value;
                     $path = '*/policyQualifiers/*';
-                    Arrays::subArrayMapWithWildcards($value, $path, function (Constructed|Element|array $val): Constructed|Element|array {
-                        if ($val instanceof Element || "$val[policyQualifierId]" != 'id-qt-unotice') {
+                    Arrays::subArrayMapWithWildcards($value, $path, static function (Constructed|Element|array $val): Constructed|Element|array {
+                        if ($val instanceof Element || "$val[policyQualifierId]" !== 'id-qt-unotice') {
                             return $val;
                         }
                         if ($val instanceof BaseType) {
@@ -265,8 +298,8 @@ trait Extension
                 case 'id-pe-qcStatements':
                     $oldValue = $value instanceof Constructed ? $value->toArray() : $value;
                     $path = '*';
-                    Arrays::subArrayMapWithWildcards($value, $path, function (Choice|Element|array $val): Choice|Element|array {
-                        if ($val instanceof Element || "$val[statementId]" != 'id-etsi-qcs-QcLimitValue') {
+                    Arrays::subArrayMapWithWildcards($value, $path, static function (Choice|Element|array $val): Choice|Element|array {
+                        if ($val instanceof Element || "$val[statementId]" !== 'id-etsi-qcs-QcLimitValue') {
                             return $val;
                         }
                         if ($val instanceof BaseType) {
@@ -287,7 +320,10 @@ trait Extension
                 $map = ['type' => ASN1::TYPE_ANY];
             }
             if (!isset($map)) {
-                //user_error($id . ' is not a currently supported extension');
+                // there's no mapping to encode this extension with. getMapping() lists the supported extensions by
+                // name, so one that's set by its numeric OID can end up here too
+                // TODO: decide if this should throw an exception instead of silently removing the extension,
+                // especially when the extension is critical
                 unset($extensions[$i]);
                 continue;
             } else {
@@ -358,9 +394,6 @@ trait Extension
         if ($candidate->value == $search) {
             return true;
         }
-        if (isset($candidate->name) && $candidate->name == $search) {
-            return true;
-        }
-        return false;
+        return isset($candidate->name) && $candidate->name == $search;
     }
 }

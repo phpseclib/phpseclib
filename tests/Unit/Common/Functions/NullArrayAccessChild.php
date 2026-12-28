@@ -10,6 +10,9 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Common\Functions;
 
+/**
+ * @implements \ArrayAccess<array-key, mixed>
+ */
 class NullArrayAccessChild implements \ArrayAccess
 {
     private mixed $value = null;

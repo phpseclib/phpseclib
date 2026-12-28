@@ -35,10 +35,17 @@ use phpseclib4\File\CSR;
 use phpseclib4\System\SSH\Agent;
 use phpseclib4\System\SSH\Common\Traits\ReadBytes;
 
+use function current;
+use function fwrite;
+use function is_array;
+use function strlen;
+use function strtolower;
+use function unpack;
+
 /**
  * Pure-PHP ssh-agent client identity object
  *
- * Instantiation should only be performed by \phpseclib4\System\SSH\Agent class.
+ * Instantiation should only be performed by Agent class.
  * This could be thought of as implementing an interface that phpseclib4\Crypt\RSA
  * implements. ie. maybe a Net_SSH_Auth_PublicKey interface or something.
  * The methods in this interface would be getPublicKey and sign since those are the
@@ -63,8 +70,6 @@ class Identity implements PrivateKey
     private PublicKey $key;
 
     /**
-     * Key Blob
-     *
      * @see self::sign()
      */
     private string $key_blob;
@@ -85,13 +90,10 @@ class Identity implements PrivateKey
      */
     private int $flags = 0;
 
-    /**
-     * Comment
-     */
-    private ?string $comment;
+    private ?string $comment = null;
 
     /**
-     * Curve Aliases
+     * @var array<string, string>
      */
     private static array $curveAliases = [
         'secp256r1' => 'nistp256',
@@ -101,8 +103,6 @@ class Identity implements PrivateKey
     ];
 
     /**
-     * Default Constructor.
-     *
      * @param resource $fsock
      */
     public function __construct($fsock)
@@ -113,7 +113,7 @@ class Identity implements PrivateKey
     /**
      * Set Public Key
      *
-     * Called by \phpseclib4\System\SSH\Agent::requestIdentities()
+     * Called by Agent::requestIdentities()
      */
     public function withPublicKey(PublicKey $key): Identity
     {
@@ -151,7 +151,7 @@ class Identity implements PrivateKey
     /**
      * Set Public Key
      *
-     * Called by \phpseclib4\System\SSH\Agent::requestIdentities(). The key blob could be extracted from $this->key
+     * Called by Agent::requestIdentities(). The key blob could be extracted from $this->key
      * but this saves a small amount of computation.
      */
     public function withPublicKeyBlob(string $key_blob): Identity
@@ -162,8 +162,6 @@ class Identity implements PrivateKey
     }
 
     /**
-     * Get Public Key
-     *
      * Wrapper for $this->key->getPublicKey()
      */
     public function getPublicKey(): PublicKey
@@ -197,7 +195,7 @@ class Identity implements PrivateKey
             }
         }
         if ($this->key instanceof DSA) {
-            if ($hash != 'sha1') {
+            if ($hash !== 'sha1') {
                 throw new UnsupportedAlgorithmException('The only supported hash for DSA is sha1');
             }
         }
@@ -215,7 +213,7 @@ class Identity implements PrivateKey
         if (!$this->key instanceof RSA) {
             throw new UnsupportedAlgorithmException('Only RSA keys support padding');
         }
-        if ($padding != RSA::SIGNATURE_PKCS1) {
+        if ($padding !== RSA::SIGNATURE_PKCS1) {
             throw new UnsupportedAlgorithmException('ssh-agent can only create PKCS1 signatures');
         }
         return $this;
@@ -232,7 +230,7 @@ class Identity implements PrivateKey
         if ($this->key instanceof RSA) {
             throw new UnsupportedAlgorithmException('Only DSA and EC keys support signature format setting');
         }
-        if ($format != 'SSH2') {
+        if ($format !== 'SSH2') {
             throw new UnsupportedAlgorithmException('Only SSH2-formatted signatures are currently supported');
         }
 
@@ -244,6 +242,7 @@ class Identity implements PrivateKey
      *
      * Returns a string if it's a named curve, an array if not
      *
+     * @return string|array{specifiedCurve: array<string, mixed>}
      */
     public function getCurve(): string|array
     {
@@ -303,7 +302,7 @@ class Identity implements PrivateKey
             $signature_blob = match (true) {
                 $this->key instanceof RSA => $signature_blob,
                 $this->key instanceof DSA => DSAASN1Signature::save(...DSASSH2Signature::load($signature_blob)),
-                $this->key instanceof EC && $this->key->getCurve() == 'Ed25519' => self::getEd25519Signature($signature_blob),
+                $this->key instanceof EC && $this->key->getCurve() === 'Ed25519' => self::getEd25519Signature($signature_blob),
                 default => ECASN1Signature::save(...ECSSH2Signature::load($signature_blob))
             };
             $source->setSignature($signature_blob);
@@ -318,7 +317,7 @@ class Identity implements PrivateKey
     private static function getEd25519Signature(string $sig): string
     {
         [$type, $blob] = Strings::unpackSSH2('ss', $sig);
-        if ($type != 'ssh-ed25519' || strlen($blob) != 64) {
+        if ($type != 'ssh-ed25519' || strlen($blob) !== 64) {
             throw new UnexpectedValueException('Expected a 64 byte ssh-ed25519 signature');
         }
         return $blob;
@@ -346,8 +345,10 @@ class Identity implements PrivateKey
     }
     /**
      * Sets the comment
+     *
+     * @return Identity
      */
-    public function withComment($comment = null): PrivateKey
+    public function withComment(?string $comment = null): PrivateKey
     {
         $new = clone $this;
         $new->comment = $comment;

@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\System\SSH\Agent;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\PrivateKey;
 use phpseclib4\Crypt\{DSA, EC, RSA};
@@ -18,7 +19,12 @@ use phpseclib4\File\CMS\SignedData;
 use phpseclib4\System\SSH\Agent\Identity;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class IdentityTest extends PhpseclibTestCase
+use function fopen;
+use function in_array;
+use function stream_get_wrappers;
+use function stream_wrapper_register;
+
+final class IdentityTest extends PhpseclibTestCase
 {
     public static function setUpBeforeClass(): void
     {
@@ -27,6 +33,9 @@ class IdentityTest extends PhpseclibTestCase
         }
     }
 
+    /**
+     * @return array<string, array{DSA\PrivateKey|EC\PrivateKey|RSA\PrivateKey, ?string, string}>
+     */
     public static function keys(): array
     {
         return [
@@ -50,7 +59,7 @@ class IdentityTest extends PhpseclibTestCase
         return isset($hash) ? $identity->withHash($hash) : $identity;
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('keys')]
+    #[DataProvider('keys')]
     public function testSignX509(PrivateKey $key, ?string $hash, string $algorithm): void
     {
         $identity = self::createIdentity($key, $hash);
@@ -64,7 +73,7 @@ class IdentityTest extends PhpseclibTestCase
         $this->assertTrue($x509->validateSignature(false));
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('keys')]
+    #[DataProvider('keys')]
     public function testSignCMS(PrivateKey $key, ?string $hash, string $algorithm): void
     {
         $identity = self::createIdentity($key, $hash);

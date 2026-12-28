@@ -20,23 +20,31 @@ namespace phpseclib4\File;
 use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\{PrivateKey, PublicKey};
 use phpseclib4\Crypt\{PublicKeyLoader, RSA};
-use phpseclib4\Exception\{NoKeyLoadedException, UnexpectedValueException};
+use phpseclib4\Exception\{NoKeyLoadedException, UnexpectedValueException, UnsupportedAlgorithmException};
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\ASN1\Types\BitString;
-use phpseclib4\File\Common\Signable;
+use phpseclib4\File\Common\{Signable, Structure};
+use phpseclib4\File\Common\Traits\ASN1Signature;
+
+use function is_string;
+use function preg_match;
+use function preg_replace;
+use function str_repeat;
+use function strlen;
 
 /**
  * Pure-PHP SPKAC Parser
  *
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements \ArrayAccess<string, mixed>
- * @implements \Iterator<string, mixed>
  */
-class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
+class SPKAC extends Structure implements Signable
 {
-    use \phpseclib4\File\Common\Traits\ASN1Signature;
+    use ASN1Signature;
 
-    private Constructed|array $spkac = [
+    /**
+     * @var Constructed|array<string, mixed>
+     */
+    protected Constructed|array $constructed = [
         'publicKeyAndChallenge' => [
             'spki' => [
                 'algorithm' => ['algorithm' => '0.0'],
@@ -87,34 +95,37 @@ class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringabl
 
     public function hasPublicKey(): bool
     {
-        return $this->spkac['publicKeyAndChallenge']['spki'] instanceof PublicKey;
+        return $this->constructed['publicKeyAndChallenge']['spki'] instanceof PublicKey;
     }
 
     public function setPublicKey(PublicKey $publicKey): void
     {
-        $this->spkac['publicKeyAndChallenge']['spki'] = $publicKey;
+        $this->constructed['publicKeyAndChallenge']['spki'] = $publicKey;
     }
 
     public function removePublicKey(): void
     {
-        $this->spkac['publicKeyAndChallenge']['spki'] = [
+        $this->constructed['publicKeyAndChallenge']['spki'] = [
             'algorithm' => ['algorithm' => '0.0'],
             'subjectPublicKey' => "\0",
         ];
     }
 
+    /**
+     * @param string|array<string, mixed>|Constructed $spkac
+     */
     public static function load(string|array|Constructed $spkac, int $mode = ASN1::FORMAT_AUTO_DETECT): SPKAC
     {
         $new = new self();
-        $new->spkac = is_string($spkac) ? self::loadString($spkac, $mode) : $spkac;
+        $new->constructed = is_string($spkac) ? self::loadString($spkac, $mode) : $spkac;
         return $new;
     }
 
     private static function loadString(string $spkac, int $mode): Constructed
     {
-        if ($mode != ASN1::FORMAT_DER) {
+        if ($mode !== ASN1::FORMAT_DER) {
             $newspkac = ASN1::extractBER($spkac);
-            if ($mode == ASN1::FORMAT_PEM && $spkac == $newspkac) {
+            if ($mode === ASN1::FORMAT_PEM && $spkac == $newspkac) {
                 throw new UnexpectedValueException('Unable to decode PEM');
             }
             $spkac = $newspkac;
@@ -132,10 +143,10 @@ class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringabl
         $decoded = ASN1::decodeBER($spkac);
 
         $rules = [];
-        $rules['publicKeyAndChallenge']['spki'] = function (Constructed &$spkac): void {
+        $rules['publicKeyAndChallenge']['spki'] = static function (Constructed &$spkac): void {
             try {
                 $spkac = PublicKeyLoader::load($spkac->getEncoded());
-                if ($spkac instanceof RSA && $spkac->getLoadedFormat() == 'PKCS8') {
+                if ($spkac instanceof RSA && $spkac->getLoadedFormat() === 'PKCS8') {
                     $spkac = $spkac->withPadding(RSA::SIGNATURE_PKCS1);
                 }
             } catch (NoKeyLoadedException) {
@@ -145,31 +156,31 @@ class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringabl
         return ASN1::mapConstructed($decoded, Maps\SignedPublicKeyAndChallenge::MAP, $rules);
     }
 
-    /**
-     * Set challenge
-     */
     public function setChallenge(string $challenge): void
     {
-        $this->spkac['publicKeyAndChallenge']['challenge'] = $challenge & str_repeat("\x7F", strlen($challenge));
+        $this->constructed['publicKeyAndChallenge']['challenge'] = $challenge & str_repeat("\x7F", strlen($challenge));
     }
 
     public function getChallenge(): string
     {
         $this->compile();
-        return $this->spkac['publicKeyAndChallenge']['challenge']->value;
+        return $this->constructed['publicKeyAndChallenge']['challenge']->value;
     }
 
+    /**
+     * @param array{binary?: bool, ...} $options
+     */
     public function toString(array $options = []): string
     {
-        $publicKey = $this->spkac['publicKeyAndChallenge']['spki'] ;
+        $publicKey = $this->constructed['publicKeyAndChallenge']['spki'] ;
         if ($publicKey instanceof PublicKey) {
             $origKey = $publicKey;
-            $this->spkac['publicKeyAndChallenge']['spki']  = new Element($publicKey->toString('PKCS8', ['binary' => true]));
+            $this->constructed['publicKeyAndChallenge']['spki']  = new Element($publicKey->toString('PKCS8', ['binary' => true]));
         }
 
-        $spkac = ASN1::encodeDER($this->spkac, Maps\SignedPublicKeyAndChallenge::MAP);
+        $spkac = ASN1::encodeDER($this->constructed, Maps\SignedPublicKeyAndChallenge::MAP);
         if (isset($origKey)) {
-            $this->spkac['publicKeyAndChallenge']['spki'] = $origKey;
+            $this->constructed['publicKeyAndChallenge']['spki'] = $origKey;
         }
 
         if ($options['binary'] ?? self::$binary) {
@@ -179,79 +190,43 @@ class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringabl
         return 'SPKAC=' . Strings::base64_encode($spkac);
     }
 
-    public function __toString(): string
-    {
-        return $this->toString();
-    }
-
     public function getSignableSection(): string
     {
         $this->compile();
-        return $this->spkac['publicKeyAndChallenge']->getEncoded();
+        return $this->constructed['publicKeyAndChallenge']->getEncoded();
     }
 
     public function setSignature(string $signature): void
     {
-        $this->spkac['signature'] = new BitString("\0$signature");
+        $this->constructed['signature'] = new BitString("\0$signature");
     }
 
     /**
      * Identify signature algorithm from private key
      *
-     * @throws \phpseclib4\Exception\UnsupportedAlgorithmException if the algorithm is unsupported
+     * @throws UnsupportedAlgorithmException if the algorithm is unsupported
      */
     public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
     {
         $algorithm = self::identifySignatureAlgorithmHelper($key);
-        $this->spkac['publicKeyAndChallenge']['signature'] = $algorithm;
-        $this->spkac['signatureAlgorithm'] = $algorithm;
+        $this->constructed['publicKeyAndChallenge']['signature'] = $algorithm;
+        $this->constructed['signatureAlgorithm'] = $algorithm;
     }
 
     public function copySigningX509Attributes(X509 $x509): void
     {
     }
 
-    private function compile(): void
-    {
-        if (!$this->spkac instanceof Constructed) {
-            $temp = self::load("$this");
-            $this->spkac = $temp->spkac;
-        }
-        if ($this->spkac->hasEncoded()) {
-            return;
-        }
-        $temp = self::load("$this");
-        $this->spkac = $temp->spkac;
-    }
-
-    public function __debugInfo(): array
-    {
-        $this->compile();
-        return $this->spkac->__debugInfo();
-    }
-
     public function getPublicKey(): PublicKey
     {
-        if (!$this->spkac['publicKeyAndChallenge']['spki'] instanceof PublicKey) {
+        if (!$this->constructed['publicKeyAndChallenge']['spki'] instanceof PublicKey) {
             throw new UnexpectedValueException('Unable to decode spki');
         }
 
-        $publicKey = $this->spkac['publicKeyAndChallenge']['spki'];
-        //if ($publicKey instanceof RSA && $publicKey->getLoadedFormat() == 'PKCS8') {
-        //    return $publicKey->withPadding(RSA::SIGNATURE_PKCS1);
-        //}
-        return $publicKey;
-    }
-
-    public function toArray(bool $convertPrimitives = false): array
-    {
-        $this->compile();
-        return $this->spkac instanceof Constructed ? $this->spkac->toArray($convertPrimitives) : $this->spkac;
+        return $this->constructed['publicKeyAndChallenge']['spki'];
     }
 
     /**
-     * Validate a signature
-     *
      * Returns true if the signature is verified, false if it is not correct or on error
      *
      * The behavior of this function is inspired by {@link http://php.net/openssl-verify openssl_verify}.
@@ -260,70 +235,9 @@ class SPKAC implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringabl
     {
         return self::validateSignatureHelper(
             $this->getPublicKey(),
-            $this->spkac['signatureAlgorithm']['algorithm'],
-            $this->spkac['signature'],
-            $this->spkac['publicKeyAndChallenge']->getEncoded()
+            $this->constructed['signatureAlgorithm']['algorithm'],
+            $this->constructed['signature'],
+            $this->constructed['publicKeyAndChallenge']->getEncoded()
         );
-    }
-
-    public function count(): int
-    {
-        return is_array($this->spkac) ? count($this->spkac) : $this->spkac->count();
-    }
-
-    public function rewind(): void
-    {
-        $this->compile();
-        $this->spkac->rewind();
-    }
-
-    public function current(): mixed
-    {
-        $this->compile();
-        return $this->spkac->current();
-    }
-
-    public function key(): mixed
-    {
-        $this->compile();
-        return $this->spkac->key();
-    }
-
-    public function next(): void
-    {
-        $this->compile();
-        $this->spkac->next();
-    }
-
-    public function valid(): bool
-    {
-        $this->compile();
-        return $this->spkac->valid();
-    }
-
-    public function &offsetGet(mixed $offset): mixed
-    {
-        $this->compile();
-        return $this->spkac[$offset];
-    }
-
-    public function offsetExists(mixed $offset): bool
-    {
-        return isset($this->spkac[$offset]);
-    }
-
-    public function offsetSet(mixed $offset, mixed $value): void
-    {
-        $this->spkac[$offset] = $value;
-    }
-
-    public function offsetUnset(mixed $offset): void
-    {
-        unset($this->spkac[$offset]);
-    }
-
-    public function keys(): array
-    {
-        return $this->spkac instanceof Constructed ? $this->spkac->keys() : array_keys($this->spkac);
     }
 }

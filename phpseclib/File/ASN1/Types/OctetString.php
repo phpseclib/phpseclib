@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\ASN1\Types;
 
+use function bin2hex;
+
 /**
  * ASN.1 Octet String
  *

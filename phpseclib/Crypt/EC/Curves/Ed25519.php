@@ -20,6 +20,14 @@ use phpseclib4\Exception\{InvalidStateException, UnexpectedValueException, Unsup
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
 
+use function chr;
+use function count;
+use function ord;
+use function random_bytes;
+use function strlen;
+use function strrev;
+use function substr;
+
 class Ed25519 extends TwistedEdwards
 {
     public const HASH = 'sha512';
@@ -51,7 +59,8 @@ class Ed25519 extends TwistedEdwards
             new BigInteger('6666666666666666666666666666666666666666666666666666666666666658', 16)
         );
         $this->setOrder(new BigInteger('1000000000000000000000000000000014DEF9DEA2F79CD65812631A5CF5D3ED', 16));
-        // algorithm 14.47 from http://cacr.uwaterloo.ca/hac/about/chap14.pdf#page=16
+        // an alternative to the default reduction that's slower with BCMath and the PHP engines. it uses algorithm
+        // 14.47 from http://cacr.uwaterloo.ca/hac/about/chap14.pdf#page=16
         /*
         $this->setReduction(static function(BigInteger $x) use ($modulo) {
             $parts = $x->bitwise_split(255);
@@ -88,7 +97,7 @@ class Ed25519 extends TwistedEdwards
                 $r = $r->add($ri);
             }
 
-            while ($r->compare($modulo) > 0) {
+            while ($r->compare($modulo) >= 0) {
                 $r = $r->subtract($modulo);
             }
             return $r;
@@ -142,7 +151,7 @@ class Ed25519 extends TwistedEdwards
                 throw new UnexpectedValueException('Unable to recover X coordinate');
             }
         }
-        if ($x->isOdd() != $sign) {
+        if ($x->isOdd() !== $sign) {
             $x = $x->negate();
         }
 
@@ -155,10 +164,12 @@ class Ed25519 extends TwistedEdwards
      * Implements steps 1-3 at https://tools.ietf.org/html/rfc8032#section-5.1.5
      *
      * Used by the various key handlers
+     *
+     * @return array{dA: BigInteger, secret: string}
      */
     public function extractSecret(#[\SensitiveParameter] string $str): array
     {
-        if (strlen($str) != 32) {
+        if (strlen($str) !== 32) {
             throw new UnexpectedValueException('Private Key should be 32-bytes long');
         }
         // 1.  Hash the 32-byte private key using SHA-512, storing the digest in
@@ -185,6 +196,8 @@ class Ed25519 extends TwistedEdwards
 
     /**
      * Encode a point as a string
+     *
+     * @param array{PrimeInteger, PrimeInteger} $point
      */
     public function encodePoint(array $point): string
     {
@@ -194,9 +207,8 @@ class Ed25519 extends TwistedEdwards
         if ($x->isOdd()) {
             $y[0] = chr(ord($y[0]) | 0x80);
         }
-        $y = strrev($y);
 
-        return $y;
+        return strrev($y);
     }
 
     /**
@@ -215,11 +227,12 @@ class Ed25519 extends TwistedEdwards
      * A point (x,y) is represented in extended homogeneous coordinates (X, Y, Z, T),
      * with x = X/Z, y = Y/Z, x * y = T/Z.
      *
+     * @param list<PrimeInteger> $p
      * @return PrimeInteger[]
      */
     public function convertToInternal(array $p): array
     {
-        if (empty($p)) {
+        if ($p === []) {
             return [clone $this->zero, clone $this->one, clone $this->one, clone $this->zero];
         }
 
@@ -236,6 +249,7 @@ class Ed25519 extends TwistedEdwards
     /**
      * Doubles a point on a curve
      *
+     * @param list<PrimeInteger> $p
      * @return PrimeInteger[]
      */
     public function doublePoint(array $p): array
@@ -275,6 +289,8 @@ class Ed25519 extends TwistedEdwards
     /**
      * Adds two points on the curve
      *
+     * @param list<PrimeInteger> $p
+     * @param list<PrimeInteger> $q
      * @return PrimeInteger[]
      */
     public function addPoint(array $p, array $q): array

@@ -30,6 +30,9 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Element, Maps};
 use phpseclib4\Math\BigInteger;
 
+use function str_contains;
+use function str_replace;
+
 /**
  * PKCS#8 Formatted RSA-PSS Key Handler
  *
@@ -38,27 +41,17 @@ use phpseclib4\Math\BigInteger;
 abstract class PSS extends Progenitor
 {
     /**
-     * OID Name
-     *
      * @var string
      */
     public const OID_NAME = 'id-RSASSA-PSS';
 
     /**
-     * OID Value
-     *
      * @var string
      */
     public const OID_VALUE = '1.2.840.113549.1.1.10';
 
-    /**
-     * OIDs loaded
-     */
     private static bool $oidsLoaded = false;
 
-    /**
-     * Initialize static variables
-     */
     private static function initialize_static_variables(): void
     {
         if (!self::$oidsLoaded) {
@@ -69,6 +62,25 @@ abstract class PSS extends Progenitor
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     isPublicKey: bool,
+     *     modulus: BigInteger,
+     *     publicExponent: BigInteger,
+     *     privateExponent?: BigInteger,
+     *     primes?: array<int, BigInteger>,
+     *     exponents?: array<int, BigInteger>,
+     *     coefficients?: array<int, BigInteger>,
+     *     hash: string,
+     *     MGFHash: string,
+     *     saltLength?: int,
+     *     meta?: array{
+     *         algorithm: string,
+     *         cipher?: ASN1\Types\OID,
+     *         keyDerivationFunc?: ASN1\Types\OID,
+     *         prf?: ASN1\Types\OID|string,
+     *     },
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -129,6 +141,21 @@ abstract class PSS extends Progenitor
 
     /**
      * Convert a private key to the appropriate format.
+     *
+     * @param array<int, BigInteger> $primes
+     * @param array<int, BigInteger> $exponents
+     * @param array<int, BigInteger> $coefficients
+     * @param array{
+     *     hash?: string,
+     *     MGFHash?: string,
+     *     saltLength?: int,
+     *     binary?: bool,
+     *     encryptionAlgorithm?: string,
+     *     encryptionScheme?: string,
+     *     PRF?: string,
+     *     iterationCount?: int,
+     *     ...
+     * } $options
      */
     public static function savePrivateKey(
         BigInteger $n,
@@ -155,6 +182,14 @@ abstract class PSS extends Progenitor
 
     /**
      * Convert a public key to the appropriate format
+     *
+     * @param array{
+     *     hash?: string,
+     *     MGFHash?: string,
+     *     saltLength?: int,
+     *     binary?: bool,
+     *     ...
+     * } $options
      */
     public static function savePublicKey(BigInteger $n, BigInteger $e, array $options = []): string
     {
@@ -172,6 +207,8 @@ abstract class PSS extends Progenitor
 
     /**
      * Encodes PSS parameters
+     *
+     * @param array{hash?: string, MGFHash?: string, saltLength?: int, ...} $options
      */
     public static function savePSSParams(array $options): Element
     {

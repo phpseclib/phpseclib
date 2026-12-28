@@ -18,8 +18,6 @@ namespace phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1;
 
 /**
- * LogotypeInfo
- *
  * direct embeds the logotype data, indirect references it by hash and URI.
  *
  * https://datatracker.ietf.org/doc/html/rfc9399#appendix-A.1

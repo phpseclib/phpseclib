@@ -17,6 +17,19 @@ namespace phpseclib4\Crypt;
 
 use phpseclib4\Exception\{BadDecryptionException, InvalidStateException, LengthException};
 
+use function extension_loaded;
+use function function_exists;
+use function hash_equals;
+use function openssl_decrypt;
+use function openssl_encrypt;
+use function pack;
+use function sodium_crypto_aead_chacha20poly1305_encrypt;
+use function sodium_crypto_aead_chacha20poly1305_ietf_decrypt;
+use function sodium_crypto_aead_chacha20poly1305_ietf_encrypt;
+use function strlen;
+use function substr;
+use function unpack;
+
 /**
  * Pure-PHP implementation of ChaCha20.
  *
@@ -32,9 +45,9 @@ class ChaCha20 extends Salsa20
     /**
      * Test for engine validity
      *
-     * This is mainly just a wrapper to set things up for \phpseclib4\Crypt\Common\SymmetricKey::isValidEngine()
+     * This is mainly just a wrapper to set things up for Common\SymmetricKey::isValidEngine()
      *
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::__construct()
+     * @see Common\SymmetricKey::__construct()
      */
     protected function isValidEngineHelper(int $engine): bool
     {
@@ -48,27 +61,27 @@ class ChaCha20 extends Salsa20
                 // we could also make it so that if $this->counter == 0 and $this->continuousBuffer then do the first string
                 // with libsodium and subsequent strings with openssl or pure-PHP but again not a high priority
                 return function_exists('sodium_crypto_aead_chacha20poly1305_ietf_encrypt') &&
-                       $this->key_length == 32 &&
+                       $this->key_length === 32 &&
                        // if the poly1305 key is being auto-calculated and the counter is 0 we can use libsodium for both chacha20 and poly1305
                        // if the counter is 1 we can use libsodium for chacha20 but NOT for poly1305. for poly1305, phpseclib will use its own
                        // pure php implementation
-                       (($this->usePoly1305 && !isset($this->poly1305Key) && $this->counter == 0) || $this->counter == 1) &&
+                       (($this->usePoly1305 && !isset($this->poly1305Key) && $this->counter === 0) || $this->counter === 1) &&
                        !$this->continuousBuffer;
             case self::ENGINE_OPENSSL_AEAD:
                 // PHP 8.2.0 (8 Dec 2022) "added AEAD support for the chacha20-poly1305 algorithm"
                 return extension_loaded('openssl') &&
                     PHP_VERSION_ID >= 80200 &&
-                    $this->key_length == 32 &&
+                    $this->key_length === 32 &&
                     // we're not doing the "|| $this->>counter == 1" bit that we do for openssl because, most likely,
                     // if you have chacha20-poly1305 as an available cipher you also have chacha20 and
                     // if the poly1305 result is going to be discarded, anyway, it'd just be faster to
                     // not even compute it at all
                     $this->usePoly1305 && !isset($this->poly1305Key) &&
-                    $this->counter == 0 &&
+                    $this->counter === 0 &&
                     // libsodium has sodium_crypto_aead_chacha20poly1305_encrypt() for 64-bit nonces
                     // and sodium_crypto_aead_chacha20poly1305_ietf_encrypt() for 96-bit nonces.
                     // openssl just does 96-bit nonces and that's it.
-                    strlen($this->nonce ?? '') == 12 &&
+                    strlen($this->nonce ?? '') === 12 &&
                     !$this->continuousBuffer &&
                     self::isValidOpenSSLCipher('chacha20-poly1305');
             case self::ENGINE_OPENSSL:
@@ -79,7 +92,7 @@ class ChaCha20 extends Salsa20
                 // pad the key to 256 bits and still use the expansion constant for 256-bit keys. the fact that
                 // openssl treats the IV as both the counter and nonce, however, let's us use openssl in continuous mode
                 // whereas libsodium does not
-                if ($this->key_length != 32) {
+                if ($this->key_length !== 32) {
                     return false;
                 }
         }
@@ -90,7 +103,7 @@ class ChaCha20 extends Salsa20
     /**
      * Encrypts a message.
      *
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::decrypt()
+     * @see Common\SymmetricKey::decrypt()
      * @see self::crypt()
      */
     public function encrypt(#[\SensitiveParameter] string $plaintext): string
@@ -109,7 +122,7 @@ class ChaCha20 extends Salsa20
      * $this->decrypt($this->encrypt($plaintext)) == $this->encrypt($this->encrypt($plaintext)).
      * At least if the continuous buffer is disabled.
      *
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::encrypt()
+     * @see Common\SymmetricKey::encrypt()
      * @see self::crypt()
      */
     public function decrypt(string $ciphertext): string
@@ -130,7 +143,7 @@ class ChaCha20 extends Salsa20
     private function encrypt_with_libsodium(#[\SensitiveParameter] string $plaintext): string
     {
         $params = [$plaintext, $this->aad, $this->nonce, $this->key];
-        $ciphertext = strlen($this->nonce) == 8 ?
+        $ciphertext = strlen($this->nonce) === 8 ?
             sodium_crypto_aead_chacha20poly1305_encrypt(...$params) :
             sodium_crypto_aead_chacha20poly1305_ietf_encrypt(...$params);
         if (!$this->usePoly1305) {
@@ -139,7 +152,7 @@ class ChaCha20 extends Salsa20
 
         $newciphertext = substr($ciphertext, 0, strlen($plaintext));
 
-        if ($this->usingGeneratedPoly1305Key && strlen($this->nonce) == 12) {
+        if ($this->usingGeneratedPoly1305Key && strlen($this->nonce) === 12) {
             $this->newtag = substr($ciphertext, strlen($plaintext));
         } else {
             if (!isset($this->poly1305Key) || $this->changed) {
@@ -166,11 +179,11 @@ class ChaCha20 extends Salsa20
         $params = [$ciphertext, $this->aad, $this->nonce, $this->key];
 
         if ($this->usePoly1305) {
-            if (!isset($this->oldtag)) {
+            if ($this->oldtag === null) {
                 throw new InvalidStateException('Authentication Tag has not been set');
             }
             // libsodium only accepts 16 byte tags
-            if ($this->usingGeneratedPoly1305Key && strlen($this->nonce) == 12 && strlen($this->oldtag) == 16) {
+            if ($this->usingGeneratedPoly1305Key && strlen($this->nonce) === 12 && strlen($this->oldtag) === 16) {
                 $params[0] .= $this->oldtag;
                 $plaintext = sodium_crypto_aead_chacha20poly1305_ietf_decrypt(...$params);
                 $this->oldtag = null;
@@ -195,7 +208,7 @@ class ChaCha20 extends Salsa20
         // thrown. consequently, we encrypt. since chacha20 is a stream cipher all encryption basically is
         // is XOR'ing the plaintext with the keystream. if you instead XOR the ciphertext with the keystream
         // you get the plaintext
-        $plaintext = strlen($this->nonce) == 8 ?
+        $plaintext = strlen($this->nonce) === 8 ?
             sodium_crypto_aead_chacha20poly1305_encrypt(...$params) :
             sodium_crypto_aead_chacha20poly1305_ietf_encrypt(...$params);
 
@@ -205,7 +218,7 @@ class ChaCha20 extends Salsa20
     private function decrypt_with_openssl_aead(string $ciphertext): string
     {
         //assert($this->usingGeneratedPoly1305Key);
-        if (!isset($this->oldtag)) {
+        if ($this->oldtag === null) {
             throw new InvalidStateException('Authentication Tag has not been set - call setTag() first');
         }
         $plaintext = openssl_decrypt($ciphertext, 'chacha20-poly1305', $this->key, OPENSSL_RAW_DATA, $this->nonce, $this->oldtag, $this->aad);
@@ -221,9 +234,6 @@ class ChaCha20 extends Salsa20
         // engine
     }
 
-    /**
-     * Sets the nonce.
-     */
     public function setNonce(string $nonce): void
     {
         /*
@@ -270,32 +280,34 @@ class ChaCha20 extends Salsa20
             return;
         }
 
-        $this->enbuffer = $this->debuffer = ['ciphertext' => '', 'counter' => $this->counter];
+        $this->enbuffer = ['ciphertext' => '', 'counter' => $this->counter];
+        $this->debuffer = ['ciphertext' => '', 'counter' => $this->counter];
 
-        $this->changed = $this->nonIVChanged = false;
+        $this->changed = false;
+        $this->nonIVChanged = false;
 
-        if (!isset($this->nonce)) {
+        if ($this->nonce === null) {
             throw new InvalidStateException('No nonce has been defined - call setNonce() first');
         }
 
-        if (!isset($this->key)) {
+        if ($this->key === null) {
             throw new InvalidStateException('No key has been defined - call setKey() first');
         }
 
         if ($this->usePoly1305 && !isset($this->poly1305Key)) {
-            if ($this->engine == self::ENGINE_LIBSODIUM || $this->engine == self::ENGINE_OPENSSL_AEAD) {
+            if ($this->engine === self::ENGINE_LIBSODIUM || $this->engine === self::ENGINE_OPENSSL_AEAD) {
                 $this->usingGeneratedPoly1305Key = true;
                 return;
             }
             $this->createPoly1305Key();
         }
 
-        if ($this->engine != self::ENGINE_INTERNAL && $this->engine != self::ENGINE_OPENSSL) {
+        if ($this->engine !== self::ENGINE_INTERNAL && $this->engine !== self::ENGINE_OPENSSL) {
             return;
         }
 
         $key = $this->key;
-        if (strlen($key) == 16) {
+        if (strlen($key) === 16) {
             $constant = 'expand 16-byte k';
             $key .= $key;
         } else {
@@ -304,14 +316,11 @@ class ChaCha20 extends Salsa20
 
         $this->p1 = $constant . $key;
         $this->p2 = $this->nonce;
-        if (strlen($this->nonce) == 8) {
+        if (strlen($this->nonce) === 8) {
             $this->p2 = "\0\0\0\0" . $this->p2;
         }
     }
 
-    /**
-     * The quarterround function
-     */
     protected static function quarterRound(int &$a, int &$b, int &$c, int &$d): void
     {
         // in https://datatracker.ietf.org/doc/html/rfc7539#section-2.1 the addition,
@@ -325,9 +334,6 @@ class ChaCha20 extends Salsa20
         // phpcs:enable
     }
 
-    /**
-     * The doubleround function
-     */
     protected static function doubleRound(int &$x0, int &$x1, int &$x2, int &$x3, int &$x4, int &$x5, int &$x6, int &$x7, int &$x8, int &$x9, int &$x10, int &$x11, int &$x12, int &$x13, int &$x14, int &$x15): void
     {
         // columnRound

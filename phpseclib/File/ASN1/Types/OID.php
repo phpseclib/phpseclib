@@ -18,6 +18,8 @@ namespace phpseclib4\File\ASN1\Types;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Element;
 
+use function preg_match;
+
 /**
  * OID (Object Identifier)
  *
@@ -31,12 +33,8 @@ class OID implements BaseType, \Stringable
 
     public string $name;
 
-    /**
-     * Constructor
-     */
     public function __construct(public string|Element $value)
     {
-        //$this->tryToSetName();
     }
 
     public function __debugInfo(): array

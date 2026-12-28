@@ -14,7 +14,17 @@ use phpseclib4\Crypt\ChaCha20;
 use phpseclib4\Exception\BadDecryptionException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class ChaCha20Test extends PhpseclibTestCase
+use function array_sum;
+use function bin2hex;
+use function hex2bin;
+use function implode;
+use function pack;
+use function range;
+use function str_repeat;
+use function str_replace;
+use function substr;
+
+final class ChaCha20Test extends PhpseclibTestCase
 {
     // see https://tools.ietf.org/html/rfc8439#section-2.3.2
     public function test232(): void
@@ -39,7 +49,7 @@ class ChaCha20Test extends PhpseclibTestCase
             $c->setNonce($nonce);
             $c->setCounter(1);
             $c->setPreferredEngine($engine);
-            if ($c->getEngine() != $engine) {
+            if ($c->getEngine() !== $engine) {
                 continue;
             }
             $result = $c->encrypt(str_repeat("\0", 64));
@@ -56,7 +66,7 @@ class ChaCha20Test extends PhpseclibTestCase
         $nonce = str_replace(':', '', $nonce);
         $nonce = pack('H*', $nonce);
 
-        $plaintext = 'Ladies and Gentlemen of the class of \'99: If I could offer you only one tip for the future,' .
+        $plaintext = "Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future," .
                      ' sunscreen would be it.';
 
         $expected = '6e 2e 35 9a 25 68 f9 80 41 ba 07 28 dd 0d 69 81' .
@@ -77,7 +87,7 @@ class ChaCha20Test extends PhpseclibTestCase
             $c->setNonce($nonce);
             $c->setCounter(1);
             $c->setPreferredEngine($engine);
-            if ($c->getEngine() != $engine) {
+            if ($c->getEngine() !== $engine) {
                 continue;
             }
             $result = $c->encrypt($plaintext);
@@ -147,7 +157,7 @@ class ChaCha20Test extends PhpseclibTestCase
 
         $nonce = "\x07\0\0\0" . "\x40\x41\x42\x43\x44\x45\x46\x47";
 
-        $plaintext = 'Ladies and Gentlemen of the class of \'99: If I could offer you only one tip for the future,' .
+        $plaintext = "Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future," .
                      ' sunscreen would be it.';
 
         $aad = '50 51 52 53 c0 c1 c2 c3 c4 c5 c6 c7';
@@ -177,7 +187,7 @@ class ChaCha20Test extends PhpseclibTestCase
             $c->setNonce($nonce);
             $c->setAAD($aad);
             $c->setPreferredEngine($engine);
-            if ($c->getEngine() != $engine) {
+            if ($c->getEngine() !== $engine) {
                 continue;
             }
             $result = $c->encrypt($plaintext);
@@ -208,7 +218,7 @@ class ChaCha20Test extends PhpseclibTestCase
             $c2->setPreferredEngine($engine);
             $c2->enableContinuousBuffer();
 
-            if ($c2->getEngine() != $engine) {
+            if ($c2->getEngine() !== $engine) {
                 continue;
             }
 
@@ -241,7 +251,7 @@ class ChaCha20Test extends PhpseclibTestCase
                     if ($calculatePoly) {
                         $c->enablePoly1305();
                     }
-                    if ($c->getEngine() != $engine) {
+                    if ($c->getEngine() !== $engine) {
                         continue;
                     }
                     $ciphertext = $c->encrypt($plaintext);
@@ -285,7 +295,7 @@ class ChaCha20Test extends PhpseclibTestCase
             $c->setNonce(str_repeat('x', 8));
             $c->setKey(str_repeat('x', 32));
             $c->setPreferredEngine($engine);
-            if ($c->getEngine() != $engine) {
+            if ($c->getEngine() !== $engine) {
                 continue;
             }
             $r = $c->encrypt('aaa');
@@ -334,7 +344,7 @@ class ChaCha20Test extends PhpseclibTestCase
                     $c->setKey($key);
                     $c->setNonce($nonce);
                     $c->setPreferredEngine($engine);
-                    if ($c->getEngine() != $engine) {
+                    if ($c->getEngine() !== $engine) {
                         continue;
                     }
 
@@ -350,7 +360,7 @@ class ChaCha20Test extends PhpseclibTestCase
                     $rejected = false;
                     try {
                         $c->decrypt($ciphertext);
-                    } catch (BadDecryptionException $e) {
+                    } catch (BadDecryptionException) {
                         $rejected = true;
                     }
                     $this->assertTrue($rejected, "Failed asserting that an invalid $tagLength-byte tag is rejected with $engine engine and $nonceLength-byte nonce");

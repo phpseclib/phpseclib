@@ -10,7 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\AES;
 
-class PurePHPTest extends TestCase
+final class PurePHPTest extends TestCase
 {
     protected function setUp(): void
     {

@@ -33,6 +33,9 @@ namespace phpseclib4\Crypt\EC\BaseCurves;
 use phpseclib4\Math\{BigInteger, PrimeField};
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
 
+use function array_map;
+use function count;
+
 /**
  * Curves over y^2 = x^3 + b
  *
@@ -41,15 +44,10 @@ use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
 class KoblitzPrime extends Prime
 {
     /**
-     * Basis
-     *
      * @var list<array{a: BigInteger, b: BigInteger}>
      */
     public array $basis;
 
-    /**
-     * Beta
-     */
     public PrimeInteger $beta;
 
     // don't overwrite setCoefficients() with one that only accepts one parameter so that
@@ -57,13 +55,20 @@ class KoblitzPrime extends Prime
     // purposes).
 
     /**
-     * Multiply and Add Points
-     *
      * Uses a efficiently computable endomorphism to achieve a slight speedup
      *
      * Adapted from:
      * https://github.com/indutny/elliptic/blob/725bd91/lib/elliptic/curve/short.js#L219
      *
+     * @param list<array{
+     *     0: PrimeInteger,
+     *     1: PrimeInteger,
+     *     2?: PrimeInteger,
+     *     fresh?: true,
+     *     naf?: list<array{0: PrimeInteger, 1: PrimeInteger, 2: PrimeInteger, fresh?: true}>,
+     *     nafwidth?: int,
+     * }> $points
+     * @param list<PrimeInteger> $scalars
      * @return PrimeInteger[]
      */
     public function multiplyAddPoints(array $points, array $scalars): array
@@ -106,7 +111,8 @@ class KoblitzPrime extends Prime
             $this->basis = static::extendedGCD($lambda->toBigInteger(), $this->order);
         }
 
-        $npoints = $nscalars = [];
+        $npoints = [];
+        $nscalars = [];
         for ($i = 0; $i < count($points); $i++) {
             $p = $points[$i];
             $k = $scalars[$i]->toBigInteger();
@@ -175,6 +181,7 @@ class KoblitzPrime extends Prime
     /**
      * Returns the numerator and denominator of the slope
      *
+     * @param array{0: PrimeInteger, 1: PrimeInteger, 2?: PrimeInteger, fresh?: true} $p
      * @return PrimeInteger[]
      */
     protected function doublePointHelper(array $p): array
@@ -189,6 +196,7 @@ class KoblitzPrime extends Prime
      *
      * See http://hyperelliptic.org/EFD/g1p/auto-shortw-jacobian-0.html#doubling-dbl-2009-l
      *
+     * @param array{PrimeInteger, PrimeInteger, PrimeInteger} $p
      * @return PrimeInteger[]
      */
     protected function jacobianDoublePoint(array $p): array
@@ -214,6 +222,7 @@ class KoblitzPrime extends Prime
      *
      * See http://hyperelliptic.org/EFD/g1p/auto-shortw-jacobian-0.html#doubling-mdbl-2007-bl
      *
+     * @param array{0: PrimeInteger, 1: PrimeInteger, 2: PrimeInteger, fresh: true} $p
      * @return PrimeInteger[]
      */
     protected function jacobianDoublePointMixed(array $p): array
@@ -235,6 +244,8 @@ class KoblitzPrime extends Prime
 
     /**
      * Tests whether or not the x / y values satisfy the equation
+     *
+     * @param array{PrimeInteger, PrimeInteger} $p
      */
     public function verifyPoint(array $p): bool
     {
@@ -296,12 +307,12 @@ class KoblitzPrime extends Prime
                 $postGreatestIndex++;
             }
 
-            if ($postGreatestIndex == 1) {
+            if ($postGreatestIndex === 1) {
                 $a1 = $v;
                 $b1 = $c->negate();
             }
 
-            if ($postGreatestIndex == 2) {
+            if ($postGreatestIndex === 2) {
                 // @phpstan-ignore variable.undefined, variable.undefined, variable.undefined, variable.undefined (The bundled Koblitz curves precompute basis; their supported path bypasses this lazy helper.)
                 $rhs = $a0->multiply($a0)->add($b0->multiply($b0));
                 $lhs = $v->multiply($v)->add($b->multiply($b));

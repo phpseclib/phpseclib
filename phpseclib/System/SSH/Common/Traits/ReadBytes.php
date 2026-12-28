@@ -17,9 +17,10 @@ namespace phpseclib4\System\SSH\Common\Traits;
 
 use phpseclib4\Exception\{ConnectionClosedException, UnexpectedValueException};
 
+use function fread;
+use function strlen;
+
 /**
- * ReadBytes trait
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 trait ReadBytes

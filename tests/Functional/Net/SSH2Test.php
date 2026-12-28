@@ -10,12 +10,24 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Functional\Net;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Depends;
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Exception\NoSupportedAlgorithmsException;
 use phpseclib4\Net\SFTP;
 use phpseclib4\Net\SSH2;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
 
-class SSH2Test extends PhpseclibFunctionalTestCase
+use function array_filter;
+use function fsockopen;
+use function preg_match;
+use function sleep;
+use function str_repeat;
+use function substr;
+use function trim;
+use function version_compare;
+
+final class SSH2Test extends PhpseclibFunctionalTestCase
 {
     public function getSSH2(): SSH2
     {
@@ -49,9 +61,9 @@ class SSH2Test extends PhpseclibFunctionalTestCase
         return $ssh;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testConstructor')]
-    #[\PHPUnit\Framework\Attributes\Group('github408')]
-    #[\PHPUnit\Framework\Attributes\Group('github412')]
+    #[Depends('testConstructor')]
+    #[Group('github408')]
+    #[Group('github412')]
     public function testPreLogin(SSH2 $ssh): SSH2
     {
         $this->assertFalse(
@@ -93,7 +105,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
         return $ssh;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testPreLogin')]
+    #[Depends('testPreLogin')]
     public function testBadPassword(SSH2 $ssh): SSH2
     {
         $username = $this->getEnv('SSH_USERNAME');
@@ -121,7 +133,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
         return $ssh;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testBadPassword')]
+    #[Depends('testBadPassword')]
     public function testPasswordLogin(SSH2 $ssh): SSH2
     {
         $username = $this->getEnv('SSH_USERNAME');
@@ -144,19 +156,19 @@ class SSH2Test extends PhpseclibFunctionalTestCase
         return $ssh;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testPasswordLogin')]
-    #[\PHPUnit\Framework\Attributes\Group('github280')]
+    #[Depends('testPasswordLogin')]
+    #[Group('github280')]
     public function testExecWithMethodCallback(SSH2 $ssh): SSH2
     {
         $callbackObject = new class {
             public int $callCount = 0;
-            public function callbackMethod($data): bool
+            public function callbackMethod(string $data): bool
             {
                 $this->callCount++;
                 return true;
             }
         };
-        $ssh->exec('pwd', \Closure::fromCallable([$callbackObject, 'callbackMethod']));
+        $ssh->exec('pwd', $callbackObject->callbackMethod(...));
         $this->assertGreaterThanOrEqual(1, $callbackObject->callCount, 'callbackMethod was not called');
 
         $this->assertFalse(
@@ -208,8 +220,8 @@ class SSH2Test extends PhpseclibFunctionalTestCase
         $this->assertGreaterThan(1, $sftp->getKEXCount());
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testExecWithMethodCallback')]
-    #[\PHPUnit\Framework\Attributes\Group('github1009')]
+    #[Depends('testExecWithMethodCallback')]
+    #[Group('github1009')]
     public function testDisablePTY(SSH2 $ssh): SSH2
     {
         $ssh->enablePTY();
@@ -242,7 +254,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
             'Failed asserting that shell was not open after pty exec.'
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             SSH2::CHANNEL_EXEC,
             $ssh->getInteractiveChannelId(),
             'Failed asserting that exec channel identifier is returned after exec.'
@@ -276,8 +288,8 @@ class SSH2Test extends PhpseclibFunctionalTestCase
         return $ssh;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testDisablePTY')]
-    #[\PHPUnit\Framework\Attributes\Group('github1167')]
+    #[Depends('testDisablePTY')]
+    #[Group('github1167')]
     public function testChannelDataAfterOpen(SSH2 $ssh): void
     {
         // Ubuntu's OpenSSH from 5.8 to 6.9 didn't work with multiple channels. see
@@ -291,7 +303,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
         $match = $match && version_compare('5.8', $matches[1], '<=');
         $match = $match && version_compare('6.9', $matches[1], '>=');
         if ($match) {
-            self::markTestSkipped('Ubuntu\'s OpenSSH >= 5.8 <= 6.9 didn\'t work well with multiple channels');
+            self::markTestSkipped("Ubuntu's OpenSSH >= 5.8 <= 6.9 didn't work well with multiple channels");
         }
 
         $ssh->write("ping 127.0.0.1\n");
@@ -306,7 +318,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
             'Failed asserting that pty was not open after shell read/write.'
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             SSH2::CHANNEL_SHELL,
             $ssh->getInteractiveChannelId(),
             'Failed asserting that shell channel identifier is returned after shell read/write.'
@@ -326,7 +338,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
             'Failed asserting that pty was not open after exec.'
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             SSH2::CHANNEL_EXEC,
             $ssh->getInteractiveChannelId(),
             'Failed asserting that exec channel identifier is returned after pty exec.'
@@ -377,7 +389,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
             'Failed asserting that SSH2 has open shell after read/write.'
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             SSH2::CHANNEL_SHELL,
             $ssh->getInteractiveChannelId(),
             'Failed asserting that shell channel identifier is returned after read/write.'
@@ -386,7 +398,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
         return $ssh;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testOpenShell')]
+    #[Depends('testOpenShell')]
     public function testResetOpenShell(SSH2 $ssh): void
     {
         $ssh->reset();
@@ -396,7 +408,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
             'Failed asserting that SSH2 has open shell after reset.'
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             SSH2::CHANNEL_SHELL,
             $ssh->getInteractiveChannelId(),
             'Failed asserting that shell channel identifier is returned after reset.'
@@ -423,7 +435,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
 
         $ssh->openShell();
 
-        $this->assertEquals(
+        $this->assertSame(
             SSH2::CHANNEL_SHELL,
             $ssh->getInteractiveChannelId(),
             'Failed asserting that shell channel identifier is returned after open shell.'
@@ -469,7 +481,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
             'Failed asserting that SSH2 has open shell after pty exec.'
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             SSH2::CHANNEL_EXEC,
             $ssh->getInteractiveChannelId(),
             'Failed asserting that exec channel identifier is returned after pty exec.'
@@ -524,7 +536,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
             'Failed asserting that SSH2 has closed shell after reset.'
         );
 
-        $this->assertEquals(
+        $this->assertSame(
             SSH2::CHANNEL_EXEC,
             $ssh->getInteractiveChannelId(),
             'Failed asserting that exec channel identifier is maintained as last opened channel.'
@@ -583,6 +595,9 @@ class SSH2Test extends PhpseclibFunctionalTestCase
         $ssh->disconnect();
     }
 
+    /**
+     * @return list<array{string, string}>
+     */
     public static function getCryptoAlgorithms(): array
     {
         $map = [
@@ -601,7 +616,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
         return $tests;
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2062')]
+    #[Group('github2062')]
     public function testSendEOF(): void
     {
         $ssh = $this->getSSH2Login();
@@ -612,12 +627,8 @@ class SSH2Test extends PhpseclibFunctionalTestCase
         $ssh->exec('ls -latr');
     }
 
-    /**
-     * @param string $type
-     * @param string $algorithm
-     */
-    #[\PHPUnit\Framework\Attributes\DataProvider('getCryptoAlgorithms')]
-    public function testCryptoAlgorithms($type, $algorithm): void
+    #[DataProvider('getCryptoAlgorithms')]
+    public function testCryptoAlgorithms(string $type, string $algorithm): void
     {
         $ssh = $this->getSSH2();
         try {
@@ -640,7 +651,7 @@ class SSH2Test extends PhpseclibFunctionalTestCase
                     self::requireInternals(SSH2::class);
                     $macCryptAlgorithms = array_filter(
                         SSH2::getSupportedEncryptionAlgorithms(),
-                        function ($algorithm) use ($ssh): bool {
+                        static function (string $algorithm) use ($ssh): bool {
                             return !self::callFunc($ssh, 'encryption_algorithm_to_crypt_instance', [$algorithm])
                                 ->usesNonce();
                         }
@@ -668,5 +679,43 @@ class SSH2Test extends PhpseclibFunctionalTestCase
         $ssh->write("pwd\n");
         $this->assertNotEmpty($ssh->read('', SSH2::READ_NEXT));
         $ssh->disconnect();
+    }
+
+    /**
+     * read() with READ_REGEX should return where the pattern matched, not at the first occurrence of the matched text
+     */
+    public function testReadRegexReturnsAtTheMatch(): void
+    {
+        $ssh = $this->getSSH2Login();
+
+        // "Password: " appears in the file and in the actual prompt but not in the command that's echo'd back
+        $ssh->exec("printf 'Password: not a prompt\\n' > read-regex.txt");
+        $ssh->write('echo read-""regex-ready' . "\n");
+        $ssh->read('read-regex-ready');
+        $ssh->write("cat read-regex.txt; printf 'Pass''word: '; read answer\n");
+        $output = $ssh->read('#Password: $#', SSH2::READ_REGEX);
+
+        $this->assertStringContainsString('not a prompt', $output);
+        $this->assertSame('Password: ', substr($output, -10));
+
+        $ssh->write("\n");
+        $ssh->exec('rm read-regex.txt');
+    }
+
+    /**
+     * getExitStatus() shouldn't return the exit status of an earlier command
+     */
+    public function testExitStatusIsNotCarriedOver(): void
+    {
+        $ssh = $this->getSSH2Login();
+
+        $ssh->exec('exit 1');
+        $this->assertSame(1, $ssh->getExitStatus());
+
+        // ping doesn't stop on its own so exec() times out before any exit status is sent
+        $ssh->setTimeout(1);
+        $ssh->exec('ping 127.0.0.1');
+        $this->assertTrue($ssh->isTimeout());
+        $this->assertNull($ssh->getExitStatus());
     }
 }

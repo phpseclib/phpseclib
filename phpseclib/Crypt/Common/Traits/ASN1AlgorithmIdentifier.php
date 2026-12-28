@@ -22,6 +22,11 @@ use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Constructed, Maps};
 use phpseclib4\File\ASN1\Types\OctetString;
 
+use function preg_match;
+use function random_bytes;
+use function str_replace;
+use function substr;
+
 /**
  * PKCS12 PBKDF Helper for Symmetric Keys and MACs
  *
@@ -31,28 +36,18 @@ use phpseclib4\File\ASN1\Types\OctetString;
  */
 trait ASN1AlgorithmIdentifier
 {
-    /**
-     * Default encryption algorithm
-     */
     private static string $defaultEncryptionAlgorithm = 'id-PBES2';
 
     /**
-     * Default encryption scheme
-     *
      * Only used when defaultEncryptionAlgorithm is id-PBES2
      */
     private static string $defaultEncryptionScheme = 'aes128-CBC-PAD';
 
     /**
-     * Default PRF
-     *
      * Only used when defaultEncryptionAlgorithm is id-PBES2
      */
     private static string $defaultPRF = 'id-hmacWithSHA256';
 
-    /**
-     * Default Iteration Count
-     */
     private static int $defaultIterationCount = 2048;
 
     /**
@@ -71,9 +66,6 @@ trait ASN1AlgorithmIdentifier
         self::$defaultEncryptionScheme = $algo;
     }
 
-    /**
-     * Sets the iteration count
-     */
     public static function setIterationCount(int $count): void
     {
         self::$defaultIterationCount = $count;
@@ -89,8 +81,6 @@ trait ASN1AlgorithmIdentifier
 
     /**
      * Returns a SymmetricKey object based on a PBES1 $algo
-     *
-     * @return SymmetricKey
      */
     private static function getPBES1EncryptionObject(string $algo): SymmetricKey
     {
@@ -143,7 +133,7 @@ trait ASN1AlgorithmIdentifier
     private static function getPBES1Hash(string $algo): string
     {
         if (preg_match('#^pbeWith(MD2|MD5|SHA1|SHA)And.*?-CBC$#', $algo, $matches)) {
-            return $matches[1] == 'SHA' ? 'sha1' : $matches[1];
+            return $matches[1] === 'SHA' ? 'sha1' : $matches[1];
         }
 
         return 'sha1';
@@ -192,6 +182,9 @@ trait ASN1AlgorithmIdentifier
         return $cipher;
     }
 
+    /**
+     * @param array{algorithm: ASN1\Types\OID, parameters?: ASN1\Element}|Constructed $data
+     */
     private static function getCryptoObjectFromAlgorithmIdentifier(
         array|Constructed $data,
         #[\SensitiveParameter] string $password
@@ -267,6 +260,9 @@ trait ASN1AlgorithmIdentifier
         }
     }
 
+    /**
+     * @param array{algorithm: ASN1\Types\OID, parameters?: ASN1\Element}|Constructed $keyDerivationFunc
+     */
     protected static function setupPBKDF2(
         array|Constructed $keyDerivationFunc,
         #[\SensitiveParameter] string $password,
@@ -299,6 +295,15 @@ trait ASN1AlgorithmIdentifier
         }
     }
 
+    /**
+     * @param array{
+     *     encryptionAlgorithm?: string,
+     *     encryptionScheme?: string,
+     *     PRF?: string,
+     *     iterationCount?: int,
+     *     ...
+     * } $options
+     */
     private static function getCryptoObjectFromParams(
         #[\SensitiveParameter] string $password,
         array $options

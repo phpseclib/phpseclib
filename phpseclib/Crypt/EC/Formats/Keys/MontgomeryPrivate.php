@@ -28,6 +28,10 @@ use phpseclib4\Exception\{InvalidArgumentException, UnexpectedValueException};
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
 
+use function str_pad;
+use function strlen;
+use function strrev;
+
 /**
  * Montgomery Curve Private Key Handler
  *
@@ -44,6 +48,12 @@ abstract class MontgomeryPrivate
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     curve: Curve25519|Curve448,
+     *     dA: BigInteger,
+     *     QA: array{Integer},
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -68,6 +78,7 @@ abstract class MontgomeryPrivate
      * Convert an EC public key to the appropriate format
      *
      * @param Integer[] $publicKey
+     * @param array<string, mixed> $options
      */
     public static function savePublicKey(MontgomeryCurve $curve, array $publicKey, array $options = []): string
     {
@@ -78,6 +89,7 @@ abstract class MontgomeryPrivate
      * Convert a private key to the appropriate format.
      *
      * @param Integer[] $publicKey
+     * @param array<string, mixed> $options
      */
     public static function savePrivateKey(
         #[\SensitiveParameter] BigInteger $privateKey,

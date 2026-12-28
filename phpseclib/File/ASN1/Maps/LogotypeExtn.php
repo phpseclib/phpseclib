@@ -18,8 +18,6 @@ namespace phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1;
 
 /**
- * LogotypeExtn
- *
  * issuerLogo and subjectLogo share the same definition, so only their context
  * tag tells them apart. This extension MUST NOT be marked critical.
  *

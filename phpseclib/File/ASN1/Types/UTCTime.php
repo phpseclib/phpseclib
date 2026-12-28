@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 namespace phpseclib4\File\ASN1\Types;
 
+use function array_diff_key;
+
 /**
  * ASN.1 UTC Time
  *

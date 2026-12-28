@@ -22,6 +22,9 @@ use phpseclib4\Crypt\Common\Formats\Keys\OpenSSH as Progenitor;
 use phpseclib4\Exception\{LengthException, UnexpectedValueException};
 use phpseclib4\Math\BigInteger;
 
+use function base64_encode;
+use function strlen;
+
 /**
  * OpenSSH Formatted DSA Key Handler
  *
@@ -31,6 +34,8 @@ abstract class OpenSSH extends Progenitor
 {
     /**
      * Supported Key Types
+     *
+     * @var list<string>
      */
     protected static array $types = ['ssh-dss'];
 
@@ -82,6 +87,8 @@ abstract class OpenSSH extends Progenitor
 
     /**
      * Convert a public key to the appropriate format
+     *
+     * @param array{binary?: bool, comment?: string, ...} $options
      */
     public static function savePublicKey(
         BigInteger $p,
@@ -90,7 +97,7 @@ abstract class OpenSSH extends Progenitor
         BigInteger $y,
         array $options = []
     ): string {
-        if ($q->getLength() != 160) {
+        if ($q->getLength() !== 160) {
             throw new LengthException('SSH only supports keys with an N (length of Group Order q) of 160');
         }
 
@@ -107,13 +114,14 @@ abstract class OpenSSH extends Progenitor
         }
 
         $comment = $options['comment'] ?? self::$comment;
-        $DSAPublicKey = 'ssh-dss ' . base64_encode($DSAPublicKey) . ' ' . $comment;
 
-        return $DSAPublicKey;
+        return 'ssh-dss ' . base64_encode($DSAPublicKey) . ' ' . $comment;
     }
 
     /**
      * Convert a private key to the appropriate format.
+     *
+     * @param array{comment?: string, rounds?: int, ...} $options
      */
     public static function savePrivateKey(
         BigInteger $p,

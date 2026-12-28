@@ -30,10 +30,31 @@ use phpseclib4\Exception\{
     UnexpectedValueException
 };
 use phpseclib4\File\ASN1\Types\{BaseType, BitString, Boolean, Choice, Integer, OctetString};
-use phpseclib4\File\{ASN1, CRL, X509};
-use phpseclib4\File\CMS\EnvelopedData\KeyAgreeRecipient\EncryptedKey;
-use phpseclib4\File\CMS\EnvelopedData\Recipient;
-use phpseclib4\File\CMS\SignedData\Signer;
+use phpseclib4\File\ASN1;
+use phpseclib4\File\Common\{NonExpandableStructure, Structure};
+
+use function array_diff_key;
+use function array_key_first;
+use function array_key_last;
+use function array_keys;
+use function array_search;
+use function array_values;
+use function chr;
+use function count;
+use function current;
+use function implode;
+use function in_array;
+use function is_array;
+use function is_callable;
+use function is_int;
+use function key;
+use function max;
+use function next;
+use function preg_quote;
+use function preg_replace;
+use function reset;
+use function strlen;
+use function substr;
 
 /**
  * ASN.1 Constructed Array Object
@@ -44,11 +65,33 @@ use phpseclib4\File\CMS\SignedData\Signer;
  */
 class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Stringable
 {
+    /**
+     * @var array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * }|null
+     */
     private ?array $mapping = null;
+    /**
+     * @var array<int|string, mixed>|null
+     */
     public ?array $decoded = null;
     public Choice|Constructed|null $parent = null;
     public int $depth = 0;
     public int|string $key;
+    /**
+     * @var array<string, callable|array<string, mixed>>
+     */
     public array $rules = [];
     private string $wrapping = '';
     private bool $forcedCache = false;
@@ -100,6 +143,23 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
         return $this->tag;
     }
 
+    /**
+     * @param array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * } $mapping
+     * @param array<string, callable|array<string, mixed>> $rules
+     */
     public function linkMapping(array $mapping, array $rules = []): void
     {
         $this->mapping = $mapping;
@@ -202,7 +262,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
         if (!isset($this->key)) {
             return null;
         }
-        return !isset($this->parent) || !isset($this->parent->key) ? (string) $this->key : $this->parent->reconstituteKeyHelper() . '/' . $this->key;
+        return $this->parent === null || !isset($this->parent->key) ? (string) $this->key : $this->parent->reconstituteKeyHelper() . '/' . $this->key;
     }
 
     private function reconstituteKey(): string
@@ -256,7 +316,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
          *
          * then it should parse that using the existing logic
          */
-        if ($this->tag == ASN1::TYPE_OCTET_STRING && $this->contentEnd > $this->contentStart && $this->buffer[$this->contentStart] === chr(ASN1::TYPE_OCTET_STRING)) {
+        if ($this->tag === ASN1::TYPE_OCTET_STRING && $this->contentEnd > $this->contentStart && $this->buffer[$this->contentStart] === chr(ASN1::TYPE_OCTET_STRING)) {
             $sample = ASN1::decodeBER($this->buffer, $this->start + $offset, $this->contentStart + $offset, $this->contentEnd);
             $len = $sample['length'];
             // the header bytes go into the pattern, so they have to be quoted, and PCRE caps {n} at 65535
@@ -297,7 +357,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
                 }
                 break;
             } catch (\Exception $e) {
-                $canHoldBlob = $this->tag == ASN1::TYPE_SEQUENCE || $this->tag == ASN1::TYPE_SET;
+                $canHoldBlob = $this->tag === ASN1::TYPE_SEQUENCE || $this->tag === ASN1::TYPE_SET;
                 if (!$canHoldBlob || !ASN1::isBlobsOnBadDecodesEnabled() || $e instanceof ExcessivelyDeepDataException) {
                     throw $e;
                 }
@@ -361,7 +421,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
                     }
                     $segments[] = (string) $content['content'];
                 }
-                if ($this->tag == ASN1::TYPE_BIT_STRING) {
+                if ($this->tag === ASN1::TYPE_BIT_STRING) {
                     // X.690 8.6.4: every segment starts with its own unused-bits octet,
                     // and only the last segment may have unused bits
                     $unused = "\0";
@@ -382,7 +442,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
                 }
                 if ($excessivelyDeepData) {
                     $value = new ExcessivelyDeepData($this->rawheader . $result);
-                } elseif ($this->tag == ASN1::TYPE_BIT_STRING) {
+                } elseif ($this->tag === ASN1::TYPE_BIT_STRING) {
                     $value = new BitString($result);
                 } else {
                     $value = new OctetString($result);
@@ -443,7 +503,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
                             if (ASN1::isBlobsOnBadDecodesEnabled()) {
                                 break 2;
                             }
-                            throw new UnexpectedValueException('Found data that doesn\'t map to any key (' . implode(', ', array_keys($map)) . ')');
+                            throw new UnexpectedValueException("Found data that doesn't map to any key (" . implode(', ', array_keys($map)) . ')');
                         } elseif (isset($child['default'])) {
                             $map[$key] = self::fillInDefault($child);
                         } elseif (!isset($child['optional'])) {
@@ -473,7 +533,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
 
                 // if there were less elements than we were expecting
                 if (!ASN1::isBlobsOnBadDecodesEnabled() && $j < count($decoded)) {
-                    throw new UnexpectedValueException('There were ' . count($decoded) . ' elements found in the decoded data but we\'re only expecting ' . count($keys) . ' (' . implode(', ', array_keys($map)) . ')');
+                    throw new UnexpectedValueException('There were ' . count($decoded) . " elements found in the decoded data but we're only expecting " . count($keys) . ' (' . implode(', ', array_keys($map)) . ')');
                 }
 
                 $this->decoded = $map;
@@ -559,6 +619,22 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
         }
     }
 
+    /**
+     * @param array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * } $child
+     */
     private static function fillInDefault(array $child): BaseType
     {
         if ($child['type'] == ASN1::TYPE_INTEGER && isset($child['mapping'])) {
@@ -576,11 +652,10 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
                 $decoded = ASN1::decodeBER($encoded);
                 $result = ASN1::map($decoded, $child);
                 if ($result instanceof Element) {
-                    throw new InvalidStateException('Maps shouldn\'t have default values that decode to an Element');
+                    throw new InvalidStateException("Maps shouldn't have default values that decode to an Element");
                 }
                 return $result;
         }
-        //return $child['default'];
         throw new UnexpectedValueException('An unsupported default type was encountered');
     }
 
@@ -588,6 +663,30 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
      * The raw encoding of a child that is mapped to ANY: the whole element, or for an
      * EXPLICIT tag the element inside it. For tagged elements decodeBER's 'start' is the
      * position after the header.
+     *
+     * @param array{
+     *     start: int,
+     *     headerlength: int,
+     *     length?: ?int,
+     *     type: int,
+     *     constant?: int,
+     *     content: Element|BaseType|string,
+     *     actuallength?: int,
+     * } $temp
+     * @param array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * } $mapping
      */
     private function rawChild(array $temp, array $mapping): string
     {
@@ -599,6 +698,32 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
         return substr($this->buffer, $this->contentStart + $start, $length + $temp['headerlength']);
     }
 
+    /**
+     * @param list<array{
+     *     start: int,
+     *     headerlength: int,
+     *     length?: ?int,
+     *     type: int,
+     *     constant?: int,
+     *     content: Element|BaseType|string,
+     *     actuallength?: int,
+     * }> $decoded
+     * @param array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * } $children
+     * @return list<BaseType|Element>
+     */
     private function setSeqOuterLoop(array $decoded, array $children): array
     {
         $rules = $this->rules;
@@ -656,6 +781,31 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
         }
     }
 
+    /**
+     * @param array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * } $child
+     * @param array{
+     *     start: int,
+     *     headerlength: int,
+     *     length?: ?int,
+     *     type: int,
+     *     constant?: int,
+     *     content: Element|BaseType|string,
+     *     actuallength?: int,
+     * } $temp
+     */
     private function setSeqInnerLoop(array $child, array $temp, int $tempClass, string $key): BaseType|Element|null
     {
         $rules = isset($this->rules[$key]) && is_array($this->rules[$key]) ? $this->rules[$key] : [];
@@ -676,7 +826,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
                 $maymatch = $constant == $temp['constant'] && $childClass == $tempClass;
             } elseif (!isset($constant) && !isset($temp['constant'])) {
                 // Can only match if no constant expected and type matches or is generic.
-                $maymatch = !isset($child['constant']) && array_search($child['type'], [$temp['type'], ASN1::TYPE_ANY, ASN1::TYPE_CHOICE]) !== false;
+                $maymatch = in_array($child['type'], [$temp['type'], ASN1::TYPE_ANY, ASN1::TYPE_CHOICE]);
             } else {
                 $maymatch = false;
             }
@@ -686,7 +836,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
             // (eg. issuerLogo [1] / subjectLogo [2] in RFC 9399's LogotypeExtn).
             $maymatch = isset($temp['constant']) &&
                 $child['constant'] == $temp['constant'] &&
-                $tempClass == ASN1::CLASS_CONTEXT_SPECIFIC;
+                $tempClass === ASN1::CLASS_CONTEXT_SPECIFIC;
         }
 
         if ($maymatch) {
@@ -718,7 +868,8 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
     {
         $this->rawheader = '';
         $this->buffer = '';
-        $this->contentStart = $this->contentEnd = 0;
+        $this->contentStart = 0;
+        $this->contentEnd = 0;
         $this->wrapping = '';
 
         if ($this->parent) {
@@ -807,7 +958,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
 
     public function __debugInfo(): array
     {
-        if (!isset($this->mapping)) {
+        if ($this->mapping === null) {
             // by default __debugInfo is recursive so if we want this to show the full
             // array all we gotta do is do "return $this->decoded;"
             $temp = [
@@ -839,7 +990,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
             }
             // ideally for an X509 cert, unless __debugInfo were called _directly_ on it, we'd
             // render the X509 cert differently. eg. as the PEM vs the broken down PEM
-            if ($value instanceof X509 || $value instanceof CRL) {
+            if ($value instanceof NonExpandableStructure) {
                 $value->enableHideFullDecode();
             }
         }
@@ -895,6 +1046,9 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
         return $this->encoded();
     }
 
+    /**
+     * @return list<int|string>
+     */
     public function keys(): array
     {
         if (!$this->mapping) {
@@ -968,9 +1122,12 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
 
     public function hasMapping(): bool
     {
-        return isset($this->mapping);
+        return $this->mapping !== null;
     }
 
+    /**
+     * @return array<int|string, mixed>|'...'
+     */
     public function currentlyDecoded(): array|string
     {
         if (!$this->decoded) {
@@ -988,9 +1145,12 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
         return $output;
     }
 
+    /**
+     * @return array<int|string, mixed>
+     */
     public function toArray(bool $convertPrimitives = false): array
     {
-        if (!isset($this->mapping)) {
+        if ($this->mapping === null) {
             throw new InvalidStateException('Cannot convert Constructed object to an array when no mapping has been provided');
         }
 
@@ -998,7 +1158,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
         $result = [];
         foreach ($this->decoded as $key => $value) {
             try {
-                if ($value instanceof Constructed || $value instanceof Choice || $value instanceof Signer || $value instanceof Recipient || $value instanceof EncryptedKey) {
+                if ($value instanceof Constructed || $value instanceof Choice || ($value instanceof Structure && !$value instanceof NonExpandableStructure)) {
                     $value = $value->toArray($convertPrimitives);
                 } elseif ($convertPrimitives) {
                     $value = ASN1::convertToPrimitive($value);
@@ -1032,7 +1192,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
     private static function incrementDepth(int &$depth): void
     {
         $depth++;
-        if ($depth == ASN1::getRecursionDepth()) {
+        if ($depth === ASN1::getRecursionDepth()) {
             throw new ExcessivelyDeepDataException("Depth exceeds safe limits ($depth)");
         }
     }

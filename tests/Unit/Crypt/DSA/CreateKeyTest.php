@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\DSA;
 
+use PHPUnit\Framework\Attributes\Depends;
 use phpseclib4\Crypt\DSA;
 use phpseclib4\Crypt\DSA\Parameters;
 use phpseclib4\Crypt\DSA\PrivateKey;
@@ -19,7 +20,7 @@ use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class CreateKeyTest extends PhpseclibTestCase
+final class CreateKeyTest extends PhpseclibTestCase
 {
     public function testCreateParameters(): Parameters
     {
@@ -40,8 +41,8 @@ class CreateKeyTest extends PhpseclibTestCase
         return $dsa;
     }
 
-    #[\PHPUnit\Framework\Attributes\Depends('testCreateParameters')]
-    public function testCreateKey($params): void
+    #[Depends('testCreateParameters')]
+    public function testCreateKey(Parameters $params): void
     {
         // libsodium doesn't support DSA but it still ought not result in any errors outside of the BadConfigurationException being thrown
         $engines = ['libsodium', 'OpenSSL', 'PHP'];

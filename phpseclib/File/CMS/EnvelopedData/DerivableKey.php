@@ -14,8 +14,6 @@ declare(strict_types=1);
 namespace phpseclib4\File\CMS\EnvelopedData;
 
 /**
- * DerivableKey interface
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 interface DerivableKey

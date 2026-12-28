@@ -18,8 +18,6 @@ namespace phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1;
 
 /**
- * RecipientInfo
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 abstract class RecipientInfo
@@ -28,7 +26,6 @@ abstract class RecipientInfo
         'type' => ASN1::TYPE_CHOICE,
         'children' => [
             'ktri' => [
-                //'constant' => 0,
                 'optional' => true,
                 'implicit' => true,
             ] + KeyTransRecipientInfo::MAP,

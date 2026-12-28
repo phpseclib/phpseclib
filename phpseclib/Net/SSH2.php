@@ -91,6 +91,73 @@ use phpseclib4\Net\SSH2\{
 use phpseclib4\System\SSH\Agent;
 use phpseclib4\System\SSH\Agent\Identity;
 
+use function array_diff;
+use function array_intersect;
+use function array_key_exists;
+use function array_merge;
+use function array_shift;
+use function array_values;
+use function base64_encode;
+use function bin2hex;
+use function chr;
+use function count;
+use function dechex;
+use function defined;
+use function deflate_add;
+use function deflate_init;
+use function explode;
+use function extension_loaded;
+use function fclose;
+use function feof;
+use function fgets;
+use function floor;
+use function flush;
+use function fopen;
+use function fread;
+use function fseek;
+use function fsockopen;
+use function ftell;
+use function function_exists;
+use function fwrite;
+use function get_resource_type;
+use function hash_equals;
+use function hrtime;
+use function implode;
+use function in_array;
+use function inflate_init;
+use function ini_get;
+use function is_array;
+use function is_bool;
+use function is_resource;
+use function is_string;
+use function ltrim;
+use function max;
+use function min;
+use function ob_flush;
+use function ord;
+use function pack;
+use function preg_match;
+use function preg_replace;
+use function preg_replace_callback;
+use function random_bytes;
+use function round;
+use function rtrim;
+use function sprintf;
+use function str_ends_with;
+use function str_pad;
+use function str_repeat;
+use function str_replace;
+use function str_starts_with;
+use function stream_get_contents;
+use function stream_select;
+use function stream_set_blocking;
+use function stream_set_timeout;
+use function strlen;
+use function strpos;
+use function substr;
+use function unpack;
+use function version_compare;
+
 /**
  * Pure-PHP implementation of SSHv2.
  *
@@ -136,8 +203,8 @@ class SSH2 implements \Stringable
      *     open request, and 'sender channel' is the channel number allocated by
      *     the other side.
      *
-     * @see \phpseclib4\Net\SSH2::send_channel_packet()
-     * @see \phpseclib4\Net\SSH2::get_channel_packet()
+     * @see self::send_channel_packet()
+     * @see self::get_channel_packet()
      */
     public const CHANNEL_EXEC          = 1; // PuTTy uses 0x100
     public const CHANNEL_SHELL         = 2;
@@ -148,13 +215,13 @@ class SSH2 implements \Stringable
     /**
      * Returns the message numbers
      *
-     * @see \phpseclib4\Net\SSH2::getLog()
+     * @see self::getLog()
      */
     public const LOG_SIMPLE = 1;
     /**
      * Returns the message content
      *
-     * @see \phpseclib4\Net\SSH2::getLog()
+     * @see self::getLog()
      */
     public const LOG_COMPLEX = 2;
     /**
@@ -176,20 +243,28 @@ class SSH2 implements \Stringable
     /**
      * Make sure that the log never gets larger than this
      *
-     * @see \phpseclib4\Net\SSH2::getLog()
+     * @see self::getLog()
      */
     public const LOG_MAX_SIZE = 1048576; // 1024 * 1024
 
     /**
+     * The maximum number of debug messages that are kept
+     *
+     * Older ones are discarded once this is reached so that a server sending lots of SSH_MSG_DEBUG messages (for example)
+     * can't make the list grow until PHP runs out of memory
+     */
+    private const DEBUG_MESSAGES_MAX_COUNT = 100;
+
+    /**
      * Returns when a string matching $expect exactly is found
      *
-     * @see \phpseclib4\Net\SSH2::read()
+     * @see self::read()
      */
     public const READ_SIMPLE = 1;
     /**
      * Returns when a string matching the regular expression $expect is found
      *
-     * @see \phpseclib4\Net\SSH2::read()
+     * @see self::read()
      */
     public const READ_REGEX = 2;
     /**
@@ -198,7 +273,7 @@ class SSH2 implements \Stringable
      * Some data packets may only contain a single character so it may be necessary
      * to call read() multiple times when using this option
      *
-     * @see \phpseclib4\Net\SSH2::read()
+     * @see self::read()
      */
     public const READ_NEXT = 3;
 
@@ -225,20 +300,17 @@ class SSH2 implements \Stringable
     /**
      * Error information
      *
+     * @var list<string>
      * @see self::getDebugMessages()
      */
     private array $debugMessages = [];
 
     /**
-     * Server Identifier
-     *
      * @see self::getServerIdentification()
      */
     protected string $server_identifier = '';
 
     /**
-     * Raw Server Identifier
-     *
      * @see self::getRawServerIdentification()
      */
     protected string $raw_server_identifier;
@@ -246,6 +318,7 @@ class SSH2 implements \Stringable
     /**
      * Key Exchange Algorithms
      *
+     * @var list<string>
      * @see self::getKexAlgorithims()
      */
     private array $kex_algorithms;
@@ -255,7 +328,7 @@ class SSH2 implements \Stringable
      *
      * @see self::getMethodsNegotiated()
      */
-    private ?string $kex_algorithm;
+    private ?string $kex_algorithm = null;
 
     /**
      * Minimum Diffie-Hellman Group Bit Size in RFC 4419 Key Exchange Methods
@@ -279,78 +352,76 @@ class SSH2 implements \Stringable
     private int $kex_dh_group_size_max = 4096;
 
     /**
-     * Server Host Key Algorithms
-     *
+     * @var list<string>
      * @see self::getServerHostKeyAlgorithms()
      */
     private array $server_host_key_algorithms;
 
     /**
-     * Supported Private Key Algorithms
-     *
      * In theory this should be the same as the Server Host Key Algorithms but, in practice,
      * some servers (eg. Azure) will support rsa-sha2-512 as a server host key algorithm but
      * not a private key algorithm
      *
+     * @var array<int, string>
      * @see self::privatekey_login()
      */
     private array $supported_private_key_algorithms;
 
     /**
-     * Encryption Algorithms: Client to Server
-     *
+     * @var list<string>
      * @see self::getEncryptionAlgorithmsClient2Server()
      */
     private array $encryption_algorithms_client_to_server;
 
     /**
-     * Encryption Algorithms: Server to Client
-     *
+     * @var list<string>
      * @see self::getEncryptionAlgorithmsServer2Client()
      */
     private array $encryption_algorithms_server_to_client;
 
     /**
-     * MAC Algorithms: Client to Server
-     *
+     * @var list<string>
      * @see self::getMACAlgorithmsClient2Server()
      */
     private array $mac_algorithms_client_to_server;
 
     /**
-     * MAC Algorithms: Server to Client
-     *
+     * @var list<string>
      * @see self::getMACAlgorithmsServer2Client()
      */
     private array $mac_algorithms_server_to_client;
 
     /**
-     * Compression Algorithms: Client to Server
-     *
+     * @var list<string>
      * @see self::getCompressionAlgorithmsClient2Server()
      */
     private array $compression_algorithms_client_to_server;
 
     /**
-     * Compression Algorithms: Server to Client
-     *
+     * @var list<string>
      * @see self::getCompressionAlgorithmsServer2Client()
      */
     private array $compression_algorithms_server_to_client;
 
     /**
-     * Languages: Server to Client
+     * @var list<string>
      */
     private array $languages_server_to_client;
 
     /**
-     * Languages: Client to Server
+     * @var list<string>
      */
     private array $languages_client_to_server;
 
     /**
      * Preferred Algorithms
      *
+     * @var array{
+     *     kex?: array<string>,
+     *     hostkey?: array<string>,
+     *     client_to_server?: array{crypt?: array<string>, comp?: array<string>, mac?: array<string>},
+     *     server_to_client?: array{crypt?: array<string>, comp?: array<string>, mac?: array<string>},
+     * }
      * @see self::setPreferredAlgorithms()
      */
     private array $preferred = [];
@@ -395,14 +466,14 @@ class SSH2 implements \Stringable
      *
      * Used by GCM
      */
-    private ?string $decryptInvocationCounter;
+    private ?string $decryptInvocationCounter = null;
 
     /**
      * Fixed Part of Nonce
      *
      * Used by GCM
      */
-    private ?string $decryptFixedPart;
+    private ?string $decryptFixedPart = null;
 
     /**
      * Server to Client Length Encryption Object
@@ -490,8 +561,6 @@ class SSH2 implements \Stringable
     private ?int $hmac_size = null;
 
     /**
-     * Server Public Host Key
-     *
      * @see self::getServerPublicHostKey()
      */
     private string $server_public_host_key;
@@ -510,8 +579,6 @@ class SSH2 implements \Stringable
     private ?string $session_id = null;
 
     /**
-     * Exchange hash
-     *
      * The current exchange hash
      *
      * @see self::key_exchange()
@@ -537,10 +604,9 @@ class SSH2 implements \Stringable
     private int $get_seq_no = 0;
 
     /**
-     * Server Channels
-     *
      * Maps client channels to server channels
      *
+     * @var array<int, int>
      * @see self::get_channel_packet()
      * @see self::exec()
      */
@@ -552,6 +618,7 @@ class SSH2 implements \Stringable
      * If a client requests a packet from one channel but receives two packets from another those packets should
      * be placed in a buffer
      *
+     * @var array<int, array<int, string>>
      * @see self::get_channel_packet()
      * @see self::exec()
      */
@@ -563,22 +630,21 @@ class SSH2 implements \Stringable
      * If a client sends a packet and receives a timeout error mid-transmission, buffer the data written so it
      * can be de-duplicated upon resuming write
      *
+     * @var array<int, string>
      * @see self::send_channel_packet()
      */
     private array $channel_buffers_write = [];
 
     /**
-     * Channel Status
-     *
      * Contains the type of the last sent message
      *
+     * @var array<int, int>
      * @see self::get_channel_packet()
      */
     protected array $channel_status = [];
 
     /**
-     * Exit Signal Exceptions
-     *
+     * @var array<int, SSHChannelExitSignalException>
      * @see self::get_channel_packet()
      */
     protected array $exit_signal_exceptions = [];
@@ -595,27 +661,24 @@ class SSH2 implements \Stringable
      *
      * Maximum packet size indexed by channel
      *
+     * @var array<int, int>
      * @see self::send_channel_packet()
      */
     protected array $packet_size_client_to_server = [];
 
     /**
-     * Message Number Log
-     *
+     * @var list<string>
      * @see self::getLog()
      */
     private array $message_number_log = [];
 
     /**
-     * Message Log
-     *
+     * @var list<string>
      * @see self::getLog()
      */
     private array $message_log = [];
 
     /**
-     * The Window Size
-     *
      * Bytes the other party can send before it must wait for the window to be adjusted (0x7FFFFFFF = 2GB)
      *
      * @see self::send_channel_packet()
@@ -636,19 +699,17 @@ class SSH2 implements \Stringable
     private int $window_resize = 0x40000000;
 
     /**
-     * Window size, server to client
-     *
      * Window size indexed by channel
      *
+     * @var array<int, int>
      * @see self::send_channel_packet()
      */
     protected array $window_size_server_to_client = [];
 
     /**
-     * Window size, client to server
-     *
      * Window size indexed by channel
      *
+     * @var array<int, int>
      * @see self::get_channel_packet()
      */
     private array $window_size_client_to_server = [];
@@ -672,8 +733,6 @@ class SSH2 implements \Stringable
     private string $signature_format = '';
 
     /**
-     * Interactive Buffer
-     *
      * @see self::read()
      */
     private string $interactiveBuffer = '';
@@ -689,8 +748,6 @@ class SSH2 implements \Stringable
     private int $log_size = 0;
 
     /**
-     * Timeout
-     *
      * Is overwritten by the constructor BUT if you're mocking the object
      * the constructor may be bypassed, hence our setting it to -1 initially
      *
@@ -751,14 +808,14 @@ class SSH2 implements \Stringable
     private bool $quiet_mode = false;
 
     /**
-     * Time of last read/write network activity
+     * Time of last read/write network activity, in nanoseconds from hrtime()
      */
-    private ?float $last_packet = null;
+    private int|float|null $last_packet = null;
 
     /**
      * Exit status returned from ssh if any
      */
-    private int $exit_status;
+    private ?int $exit_status = null;
 
     /**
      * Flag to request a PTY when using exec()
@@ -773,8 +830,6 @@ class SSH2 implements \Stringable
     private string $stdErrorLog = '';
 
     /**
-     * The Last Interactive Response
-     *
      * @see self::_keyboard_interactive_process()
      */
     private string $last_interactive_response = '';
@@ -782,13 +837,19 @@ class SSH2 implements \Stringable
     /**
      * Keyboard Interactive Request / Responses
      *
+     * @var array<string, string>
      * @see self::_keyboard_interactive_process()
      */
     private array $keyboard_requests_responses = [];
 
     /**
-     * Banner Message
+     * Number of keyboard-interactive requests received since login() was called
      *
+     * @see self::keyboard_interactive_process_helper()
+     */
+    private int $keyboard_interactive_requests = 0;
+
+    /**
      * Quoting from the RFC, "in some jurisdictions, sending a warning message before
      * authentication may be relevant for getting legal protection."
      *
@@ -805,22 +866,16 @@ class SSH2 implements \Stringable
     protected bool $is_timeout = false;
 
     /**
-     * Log Boundary
-     *
      * @see self::_format_log()
      */
     private string $log_boundary = ':';
 
     /**
-     * Log Long Width
-     *
      * @see self::_format_log()
      */
     private int $log_long_width = 65;
 
     /**
-     * Log Short Width
-     *
      * @see self::_format_log()
      */
     private int $log_short_width = 16;
@@ -860,8 +915,6 @@ class SSH2 implements \Stringable
     private int $windowRows = 24;
 
     /**
-     * Crypto Engine
-     *
      * @see self::setCryptoEngine()
      * @see self::_key_exchange()
      */
@@ -890,10 +943,8 @@ class SSH2 implements \Stringable
 
     /**
      * How many extra bytes of padding should the next packet have?
-     *
-     * @var int
      */
-    private $extra_padding = 0;
+    private int $extra_padding = 0;
 
     /**
      * Send the identification string first?
@@ -915,13 +966,12 @@ class SSH2 implements \Stringable
      */
     private bool $login_credentials_finalized = false;
 
-    /**
-     * Binary Packet Buffer
-     */
     private ?object $binary_packet_buffer = null;
 
     /**
      * Authentication Credentials
+     *
+     * @var list<non-empty-list<string|PrivateKey|array<string, string>|Agent>>
      */
     protected array $auth = [];
 
@@ -933,6 +983,7 @@ class SSH2 implements \Stringable
     /**
      * The authentication methods that may productively continue authentication.
      *
+     * @var list<string>|null
      * @see https://tools.ietf.org/html/rfc4252#section-5.1
      */
     private ?array $auth_methods_to_continue = null;
@@ -957,14 +1008,8 @@ class SSH2 implements \Stringable
      */
     private \InflateContext $decompress_context;
 
-    /**
-     * Regenerate Compression Context
-     */
     private bool $regenerate_compression_context = false;
 
-    /**
-     * Regenerate Decompression Context
-     */
     private bool $regenerate_decompression_context = false;
 
     /**
@@ -1001,11 +1046,10 @@ class SSH2 implements \Stringable
     private bool $keyExchangeInProgress = false;
 
     /**
-     * KEX Buffer
-     *
      * If we're in the middle of a key exchange we want to buffer any additional packets we get until
      * the key exchange is over
      *
+     * @var list<string>
      * @see self::_get_binary_packet()
      * @see self::_key_exchange()
      * @see self::exec()
@@ -1013,8 +1057,6 @@ class SSH2 implements \Stringable
     private array $kex_buffer = [];
 
     /**
-     * Strict KEX Flag
-     *
      * If kex-strict-s-v00@openssh.com is present in the first KEX packet it need not
      * be present in subsequent packet
      *
@@ -1034,8 +1076,6 @@ class SSH2 implements \Stringable
     private string $resourceId = '';
 
     /**
-     * Default Constructor.
-     *
      * $host can either be a string, representing the host, or a stream resource.
      * If $host is a stream resource then $port doesn't do anything, altho $timeout
      * still will be used
@@ -1073,8 +1113,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Send Identification String First
-     *
      * https://tools.ietf.org/html/rfc4253#section-4.2 says "when the connection has been established,
      * both sides MUST send an identification string". It does not say which side sends it first. In
      * theory it shouldn't matter but it is a fact of life that some SSH servers are simply buggy
@@ -1085,8 +1123,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Send Identification String Last
-     *
      * https://tools.ietf.org/html/rfc4253#section-4.2 says "when the connection has been established,
      * both sides MUST send an identification string". It does not say which side sends it first. In
      * theory it shouldn't matter but it is a fact of life that some SSH servers are simply buggy
@@ -1127,17 +1163,21 @@ class SSH2 implements \Stringable
      * "The general approach to `EINTR` is to simply handle the error and retry the operation again"
      *
      * This wrapper does that loop
+     *
+     * @param array<resource>|null $read
+     * @param array<resource>|null $write
+     * @param array<resource>|null $except
      */
     private static function stream_select(?array &$read, ?array &$write, ?array &$except, ?int $seconds, ?int $microseconds = null): int|false
     {
         $remaining = $seconds + $microseconds / 1000000;
-        $start = microtime(true);
+        $start = hrtime(true);
         while (true) {
             $result = @stream_select($read, $write, $except, $seconds, $microseconds);
             if ($result !== false) {
                 return $result;
             }
-            $elapsed = microtime(true) - $start;
+            $elapsed = (hrtime(true) - $start) / 1e9;
             $seconds = (int) ($remaining - floor($elapsed));
             $microseconds = (int) (1000000 * ($remaining - $seconds));
             if ($elapsed >= $remaining) {
@@ -1160,7 +1200,7 @@ class SSH2 implements \Stringable
         $this->curTimeout = $this->timeout ?: false;
 
         if (!is_resource($this->fsock)) {
-            $start = microtime(true);
+            $start = hrtime(true);
             // with stream_select a timeout of 0 means that no timeout takes place;
             // with fsockopen a timeout of 0 means that you instantly timeout
             // to resolve this incompatibility a timeout of 3,600 (an hour) will be used for fsockopen if timeout is 0
@@ -1169,7 +1209,7 @@ class SSH2 implements \Stringable
                 $host = $this->host . ':' . $this->port;
                 throw new ServiceUnavailableException(rtrim("Cannot connect to $host. Error $errno. $errstr"));
             }
-            $elapsed = microtime(true) - $start;
+            $elapsed = (hrtime(true) - $start) / 1e9;
 
             if ($this->curTimeout !== false) {
                 $this->curTimeout -= $elapsed;
@@ -1186,9 +1226,9 @@ class SSH2 implements \Stringable
         $this->identifier = $this->generate_identifier();
 
         if ($this->send_id_string_first) {
-            $start = microtime(true);
+            $start = hrtime(true);
             fwrite($this->fsock, $this->identifier . "\r\n");
-            $elapsed = round(microtime(true) - $start, 4);
+            $elapsed = round((hrtime(true) - $start) / 1e9, 4);
             if (defined('NET_SSH2_LOGGING')) {
                 $this->append_log("-> (network: $elapsed)", $this->identifier . "\r\n");
             }
@@ -1214,7 +1254,7 @@ class SSH2 implements \Stringable
         // $data after every line takes quadratic time when the server sends lots of lines and, once there's enough data,
         // PCRE's backtrack limit is hit and the identification string is never found
         while (!feof($this->fsock) && !preg_match('#^SSH-(\d\.\d+).*\n#s', $line, $matches)) {
-            if (substr($line, -1) == "\n") {
+            if (str_ends_with($line, "\n")) {
                 $data .= $line;
                 $line = '';
                 $lines++;
@@ -1233,14 +1273,15 @@ class SSH2 implements \Stringable
                     throw new TimeoutException('Connection timed out whilst receiving server identification string');
                 }
                 $read = [$this->fsock];
-                $write = $except = null;
-                $start = microtime(true);
+                $write = null;
+                $except = null;
+                $start = hrtime(true);
                 $sec = (int) floor($this->curTimeout);
                 $usec = (int) (1000000 * ($this->curTimeout - $sec));
                 if (self::stream_select($read, $write, $except, $sec, $usec) === false) {
                     throw new TimeoutException('Connection timed out whilst receiving server identification string');
                 }
-                $elapsed = microtime(true) - $start;
+                $elapsed = (hrtime(true) - $start) / 1e9;
                 $totalElapsed += $elapsed;
                 $this->curTimeout -= $elapsed;
             }
@@ -1250,7 +1291,7 @@ class SSH2 implements \Stringable
                 if ($this->curTimeout !== false && !feof($this->fsock)) {
                     continue;
                 }
-                throw new UnexpectedValueException('Error reading SSH identification string; are you sure you\'re connecting to an SSH server?');
+                throw new UnexpectedValueException("Error reading SSH identification string; are you sure you're connecting to an SSH server?");
             }
             $line .= $temp;
         }
@@ -1265,7 +1306,7 @@ class SSH2 implements \Stringable
 
         if (feof($this->fsock)) {
             $this->bitmap = 0;
-            throw new ConnectionClosedException('Connection closed by server; are you sure you\'re connected to an SSH server?');
+            throw new ConnectionClosedException("Connection closed by server; are you sure you're connected to an SSH server?");
         }
 
         // earlier the SSH specs were quoted.
@@ -1296,15 +1337,15 @@ class SSH2 implements \Stringable
         $this->errorOnMultipleChannels = $match;
 
         if (!$this->send_id_string_first) {
-            $start = microtime(true);
+            $start = hrtime(true);
             fwrite($this->fsock, $this->identifier . "\r\n");
-            $elapsed = round(microtime(true) - $start, 4);
+            $elapsed = round((hrtime(true) - $start) / 1e9, 4);
             if (defined('NET_SSH2_LOGGING')) {
                 $this->append_log("-> (network: $elapsed)", $this->identifier . "\r\n");
             }
         }
 
-        $this->last_packet = microtime(true);
+        $this->last_packet = hrtime(true);
 
         if (!$this->send_kex_first) {
             $response = $this->get_binary_packet_or_close(MessageType::KEXINIT);
@@ -1342,16 +1383,13 @@ class SSH2 implements \Stringable
             $ext[] = 'bcmath';
         }
 
-        if (!empty($ext)) {
+        if ($ext !== []) {
             $identifier .= ' (' . implode(', ', $ext) . ')';
         }
 
         return $identifier;
     }
 
-    /**
-     * Key Exchange
-     */
     private function key_exchange(?string $kexinit_payload_server = null): bool
     {
         $this->kex_count++;
@@ -1384,8 +1422,8 @@ class SSH2 implements \Stringable
 
         // some SSH servers have buggy implementations of some of the above algorithms
         switch (true) {
-            case $this->server_identifier == 'SSH-2.0-SSHD':
-            case substr($this->server_identifier, 0, 13) == 'SSH-2.0-DLINK':
+            case $this->server_identifier === 'SSH-2.0-SSHD':
+            case str_starts_with($this->server_identifier, 'SSH-2.0-DLINK'):
                 if (!isset($preferred['server_to_client']['mac'])) {
                     $s2c_mac_algorithms = array_values(array_diff(
                         $s2c_mac_algorithms,
@@ -1399,7 +1437,7 @@ class SSH2 implements \Stringable
                     ));
                 }
                 break;
-            case substr($this->server_identifier, 0, 24) == 'SSH-2.0-TurboFTP_SERVER_':
+            case str_starts_with($this->server_identifier, 'SSH-2.0-TurboFTP_SERVER_'):
                 if (!isset($preferred['server_to_client']['crypt'])) {
                     $s2c_encryption_algorithms = array_values(array_diff(
                         $s2c_encryption_algorithms,
@@ -1452,7 +1490,7 @@ class SSH2 implements \Stringable
                 // though they had been. SSH_MSG_IGNORE, SSH_MSG_DEBUG and SSH_MSG_UNIMPLEMENTED can be sent at any
                 // time, per https://www.rfc-editor.org/rfc/rfc4253#section-11, so those are skipped. anything else is
                 // a protocol error
-                if (!isset($this->session_id)) {
+                if ($this->session_id === null) {
                     $type = strlen($kexinit_payload_server) ? ord($kexinit_payload_server[0]) : -1;
                     switch ($type) {
                         case MessageType::IGNORE:
@@ -1491,10 +1529,9 @@ class SSH2 implements \Stringable
             $this->compression_algorithms_server_to_client,
             $this->languages_client_to_server,
             $this->languages_server_to_client,
-            //$first_kex_packet_follows
         ] = Strings::unpackSSH2('L10C', $response);
         if (in_array('kex-strict-s-v00@openssh.com', $this->kex_algorithms)) {
-            if (!isset($this->session_id)) {
+            if ($this->session_id === null) {
                 // [kex-strict-s-v00@openssh.com is] only valid in the initial SSH2_MSG_KEXINIT and MUST be ignored
                 // if [it is] present in subsequent SSH2_MSG_KEXINIT packets
                 $this->strict_kex_flag = true;
@@ -1747,8 +1784,9 @@ class SSH2 implements \Stringable
         if ($public_key_format != $expected_key_format || $this->signature_format != $server_host_key_algorithm) {
             switch (true) {
                 case $this->signature_format == $server_host_key_algorithm:
-                case $server_host_key_algorithm != 'rsa-sha2-256' && $server_host_key_algorithm != 'rsa-sha2-512':
-                case $this->signature_format != 'ssh-rsa':
+                case $server_host_key_algorithm !== 'rsa-sha2-256' && $server_host_key_algorithm !== 'rsa-sha2-512':
+                case $this->signature_format !== 'ssh-rsa':
+                case !in_array('ssh-rsa', $server_host_key_algorithms, true):
                     $this->disconnect_helper(DisconnectReason::HOST_KEY_NOT_VERIFIABLE);
                     throw new UnexpectedValueException('Server Host Key Algorithm Mismatch (' . $this->signature_format . ' vs ' . $server_host_key_algorithm . ')');
             }
@@ -1764,13 +1802,14 @@ class SSH2 implements \Stringable
         $this->keyExchangeInProgress = false;
 
         if ($this->strict_kex_flag) {
-            $this->get_seq_no = $this->send_seq_no = 0;
+            $this->get_seq_no = 0;
+            $this->send_seq_no = 0;
         }
 
         $keyBytes = pack('Na*', strlen($keyBytes), $keyBytes);
 
         $this->encrypt = self::encryption_algorithm_to_crypt_instance($encrypt);
-        if ($this->encrypt) {
+        if ($this->encrypt !== null) {
             if (self::$crypto_engine) {
                 $this->encrypt->setPreferredEngine(self::$crypto_engine);
             }
@@ -1804,18 +1843,17 @@ class SSH2 implements \Stringable
             while ($encryptKeyLength > strlen($key)) {
                 $key .= $kexHash->hash($keyBytes . $this->exchange_hash . $key);
             }
-            switch ($encrypt) {
-                case 'chacha20-poly1305@openssh.com':
-                    $encryptKeyLength = 32;
-                    $this->lengthEncrypt = self::encryption_algorithm_to_crypt_instance($encrypt);
-                    $this->lengthEncrypt->setKey(substr($key, 32, 32));
+            if ($encrypt === 'chacha20-poly1305@openssh.com') {
+                $encryptKeyLength = 32;
+                $this->lengthEncrypt = self::encryption_algorithm_to_crypt_instance($encrypt);
+                $this->lengthEncrypt->setKey(substr($key, 32, 32));
             }
             $this->encrypt->setKey(substr($key, 0, $encryptKeyLength));
             $this->encryptName = $encrypt;
         }
 
         $this->decrypt = self::encryption_algorithm_to_crypt_instance($decrypt);
-        if ($this->decrypt) {
+        if ($this->decrypt !== null) {
             if (self::$crypto_engine) {
                 $this->decrypt->setPreferredEngine(self::$crypto_engine);
             }
@@ -1850,11 +1888,10 @@ class SSH2 implements \Stringable
             while ($decryptKeyLength > strlen($key)) {
                 $key .= $kexHash->hash($keyBytes . $this->exchange_hash . $key);
             }
-            switch ($decrypt) {
-                case 'chacha20-poly1305@openssh.com':
-                    $decryptKeyLength = 32;
-                    $this->lengthDecrypt = self::encryption_algorithm_to_crypt_instance($decrypt);
-                    $this->lengthDecrypt->setKey(substr($key, 32, 32));
+            if ($decrypt === 'chacha20-poly1305@openssh.com') {
+                $decryptKeyLength = 32;
+                $this->lengthDecrypt = self::encryption_algorithm_to_crypt_instance($decrypt);
+                $this->lengthDecrypt->setKey(substr($key, 32, 32));
             }
             $this->decrypt->setKey(substr($key, 0, $decryptKeyLength));
             $this->decryptName = $decrypt;
@@ -1867,10 +1904,10 @@ class SSH2 implements \Stringable
            keystream.
 
            -- http://tools.ietf.org/html/rfc4345#section-4 */
-        if ($encrypt == 'arcfour128' || $encrypt == 'arcfour256') {
+        if ($encrypt === 'arcfour128' || $encrypt === 'arcfour256') {
             $this->encrypt->encrypt(str_repeat("\0", 1536));
         }
-        if ($decrypt == 'arcfour128' || $decrypt == 'arcfour256') {
+        if ($decrypt === 'arcfour128' || $decrypt === 'arcfour256') {
             $this->decrypt->decrypt(str_repeat("\0", 1536));
         }
 
@@ -1879,7 +1916,6 @@ class SSH2 implements \Stringable
         } else {
             $this->hmac_create = new \stdClass();
             $this->hmac_create_name = $mac_algorithm_out;
-            //$mac_algorithm_out = 'none';
             $createKeyLength = 0;
         }
 
@@ -1899,7 +1935,6 @@ class SSH2 implements \Stringable
         } else {
             $this->hmac_check = new \stdClass();
             $this->hmac_check_name = $mac_algorithm_in;
-            //$mac_algorithm_in = 'none';
             $checkKeyLength = 0;
             $this->hmac_size = 0;
         }
@@ -1914,7 +1949,8 @@ class SSH2 implements \Stringable
             $this->hmac_check_etm = (bool) preg_match('#-etm@openssh\.com$#', $mac_algorithm_in);
         }
 
-        $this->regenerate_compression_context = $this->regenerate_decompression_context = true;
+        $this->regenerate_compression_context = true;
+        $this->regenerate_decompression_context = true;
 
         return true;
     }
@@ -1964,7 +2000,7 @@ class SSH2 implements \Stringable
 
     /**
      * Maps an encryption algorithm name to an instance of a subclass of
-     * \phpseclib4\Crypt\Common\SymmetricKey.
+     * SymmetricKey.
      */
     private static function encryption_algorithm_to_crypt_instance(string $algorithm): ?SymmetricKey
     {
@@ -1986,7 +2022,7 @@ class SSH2 implements \Stringable
 
     /**
      * Maps a hash algorithm name to an instance of a subclass of
-     * \phpseclib4\Crypt\Hash.
+     * Hash.
      *
      * @return array{Hash, int}|null
      */
@@ -2021,10 +2057,9 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Login
+     * The $password parameter can be a plaintext password, an RSA|EC|DSA object, an Agent object or an array
      *
-     * The $password parameter can be a plaintext password, a \phpseclib4\Crypt\RSA|EC|DSA object, a \phpseclib4\System\SSH\Agent object or an array
-     *
+     * @param string|PrivateKey|array<string, string>|Agent ...$args
      * @see self::_login()
      */
     public function login(string $username, #[\SensitiveParameter] string|PrivateKey|array|Agent ...$args): bool
@@ -2036,6 +2071,8 @@ class SSH2 implements \Stringable
         if (!$this->login_credentials_finalized) {
             $this->auth[] = [$username, ...$args];
         }
+
+        $this->keyboard_interactive_requests = 0;
 
         // try logging with 'none' as an authentication method first since that's what
         // PuTTY does
@@ -2056,11 +2093,12 @@ class SSH2 implements \Stringable
     /**
      * Login Helper
      *
+     * @param string|PrivateKey|array<string, string>|Agent ...$args
      * @see self::_login_helper()
      */
     protected function sublogin(string $username, #[\SensitiveParameter] string|PrivateKey|array|Agent ...$args): bool
     {
-        if (empty($args)) {
+        if ($args === []) {
             return $this->login_helper($username);
         }
 
@@ -2082,7 +2120,8 @@ class SSH2 implements \Stringable
                             }
                             break;
                         case 'keyboard-interactive':
-                            $hasArray = $hasString = false;
+                            $hasArray = false;
+                            $hasString = false;
                             foreach ($args as $arg) {
                                 // @phpstan-ignore booleanOr.leftAlwaysFalse (FLOW-008: suspected MFA selection defect remains open; preserve behavior pending validation; see FLOW-008-ssh2-mfa-argument-selection.md.)
                                 if ($hasArray || is_array($arg)) {
@@ -2130,10 +2169,10 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Login Helper
-     *
      * {@internal It might be worthwhile, at some point, to protect against {@link http://tools.ietf.org/html/rfc4251#section-9.3.9 traffic analysis}
      *           by sending dummy SSH_MSG_IGNORE messages.}
+     *
+     * @param string|PrivateKey|array<string, string>|Agent|null $password
      */
     private function login_helper(
         string $username,
@@ -2277,6 +2316,8 @@ class SSH2 implements \Stringable
      * Login via keyboard-interactive authentication
      *
      * See {@link http://tools.ietf.org/html/rfc4256 RFC4256} for details.  This is not a full-featured keyboard-interactive authenticator.
+     *
+     * @param string|array<string, string> $password
      */
     private function keyboard_interactive_login(string $username, #[\SensitiveParameter] string|array $password): bool
     {
@@ -2296,18 +2337,48 @@ class SSH2 implements \Stringable
 
     /**
      * Handle the keyboard-interactive requests / responses.
+     *
+     * @param string|array<string, string> ...$responses
      */
     private function keyboard_interactive_process(#[\SensitiveParameter] string|array ...$responses): bool
     {
+        // keyboard_interactive_process_helper() returns null once it has answered a request. if it were to call itself
+        // instead the call stack would grow with every request and a server could make PHP run out of memory
+        do {
+            $result = $this->keyboard_interactive_process_helper($responses);
+            $responses = [];
+        } while ($result === null);
+
+        return $result;
+    }
+
+    /**
+     * Handle a keyboard-interactive request or the message that ends the exchange
+     *
+     * @see self::keyboard_interactive_process()
+     * @param list<string|array<string, string>> $responses
+     * @return bool|null null if a request has been answered and the server's reply should be gotten
+     */
+    private function keyboard_interactive_process_helper(#[\SensitiveParameter] array $responses): ?bool
+    {
         if (strlen($this->last_interactive_response)) {
-            $orig = $response = $this->last_interactive_response;
+            $orig = $this->last_interactive_response;
+            $response = $this->last_interactive_response;
         } else {
-            $orig = $response = $this->get_binary_packet_or_close();
+            $orig = $this->get_binary_packet_or_close();
+            $response = $orig;
         }
 
         [$type] = Strings::unpackSSH2('C', $response);
         switch ($type) {
             case MessageType::USERAUTH_INFO_REQUEST:
+                $this->keyboard_interactive_requests++;
+                // there's no reason for a server to send lots of these
+                if ($this->keyboard_interactive_requests > 32) {
+                    $this->disconnect_helper(DisconnectReason::PROTOCOL_ERROR);
+                    throw new ResourceLimitException('Too many keyboard-interactive requests');
+                }
+
                 [
                     , // name; may be empty
                     , // instruction; may be empty
@@ -2331,7 +2402,7 @@ class SSH2 implements \Stringable
                         // echo
                     ] = Strings::unpackSSH2('sC', $response);
                     foreach ($this->keyboard_requests_responses as $key => $value) {
-                        if (substr($prompt, 0, strlen($key)) == $key) {
+                        if (str_starts_with($prompt, $key)) {
                             $responses[] = $value;
                             break;
                         }
@@ -2355,7 +2426,8 @@ class SSH2 implements \Stringable
                    MUST respond with an SSH_MSG_USERAUTH_INFO_RESPONSE message.
                 */
                 // see http://tools.ietf.org/html/rfc4256#section-3.4
-                $packet = $logged = pack('CN', MessageType::USERAUTH_INFO_RESPONSE, count($responses));
+                $packet = pack('CN', MessageType::USERAUTH_INFO_RESPONSE, count($responses));
+                $logged = $packet;
                 for ($i = 0; $i < count($responses); $i++) {
                     $packet .= Strings::packSSH2('s', $responses[$i]);
                     $logged .= Strings::packSSH2('s', 'dummy-answer');
@@ -2372,9 +2444,7 @@ class SSH2 implements \Stringable
                    SSH_MSG_USERAUTH_SUCCESS, SSH_MSG_USERAUTH_FAILURE, or another
                    SSH_MSG_USERAUTH_INFO_REQUEST message.
                 */
-                // maybe phpseclib should force close the connection after x request / responses?  unless something like that is done
-                // there could be an infinite loop of request / responses.
-                return $this->keyboard_interactive_process();
+                return null;
             case MessageType::USERAUTH_SUCCESS:
                 return true;
             case MessageType::USERAUTH_FAILURE:
@@ -2434,7 +2504,6 @@ class SSH2 implements \Stringable
                     $hash = 'sha256';
                     $signatureType = 'rsa-sha2-256';
                     break;
-                //case 'ssh-rsa':
                 default:
                     $hash = 'sha1';
                     $signatureType = 'ssh-rsa';
@@ -2465,7 +2534,7 @@ class SSH2 implements \Stringable
                     if (is_array($curveName)) {
                         throw new UnsupportedCurveException('Specified Curves are not supported by SSH2');
                     }
-                    throw new UnsupportedCurveException('Named Curve of ' . $curveName . ' is not supported by phpseclib4\'s SSH2 implementation');
+                    throw new UnsupportedCurveException('Named Curve of ' . $curveName . " is not supported by phpseclib4's SSH2 implementation");
             }
         } elseif ($publickey instanceof DSA) {
             /** @var DSA\PrivateKey|Identity $dsa */
@@ -2501,7 +2570,7 @@ class SSH2 implements \Stringable
         switch ($type) {
             case MessageType::USERAUTH_FAILURE:
                 [$auth_methods] = Strings::unpackSSH2('L', $response);
-                if (in_array('publickey', $auth_methods) && substr($signatureType, 0, 9) == 'rsa-sha2-') {
+                if (in_array('publickey', $auth_methods) && str_starts_with($signatureType, 'rsa-sha2-')) {
                     $this->supported_private_key_algorithms = array_diff($this->supported_private_key_algorithms, ['rsa-sha2-256', 'rsa-sha2-512']);
                     return $this->privatekey_login($username, $privatekey);
                 }
@@ -2537,7 +2606,6 @@ class SSH2 implements \Stringable
             case MessageType::USERAUTH_SUCCESS:
                 $this->bitmap |= self::MASK_LOGIN;
                 return true;
-            //case MessageType::USERAUTH_FAILURE:
             default:
                 // either the login is bad or the server employs multi-factor authentication
                 [$auth_methods] = Strings::unpackSSH2('L', $response);
@@ -2555,8 +2623,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Set Timeout
-     *
      * $ssh->exec('ping 127.0.0.1'); on a Linux host will never return and will run indefinitely.  setTimeout() makes it so it'll timeout.
      * Setting $timeout to false or 0 will revert to the default socket timeout.
      */
@@ -2567,8 +2633,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Set Keep Alive
-     *
      * Sends an SSH2_MSG_IGNORE message every x seconds, if x is a positive non-zero number.
      */
     public function setKeepAlive(int $interval): void
@@ -2589,10 +2653,7 @@ class SSH2 implements \Stringable
         $this->curTimeout = $this->timeout ?: false;
         $this->is_timeout = false;
         $this->stdErrorLog = '';
-
-        //if ($this->isPTYOpen()) {
-        //    throw new InvalidStateException('If you want to run multiple exec()\'s you will need to disable (and re-enable if appropriate) a PTY for each one.');
-        //}
+        $this->exit_status = null;
 
         $this->open_channel(self::CHANNEL_EXEC);
 
@@ -2622,7 +2683,7 @@ class SSH2 implements \Stringable
         }
 
         // sending a pty-req SSH_MSG_CHANNEL_REQUEST message is unnecessary and, in fact, in most cases, slows things
-        // down.  the one place where it might be desirable is if you're doing something like \phpseclib4\Net\SSH2::exec('ping localhost &').
+        // down.  the one place where it might be desirable is if you're doing something like SSH2::exec('ping localhost &').
         // with a pty-req SSH_MSG_CHANNEL_REQUEST, exec() will return immediately and the ping process will then
         // then immediately terminate.  without such a request exec() will loop indefinitely.  the ping process won't end but
         // neither will your script.
@@ -2653,7 +2714,7 @@ class SSH2 implements \Stringable
     /**
      * Execute Command
      *
-     * If $callback is set to false then \phpseclib4\Net\SSH2::get_channel_packet(self::CHANNEL_EXEC) will need to be called manually.
+     * If $callback is set to false then SSH2::get_channel_packet(self::CHANNEL_EXEC) will need to be called manually.
      * In all likelihood, this is not a feature you want to be taking advantage of (SCP.php uses it)
      *
      * @return ($callback is callable ? null : string)
@@ -2680,9 +2741,9 @@ class SSH2 implements \Stringable
                 throw $e;
             }
             if ($temp === true) {
-                return $callback ? null : $output;
+                return $callback !== null ? null : $output;
             }
-            if ($callback) {
+            if ($callback !== null) {
                 if ($callback($temp) === true) {
                     $this->close_channel(self::CHANNEL_EXEC);
                     return null;
@@ -2701,9 +2762,6 @@ class SSH2 implements \Stringable
         return $this->channelCount;
     }
 
-    /**
-     * Opens a channel
-     */
     protected function open_channel(int $channel, bool $skip_extended = false): bool
     {
         // a channel can be opened again once its SSH_MSG_CHANNEL_CLOSE has been sent, without waiting for the server's
@@ -2911,23 +2969,29 @@ class SSH2 implements \Stringable
         $channel ??= $this->get_interactive_channel();
 
         if (!$this->is_channel_status_data($channel) && empty($this->channel_buffers[$channel])) {
-            if ($channel != self::CHANNEL_SHELL) {
+            if ($channel !== self::CHANNEL_SHELL) {
                 throw new InvalidStateException('Data is not available on channel');
             }
             $this->openShell();
         }
 
-        if ($mode == self::READ_NEXT) {
+        if ($mode === self::READ_NEXT) {
             return $this->get_channel_packet($channel);
         }
 
         $match = $expect;
         while (true) {
-            if ($mode == self::READ_REGEX) {
-                preg_match($expect, substr($this->interactiveBuffer, -1024), $matches);
-                $match = $matches[0] ?? '';
+            if ($mode === self::READ_REGEX) {
+                // use the position of the match and not the first occurrence of the matched text. otherwise an anchored
+                // pattern like #Password: $# could return at a "Password: " that appeared earlier in the output
+                $offset = max(0, strlen($this->interactiveBuffer) - 1024);
+                $pos = preg_match($expect, substr($this->interactiveBuffer, $offset), $matches, PREG_OFFSET_CAPTURE) && strlen($matches[0][0]) ?
+                    $offset + $matches[0][1] :
+                    false;
+                $match = $pos !== false ? $matches[0][0] : '';
+            } else {
+                $pos = strlen($match) ? strpos($this->interactiveBuffer, $match) : false;
             }
-            $pos = strlen($match) ? strpos($this->interactiveBuffer, $match) : false;
             if ($pos !== false) {
                 return Strings::shift($this->interactiveBuffer, $pos + strlen($match));
             }
@@ -2968,7 +3032,7 @@ class SSH2 implements \Stringable
         $channel ??= $this->get_interactive_channel();
 
         if (!$this->is_channel_status_data($channel)) {
-            if ($channel != self::CHANNEL_SHELL) {
+            if ($channel !== self::CHANNEL_SHELL) {
                 throw new UnexpectedValueException('Data is not available on channel');
             }
             $this->openShell();
@@ -2980,8 +3044,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Start a subsystem.
-     *
      * Right now only one subsystem at a time is supported. To support multiple subsystem's stopSubsystem() could accept
      * a string that contained the name of the subsystem, but at that point, only one subsystem of each type could be opened.
      * To support multiple subsystem's of the same name maybe it'd be best if startSubsystem() generated a new channel id and
@@ -3018,8 +3080,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Stops a subsystem.
-     *
      * @see self::startSubsystem()
      */
     public function stopSubsystem(): void
@@ -3057,7 +3117,6 @@ class SSH2 implements \Stringable
      * input, while keeping output and error alive.
      *
      * @param int|null $channel Channel id returned by self::getInteractiveChannelId()
-     * @return void
      */
     public function sendEOF(?int $channel = null): void
     {
@@ -3070,8 +3129,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Is timeout?
-     *
      * Did exec() or read() return because they timed out or because they encountered the end?
      */
     public function isTimeout(): bool
@@ -3079,13 +3136,10 @@ class SSH2 implements \Stringable
         return $this->is_timeout;
     }
 
-    /**
-     * Disconnect
-     */
     public function disconnect(): void
     {
         $this->disconnect_helper(DisconnectReason::BY_APPLICATION);
-        if (isset($this->realtime_log_file) && is_resource($this->realtime_log_file)) {
+        if (is_resource($this->realtime_log_file)) {
             fclose($this->realtime_log_file);
         }
         unset(self::$connections[$this->resourceId]);
@@ -3117,11 +3171,11 @@ class SSH2 implements \Stringable
             throw new InvalidArgumentException('$level must be 0, 1 or 2');
         }
 
-        if ($level == 0) {
+        if ($level === 0) {
             return ($this->bitmap & self::MASK_CONNECTED) && is_resource($this->fsock) && !feof($this->fsock);
         }
         try {
-            if ($level == 1) {
+            if ($level === 1) {
                 $this->send_binary_packet(pack('CN', MessageType::IGNORE, 0));
             } else {
                 $this->open_channel(self::CHANNEL_KEEP_ALIVE);
@@ -3186,7 +3240,7 @@ class SSH2 implements \Stringable
     public function ping(): bool
     {
         if (!$this->isAuthenticated()) {
-            if (!empty($this->auth)) {
+            if ($this->auth !== []) {
                 return $this->reconnect();
             }
             return false;
@@ -3204,8 +3258,6 @@ class SSH2 implements \Stringable
 
     /**
      * In situ reconnect method
-     *
-     * @return boolean
      */
     private function reconnect(): bool
     {
@@ -3236,12 +3288,16 @@ class SSH2 implements \Stringable
         $this->fsock = null;
         $this->bitmap = 0;
         $this->binary_packet_buffer = null;
-        $this->decrypt = $this->encrypt = null;
-        $this->decrypt_block_size = $this->encrypt_block_size = 8;
-        $this->hmac_check = $this->hmac_create = null;
+        $this->decrypt = null;
+        $this->encrypt = null;
+        $this->decrypt_block_size = 8;
+        $this->encrypt_block_size = 8;
+        $this->hmac_check = null;
+        $this->hmac_create = null;
         $this->hmac_size = null;
         $this->session_id = null;
-        $this->get_seq_no = $this->send_seq_no = 0;
+        $this->get_seq_no = 0;
+        $this->send_seq_no = 0;
         $this->channel_status = [];
         $this->channel_id_last_interactive = 0;
         $this->channel_buffers = [];
@@ -3262,7 +3318,7 @@ class SSH2 implements \Stringable
             $usec = (int) (1000000 * ($this->curTimeout - $sec));
         }
         if ($this->keepAlive > 0) {
-            $elapsed = microtime(true) - $this->last_packet;
+            $elapsed = (hrtime(true) - $this->last_packet) / 1e9;
             $timeout = max($this->keepAlive - $elapsed, 0);
             if ($this->curTimeout === false || $timeout < $this->curTimeout) {
                 $sec = (int) floor($timeout);
@@ -3306,21 +3362,35 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Gets Binary Packets
+     * Messages that are handled by filter() (eg. SSH_MSG_IGNORE) are skipped and the next packet is read in their place.
+     * That's done in a loop, instead of by having filter() call get_binary_packet() again, so that a server can't use a flood of
+     * them to make the call stack, and the memory it uses, grow until PHP runs out.
      *
+     * @see self::read_binary_packet()
+     */
+    private function get_binary_packet(): string
+    {
+        do {
+            $payload = $this->filter($this->read_binary_packet());
+        } while ($payload === null);
+
+        return $payload;
+    }
+
+    /**
      * See '6. Binary Packet Protocol' of rfc4253 for more info.
      *
      * @see self::_send_binary_packet()
      * @throws TimeoutException If user requested timeout was reached while waiting for next packet
      * @throws ConnectionClosedException If an error has occurred preventing read of the next packet
      */
-    private function get_binary_packet(): string
+    private function read_binary_packet(): string
     {
         if (!is_resource($this->fsock)) {
             throw new InvalidArgumentException('fsock is not a resource.');
         }
         if (!$this->keyExchangeInProgress && count($this->kex_buffer)) {
-            return $this->filter(array_shift($this->kex_buffer));
+            return array_shift($this->kex_buffer);
         }
         if ($this->binary_packet_buffer == null) {
             // buffer the packet to permit continued reads across timeouts
@@ -3347,7 +3417,7 @@ class SSH2 implements \Stringable
 
             [$sec, $usec] = $this->get_stream_timeout();
             stream_set_timeout($this->fsock, $sec, $usec);
-            $start = microtime(true);
+            $start = hrtime(true);
             $length = $packet->size - strlen($packet->raw);
             // stream_get_contents() waits for the whole packet, so long as the server keeps sending something. until the
             // initial key exchange is done fread(), which returns what's been received thus far, is used so that the
@@ -3356,7 +3426,7 @@ class SSH2 implements \Stringable
             $raw = $this->bitmap & self::MASK_CONNECTED ?
                 stream_get_contents($this->fsock, $length) :
                 (string) fread($this->fsock, $length);
-            $elapsed = microtime(true) - $start;
+            $elapsed = (hrtime(true) - $start) / 1e9;
             $packet->read_time += $elapsed;
             if ($this->curTimeout !== false) {
                 $this->curTimeout -= $elapsed;
@@ -3384,7 +3454,7 @@ class SSH2 implements \Stringable
             $hmac = Strings::pop($raw, $this->hmac_size);
         }
         $packet_length_header_size = 4;
-        if ($this->decrypt) {
+        if ($this->decrypt !== null) {
             switch ($this->decryptName) {
                 case 'aes128-gcm@openssh.com':
                 case 'aes256-gcm@openssh.com':
@@ -3419,7 +3489,7 @@ class SSH2 implements \Stringable
                     if (!$this->hmac_check instanceof Hash || !$this->hmac_check_etm) {
                         // first block was already decrypted for contained packet_length header
                         Strings::shift($raw, $this->decrypt_block_size);
-                        if (strlen($raw) > 0) {
+                        if ($raw !== '') {
                             $packet->plain .= $this->decrypt->decrypt($raw);
                         }
                     } else {
@@ -3436,7 +3506,7 @@ class SSH2 implements \Stringable
             $reconstructed = !$this->hmac_check_etm ?
                 pack('Na*', $packet->packet_length, $packet->plain) :
                 substr($packet->raw, 0, -$this->hmac_size);
-            if (($this->hmac_check->getHash() & "\xFF\xFF\xFF\xFF") == 'umac') {
+            if (($this->hmac_check->getHash() & "\xFF\xFF\xFF\xFF") === 'umac') {
                 $this->hmac_check->setNonce("\0\0\0\0" . pack('N', $this->get_seq_no));
                 if (!hash_equals($hmac, $this->hmac_check->hash($reconstructed))) {
                     $this->disconnect_helper(DisconnectReason::MAC_ERROR);
@@ -3477,39 +3547,35 @@ class SSH2 implements \Stringable
 
                     $cmf = ord($payload[0]);
                     $cm = $cmf & 0x0F;
-                    if ($cm != 8) { // deflate
+                    if ($cm !== 8) { // deflate
                         throw new UnsupportedAlgorithmException("Only CM = 8 ('deflate') is supported ($cm)");
                     }
                     $cinfo = ($cmf & 0xF0) >> 4;
                     if ($cinfo > 7) {
                         throw new UnexpectedValueException("CINFO above 7 is not allowed ($cinfo)");
                     }
-                    //$windowSize = 1 << ($cinfo + 8);
 
                     $flg = ord($payload[1]);
-                    //$fcheck = $flg & 0x0F;
 
                     if ((($cmf << 8) | $flg) % 31) {
                         throw new UnexpectedValueException('fcheck failed');
                     }
-                    //$fdict = boolval($flg & 0x20);
-                    //$flevel = ($flg & 0xC0) >> 6;
 
                     $this->decompress_context = inflate_init(ZLIB_ENCODING_RAW, ['window' => $cinfo + 8]);
                     $payload = substr($payload, 2);
                 }
-                // inflate_add() doesn't limit how much it outputs and DEFLATE can compress data by a factor of over
-                // 1000 so the payload is decompressed a little at a time. quoting
-                // <https://www.rfc-editor.org/rfc/rfc4253#section-6.1>, "all implementations MUST be able to process
-                // packets with an uncompressed payload length of 32768 bytes or less". 0x9000 is used as the limit,
-                // just as it is for the packet length
-                $decompressed = '';
-                for ($i = 0; $i < strlen($payload); $i += 64) {
-                    $decompressed .= inflate_add($this->decompress_context, substr($payload, $i, 64), ZLIB_PARTIAL_FLUSH);
-                    if (strlen($decompressed) > 0x9000) {
-                        $this->disconnect_helper(DisconnectReason::PROTOCOL_ERROR);
-                        throw new ResourceLimitException('Decompressed packet is too large');
-                    }
+                // quoting <https://www.rfc-editor.org/rfc/rfc4253#section-6.1>, "all implementations MUST be able to
+                // process packets with an uncompressed payload length of 32768 bytes or less". 0x9000 is used as the
+                // limit, just as it is for the packet length
+                try {
+                    $decompressed = Strings::inflate($this->decompress_context, $payload, 0x9000);
+                } catch (ResourceLimitException $e) {
+                    $this->disconnect_helper(DisconnectReason::PROTOCOL_ERROR);
+                    throw new ResourceLimitException('Decompressed packet is too large', 0, $e);
+                }
+                if ($decompressed === null) {
+                    $this->disconnect_helper(DisconnectReason::PROTOCOL_ERROR);
+                    throw new UnexpectedValueException('Unable to decompress packet');
                 }
                 $payload = $decompressed;
         }
@@ -3517,24 +3583,24 @@ class SSH2 implements \Stringable
         $this->get_seq_no++;
 
         if (defined('NET_SSH2_LOGGING')) {
-            $current = microtime(true);
+            $current = hrtime(true);
             $message_number = sprintf(
                 '<- %s (since last: %s, network: %ss)',
                 ($constantName = MessageType::findConstantNameByValue($value = ord($payload[0])))
                     ? "SSH_MSG_$constantName"
                     : "UNKNOWN ($value)",
-                round($current - $this->last_packet, 4),
+                round(($current - $this->last_packet) / 1e9, 4),
                 round($packet->read_time, 4)
             );
             $this->append_log($message_number, $payload);
         }
-        $this->last_packet = microtime(true);
+        $this->last_packet = hrtime(true);
 
         if ($this->bytesTransferredSinceLastKEX > $this->doKeyReexchangeAfterXBytes) {
             $this->key_exchange();
         }
 
-        return $this->filter($payload);
+        return $payload;
     }
 
     /**
@@ -3548,7 +3614,7 @@ class SSH2 implements \Stringable
             return;
         }
         $added_validation_length = 0; // indicates when the packet length header is included when validating packet length against block size
-        if ($this->decrypt) {
+        if ($this->decrypt !== null) {
             switch ($this->decryptName) {
                 case 'aes128-gcm@openssh.com':
                 case 'aes256-gcm@openssh.com':
@@ -3586,7 +3652,7 @@ class SSH2 implements \Stringable
         // PuTTY uses 0x9000 as the actual max packet size and so to shall we
         if (
             $packet_length <= 0 || $packet_length > 0x9000
-            || ($packet_length + $added_validation_length) % $this->decrypt_block_size != 0
+            || ($packet_length + $added_validation_length) % $this->decrypt_block_size !== 0
         ) {
             $this->disconnect_helper(DisconnectReason::PROTOCOL_ERROR);
             throw new InvalidPacketLengthException('Invalid packet length');
@@ -3598,20 +3664,18 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Handle Disconnect
-     *
-     * Because some binary packets need to be ignored...
-     *
      * @see self::filter()
      * @see self::key_exchange()
      */
-    private function handleDisconnect($payload): void
+    private function handleDisconnect(string $payload): void
     {
         Strings::shift($payload, 1);
         [$reason_code, $message] = Strings::unpackSSH2('Ns', $payload);
-        $this->debugMessages[] = 'DISCONNECT: ' .
+        $this->append_debug_message(
+            'DISCONNECT: ' .
             DisconnectReason::findConstantNameByValue($reason_code) .
-            "\r\n$message";
+            "\r\n$message"
+        );
         $this->disconnect_helper(DisconnectReason::CONNECTION_LOST);
         throw new ConnectionClosedException('Connection closed by server');
     }
@@ -3621,38 +3685,41 @@ class SSH2 implements \Stringable
      *
      * Because some binary packets need to be ignored...
      *
+     * Returns the payload as a string if it's one the caller needs to handle. null is returned if the packet was dealt
+     * with here (eg. SSH_MSG_IGNORE or a key re-exchange started by the server) and the next packet should be read in
+     * its place.
+     *
      * @see self::_get_binary_packet()
      */
-    private function filter(string $payload): string
+    private function filter(string $payload): ?string
     {
-        if (ord($payload[0]) == MessageType::DISCONNECT) {
+        if (ord($payload[0]) === MessageType::DISCONNECT) {
             $this->handleDisconnect($payload);
         }
 
-        if (!isset($this->session_id) && $this->keyExchangeInProgress) {
+        // the connection isn't considered to be established until the initial key exchange is done
+        if ($this->keyExchangeInProgress && ($this->session_id === null || !($this->bitmap & self::MASK_CONNECTED))) {
             return $payload;
         }
 
         switch (ord($payload[0])) {
             case MessageType::IGNORE:
-                $payload = $this->get_binary_packet();
-                break;
+                return null;
             case MessageType::DEBUG:
                 Strings::shift($payload, 2); // second byte is "always_display"
                 [$message] = Strings::unpackSSH2('s', $payload);
-                $this->debugMessages[] = "DEBUG: $message";
-                $payload = $this->get_binary_packet();
-                break;
+                $this->append_debug_message("DEBUG: $message");
+                return null;
             case MessageType::UNIMPLEMENTED:
                 break;
             case MessageType::KEXINIT:
                 // this is here for server key re-exchanges after the initial key exchange
-                if (!$this->keyExchangeInProgress && isset($this->session_id)) {
+                if (!$this->keyExchangeInProgress && $this->session_id !== null) {
                     if (!$this->key_exchange($payload)) {
                         $this->disconnect_helper(DisconnectReason::KEY_EXCHANGE_FAILED);
                         throw new ConnectionClosedException('Key exchange failed');
                     }
-                    $payload = $this->get_binary_packet();
+                    return null;
                 }
                 break;
             case MessageType::EXT_INFO:
@@ -3664,7 +3731,7 @@ class SSH2 implements \Stringable
                         $this->supported_private_key_algorithms = explode(',', $extension_value);
                     }
                 }
-                $payload = $this->get_binary_packet();
+                return null;
         }
 
         /*
@@ -3688,38 +3755,37 @@ class SSH2 implements \Stringable
         }
 
         // see http://tools.ietf.org/html/rfc4252#section-5.4; only called when the encryption has been activated and when we haven't already logged in
-        if (($this->bitmap & self::MASK_CONNECTED) && !$this->isAuthenticated() && ord($payload[0]) == MessageType::USERAUTH_BANNER) {
+        if (($this->bitmap & self::MASK_CONNECTED) && !$this->isAuthenticated() && ord($payload[0]) === MessageType::USERAUTH_BANNER) {
             Strings::shift($payload, 1);
             [$this->banner_message] = Strings::unpackSSH2('s', $payload);
-            $payload = $this->get_binary_packet();
+            return null;
         }
 
         // only called when we've already logged in
         if (($this->bitmap & self::MASK_CONNECTED) && $this->isAuthenticated()) {
             switch (ord($payload[0])) {
                 case MessageType::CHANNEL_REQUEST:
-                    if (strlen($payload) == 31) {
+                    if (strlen($payload) === 31) {
                         [
                             'channel' => $channel,
                             'length' => $length
                         ] = unpack('cpacket_type/Nchannel/Nlength', $payload);
-                        if (substr($payload, 9, $length) == 'keepalive@openssh.com' && isset($this->server_channels[$channel])) {
+                        if (substr($payload, 9, $length) === 'keepalive@openssh.com' && isset($this->server_channels[$channel])) {
                             if (ord(substr($payload, 9 + $length))) { // want reply
                                 $this->send_binary_packet(pack('CN', MessageType::CHANNEL_SUCCESS, $this->server_channels[$channel]));
                             }
-                            $payload = $this->get_binary_packet();
+                            return null;
                         }
                     }
                     break;
                 case MessageType::GLOBAL_REQUEST: // see http://tools.ietf.org/html/rfc4254#section-4
                     Strings::shift($payload, 1);
                     [$request_name, $want_reply] = Strings::unpackSSH2('sb', $payload);
-                    $this->debugMessages[] = "GLOBAL_REQUEST ($request_name) made by the server and REQUEST_FAILURE sent in response";
+                    $this->append_debug_message("GLOBAL_REQUEST ($request_name) made by the server and REQUEST_FAILURE sent in response");
                     if ($want_reply) {
                         $this->send_binary_packet(pack('C', MessageType::REQUEST_FAILURE));
                     }
-                    $payload = $this->get_binary_packet();
-                    break;
+                    return null;
                 case MessageType::CHANNEL_OPEN: // see http://tools.ietf.org/html/rfc4254#section-5.1
                     Strings::shift($payload, 1);
                     [$data, $server_channel] = Strings::unpackSSH2('sN', $payload);
@@ -3768,7 +3834,7 @@ class SSH2 implements \Stringable
                             $this->send_binary_packet($packet);
                     }
 
-                    $payload = $this->get_binary_packet();
+                    return null;
             }
         }
 
@@ -3776,8 +3842,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Enable Quiet Mode
-     *
      * Suppress stderr from output
      */
     public function enableQuietMode(): void
@@ -3786,8 +3850,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Disable Quiet Mode
-     *
      * Show stderr in output
      */
     public function disableQuietMode(): void
@@ -3897,7 +3959,7 @@ class SSH2 implements \Stringable
             }
 
             // will not be setup yet on incoming channel open request
-            if (isset($channel) && isset($this->channel_status[$channel]) && isset($this->window_size_server_to_client[$channel])) {
+            if (isset($this->channel_status[$channel]) && isset($this->window_size_server_to_client[$channel])) {
                 $this->window_size_server_to_client[$channel] -= strlen($response);
 
                 // resize the window, if appropriate
@@ -3919,11 +3981,6 @@ class SSH2 implements \Stringable
 
                         continue 2;
                     case MessageType::CHANNEL_EXTENDED_DATA:
-                        /*
-                        if ($client_channel == self::CHANNEL_EXEC) {
-                            $this->send_channel_packet($client_channel, chr(0));
-                        }
-                        */
                         // currently, there's only one possible value for $data_type_code: NET_SSH2_EXTENDED_DATA_STDERR
                         [$data_type_code, $data] = Strings::unpackSSH2('Ns', $response);
                         unset($data_type_code); // suppress static analysis error
@@ -3953,7 +4010,7 @@ class SSH2 implements \Stringable
                                 ] = Strings::unpackSSH2('bsbs', $response);
                                 $e = new SSHChannelExitSignalException($signal_name, $core_dumped, $error_message);
                                 $oldStatus = $this->channel_status[$channel];
-                                if (isset($this->channel_status[$channel]) && $oldStatus != MessageType::CHANNEL_CLOSE) {
+                                if ($oldStatus != MessageType::CHANNEL_CLOSE) {
                                     if ($oldStatus != MessageType::CHANNEL_EOF) {
                                         $this->send_binary_packet(pack('CN', MessageType::CHANNEL_EOF, $this->server_channels[$channel]));
                                     }
@@ -4099,8 +4156,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Sends Binary Packets
-     *
      * See '6. Binary Packet Protocol' of rfc4253 for more info.
      *
      * @see self::_get_binary_packet()
@@ -4136,7 +4191,7 @@ class SSH2 implements \Stringable
         // 4 (packet length) + 1 (padding length) + 4 (minimal padding amount) == 9
         $packet_length = strlen($data) + 9 + $this->extra_padding;
         $this->extra_padding = 0;
-        if ($this->encrypt && $this->encrypt->usesNonce()) {
+        if ($this->encrypt !== null && $this->encrypt->usesNonce()) {
             $packet_length -= 4;
         }
         // round up to the nearest $this->encrypt_block_size
@@ -4144,7 +4199,7 @@ class SSH2 implements \Stringable
         // subtracting strlen($data) is obvious - subtracting 5 is necessary because of packet_length and padding_length
         $padding_length = $packet_length - strlen($data) - 5;
         switch (true) {
-            case $this->encrypt && $this->encrypt->usesNonce():
+            case $this->encrypt !== null && $this->encrypt->usesNonce():
             case $this->hmac_create instanceof Hash && $this->hmac_create_etm:
                 $padding_length += 4;
                 $packet_length += 4;
@@ -4157,7 +4212,7 @@ class SSH2 implements \Stringable
 
         $hmac = '';
         if ($this->hmac_create instanceof Hash && !$this->hmac_create_etm) {
-            if (($this->hmac_create->getHash() & "\xFF\xFF\xFF\xFF") == 'umac') {
+            if (($this->hmac_create->getHash() & "\xFF\xFF\xFF\xFF") === 'umac') {
                 $this->hmac_create->setNonce("\0\0\0\0" . pack('N', $this->send_seq_no));
                 $hmac = $this->hmac_create->hash($packet);
             } else {
@@ -4165,7 +4220,7 @@ class SSH2 implements \Stringable
             }
         }
 
-        if ($this->encrypt) {
+        if ($this->encrypt !== null) {
             switch ($this->encryptName) {
                 case 'aes128-gcm@openssh.com':
                 case 'aes256-gcm@openssh.com':
@@ -4209,7 +4264,7 @@ class SSH2 implements \Stringable
         }
 
         if ($this->hmac_create instanceof Hash && $this->hmac_create_etm) {
-            if (($this->hmac_create->getHash() & "\xFF\xFF\xFF\xFF") == 'umac') {
+            if (($this->hmac_create->getHash() & "\xFF\xFF\xFF\xFF") === 'umac') {
                 $this->hmac_create->setNonce("\0\0\0\0" . pack('N', $this->send_seq_no));
                 $hmac = $this->hmac_create->hash($packet);
             } else {
@@ -4219,29 +4274,29 @@ class SSH2 implements \Stringable
 
         $this->send_seq_no++;
 
-        $packet .= $this->encrypt && $this->encrypt->usesNonce() ? $this->encrypt->getTag() : $hmac;
+        $packet .= $this->encrypt !== null && $this->encrypt->usesNonce() ? $this->encrypt->getTag() : $hmac;
 
         if (!$this->keyExchangeInProgress) {
             $this->bytesTransferredSinceLastKEX += strlen($packet);
         }
 
-        $start = microtime(true);
+        $start = hrtime(true);
         $sent = @fwrite($this->fsock, $packet);
-        $stop = microtime(true);
+        $stop = hrtime(true);
 
         if (defined('NET_SSH2_LOGGING')) {
-            $current = microtime(true);
+            $current = hrtime(true);
             $message_number = sprintf(
                 '-> %s (since last: %s, network: %ss)',
                 ($constantName = MessageType::findConstantNameByValue($value = ord($logged[0])))
                     ? "SSH_MSG_$constantName"
                     : "UNKNOWN ($value)",
-                round($current - $this->last_packet, 4),
-                round($stop - $start, 4)
+                round(($current - $this->last_packet) / 1e9, 4),
+                round(($stop - $start) / 1e9, 4)
             );
             $this->append_log($message_number, $logged);
         }
-        $this->last_packet = microtime(true);
+        $this->last_packet = hrtime(true);
 
         if (strlen($packet) != $sent) {
             $this->disconnect_helper(DisconnectReason::BY_APPLICATION);
@@ -4262,7 +4317,7 @@ class SSH2 implements \Stringable
     private function send_keep_alive(): void
     {
         if ($this->bitmap & self::MASK_CONNECTED) {
-            $elapsed = microtime(true) - $this->last_packet;
+            $elapsed = (hrtime(true) - $this->last_packet) / 1e9;
             if ($this->keepAlive > 0 && $elapsed >= $this->keepAlive) {
                 $this->send_binary_packet(pack('CN', MessageType::IGNORE, 0));
             }
@@ -4295,12 +4350,14 @@ class SSH2 implements \Stringable
     /**
      * Logs data packet helper
      *
+     * @param list<string> $message_number_log
+     * @param list<string> $message_log
      * @param resource|false|closed-resource|null &$realtime_log_file
      */
     protected function append_log_helper(int $constant, string $message_number, string $message, array &$message_number_log, array &$message_log, ?int &$log_size, mixed &$realtime_log_file, ?bool &$realtime_log_wrap, ?int &$realtime_log_size): void
     {
         // remove the byte identifying the message type from all but the first two messages (ie. the identification strings)
-        if (!in_array(substr($message_number, 0, 4), ['<- (', '-> (']) && strlen($message_number) > 2 && substr($message_number, 3, 8) != 'SSH_FXP_') {
+        if (!in_array(substr($message_number, 0, 4), ['<- (', '-> ('], true) && strlen($message_number) > 2 && substr($message_number, 3, 8) !== 'SSH_FXP_') {
             Strings::shift($message);
         }
 
@@ -4310,9 +4367,8 @@ class SSH2 implements \Stringable
                 $message_number_log[] = $message_number;
                 break;
             case self::LOG_SIMPLE_REALTIME:
-                //case self::LOG_REALTIME_SIMPLE:
                 echo $message_number;
-                echo PHP_SAPI == 'cli' ? "\r\n" : '<br>';
+                echo PHP_SAPI === 'cli' ? "\r\n" : '<br>';
                 @flush();
                 @ob_flush();
                 break;
@@ -4332,7 +4388,8 @@ class SSH2 implements \Stringable
             case self::LOG_REALTIME:
                 switch (PHP_SAPI) {
                     case 'cli':
-                        $start = $stop = "\r\n";
+                        $start = "\r\n";
+                        $stop = "\r\n";
                         break;
                     default:
                         $start = '<pre>';
@@ -4430,11 +4487,26 @@ class SSH2 implements \Stringable
     /**
      * Closes and flushes a channel
      *
-     * \phpseclib4\Net\SSH2 doesn't properly close most channels.  For exec() channels are normally closed by the server
+     * SSH2 doesn't properly close most channels.  For exec() channels are normally closed by the server
      * and for SFTP channels are presumably closed when the client disconnects.  This functions is intended
      * for SCP more than anything.
      */
     protected function close_channel(int $client_channel): void
+    {
+        $this->send_channel_close($client_channel);
+
+        $this->curTimeout = 5;
+        // the status stays set until the server's SSH_MSG_CHANNEL_CLOSE, which can arrive after this stops waiting for it
+        while (!is_bool($this->get_channel_packet($client_channel))) {
+        }
+
+        $this->close_channel_bitmap($client_channel);
+    }
+
+    /**
+     * Closes a channel without waiting for the server to close it too
+     */
+    protected function send_channel_close(int $client_channel): void
     {
         // see http://tools.ietf.org/html/rfc4254#section-5.3
 
@@ -4446,13 +4518,6 @@ class SSH2 implements \Stringable
         $this->channel_status[$client_channel] = MessageType::CHANNEL_CLOSE;
 
         $this->channelCount--;
-
-        $this->curTimeout = 5;
-        // the status stays set until the server's SSH_MSG_CHANNEL_CLOSE, which can arrive after this stops waiting for it
-        while (!is_bool($this->get_channel_packet($client_channel))) {
-        }
-
-        $this->close_channel_bitmap($client_channel);
     }
 
     /**
@@ -4460,14 +4525,12 @@ class SSH2 implements \Stringable
      */
     private function close_channel_bitmap(int $client_channel): void
     {
-        switch ($client_channel) {
-            case self::CHANNEL_SHELL:
-                // Shell status has been maintained in the bitmap for backwards
-                //  compatibility sake, but can be removed going forward
-                if ($this->bitmap & self::MASK_SHELL) {
-                    $this->bitmap &= ~self::MASK_SHELL;
-                }
-                break;
+        if ($client_channel === self::CHANNEL_SHELL) {
+            // Shell status has been maintained in the bitmap for backwards
+            //  compatibility sake, but can be removed going forward
+            if ($this->bitmap & self::MASK_SHELL) {
+                $this->bitmap &= ~self::MASK_SHELL;
+            }
         }
     }
 
@@ -4500,6 +4563,8 @@ class SSH2 implements \Stringable
      * Returns a log of the packets that have been sent and received.
      *
      * Returns a string if NET_SSH2_LOGGING == self::LOG_COMPLEX, an array if NET_SSH2_LOGGING == self::LOG_SIMPLE and false if !defined('NET_SSH2_LOGGING')
+     *
+     * @return list<string>|string|null
      */
     public function getLog(): array|string|null
     {
@@ -4512,7 +4577,7 @@ class SSH2 implements \Stringable
                 return $this->message_number_log;
             case self::LOG_COMPLEX:
                 $log = $this->format_log($this->message_log, $this->message_number_log);
-                return PHP_SAPI == 'cli' ? $log : '<pre>' . $log . '</pre>';
+                return PHP_SAPI === 'cli' ? $log : '<pre>' . $log . '</pre>';
             default:
                 return null;
         }
@@ -4520,6 +4585,9 @@ class SSH2 implements \Stringable
 
     /**
      * Formats a log for printing
+     *
+     * @param list<string> $message_log
+     * @param list<string> $message_number_log
      */
     protected function format_log(array $message_log, array $message_number_log): string
     {
@@ -4536,7 +4604,7 @@ class SSH2 implements \Stringable
                     $output .= str_pad(dechex($j), 7, '0', STR_PAD_LEFT) . '0  ';
                 }
                 $fragment = Strings::shift($current_log, $this->log_short_width);
-                $hex = substr(preg_replace_callback('#.#s', fn ($matches): string => $this->log_boundary . str_pad(dechex(ord($matches[0])), 2, '0', STR_PAD_LEFT), $fragment), strlen($this->log_boundary));
+                $hex = substr(preg_replace_callback('#.#s', fn (array $matches): string => $this->log_boundary . str_pad(dechex(ord($matches[0])), 2, '0', STR_PAD_LEFT), $fragment), strlen($this->log_boundary));
                 // replace non ASCII printable characters with dots
                 // http://en.wikipedia.org/wiki/ASCII#ASCII_printable_characters
                 // also replace < with a . since < messes up the output on web browsers
@@ -4551,11 +4619,22 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Get Debug Messages
+     * @return list<string>
      */
     public function getDebugMessages(): array
     {
         return $this->debugMessages;
+    }
+
+    /**
+     * Adds a message to the list returned by getDebugMessages(), discarding the oldest one if the list is full
+     */
+    private function append_debug_message(string $message): void
+    {
+        $this->debugMessages[] = $message;
+        if (count($this->debugMessages) > self::DEBUG_MESSAGES_MAX_COUNT) {
+            array_shift($this->debugMessages);
+        }
     }
 
     /**
@@ -4572,6 +4651,10 @@ class SSH2 implements \Stringable
         }
     }
 
+    /**
+     * @param array<string> $array1
+     * @param array<string> $array2
+     */
     private static function array_intersect_first(array $array1, array $array2): ?string
     {
         foreach ($array1 as $value) {
@@ -4609,6 +4692,23 @@ class SSH2 implements \Stringable
 
     /**
      * Returns a list of algorithms the server supports
+     *
+     * @return array{
+     *     kex: list<string>,
+     *     hostkey: list<string>,
+     *     client_to_server: array{
+     *         crypt: list<string>,
+     *         mac: list<string>,
+     *         comp: list<string>,
+     *         lang: list<string>,
+     *     },
+     *     server_to_client: array{
+     *         crypt: list<string>,
+     *         mac: list<string>,
+     *         comp: list<string>,
+     *         lang: list<string>,
+     *     },
+     * }
      */
     public function getServerAlgorithms(): array
     {
@@ -4634,10 +4734,12 @@ class SSH2 implements \Stringable
 
     /**
      * Returns a list of KEX algorithms that phpseclib supports
+     *
+     * @return list<string>
      */
     public static function getSupportedKEXAlgorithms(): array
     {
-        $kex_algorithms = [
+        return [
             // Elliptic Curve Diffie-Hellman Key Agreement (ECDH) using
             // Curve25519. See doc/curve25519-sha256@libssh.org.txt in the
             // libssh repository for more information.
@@ -4662,12 +4764,12 @@ class SSH2 implements \Stringable
 
             'diffie-hellman-group1-sha1', // REQUIRED
         ];
-
-        return $kex_algorithms;
     }
 
     /**
      * Returns a list of host key algorithms that phpseclib supports
+     *
+     * @return list<string>
      */
     public static function getSupportedHostKeyAlgorithms(): array
     {
@@ -4685,6 +4787,8 @@ class SSH2 implements \Stringable
 
     /**
      * Returns a list of symmetric key algorithms that phpseclib supports
+     *
+     * @return list<string>
      */
     public static function getSupportedEncryptionAlgorithms(): array
     {
@@ -4696,8 +4800,6 @@ class SSH2 implements \Stringable
             // from <http://tools.ietf.org/html/rfc4345#section-4>:
             'arcfour256',
             'arcfour128',
-
-            //'arcfour',      // OPTIONAL          the ARCFOUR stream cipher with a 128-bit key
 
             // CTR modes from <http://tools.ietf.org/html/rfc4344#section-4>:
             'aes128-ctr',     // RECOMMENDED       AES (Rijndael) in SDCTR mode, with 128-bit key
@@ -4783,13 +4885,13 @@ class SSH2 implements \Stringable
                     case 'chacha20-poly1305@openssh.com':
                     case 'arcfour128':
                     case 'arcfour256':
-                        if ($engine != 'PHP') {
+                        if ($engine !== 'PHP') {
                             continue 2;
                         }
                         break;
                     case 'aes128-gcm@openssh.com':
                     case 'aes256-gcm@openssh.com':
-                        if ($engine == 'OpenSSL') {
+                        if ($engine === 'OpenSSL') {
                             continue 2;
                         }
                         $obj->setNonce('dummydummydu');
@@ -4806,6 +4908,8 @@ class SSH2 implements \Stringable
 
     /**
      * Returns a list of MAC algorithms that phpseclib supports
+     *
+     * @return list<string>
      */
     public static function getSupportedMACAlgorithms(): array
     {
@@ -4836,6 +4940,8 @@ class SSH2 implements \Stringable
 
     /**
      * Returns a list of compression algorithms that phpseclib supports
+     *
+     * @return list<string>
      */
     public static function getSupportedCompressionAlgorithms(): array
     {
@@ -4851,6 +4957,13 @@ class SSH2 implements \Stringable
      * Return list of negotiated algorithms
      *
      * Uses the same format as https://www.php.net/ssh2-methods-negotiated
+     *
+     * @return array{
+     *     kex: ?string,
+     *     hostkey: string,
+     *     client_to_server: array{crypt: string, mac: string, comp: string},
+     *     server_to_client: array{crypt: string, mac: string, comp: string},
+     * }
      */
     public function getAlgorithmsNegotiated(): array
     {
@@ -4897,6 +5010,13 @@ class SSH2 implements \Stringable
     /**
      * Accepts an associative array with up to four parameters as described at
      * <https://www.php.net/manual/en/function.ssh2-connect.php>
+     *
+     * @param array{
+     *     kex?: string|array<string>,
+     *     hostkey?: string|array<string>,
+     *     client_to_server?: array{crypt?: string|array<string>, comp?: string|array<string>, mac?: string|array<string>},
+     *     server_to_client?: array{crypt?: string|array<string>, comp?: string|array<string>, mac?: string|array<string>},
+     * } $methods
      */
     public function setPreferredAlgorithms(array $methods): void
     {
@@ -4988,9 +5108,9 @@ class SSH2 implements \Stringable
                 $m = $m[$subkey];
             }
 
-            if (count($p) != count($m)) {
+            if (count($p) !== count($m)) {
                 $diff = array_diff($m, $p);
-                $msg = count($diff) == 1 ?
+                $msg = count($diff) === 1 ?
                     ' is not a supported algorithm' :
                     ' are not supported algorithms';
                 throw new UnsupportedAlgorithmException(implode(', ', $diff) . $msg);
@@ -5091,7 +5211,7 @@ class SSH2 implements \Stringable
      */
     public function getExitStatus(): ?int
     {
-        if (!isset($this->exit_status)) {
+        if ($this->exit_status === null) {
             return null;
         }
         return $this->exit_status;
@@ -5147,8 +5267,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Get Resource ID
-     *
      * We use {} because that symbols should not be in URL according to
      * {@link http://tools.ietf.org/html/rfc3986#section-2 RFC}.
      * It will safe us from any conflicts, because otherwise regexp will
@@ -5205,6 +5323,7 @@ class SSH2 implements \Stringable
     /**
      * Return the list of authentication methods that may productively continue authentication.
      *
+     * @return list<string>|null
      * @see https://tools.ietf.org/html/rfc4252#section-5.1
      */
     public function getAuthMethodsToContinue(): ?array

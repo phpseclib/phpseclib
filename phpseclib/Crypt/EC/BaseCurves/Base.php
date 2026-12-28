@@ -17,24 +17,25 @@ namespace phpseclib4\Crypt\EC\BaseCurves;
 
 use phpseclib4\Exception\{InvalidStateException, UnexpectedValueException};
 use phpseclib4\Math\BigInteger;
+use phpseclib4\Math\BinaryField\Integer as BinaryInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
+use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
+
+use function strlen;
 
 /**
- * Base
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  *
- * @method array getBasePoint()
+ * @method array{0: BinaryInteger|PrimeInteger, 1?: BinaryInteger|PrimeInteger} getBasePoint()
  */
 abstract class Base
 {
-    /**
-     * The Order
-     */
     protected BigInteger $order;
 
     /**
      * Returns a random integer
+     *
+     * @return BinaryInteger|PrimeInteger
      */
     public function randomInteger(): Integer
     {
@@ -43,7 +44,9 @@ abstract class Base
     }
 
     /**
-     * Converts a BigInteger to a \phpseclib4\Math\FiniteField\Integer integer
+     * Converts a BigInteger to a finite field Integer
+     *
+     * @return BinaryInteger|PrimeInteger
      */
     public function convertInteger(BigInteger $x): Integer
     {
@@ -76,6 +79,21 @@ abstract class Base
      *
      * https://en.wikipedia.org/wiki/Elliptic_curve_point_multiplication#Montgomery_ladder
      * https://github.com/phpecc/phpecc/issues/16#issuecomment-59176772
+     *
+     * @param array{}|array{
+     *     0: BinaryInteger|PrimeInteger,
+     *     1?: BinaryInteger|PrimeInteger,
+     *     2?: BinaryInteger|PrimeInteger,
+     *     3?: BinaryInteger|PrimeInteger,
+     *     fresh?: true,
+     * } $p
+     * @return array{}|array{
+     *     0: BinaryInteger|PrimeInteger,
+     *     1?: BinaryInteger|PrimeInteger,
+     *     2?: BinaryInteger|PrimeInteger,
+     *     3?: BinaryInteger|PrimeInteger,
+     *     fresh?: true,
+     * }
      */
     public function multiplyPoint(array $p, #[\SensitiveParameter] BigInteger $d): array
     {
@@ -124,9 +142,6 @@ abstract class Base
         }
     }
 
-    /**
-     * Sets the Order
-     */
     public function setOrder(BigInteger $order): void
     {
         $this->order = $order;
@@ -153,6 +168,21 @@ abstract class Base
 
     /**
      * Returns the affine point
+     *
+     * @param array{}|array{
+     *     0: BinaryInteger|PrimeInteger,
+     *     1?: BinaryInteger|PrimeInteger,
+     *     2?: BinaryInteger|PrimeInteger,
+     *     3?: BinaryInteger|PrimeInteger,
+     *     fresh?: true,
+     * } $p
+     * @return array{}|array{
+     *     0: BinaryInteger|PrimeInteger,
+     *     1?: BinaryInteger|PrimeInteger,
+     *     2?: BinaryInteger|PrimeInteger,
+     *     3?: BinaryInteger|PrimeInteger,
+     *     fresh?: true,
+     * }
      */
     public function convertToAffine(array $p): array
     {
@@ -161,6 +191,21 @@ abstract class Base
 
     /**
      * Converts an affine point to a jacobian coordinate
+     *
+     * @param array{}|array{
+     *     0: BinaryInteger|PrimeInteger,
+     *     1?: BinaryInteger|PrimeInteger,
+     *     2?: BinaryInteger|PrimeInteger,
+     *     3?: BinaryInteger|PrimeInteger,
+     *     fresh?: true,
+     * } $p
+     * @return array{}|array{
+     *     0: BinaryInteger|PrimeInteger,
+     *     1?: BinaryInteger|PrimeInteger,
+     *     2?: BinaryInteger|PrimeInteger,
+     *     3?: BinaryInteger|PrimeInteger,
+     *     fresh?: true,
+     * }
      */
     public function convertToInternal(array $p): array
     {
@@ -168,7 +213,8 @@ abstract class Base
     }
 
     /**
-     * Negates a point
+     * @param array{0: BinaryInteger|PrimeInteger, 1: BinaryInteger|PrimeInteger, 2?: BinaryInteger|PrimeInteger, fresh?: true} $p
+     * @return array{0: BinaryInteger|PrimeInteger, 1: BinaryInteger|PrimeInteger, 2?: BinaryInteger|PrimeInteger}
      */
     public function negatePoint(array $p): array
     {
@@ -183,7 +229,21 @@ abstract class Base
     }
 
     /**
-     * Multiply and Add Points
+     * @param list<array{}|array{
+     *     0: BinaryInteger|PrimeInteger,
+     *     1?: BinaryInteger|PrimeInteger,
+     *     2?: BinaryInteger|PrimeInteger,
+     *     3?: BinaryInteger|PrimeInteger,
+     *     fresh?: true,
+     * }> $points
+     * @param list<BinaryInteger|PrimeInteger> $scalars
+     * @return array{}|array{
+     *     0: BinaryInteger|PrimeInteger,
+     *     1?: BinaryInteger|PrimeInteger,
+     *     2?: BinaryInteger|PrimeInteger,
+     *     3?: BinaryInteger|PrimeInteger,
+     *     fresh?: true,
+     * }
      */
     public function multiplyAddPoints(array $points, array $scalars): array
     {

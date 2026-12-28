@@ -20,6 +20,9 @@ use phpseclib4\Crypt\Common\Formats\Keys\JWK as Progenitor;
 use phpseclib4\Exception\{InvalidArgumentException, UnexpectedValueException};
 use phpseclib4\Math\BigInteger;
 
+use function count;
+use function is_string;
+
 /**
  * JWK Formatted RSA Handler
  *
@@ -29,6 +32,20 @@ abstract class JWK extends Progenitor
 {
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array{
+     *     modulus: BigInteger,
+     *     publicExponent: BigInteger,
+     *     privateExponent: BigInteger,
+     *     primes: array{1: BigInteger, 2: BigInteger},
+     *     exponents: array{1: BigInteger, 2: BigInteger},
+     *     coefficients: array{2: BigInteger},
+     *     isPublicKey: false,
+     * }|array{
+     *     modulus: BigInteger,
+     *     publicExponent: BigInteger,
+     *     isPublicKey: true,
+     * }
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -40,14 +57,15 @@ abstract class JWK extends Progenitor
             throw new UnexpectedValueException('Only RSA JWK keys are supported');
         }
 
-        $count = $publicCount = 0;
+        $count = 0;
+        $publicCount = 0;
         $vars = ['n', 'e', 'd', 'p', 'q', 'dp', 'dq', 'qi'];
         foreach ($vars as $var) {
-            if (!isset($key->$var) || !is_string($key->$var)) {
+            if (!isset($key->{$var}) || !is_string($key->{$var})) {
                 continue;
             }
             $count++;
-            $value = new BigInteger(Strings::base64url_decode($key->$var), 256);
+            $value = new BigInteger(Strings::base64url_decode($key->{$var}), 256);
             switch ($var) {
                 case 'n':
                     $publicCount++;
@@ -77,12 +95,12 @@ abstract class JWK extends Progenitor
             }
         }
 
-        if ($count == count($vars)) {
+        if ($count === count($vars)) {
             // @phpstan-ignore variable.undefined ($count reaching 8 means every loop iteration above assigned a $components entry.)
             return $components + ['isPublicKey' => false];
         }
 
-        if ($count == 2 && $publicCount == 2) {
+        if ($count === 2 && $publicCount === 2) {
             // @phpstan-ignore variable.undefined ($publicCount reaching 2 means both the 'n' and 'e' arms above assigned $components entries.)
             return $components + ['isPublicKey' => true];
         }
@@ -92,6 +110,11 @@ abstract class JWK extends Progenitor
 
     /**
      * Convert a private key to the appropriate format.
+     *
+     * @param array<int, BigInteger> $primes
+     * @param array<int, BigInteger> $exponents
+     * @param array<int, BigInteger> $coefficients
+     * @param array<string, mixed> $options
      */
     public static function savePrivateKey(
         BigInteger $n,
@@ -107,7 +130,7 @@ abstract class JWK extends Progenitor
             throw new InvalidArgumentException('JWK private keys do not support encryption');
         }
 
-        if (count($primes) != 2) {
+        if (count($primes) !== 2) {
             throw new InvalidArgumentException('JWK does not support multi-prime RSA keys');
         }
 
@@ -128,6 +151,8 @@ abstract class JWK extends Progenitor
 
     /**
      * Convert a public key to the appropriate format
+     *
+     * @param array<string, mixed> $options
      */
     public static function savePublicKey(BigInteger $n, BigInteger $e, array $options = []): string
     {

@@ -17,6 +17,11 @@ namespace phpseclib4\Crypt\Common\Formats\Keys;
 
 use phpseclib4\Exception\{UnexpectedValueException, UnsupportedValueException};
 
+use function count;
+use function json_decode;
+use function json_encode;
+use function preg_replace;
+
 /**
  * JSON Web Key Formatted Key Handler
  *
@@ -41,7 +46,7 @@ abstract class JWK
             throw new UnexpectedValueException('Invalid JWK: object has no property "keys"');
         }
 
-        if (count($key->keys) != 1) {
+        if (count($key->keys) !== 1) {
             throw new UnsupportedValueException('Although the JWK key format supports multiple keys phpseclib does not');
         }
 
@@ -50,6 +55,9 @@ abstract class JWK
 
     /**
      * Wrap a key appropriately
+     *
+     * @param array<string, string> $key
+     * @param array<string, mixed> $options
      */
     protected static function wrapKey(#[\SensitiveParameter] array $key, array $options): string
     {

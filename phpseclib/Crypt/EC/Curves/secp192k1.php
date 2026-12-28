@@ -20,6 +20,8 @@ use phpseclib4\Math\BigInteger;
 
 class secp192k1 extends KoblitzPrime
 {
+    public const PARAMS_SHA1 = 'a6f2c30cc6549394579544ffffa7012065f021d6';
+
     public function __construct()
     {
         $this->setModulo(new BigInteger('FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFEE37', 16));

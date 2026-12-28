@@ -17,6 +17,8 @@ namespace phpseclib4\Math\BigInteger\Engines\BCMath;
 
 use phpseclib4\Math\BigInteger\Engines\BCMath;
 
+use function bcmul;
+
 /**
  * Sliding Window Exponentiation Engine
  *
@@ -40,7 +42,7 @@ abstract class Base extends BCMath
      */
     public static function isValidEngine(): bool
     {
-        return static::class != self::class;
+        return static::class !== self::class;
     }
 
     /**

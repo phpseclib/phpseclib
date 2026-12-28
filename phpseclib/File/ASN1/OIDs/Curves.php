@@ -90,12 +90,13 @@ abstract class Curves
         'sect193r2' => '1.3.132.0.25',
         'sect239k1' => '1.3.132.0.3',
 
-        // from http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.202.2977&rep=rep1&type=pdf#page=36
+        // these curves aren't supported yet. they're from
+        // http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.202.2977&rep=rep1&type=pdf#page=36
         /*
         'c2pnb163v1' => '1.2.840.10045.3.0.1', // J.4.1, example 1
         'c2pnb163v2' => '1.2.840.10045.3.0.2', // J.4.1, example 2
         'c2pnb163v3' => '1.2.840.10045.3.0.3', // J.4.1, example 3
-        'c2pnb172w1' => '1.2.840.10045.3.0.4', // J.4.2, example 1
+        'c2pnb176w1' => '1.2.840.10045.3.0.4', // J.4.2, example 1
         'c2tnb191v1' => '1.2.840.10045.3.0.5', // J.4.3, example 1
         'c2tnb191v2' => '1.2.840.10045.3.0.6', // J.4.3, example 2
         'c2tnb191v3' => '1.2.840.10045.3.0.7', // J.4.3, example 3

@@ -25,9 +25,6 @@ final class PrivateKey extends DH
 {
     use Common\Traits\PasswordProtected;
 
-    /**
-     * Private Key
-     */
     protected BigInteger $privateKey;
 
     /**

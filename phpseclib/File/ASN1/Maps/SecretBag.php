@@ -34,16 +34,6 @@ abstract class SecretBag
                 'explicit' => true,
                 'type' => ASN1::TYPE_ANY,
             ],
-            /*
-            'bagAttributes' => [
-                'optional' => true,
-                'implicit' => true,
-                'type' => ASN1::TYPE_SET,
-                'min' => 1,
-                'max' => -1,
-                'children' => PKCS12Attribute::MAP
-            ],
-            */
         ],
     ];
 }

@@ -40,6 +40,13 @@ namespace phpseclib4\Crypt;
 use phpseclib4\Crypt\Common\BlockCipher;
 use phpseclib4\Exception\LengthException;
 
+use function array_map;
+use function is_float;
+use function pack;
+use function sprintf;
+use function strlen;
+use function unpack;
+
 /**
  * Pure-PHP implementation of Twofish.
  *
@@ -290,31 +297,43 @@ class Twofish extends BlockCipher
 
     /**
      * The Key Schedule Array
+     *
+     * @var list<int>
      */
     private array $K = [];
 
     /**
      * The Key depended S-Table 0
+     *
+     * @var list<int>
      */
     private array $S0 = [];
 
     /**
      * The Key depended S-Table 1
+     *
+     * @var list<int>
      */
     private array $S1 = [];
 
     /**
      * The Key depended S-Table 2
+     *
+     * @var list<int>
      */
     private array $S2 = [];
 
     /**
      * The Key depended S-Table 3
+     *
+     * @var list<int>
      */
     private array $S3 = [];
 
     /**
      * Holds the last used key
+     *
+     * @var array{key: string}
      */
     private array $kl;
 
@@ -325,9 +344,6 @@ class Twofish extends BlockCipher
      */
     protected int $key_length = 16;
 
-    /**
-     * Initialize Static Variables
-     */
     protected static function initialize_static_variables(): void
     {
         if (is_float(self::$m3[0])) {
@@ -343,8 +359,6 @@ class Twofish extends BlockCipher
     }
 
     /**
-     * Sets the key length.
-     *
      * Valid key lengths are 128, 192 or 256 bits
      */
     public function setKeyLength(int $length): void
@@ -362,10 +376,6 @@ class Twofish extends BlockCipher
     }
 
     /**
-     * Sets the key.
-     *
-     * Rijndael supports five different key lengths
-     *
      * @throws LengthException if the key length isn't supported
      * @see self::setKeyLength()
      */
@@ -406,7 +416,11 @@ class Twofish extends BlockCipher
         $q0 = self::$q0;
         $q1 = self::$q1;
 
-        $K = $S0 = $S1 = $S2 = $S3 = [];
+        $K = [];
+        $S0 = [];
+        $S1 = [];
+        $S2 = [];
+        $S3 = [];
 
         switch (strlen($this->key)) {
             case 16:
@@ -497,6 +511,8 @@ class Twofish extends BlockCipher
 
     /**
      * _mdsrem function using by the twofish cipher algorithm
+     *
+     * @return array{int, int, int, int}
      */
     private function mdsrem(int $A, int $B): array
     {
@@ -538,9 +554,6 @@ class Twofish extends BlockCipher
             0xff & $B, ];
     }
 
-    /**
-     * Encrypts a block
-     */
     protected function encryptBlock(string $in): string
     {
         $S0 = $this->S0;
@@ -591,9 +604,6 @@ class Twofish extends BlockCipher
         );
     }
 
-    /**
-     * Decrypts a block
-     */
     protected function decryptBlock(string $in): string
     {
         $S0 = $this->S0;

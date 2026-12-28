@@ -23,10 +23,40 @@ use phpseclib4\Exception\{
     BadConfigurationException,
     BadDecryptionException,
     PasswordNeededException,
+    ResourceLimitException,
     UnexpectedValueException,
     UnsupportedAlgorithmException,
     UnsupportedValueException
 };
+
+use function array_map;
+use function array_slice;
+use function array_splice;
+use function chunk_split;
+use function count;
+use function ctype_digit;
+use function function_exists;
+use function hash_equals;
+use function implode;
+use function in_array;
+use function pack;
+use function preg_match;
+use function preg_replace;
+use function preg_split;
+use function random_bytes;
+use function rtrim;
+use function sha1;
+use function sodium_crypto_pwhash;
+use function str_contains;
+use function str_ends_with;
+use function str_repeat;
+use function str_replace;
+use function str_starts_with;
+use function strlen;
+use function strtolower;
+use function substr;
+use function trim;
+use function unpack;
 
 /**
  * PuTTY Formatted Key Handler
@@ -36,12 +66,13 @@ use phpseclib4\Exception\{
 abstract class PuTTY
 {
     /**
-     * Public Handler
-     *
      * @var string
      */
     public const PUBLIC_HANDLER = '';
 
+    /**
+     * @var list<string>
+     */
     protected static array $types = [];
 
     /**
@@ -113,6 +144,27 @@ abstract class PuTTY
             default => throw new UnsupportedAlgorithmException('Only Argon2i and Argon2id are supported')
         };
 
+        // libsodium aims to be secure by default. avoiding resource exhaustion isn't one of its aims: the parameters that
+        // control how much memory and time Argon2 uses have to be set explicitly and libsodium accepts whatever's asked
+        // for, so long as it's valid. with PuTTY keys, however, those parameters are read from the key, so whoever made
+        // the key decides how much work loading it takes. libsodium also allocates the memory outside of PHP's
+        // memory_limit.
+        //
+        // PuTTY defaults to 8MiB of memory and however many passes it can do in 100ms. 256MiB is libsodium's own
+        // "moderate" memory limit and limiting memory (in KiB) * passes to 16GiB allows up to 2048 passes at 8MiB.
+        //
+        // the lower limits are libsodium's own: at least 8KiB of memory and at least one pass (three for Argon2i).
+        // libsodium would reject them anyway but only with "internal error".
+        if ($memory < 8) {
+            throw new UnexpectedValueException('Argon2 requires at least 8KiB of memory');
+        }
+        if ($passes < ($flavour === SODIUM_CRYPTO_PWHASH_ALG_ARGON2I13 ? 3 : 1)) {
+            throw new UnexpectedValueException('Argon2i requires at least 3 passes and Argon2id at least 1');
+        }
+        if ($memory > 262144 || $memory * $passes > 16777216) {
+            throw new ResourceLimitException('Argon2 memory or passes too high');
+        }
+
         $length = 80; // keylen + ivlen + mac_keylen
         $temp = sodium_crypto_pwhash($length, $password, $salt, $passes, $memory << 10, $flavour);
 
@@ -125,6 +177,8 @@ abstract class PuTTY
 
     /**
      * Break a public or private key down into its constituent components
+     *
+     * @return array<string, mixed>
      */
     public static function load(
         #[\SensitiveParameter] string $key,
@@ -136,20 +190,21 @@ abstract class PuTTY
             // ending after the end marker (as ssh-keygen -e outputs) doesn't result in an empty last line
             $lines = preg_split('#[\r\n]+#', trim($key));
             switch (true) {
-                case $lines[0] != '---- BEGIN SSH2 PUBLIC KEY ----':
-                    throw new UnexpectedValueException('Key doesn\'t start with ---- BEGIN SSH2 PUBLIC KEY ----');
-                case $lines[count($lines) - 1] != '---- END SSH2 PUBLIC KEY ----':
-                    throw new UnexpectedValueException('Key doesn\'t end with ---- END SSH2 PUBLIC KEY ----');
+                case $lines[0] !== '---- BEGIN SSH2 PUBLIC KEY ----':
+                    throw new UnexpectedValueException("Key doesn't start with ---- BEGIN SSH2 PUBLIC KEY ----");
+                case $lines[count($lines) - 1] !== '---- END SSH2 PUBLIC KEY ----':
+                    throw new UnexpectedValueException("Key doesn't end with ---- END SSH2 PUBLIC KEY ----");
             }
             $lines = array_splice($lines, 1, -1);
-            $lines = array_map(fn ($line): string => rtrim($line, "\r\n"), $lines);
-            $data = $current = '';
+            $lines = array_map(static fn (string $line): string => rtrim($line, "\r\n"), $lines);
+            $data = '';
+            $current = '';
             $values = [];
             $in_value = false;
             foreach ($lines as $line) {
                 switch (true) {
                     case preg_match('#^(.*?): (.*)#', $line, $match):
-                        $in_value = $line[-1] == '\\';
+                        $in_value = $line[-1] === '\\';
                         $current = strtolower($match[1]);
                         $values[$current] = $in_value ? substr($match[2], 0, -1) : $match[2];
                         break;
@@ -181,16 +236,17 @@ abstract class PuTTY
         $components = [];
 
         $key = preg_split('#\r\n|\r|\n#', trim($key));
-        if (Strings::shift($key[0], strlen('PuTTY-User-Key-File-')) != 'PuTTY-User-Key-File-') {
+        if (Strings::shift($key[0], strlen('PuTTY-User-Key-File-')) !== 'PuTTY-User-Key-File-') {
             throw new UnexpectedValueException('PuTTY private keys need to begin with "PuTTY-User-Key-File-"');
         }
         $version = (int) Strings::shift($key[0], 3); // should be either "2: " or "3: 0" prior to int casting
-        if ($version != 2 && $version != 3) {
+        if ($version !== 2 && $version !== 3) {
             throw new UnsupportedValueException('Only v2 and v3 PuTTY private keys are supported');
         }
-        $components['type'] = $type = rtrim($key[0]);
+        $type = rtrim($key[0]);
+        $components['type'] = $type;
         if (!in_array($type, static::$types)) {
-            $error = count(static::$types) == 1 ?
+            $error = count(static::$types) === 1 ?
                 'Only ' . static::$types[0] . ' keys are supported. ' :
                 '';
             throw new UnsupportedAlgorithmException($error . 'This is an unsupported ' . $type . ' key');
@@ -220,7 +276,7 @@ abstract class PuTTY
             2 => 'putty-private-key-file-mac-key'
         };
 
-        if ($encryption != 'none' && !isset($password)) {
+        if ($encryption !== 'none' && !isset($password)) {
             throw new PasswordNeededException('Unable to perform decryption without some sort of password');
         }
 
@@ -299,6 +355,8 @@ abstract class PuTTY
 
     /**
      * Returns $key[$offset], throwing an exception if the (possibly truncated) key doesn't have it
+     *
+     * @param list<string> $key
      */
     private static function offsetGet(#[\SensitiveParameter] array $key, int $offset): string
     {
@@ -310,6 +368,8 @@ abstract class PuTTY
 
     /**
      * Wrap a private key appropriately
+     *
+     * @param array{comment?: string, version?: int, ...} $options
      */
     protected static function wrapPrivateKey(
         string $public,
@@ -402,10 +462,9 @@ abstract class PuTTY
     protected static function wrapPublicKey(string $key, string $type): string
     {
         $key = pack('Na*a*', strlen($type), $type, $key);
-        $key = "---- BEGIN SSH2 PUBLIC KEY ----\r\n" .
+        return "---- BEGIN SSH2 PUBLIC KEY ----\r\n" .
                'Comment: "' . str_replace(['\\', '"'], ['\\\\', '\"'], self::$comment) . "\"\r\n" .
                chunk_split(Strings::base64_encode($key), 64) .
                '---- END SSH2 PUBLIC KEY ----';
-        return $key;
     }
 }

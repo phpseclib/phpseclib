@@ -33,14 +33,14 @@ use phpseclib4\Math\BigInteger;
 abstract class PuTTY extends Progenitor
 {
     /**
-     * Public Handler
-     *
      * @var string
      */
     public const PUBLIC_HANDLER = OpenSSH::class;
 
     /**
      * Algorithm Identifier
+     *
+     * @var list<string>
      */
     protected static array $types = ['ssh-dss'];
 
@@ -60,7 +60,7 @@ abstract class PuTTY extends Progenitor
      *     q: BigInteger,
      *     g: BigInteger,
      *     y: BigInteger,
-     *     comment: string,
+     *     comment: ?string,
      *     ...<array-key, string>
      * }
      */
@@ -73,7 +73,6 @@ abstract class PuTTY extends Progenitor
             return $components;
         }
         [
-            //'type' => $type,
             'comment' => $comment,
             'public' => $public,
             'private' => $private
@@ -88,6 +87,8 @@ abstract class PuTTY extends Progenitor
 
     /**
      * Convert a private key to the appropriate format.
+     *
+     * @param array{comment?: string, version?: int, ...} $options
      */
     public static function savePrivateKey(
         BigInteger $p,
@@ -98,7 +99,7 @@ abstract class PuTTY extends Progenitor
         #[\SensitiveParameter] ?string $password = null,
         array $options = []
     ): string {
-        if ($q->getLength() != 160) {
+        if ($q->getLength() !== 160) {
             throw new LengthException('SSH only supports keys with an N (length of Group Order q) of 160');
         }
 
@@ -117,7 +118,7 @@ abstract class PuTTY extends Progenitor
         BigInteger $g,
         BigInteger $y
     ): string {
-        if ($q->getLength() != 160) {
+        if ($q->getLength() !== 160) {
             throw new LengthException('SSH only supports keys with an N (length of Group Order q) of 160');
         }
 

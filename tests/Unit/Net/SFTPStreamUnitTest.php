@@ -15,7 +15,13 @@ use phpseclib4\Net\SFTP\Stream;
 use phpseclib4\Net\SSH2;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class SFTPStreamUnitTest extends PhpseclibTestCase
+use function bin2hex;
+use function random_bytes;
+use function stream_context_create;
+use function stream_get_wrappers;
+use function stream_wrapper_unregister;
+
+final class SFTPStreamUnitTest extends PhpseclibTestCase
 {
     public function testRegisterWithoutArgument(): void
     {

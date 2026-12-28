@@ -28,6 +28,11 @@ use phpseclib4\Exception\{InvalidStateException, UnexpectedValueException, Unsup
 use phpseclib4\Math\{BigInteger, PrimeField};
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
 
+use function array_fill;
+use function count;
+use function max;
+use function ord;
+
 /**
  * Curves over y^2 = x^3 + a*x + b
  *
@@ -52,6 +57,8 @@ class Prime extends Base
 
     /**
      * Base Point
+     *
+     * @var array{PrimeInteger, PrimeInteger}
      */
     protected array $p;
 
@@ -80,14 +87,8 @@ class Prime extends Base
      */
     protected PrimeInteger $eight;
 
-    /**
-     * The modulo
-     */
     protected BigInteger $modulo;
 
-    /**
-     * Sets the modulo
-     */
     public function setModulo(BigInteger $modulo): void
     {
         $this->modulo = $modulo;
@@ -136,17 +137,14 @@ class Prime extends Base
         if (!isset($this->factory)) {
             throw new InvalidStateException('setModulo needs to be called before this method');
         }
-        /*
-        if (!isset($this->p)) {
-            throw new InvalidStateException('setBasePoint needs to be called before this method');
-        }
-        */
         return $this->p;
     }
 
     /**
      * Adds two "fresh" jacobian form on the curve
      *
+     * @param array{0: PrimeInteger, 1: PrimeInteger, 2: PrimeInteger, fresh: true} $p
+     * @param array{0: PrimeInteger, 1: PrimeInteger, 2: PrimeInteger, fresh: true} $q
      * @return PrimeInteger[]
      */
     protected function jacobianAddPointMixedXY(array $p, array $q): array
@@ -175,6 +173,8 @@ class Prime extends Base
      *
      * The second parameter should be the "fresh" one
      *
+     * @param array{PrimeInteger, PrimeInteger, PrimeInteger} $p
+     * @param array{0: PrimeInteger, 1: PrimeInteger, 2: PrimeInteger, fresh: true} $q
      * @return PrimeInteger[]
      */
     protected function jacobianAddPointMixedX(array $p, array $q): array
@@ -211,6 +211,8 @@ class Prime extends Base
     /**
      * Adds two jacobian coordinates on the curve
      *
+     * @param array{PrimeInteger, PrimeInteger, PrimeInteger} $p
+     * @param array{PrimeInteger, PrimeInteger, PrimeInteger} $q
      * @return PrimeInteger[]
      */
     protected function jacobianAddPoint(array $p, array $q): array
@@ -246,7 +248,9 @@ class Prime extends Base
     /**
      * Adds two points on the curve
      *
-     * @return PrimeInteger[]
+     * @param array{}|array{0: PrimeInteger, 1: PrimeInteger, 2?: PrimeInteger, fresh?: true} $p
+     * @param array{}|array{0: PrimeInteger, 1: PrimeInteger, 2?: PrimeInteger, fresh?: true} $q
+     * @return array{}|array{0: PrimeInteger, 1: PrimeInteger, 2?: PrimeInteger, fresh?: true}
      */
     public function addPoint(array $p, array $q): array
     {
@@ -298,6 +302,7 @@ class Prime extends Base
     /**
      * Returns the numerator and denominator of the slope
      *
+     * @param array{0: PrimeInteger, 1: PrimeInteger, 2?: PrimeInteger, fresh?: true} $p
      * @return PrimeInteger[]
      */
     protected function doublePointHelper(array $p): array
@@ -310,6 +315,7 @@ class Prime extends Base
     /**
      * Doubles a jacobian coordinate on the curve
      *
+     * @param array{PrimeInteger, PrimeInteger, PrimeInteger} $p
      * @return PrimeInteger[]
      */
     protected function jacobianDoublePoint(array $p): array
@@ -333,6 +339,7 @@ class Prime extends Base
     /**
      * Doubles a "fresh" jacobian coordinate on the curve
      *
+     * @param array{0: PrimeInteger, 1: PrimeInteger, 2: PrimeInteger, fresh: true} $p
      * @return PrimeInteger[]
      */
     protected function jacobianDoublePointMixed(array $p): array
@@ -354,6 +361,7 @@ class Prime extends Base
     /**
      * Doubles a point on a curve
      *
+     * @param array{}|array{0: PrimeInteger, 1: PrimeInteger, 2?: PrimeInteger, fresh?: true} $p
      * @return PrimeInteger[]
      */
     public function doublePoint(array $p): array
@@ -383,6 +391,8 @@ class Prime extends Base
 
     /**
      * Returns the X coordinate and the derived Y coordinate
+     *
+     * @return array{PrimeInteger, PrimeInteger}
      */
     public function derivePoint(string $m): array
     {
@@ -394,9 +404,7 @@ class Prime extends Base
             3 => true,
             default => throw new UnexpectedValueException("Coordinate not in recognized format (found $y; expected 2 or 3)")
         };
-        // @phpstan-ignore method.notFound (Inherited convertInteger() uses this curve's PrimeField factory; xp and the coefficients are PrimeInteger values from that field.)
         $temp = $xp->multiply($this->a);
-        // @phpstan-ignore method.notFound (The same PrimeField factory supplies xp; the common finite-field return type loses its arithmetic methods.)
         $temp = $xp->multiply($xp)->multiply($xp)->add($temp);
         $temp = $temp->add($this->b);
         $b = $temp->squareRoot();
@@ -410,6 +418,8 @@ class Prime extends Base
 
     /**
      * Tests whether or not the x / y values satisfy the equation
+     *
+     * @param array{PrimeInteger, PrimeInteger} $p
      */
     public function verifyPoint(array $p): bool
     {
@@ -447,11 +457,18 @@ class Prime extends Base
     }
 
     /**
-     * Multiply and Add Points
-     *
      * Adapted from:
      * https://github.com/indutny/elliptic/blob/725bd91/lib/elliptic/curve/base.js#L125
      *
+     * @param list<array{
+     *     0: PrimeInteger,
+     *     1: PrimeInteger,
+     *     2?: PrimeInteger,
+     *     fresh?: true,
+     *     naf?: list<array{0: PrimeInteger, 1: PrimeInteger, 2: PrimeInteger, fresh?: true}>,
+     *     nafwidth?: int,
+     * }> $points
+     * @param list<PrimeInteger> $scalars
      * @return PrimeInteger[]
      */
     public function multiplyAddPoints(array $points, array $scalars): array
@@ -578,7 +595,15 @@ class Prime extends Base
      * Adapted from:
      * https://github.com/indutny/elliptic/blob/725bd91/lib/elliptic/curve/base.js#L351
      *
-     * @return list<array>
+     * @param array{
+     *     0: PrimeInteger,
+     *     1: PrimeInteger,
+     *     2: PrimeInteger,
+     *     fresh?: true,
+     *     naf?: list<array{0: PrimeInteger, 1: PrimeInteger, 2: PrimeInteger, fresh?: true}>,
+     *     nafwidth?: int,
+     * } $point
+     * @return list<array{0: PrimeInteger, 1: PrimeInteger, 2: PrimeInteger, fresh?: true}>
      */
     private function getNAFPoints(array $point, int $wnd): array
     {
@@ -588,23 +613,12 @@ class Prime extends Base
 
         $res = [$point];
         $max = (1 << $wnd) - 1;
-        $dbl = $max == 1 ? null : $this->doublePoint($point);
+        $dbl = $max === 1 ? null : $this->doublePoint($point);
         for ($i = 1; $i < $max; $i++) {
             $res[] = $this->addPoint($res[$i - 1], $dbl);
         }
 
         $point['naf'] = $res;
-
-        /*
-        $str = '';
-        foreach ($res as $re) {
-            $re[0] = bin2hex($re[0]->toBytes());
-            $re[1] = bin2hex($re[1]->toBytes());
-            $str.= "            ['$re[0]', '$re[1]'],\r\n";
-        }
-        file_put_contents('temp.txt', $str);
-        exit;
-        */
 
         return $res;
     }
@@ -614,6 +628,8 @@ class Prime extends Base
      *
      * Adapted from:
      * https://github.com/indutny/elliptic/blob/725bd91/lib/elliptic/utils.js#L96
+     *
+     * @return array{list<int>, list<int>}
      */
     private static function getJSFPoints(PrimeInteger $k1, PrimeInteger $k2): array
     {
@@ -636,10 +652,10 @@ class Prime extends Base
             $m24 += $d2;
             $m24 &= 3;
 
-            if ($m14 == 3) {
+            if ($m14 === 3) {
                 $m14 = -1;
             }
-            if ($m24 == 3) {
+            if ($m24 === 3) {
                 $m24 = -1;
             }
 
@@ -648,7 +664,7 @@ class Prime extends Base
                 $m8 = $k1->testBit(0) + 2 * $k1->testBit(1) + 4 * $k1->testBit(2);
                 $m8 += $d1;
                 $m8 &= 7;
-                $u1 = ($m8 == 3 || $m8 == 5) && $m24 == 2 ? -$m14 : $m14;
+                $u1 = ($m8 === 3 || $m8 === 5) && $m24 === 2 ? -$m14 : $m14;
             }
             $jsf[0][] = $u1;
 
@@ -657,15 +673,15 @@ class Prime extends Base
                 $m8 = $k2->testBit(0) + 2 * $k2->testBit(1) + 4 * $k2->testBit(2);
                 $m8 += $d2;
                 $m8 &= 7;
-                $u2 = ($m8 == 3 || $m8 == 5) && $m14 == 2 ? -$m24 : $m24;
+                $u2 = ($m8 === 3 || $m8 === 5) && $m14 === 2 ? -$m24 : $m24;
             }
             $jsf[1][] = $u2;
 
             // second phase
-            if (2 * $d1 == $u1 + 1) {
+            if (2 * $d1 === $u1 + 1) {
                 $d1 = 1 - $d1;
             }
-            if (2 * $d2 == $u2 + 1) {
+            if (2 * $d2 === $u2 + 1) {
                 $d2 = 1 - $d2;
             }
             $k1 = $k1->bitwise_rightShift(1);
@@ -682,6 +698,7 @@ class Prime extends Base
      * To convert a Jacobian Coordinate to an Affine Point
      * you do (x / z^2, y / z^3)
      *
+     * @param array{}|array{0: PrimeInteger, 1: PrimeInteger, 2?: PrimeInteger, fresh?: true} $p
      * @return PrimeInteger[]
      */
     public function convertToAffine(array $p): array
@@ -703,6 +720,9 @@ class Prime extends Base
      *
      * Preserves input coordinates and metadata, adding Z and a boolean 'fresh'
      * marker for affine input; the returned array is not field-integer-only.
+     *
+     * @param array{0: PrimeInteger, 1: PrimeInteger, 2?: PrimeInteger, fresh?: true} $p
+     * @return array{0: PrimeInteger, 1: PrimeInteger, 2: PrimeInteger, fresh?: true}
      */
     public function convertToInternal(array $p): array
     {

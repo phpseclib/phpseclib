@@ -17,6 +17,8 @@ namespace phpseclib4\Math\BigInteger\Engines\GMP;
 
 use phpseclib4\Math\BigInteger\Engines\GMP;
 
+use function gmp_powm;
+
 /**
  * GMP Modular Exponentiation Engine
  *

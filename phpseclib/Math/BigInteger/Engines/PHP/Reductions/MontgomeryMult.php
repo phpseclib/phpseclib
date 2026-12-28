@@ -17,6 +17,13 @@ namespace phpseclib4\Math\BigInteger\Engines\PHP\Reductions;
 
 use phpseclib4\Math\BigInteger\Engines\PHP;
 
+use function array_pad;
+use function array_search;
+use function array_slice;
+use function count;
+use function intval;
+use function max;
+
 /**
  * PHP Montgomery Modular Exponentiation Engine with interleaved multiplication
  *
@@ -30,7 +37,11 @@ abstract class MontgomeryMult extends Montgomery
      * Interleaves the montgomery reduction and long multiplication algorithms together as described in
      * {@link http://www.cacr.math.uwaterloo.ca/hac/about/chap14.pdf#page=13 HAC 14.36}
      *
+     * @param list<int> $x
+     * @param list<int> $y
+     * @param list<int> $n
      * @param class-string<PHP> $class
+     * @return list<int>
      * @see self::_prepMontgomery()
      * @see self::_montgomery()
      */
@@ -46,7 +57,7 @@ abstract class MontgomeryMult extends Montgomery
             self::DATA => [],
         ];
 
-        if (($key = array_search($n, $cache[self::VARIABLE])) === false) {
+        if (($key = array_search($n, $cache[self::VARIABLE], true)) === false) {
             $key = count($cache[self::VARIABLE]);
             $cache[self::VARIABLE][] = $n;
             $cache[self::DATA][] = self::modInverse67108864($n, $class);
@@ -59,9 +70,9 @@ abstract class MontgomeryMult extends Montgomery
         $a = [self::VALUE => self::array_repeat(0, $size + 1)];
         for ($i = 0; $i < $size; ++$i) {
             $temp = $a[self::VALUE][0] + $x[$i] * $y[0];
-            $temp = $temp - $class::BASE_FULL * ($class::BASE === 26 ? intval($temp / 0x4000000) : ($temp >> 31));
-            $temp = $temp * $cache[self::DATA][$key];
-            $temp = $temp - $class::BASE_FULL * ($class::BASE === 26 ? intval($temp / 0x4000000) : ($temp >> 31));
+            $temp -= $class::BASE_FULL * ($class::BASE === 26 ? intval($temp / 0x4000000) : ($temp >> 31));
+            $temp *= $cache[self::DATA][$key];
+            $temp -= $class::BASE_FULL * ($class::BASE === 26 ? intval($temp / 0x4000000) : ($temp >> 31));
             $temp = $class::addHelper($class::regularMultiply([$x[$i]], $y), false, $class::regularMultiply([$temp], $n), false);
             $a = $class::addHelper($a[self::VALUE], false, $temp[self::VALUE], false);
             $a[self::VALUE] = array_slice($a[self::VALUE], 1);

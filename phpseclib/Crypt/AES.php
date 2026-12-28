@@ -51,6 +51,8 @@ namespace phpseclib4\Crypt;
 
 use phpseclib4\Exception\{BadMethodCallException, LengthException};
 
+use function strlen;
+
 /**
  * Pure-PHP implementation of AES.
  *
@@ -61,9 +63,9 @@ class AES extends Rijndael
     /**
      * Dummy function
      *
-     * Since \phpseclib4\Crypt\AES extends \phpseclib4\Crypt\Rijndael, this function is, technically, available, but it doesn't do anything.
+     * Since AES extends Rijndael, this function is, technically, available, but it doesn't do anything.
      *
-     * @see \phpseclib4\Crypt\Rijndael::setBlockLength()
+     * @see Rijndael::setBlockLength()
      */
     public function setBlockLength(int $length): void
     {
@@ -71,11 +73,9 @@ class AES extends Rijndael
     }
 
     /**
-     * Sets the key length
-     *
      * Valid key lengths are 128, 192, and 256.  Set the link to bool(false) to disable a fixed key length
      *
-     * @see \phpseclib4\Crypt\Rijndael:setKeyLength()
+     * @see Rijndael:setKeyLength()
      */
     public function setKeyLength(int $length): void
     {
@@ -91,11 +91,9 @@ class AES extends Rijndael
     }
 
     /**
-     * Sets the key.
-     *
      * Rijndael supports five different key lengths, AES only supports three.
      *
-     * @see \phpseclib4\Crypt\Rijndael:setKey()
+     * @see Rijndael:setKey()
      * @see setKeyLength()
      */
     public function setKey(#[\SensitiveParameter] string $key): void

@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt\RSA;
 
+use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\Hash;
 use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Crypt\RSA;
@@ -23,7 +24,20 @@ use phpseclib4\Exception\UnsupportedAlgorithmException;
 use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class ModeTest extends PhpseclibTestCase
+use function array_map;
+use function base64_decode;
+use function defined;
+use function function_exists;
+use function openssl_private_decrypt;
+use function pack;
+use function restore_error_handler;
+use function set_error_handler;
+use function str_repeat;
+use function strlen;
+use function strtr;
+use function trim;
+
+final class ModeTest extends PhpseclibTestCase
 {
     public function testEncryptionModeNone(): void
     {
@@ -59,12 +73,12 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
                 $expected = pack('H*', $expected);
                 $result = $rsa->encrypt($plaintext);
 
-                $this->assertEquals($result, $expected);
+                $this->assertSame($result, $expected);
 
                 $rsa = PublicKeyLoader::load($privatekey);
                 $this->assertInstanceOf(PrivateKey::class, $rsa);
                 $rsa = $rsa->withPadding(RSA::ENCRYPTION_NONE);
-                $this->assertEquals(trim($rsa->decrypt($result), "\0"), $plaintext);
+                $this->assertSame(trim($rsa->decrypt($result), "\0"), $plaintext);
             } catch (BadConfigurationException) {
             }
         }
@@ -84,7 +98,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
         $probeCiphertext = $probePublickey->encrypt($probePlaintext);
         $probeOutput = '';
 
-        set_error_handler(function (): bool {
+        set_error_handler(static function (): bool {
             return true;
         });
 
@@ -114,7 +128,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
         $ciphertext = $publickey->encrypt($plaintext);
 
         RSA::forceEngine('OpenSSL');
-        set_error_handler(function ($errno, $errstr): never {
+        set_error_handler(static function (int $errno, string $errstr): never {
             throw new \ErrorException($errstr, 0, $errno);
         });
 
@@ -126,7 +140,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github768')]
+    #[Group('github768')]
     public function testPSSSigs(): void
     {
         $rsa = PublicKeyLoader::load('-----BEGIN PUBLIC KEY-----
@@ -290,7 +304,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
         RSA::forceEngine();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1423')]
+    #[Group('github1423')]
     public function testPSSSigsWithNonPowerOf2Key(): void
     {
         $pub = <<<HERE
@@ -320,6 +334,87 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
         }
         // reset
         RSA::forceEngine();
+    }
+
+    public function testPSSSigsWithKeyOneBitOverByteBoundary(): void
+    {
+        // 529-bit modulus; the signature was created with OpenSSL
+        $pub = <<<HERE
+            -----BEGIN PUBLIC KEY-----
+            MF4wDQYJKoZIhvcNAQEBBQADTQAwSgJDAUrG40mEeGfzz0kod3SptGYRYwOs4mdn
+            AK5089VzkGj++ZEzYXepxOuNx0SsJM0bT2tNuHFIcwUcuXCNXYrAKhPaZQIDAQAB
+            -----END PUBLIC KEY-----
+            HERE;
+
+        $rsa = PublicKeyLoader::load($pub);
+        $this->assertInstanceOf(PublicKey::class, $rsa);
+        $rsa = $rsa
+            ->withHash('sha256')
+            ->withSaltLength(32)
+            ->withMGFHash('sha256');
+
+        $sig = pack('H*', '00d3667005d35e300e67aa7c0dba1923ebb8c733d8403a6e50a5c53595cb6f29473057ed77d29fa13695ff24a64b413a3afe743176' .
+            'bc0ee00090a2bbac4b141c454fd2');
+        // the encoded message starts with 0x01 instead of 0x00
+        $badSig = pack('H*', '00b16a8c93d11c4aef04c61dbe9cc8e7f02be480c8148c95e106deed5b4e20fff0' .
+            'a2adc78d23f6e263065f2026d3e6e1c43164f310d5099e326f380ce7de552c6dfa4c');
+
+        $engines = ['libsodium', 'OpenSSL', 'PHP'];
+        foreach ($engines as $engine) {
+            try {
+                RSA::forceEngine($engine);
+                $this->assertTrue($rsa->verify('zzzz', $sig));
+                $this->assertFalse($rsa->verify('zzzy', $sig));
+                $this->assertFalse($rsa->verify('zzzz', $badSig));
+            } catch (BadConfigurationException) {
+            }
+        }
+        // reset
+        RSA::forceEngine();
+    }
+
+    public function testPSSSignWithKeyNotMultipleOf8Bits(): void
+    {
+        // 529-bit and 530-bit moduli
+        $keys = [
+            '-----BEGIN RSA PRIVATE KEY-----
+MIIBRAIBAAJDAUrG40mEeGfzz0kod3SptGYRYwOs4mdnAK5089VzkGj++ZEzYXep
+xOuNx0SsJM0bT2tNuHFIcwUcuXCNXYrAKhPaZQIDAQABAkJ30zaxAjEQD01vBh7H
+/1Yfh3rj8PQPW0vu5uUR1QxiTMK1RBR6yBwAjiS6riP2FNg/xz/cinjYAgbaH5hR
+0QWRX50CIgHZ54PNkQas2ZPQlPr9a12ZrK+zyOHQZG6D88hblYZjlD8CIgCyrvm5
+L8Gn7xhIOfxQtVflJtg9ixGNHBzbg8kUG7Yn2FsCIRREzaNWJ5Xu/F54cL+z/t3a
+v+0Nk3LpSLzGCXS5UXUi2wIiAIALi8D9TBV/7TK0+u8LRPVdpNBVfDpWzwcvpUTX
+pu1eyQIiAbzjZU5HD0kiKOtQVXCt4iHdpeAfRAOH2k7ShPednrs53w==
+-----END RSA PRIVATE KEY-----',
+            '-----BEGIN RSA PRIVATE KEY-----
+MIIBRAIBAAJDAmxh0wgmPvo1jbV1dL4dpdqIkKaRZF8Sb69YcWBPMVO7hfsuFin2
+zQtDYWQxqr9JayOyAe2jdy/pvgad7DDoXVTIuwIDAQABAkMBoiNdJYUBtYsa9E8y
+XGGHQ///3wTn7dxzQnAOGqfFy3X69HREEGcYVCeqqO1uLjQeLCIaaXd1WbdzuE+N
+2kkmCjMhAiIB9geXzd9chrLSU6KEd/YTMKWktyiHc23wp8ktAqh/WG1PAiIBPFn6
+YU/5+AjnbnI5MoSUhdX20efIh0yYWrV2K2dkB0rVAiEyOm5AxdE/FNMgVQlF61Pe
+MSR6ws5SiTRjxSgAtRUQptcCIWvxX8e4nFiP4TgEbZPZPTx1h6ST7A6OiiXZaRri
+SnVaiQIiAOdakPLGwNkOQpTQDfr8+XW5NCNlwp2iA1i1jYkSeWNnJw==
+-----END RSA PRIVATE KEY-----',
+        ];
+
+        RSA::forceEngine('PHP');
+        try {
+            foreach ($keys as $key) {
+                $privatekey = PublicKeyLoader::load($key);
+                $this->assertInstanceOf(PrivateKey::class, $privatekey);
+                $privatekey = $privatekey
+                    ->withHash('sha256')
+                    ->withSaltLength(32)
+                    ->withMGFHash('sha256');
+                $publickey = $privatekey->getPublicKey();
+
+                for ($i = 0; $i < 5; $i++) {
+                    $this->assertTrue($publickey->verify('zzzz', $privatekey->sign('zzzz')));
+                }
+            }
+        } finally {
+            RSA::forceEngine();
+        }
     }
 
     public function testHash(): void
@@ -373,7 +468,6 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
         $signature = pack('H*', 'a0073057133ff3758e7e111b4d7441f1d8cbe4b2dd5ee4316a14264290dee5ed7f175716639bd9bb43a14e4f9fcb9e84dedd35e2205caac04828b2c053f68176d971ea88534dd2eeec903043c3469fc69c206b2a8694fd262488441ed8852280c3d4994e9d42bd1d575c7024095f1a20665925c2175e089c0d731471f6cc145404edf5559fd2276e45e448086f71c78d0cc6628fad394a34e51e8c10bc39bfe09ed2f5f742cc68bee899d0a41e4c75b7b80afd1c321d89ccd9fe8197c44624d91cc935dfa48de3c201099b5b417be748aef29248527e8bbb173cab76b48478d4177b338fe1f1244e64d7d23f07add560d5ad50b68d6649a49d7bc3db686daaa7');
 
         $rsa = $rsa->withPadding(RSA::SIGNATURE_PKCS1);
-        //$rsa = $rsa->withHash('sha256');
 
         $engines = ['libsodium', 'OpenSSL', 'PHP', null];
         foreach ($engines as $engine) {
@@ -387,7 +481,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
         RSA::forceEngine();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github1669')]
+    #[Group('github1669')]
     public function testOAEPWithLabel(): void
     {
         $publicKey = PublicKeyLoader::load('-----BEGIN PUBLIC KEY-----
@@ -455,7 +549,7 @@ k12yS6pCS3c+1wZ9cYFVtgfpSL4XpylLe9EnRT2GRVYCqUkR4AUeTuvnAgMBAAE=
         $this->assertTrue((bool) ($rsa->getPadding() & RSA::SIGNATURE_PSS));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2132')]
+    #[Group('github2132')]
     public function testSHA3(): void
     {
         $key = PublicKeyLoader::load('-----BEGIN PUBLIC KEY-----
@@ -483,7 +577,7 @@ dMHAqhC117qQfr2KEJPJnTnJjkuWpiW2gRuBSdVE20oNAgMBAAE=
         $this->assertTrue($key->withHash('sha3/512')->withMGFHash('sha3/512')->verify('hello world', $sig));
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2289')]
+    #[Group('github2289')]
     public function testPKCS1SHA512tAndSHA3(): void
     {
         $private = PublicKeyLoader::load('-----BEGIN PRIVATE KEY-----
@@ -547,7 +641,7 @@ bINnZJfGe2e4Lw==
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2289')]
+    #[Group('github2289')]
     public function testGetPublicKeyAndPSSFormatWithSHA512tAndSHA3(): void
     {
         $private = RSA::createKey(1024)->withPadding(RSA::SIGNATURE_PSS);
@@ -562,7 +656,7 @@ bINnZJfGe2e4Lw==
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2136')]
+    #[Group('github2136')]
     public function testEncryptOneKeyDecryptAnotherKey(): void
     {
         $forcedEngine = RSA::getForcedEngine();
@@ -694,7 +788,7 @@ zUlir0ACPypC1Q==
         RSA::forceEngine();
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('github2164')]
+    #[Group('github2164')]
     public function testLongSaltLengthPSS(): void
     {
         $public = PublicKeyLoader::load('-----BEGIN PUBLIC KEY-----

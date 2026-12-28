@@ -66,7 +66,9 @@
         "php-parallel-lint/php-parallel-lint": "1.4.0",
         "phpstan/phpstan": "2.4.0",
         "phpstan/phpstan-phpunit": "2.1.11",
-        "phpunit/phpunit": "13.5.2",
+        "phpunit/phpunit": "13.5.4",
+        "rector/rector": "2.9.7",
+        "slevomat/coding-standard": "8.32.0",
         "squizlabs/php_codesniffer": "4.0.4"
     },
     "suggest": {
@@ -86,6 +88,9 @@
         }
     },
     "config": {
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        },
         "sort-packages": true
     },
     "scripts": {
@@ -93,11 +98,14 @@
         "php_codesniffer": "vendor/bin/phpcs",
         "php_codesniffer-fix": "vendor/bin/phpcbf",
         "phpstan": "vendor/bin/phpstan analyse --configuration=phpstan.neon --memory-limit=1G --no-progress",
+        "rector": "vendor/bin/rector process --dry-run",
+        "rector-fix": "vendor/bin/rector process",
         "test": "vendor/bin/paratest --verbose --configuration=tests/phpunit.xml --runner=WrapperRunner",
         "all-quality-tools": [
             "@lint",
             "@php_codesniffer",
             "@phpstan",
+            "@rector",
             "@test"
         ]
     }

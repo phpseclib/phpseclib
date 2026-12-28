@@ -6,15 +6,19 @@
  * @license   http://www.opensource.org/licenses/mit-license.html  MIT License
  */
 
+declare(strict_types=1);
+
 namespace phpseclib4\Tests\Unit\Crypt;
 
 use phpseclib4\Crypt\DES;
 use phpseclib4\Exception\LengthException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function pack;
+
 // the AES tests establish the correctness of the modes of operation. this test is intended to establish the consistency of
 // key and iv padding between the multiple engines
-class DESTest extends PhpseclibTestCase
+final class DESTest extends PhpseclibTestCase
 {
     public function testEncryptPadding(): void
     {
@@ -36,7 +40,7 @@ class DESTest extends PhpseclibTestCase
             $result = pack('H*', '3e7613642049af1e');
 
             $test = $des->encrypt('d');
-            $this->assertEquals($result, $test, "Failed asserting that the $engine engine produced the correct result");
+            $this->assertSame($result, $test, "Failed asserting that the $engine engine produced the correct result");
         }
     }
 
@@ -61,7 +65,7 @@ class DESTest extends PhpseclibTestCase
             $result = pack('H*', '79b305d1ce555221');
 
             $test = $des->decrypt("d\0\0\0\0\0\0\0");
-            $this->assertEquals($result, $test, "Failed asserting that the $engine engine produced the correct result");
+            $this->assertSame($result, $test, "Failed asserting that the $engine engine produced the correct result");
         }
     }
 

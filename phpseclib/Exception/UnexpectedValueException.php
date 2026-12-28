@@ -16,8 +16,6 @@ declare(strict_types=1);
 namespace phpseclib4\Exception;
 
 /**
- * UnexpectedValueException
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 class UnexpectedValueException extends \RuntimeException implements BaseException

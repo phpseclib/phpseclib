@@ -45,6 +45,15 @@ namespace phpseclib4\Crypt;
 use phpseclib4\Crypt\Common\BlockCipher;
 use phpseclib4\Exception\LengthException;
 
+use function array_fill;
+use function array_map;
+use function array_merge;
+use function defined;
+use function str_pad;
+use function strlen;
+use function substr;
+use function unpack;
+
 /**
  * Pure-PHP implementation of DES.
  *
@@ -55,15 +64,15 @@ class DES extends BlockCipher
     /**
      * Contains $keys[self::ENCRYPT]
      *
-     * @see \phpseclib4\Crypt\DES::setupKey()
-     * @see \phpseclib4\Crypt\DES::processBlock()
+     * @see self::setupKey()
+     * @see self::processBlock()
      */
     public const ENCRYPT = 0;
     /**
      * Contains $keys[self::DECRYPT]
      *
-     * @see \phpseclib4\Crypt\DES::setupKey()
-     * @see \phpseclib4\Crypt\DES::processBlock()
+     * @see self::setupKey()
+     * @see self::processBlock()
      */
     public const DECRYPT = 1;
 
@@ -88,6 +97,7 @@ class DES extends BlockCipher
      *
      * @see self::setupKey()
      * @see self::processBlock()
+     * @var 1|3
      */
     protected int $des_rounds = 1;
 
@@ -101,6 +111,7 @@ class DES extends BlockCipher
     /**
      * The Key Schedule
      *
+     * @var array{list<int>, list<int>}
      * @see self::setupKey()
      */
     private array $keys;
@@ -108,6 +119,7 @@ class DES extends BlockCipher
     /**
      * Key Cache "key"
      *
+     * @var array{key: string, des_rounds: int}
      * @see self::setupKey()
      */
     private array $kl;
@@ -439,9 +451,9 @@ class DES extends BlockCipher
     /**
      * Pre-permuted S-box5
      *
-     * @var array
+     * @var list<int>
      */
-    protected static $sbox5 = [
+    protected static array $sbox5 = [
         0x00000080, 0x01040080, 0x01040000, 0x21000080,
         0x00040000, 0x00000080, 0x20000000, 0x01040000,
         0x20040080, 0x00040000, 0x01000080, 0x20040080,
@@ -535,14 +547,14 @@ class DES extends BlockCipher
     /**
      * Test for engine validity
      *
-     * This is mainly just a wrapper to set things up for \phpseclib4\Crypt\Common\SymmetricKey::isValidEngine()
+     * This is mainly just a wrapper to set things up for Common\SymmetricKey::isValidEngine()
      *
      * @see Common\SymmetricKey::isValidEngine()
      */
     protected function isValidEngineHelper(int $engine): bool
     {
-        if ($this->key_length_max == 8) {
-            if ($engine == self::ENGINE_OPENSSL) {
+        if ($this->key_length_max === 8) {
+            if ($engine === self::ENGINE_OPENSSL) {
                 // quoting https://www.openssl.org/news/openssl-3.0-notes.html, OpenSSL 3.0.1
                 // "Moved all variations of the EVP ciphers CAST5, BF, IDEA, SEED, RC2, RC4, RC5, and DES to the legacy provider"
                 // in theory openssl_get_cipher_methods() should catch this but, on GitHub Actions, at least, it does not
@@ -558,14 +570,12 @@ class DES extends BlockCipher
     }
 
     /**
-     * Sets the key length.
-     *
      * Keys must be 64-bits long. SymmetricKey::setPassword() relies on this to reject derived key lengths taken
      * from untrusted files (eg. PBKDF2's keyLength) before doing any work.
      */
     public function setKeyLength(int $length): void
     {
-        if (!($this instanceof TripleDES) && $length != 64) {
+        if (!($this instanceof TripleDES) && $length !== 64) {
             throw new LengthException('Key size of ' . $length . ' bits is not supported by this algorithm. Only keys of size 64 bits are supported');
         }
 
@@ -573,8 +583,6 @@ class DES extends BlockCipher
     }
 
     /**
-     * Sets the key.
-     *
      * Keys must be 64-bits long or 8 bytes long.
      *
      * DES also requires that every eighth bit be a parity bit, however, we'll ignore that.
@@ -583,7 +591,7 @@ class DES extends BlockCipher
      */
     public function setKey(#[\SensitiveParameter] string $key): void
     {
-        if (!($this instanceof TripleDES) && strlen($key) != 8) {
+        if (!($this instanceof TripleDES) && strlen($key) !== 8) {
             throw new LengthException('Key of size ' . strlen($key) . ' not supported by this algorithm. Only keys of size 8 are supported');
         }
 
@@ -592,8 +600,6 @@ class DES extends BlockCipher
     }
 
     /**
-     * Encrypts a block
-     *
      * @see self::encrypt()
      * @see Common\SymmetricKey::encryptBlock()
      * @see Common\SymmetricKey::encrypt()
@@ -604,8 +610,6 @@ class DES extends BlockCipher
     }
 
     /**
-     * Decrypts a block
-     *
      * @see self::decrypt()
      * @see Common\SymmetricKey::decryptBlock()
      * @see Common\SymmetricKey::decrypt()
@@ -1210,28 +1214,24 @@ class DES extends BlockCipher
             }
         }
 
-        switch ($this->des_rounds) {
-            case 3: // 3DES keys
-                $this->keys = [
-                    self::ENCRYPT => array_merge(
-                        $keys[0][self::ENCRYPT],
-                        $keys[1][self::DECRYPT],
-                        $keys[2][self::ENCRYPT]
-                    ),
-                    self::DECRYPT => array_merge(
-                        $keys[2][self::DECRYPT],
-                        $keys[1][self::ENCRYPT],
-                        $keys[0][self::DECRYPT]
-                    ),
-                ];
-                break;
-            // case 1: // DES keys
-            default:
-                $this->keys = [
-                    self::ENCRYPT => $keys[0][self::ENCRYPT],
-                    self::DECRYPT => $keys[0][self::DECRYPT],
-                ];
-        }
+        $this->keys = match ($this->des_rounds) {
+            1 => [ // DES keys
+                self::ENCRYPT => $keys[0][self::ENCRYPT],
+                self::DECRYPT => $keys[0][self::DECRYPT],
+            ],
+            3 => [ // 3DES keys
+                self::ENCRYPT => array_merge(
+                    $keys[0][self::ENCRYPT],
+                    $keys[1][self::DECRYPT],
+                    $keys[2][self::ENCRYPT]
+                ),
+                self::DECRYPT => array_merge(
+                    $keys[2][self::DECRYPT],
+                    $keys[1][self::ENCRYPT],
+                    $keys[0][self::DECRYPT]
+                ),
+            ],
+        };
     }
 
     /**

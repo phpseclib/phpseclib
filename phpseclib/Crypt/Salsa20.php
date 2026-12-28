@@ -19,6 +19,16 @@ use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Crypt\Common\StreamCipher;
 use phpseclib4\Exception\{BadDecryptionException, InvalidStateException, LengthException};
 
+use function hash_equals;
+use function implode;
+use function openssl_encrypt;
+use function pack;
+use function str_repeat;
+use function str_split;
+use function strlen;
+use function substr;
+use function unpack;
+
 /**
  * Pure-PHP implementation of Salsa20.
  *
@@ -42,33 +52,31 @@ class Salsa20 extends StreamCipher
     protected int $key_length = 32; // = 256 bits
 
     /**
-     * @see \phpseclib4\Crypt\Salsa20::crypt()
+     * @see self::crypt()
      */
     public const ENCRYPT = 0;
 
     /**
-     * @see \phpseclib4\Crypt\Salsa20::crypt()
+     * @see self::crypt()
      */
     public const DECRYPT = 1;
 
     /**
      * Encryption buffer for continuous mode
+     *
+     * @var array{ciphertext: string, counter: int}
      */
     protected array $enbuffer;
 
     /**
      * Decryption buffer for continuous mode
+     *
+     * @var array{ciphertext: string, counter: int}
      */
     protected array $debuffer;
 
-    /**
-     * Counter
-     */
     protected int $counter = 0;
 
-    /**
-     * Using Generated Poly1305 Key
-     */
     protected bool $usingGeneratedPoly1305Key = false;
 
     /**
@@ -80,8 +88,6 @@ class Salsa20 extends StreamCipher
     }
 
     /**
-     * Sets the key length.
-     *
      * SymmetricKey::setPassword() relies on this to reject derived key lengths it can't use before doing any work.
      */
     public function setKeyLength(int $length): void
@@ -97,9 +103,6 @@ class Salsa20 extends StreamCipher
         parent::setKeyLength($length);
     }
 
-    /**
-     * Sets the key.
-     */
     public function setKey(#[\SensitiveParameter] string $key): void
     {
         switch (strlen($key)) {
@@ -113,12 +116,9 @@ class Salsa20 extends StreamCipher
         parent::setKey($key);
     }
 
-    /**
-     * Sets the nonce.
-     */
     public function setNonce(string $nonce): void
     {
-        if (strlen($nonce) != 8) {
+        if (strlen($nonce) !== 8) {
             throw new LengthException('Nonce of size ' . strlen($nonce) . ' not supported by this algorithm. Only an 64-bit nonce is supported');
         }
 
@@ -127,9 +127,6 @@ class Salsa20 extends StreamCipher
         $this->setEngine();
     }
 
-    /**
-     * Sets the counter.
-     */
     public function setCounter(int $counter): void
     {
         $this->counter = $counter;
@@ -143,11 +140,11 @@ class Salsa20 extends StreamCipher
      */
     protected function createPoly1305Key(): void
     {
-        if (!isset($this->nonce)) {
+        if ($this->nonce === null) {
             throw new InvalidStateException('No nonce has been defined - call setNonce() first');
         }
 
-        if (!isset($this->key)) {
+        if ($this->key === null) {
             throw new InvalidStateException('No key has been defined - call setKey() first');
         }
 
@@ -158,7 +155,7 @@ class Salsa20 extends StreamCipher
         $block = $c->encrypt(str_repeat("\0", 256));
         $this->setPoly1305Key(substr($block, 0, 32));
 
-        if ($this->counter == 0) {
+        if ($this->counter === 0) {
             $this->counter++;
         }
 
@@ -189,15 +186,17 @@ class Salsa20 extends StreamCipher
             return;
         }
 
-        $this->enbuffer = $this->debuffer = ['ciphertext' => '', 'counter' => $this->counter];
+        $this->enbuffer = ['ciphertext' => '', 'counter' => $this->counter];
+        $this->debuffer = ['ciphertext' => '', 'counter' => $this->counter];
 
-        $this->changed = $this->nonIVChanged = false;
+        $this->changed = false;
+        $this->nonIVChanged = false;
 
-        if (!isset($this->nonce)) {
+        if ($this->nonce === null) {
             throw new InvalidStateException('No nonce has been defined - call setNonce() first');
         }
 
-        if (!isset($this->key)) {
+        if ($this->key === null) {
             throw new InvalidStateException('No key has been defined - call setKey() first');
         }
 
@@ -207,7 +206,7 @@ class Salsa20 extends StreamCipher
         }
 
         $key = $this->key;
-        if (strlen($key) == 16) {
+        if (strlen($key) === 16) {
             $constant = 'expand 16-byte k';
             $key .= $key;
         } else {
@@ -236,7 +235,7 @@ class Salsa20 extends StreamCipher
      * Encrypts a message.
      *
      * @return string $ciphertext
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::decrypt()
+     * @see Common\SymmetricKey::decrypt()
      * @see self::crypt()
      */
     public function encrypt(#[\SensitiveParameter] string $plaintext): string
@@ -256,14 +255,14 @@ class Salsa20 extends StreamCipher
      * At least if the continuous buffer is disabled.
      *
      * @return string $plaintext
-     * @see \phpseclib4\Crypt\Common\SymmetricKey::encrypt()
+     * @see Common\SymmetricKey::encrypt()
      * @see self::crypt()
      */
     public function decrypt(string $ciphertext): string
     {
         $this->setup();
         if (isset($this->poly1305Key)) {
-            if (!isset($this->oldtag)) {
+            if ($this->oldtag === null) {
                 throw new InvalidStateException('Authentication Tag has not been set - call setTag() first');
             }
             $newtag = $this->poly1305($ciphertext);
@@ -277,18 +276,12 @@ class Salsa20 extends StreamCipher
         return $this->crypt($ciphertext, self::DECRYPT);
     }
 
-    /**
-     * Encrypts a block
-     */
     protected function encryptBlock(string $in): string
     {
         // Salsa20 does not utilize this method
         return '';
     }
 
-    /**
-     * Decrypts a block
-     */
     protected function decryptBlock(string $in): string
     {
         // Salsa20 does not utilize this method
@@ -304,7 +297,7 @@ class Salsa20 extends StreamCipher
     private function crypt(#[\SensitiveParameter] string $text, int $mode): string
     {
         if (!$this->continuousBuffer) {
-            if ($this->engine == self::ENGINE_OPENSSL) {
+            if ($this->engine === self::ENGINE_OPENSSL) {
                 $iv = pack('V', $this->counter) . $this->p2;
                 return openssl_encrypt(
                     $text,
@@ -323,7 +316,7 @@ class Salsa20 extends StreamCipher
             return implode('', $blocks);
         }
 
-        if ($mode == self::ENCRYPT) {
+        if ($mode === self::ENCRYPT) {
             $buffer = &$this->enbuffer;
         } else {
             $buffer = &$this->debuffer;
@@ -341,7 +334,7 @@ class Salsa20 extends StreamCipher
         $overflow = strlen($text) % 64; // & 0x3F
         if ($overflow) {
             $text2 = Strings::pop($text, $overflow);
-            if ($this->engine == self::ENGINE_OPENSSL) {
+            if ($this->engine === self::ENGINE_OPENSSL) {
                 $iv = pack('V', $buffer['counter']) . $this->p2;
                 // at this point $text should be a multiple of 64
                 $buffer['counter'] += (strlen($text) >> 6) + 1; // ie. divide by 64
@@ -367,7 +360,7 @@ class Salsa20 extends StreamCipher
             $ciphertext .= $encrypted . ($text2 ^ $temp);
             $buffer['ciphertext'] = substr($temp, $overflow);
         } elseif (!strlen($buffer['ciphertext'])) {
-            if ($this->engine == self::ENGINE_OPENSSL) {
+            if ($this->engine === self::ENGINE_OPENSSL) {
                 $iv = pack('V', $buffer['counter']) . $this->p2;
                 $buffer['counter'] += (strlen($text) >> 6);
                 $ciphertext .= openssl_encrypt(
@@ -390,12 +383,9 @@ class Salsa20 extends StreamCipher
         return $ciphertext;
     }
 
-    /**
-     * Left Rotate
-     */
     protected static function leftRotate(int $x, int $n): int
     {
-        if (PHP_INT_SIZE == 8) {
+        if (PHP_INT_SIZE === 8) {
             $r1 = $x << $n;
             $r1 &= 0xFFFFFFFF;
             $r2 = ($x & 0xFFFFFFFF) >> (32 - $n);
@@ -408,9 +398,6 @@ class Salsa20 extends StreamCipher
         return $r1 | $r2;
     }
 
-    /**
-     * The quarterround function
-     */
     protected static function quarterRound(int &$a, int &$b, int &$c, int &$d): void
     {
         $b ^= self::leftRotate($a + $d, 7);
@@ -419,9 +406,6 @@ class Salsa20 extends StreamCipher
         $a ^= self::leftRotate($d + $c, 18);
     }
 
-    /**
-     * The doubleround function
-     */
     protected static function doubleRound(int &$x0, int &$x1, int &$x2, int &$x3, int &$x4, int &$x5, int &$x6, int &$x7, int &$x8, int &$x9, int &$x10, int &$x11, int &$x12, int &$x13, int &$x14, int &$x15): void
     {
         // columnRound
@@ -441,7 +425,8 @@ class Salsa20 extends StreamCipher
      */
     protected static function salsa20(string $x): string
     {
-        $z = $x = unpack('V*', $x);
+        $x = unpack('V*', $x);
+        $z = $x;
         for ($i = 0; $i < 10; $i++) {
             static::doubleRound($z[1], $z[2], $z[3], $z[4], $z[5], $z[6], $z[7], $z[8], $z[9], $z[10], $z[11], $z[12], $z[13], $z[14], $z[15], $z[16]);
         }

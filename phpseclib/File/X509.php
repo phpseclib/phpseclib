@@ -48,60 +48,114 @@ use phpseclib4\File\ASN1\Types\{
     OID,
     OctetString
 };
-use phpseclib4\File\Common\Signable;
+use phpseclib4\File\Common\{NonExpandableStructure, Signable};
+use phpseclib4\File\Common\Traits\{ASN1Signature, DN, Extension};
 use phpseclib4\Math\BigInteger;
+
+use function array_merge;
+use function array_unique;
+use function array_unshift;
+use function array_values;
+use function base64_decode;
+use function base64_encode;
+use function chr;
+use function chunk_split;
+use function count;
+use function date_default_timezone_get;
+use function dns_get_record;
+use function end;
+use function feof;
+use function filter_var;
+use function fread;
+use function fsockopen;
+use function function_exists;
+use function fwrite;
+use function gzencode;
+use function hrtime;
+use function in_array;
+use function inet_ntop;
+use function inet_pton;
+use function is_array;
+use function is_bool;
+use function is_string;
+use function min;
+use function ord;
+use function parse_url;
+use function preg_match;
+use function preg_replace;
+use function random_bytes;
+use function rawurldecode;
+use function rtrim;
+use function str_contains;
+use function str_ends_with;
+use function str_repeat;
+use function str_replace;
+use function str_starts_with;
+use function strcasecmp;
+use function stream_get_meta_data;
+use function stream_set_timeout;
+use function strlen;
+use function strpos;
+use function strtolower;
+use function substr;
+use function substr_count;
 
 /**
  * Pure-PHP X.509 Parser
  *
  * @author  Jim Wigginton <terrafrost@php.net>
- * @implements \ArrayAccess<string, mixed>
- * @implements \Iterator<string, mixed>
  */
-class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
+class X509 extends NonExpandableStructure implements Signable
 {
-    use \phpseclib4\File\Common\Traits\Extension;
-    use \phpseclib4\File\Common\Traits\DN;
-    use \phpseclib4\File\Common\Traits\ASN1Signature;
+    use Extension;
+    use DN;
+    use ASN1Signature;
 
     /**
      * Return internal array representation
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see self::getDN()
      */
     public const DN_ARRAY = 0;
     /**
      * Return string
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see self::getDN()
      */
     public const DN_STRING = 1;
     /**
      * Return ASN.1 name string
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see self::getDN()
      */
     public const DN_ASN1 = 2;
     /**
      * Return OpenSSL compatible array
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see self::getDN()
      */
     public const DN_OPENSSL = 3;
     /**
      * Return canonical ASN.1 RDNs string
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see self::getDN()
      */
     public const DN_CANON = 4;
     /**
      * Return name hash for file indexing
      *
-     * @see \phpseclib4\File\X509::getDN()
+     * @see self::getDN()
      */
     public const DN_HASH = 5;
 
-    private Constructed|array $cert;
+    /**
+     * The largest a decompressed logotype image can be, in bytes
+     *
+     * RFC 9399 doesn't set a limit but BIMI, which is what logotype certificates are mostly used for, limits SVG
+     * logos to 32 KB, per https://bimigroup.org/creating-bimi-svg-logo-files/, so 1 MB leaves plenty of room
+     */
+    private const MAX_LOGO_SIZE = 1024 * 1024;
+
     private static bool $strictDNComparison = true;
     public ?self $issuer = null;
     private static \DateTimeInterface|string|null $targetValidationDate = 'now';
@@ -110,7 +164,6 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     private static bool $checkNameConstraints = true;
     private int $caSeq;
     private bool $isCA = false;
-    private bool $hideFullDecode = false;
 
     /**
      * Recursion Limit
@@ -119,6 +172,8 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     /**
      * The certificate authorities
+     *
+     * @var list<X509>
      */
     private static array $CAs = [];
 
@@ -127,6 +182,22 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      */
     private static bool $binary = false;
 
+    /**
+     * @var array<string, array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * }>
+     */
     private static array $extensions = [];
 
     private static \Closure $inCRLFunction;
@@ -148,12 +219,12 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             // of time, however, phpseclib, making no assumptions on the underlying filesystem, doesn't
             // really have a mechanism to do this. if you want to save CRLs to some sort of DB then you can
             // replace this function with one that'll cache to the DB and pull from the DB when appropriate
-            self::$inCRLFunction = function (string $url, BigInteger $serial): bool {
+            self::$inCRLFunction = static function (string $url, BigInteger $serial): bool {
                 return false;
             };
         }
 
-        self::$urlFetchCallback ??= function (string $host, string $ip, int $port, string $scheme): bool {
+        self::$urlFetchCallback ??= static function (string $host, string $ip, int $port, string $scheme): bool {
             return false;
         };
 
@@ -172,7 +243,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         */
         $serialNumber = new BigInteger(random_bytes(20) & ("\x7F" . str_repeat("\xFF", 19)), 256);
 
-        $this->cert = [
+        $this->constructed = [
             'tbsCertificate' => [
                 'version' => 'v3',
                 'serialNumber' => $serialNumber,
@@ -181,8 +252,8 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                 ],
                 'issuer' => ['rdnSequence' => []],
                 'validity' => [
-                    'notBefore' => ['utcTime' => $startDate->format('Y-m-d H:i:s')],
-                    'notAfter' => ['utcTime' => $endDate->format('Y-m-d H:i:s')],
+                    'notBefore' => ASN1::formatTime($startDate),
+                    'notAfter' => ASN1::formatTime($endDate),
                 ],
                 'subject' => ['rdnSequence' => []],
                 'subjectPublicKeyInfo' => [
@@ -213,19 +284,25 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     // if you're going to pass an array or a Constructed object to this there's no real way to validate it so you may get random exceptions
     // $mode is only used if you're loading a string
+    /**
+     * @param string|array<string, mixed>|Constructed $cert
+     */
     public static function load(string|array|Constructed $cert, int $mode = ASN1::FORMAT_AUTO_DETECT): X509
     {
         $x509 = new self();
-        $x509->cert = is_string($cert) ? self::loadString($cert, $mode) : $cert;
+        $x509->constructed = is_string($cert) ? self::loadString($cert, $mode) : $cert;
         return $x509;
     }
 
+    /**
+     * @param string|array<string, mixed>|Constructed|X509 $cert
+     */
     public static function addCA(string|array|Constructed|X509 $cert, int $mode = ASN1::FORMAT_AUTO_DETECT): void
     {
         $x509 = new self();
-        $x509->cert = match (true) {
+        $x509->constructed = match (true) {
             is_string($cert) => self::loadString($cert, $mode),
-            $cert instanceof X509 => $cert->cert,
+            $cert instanceof X509 => $cert->constructed,
             default => $cert,
         };
         $x509->isCA = true;
@@ -237,6 +314,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         self::$CAs = [];
     }
 
+    /**
+     * @return list<X509>
+     */
     public static function getCAs(): array
     {
         return self::$CAs;
@@ -323,9 +403,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     private static function loadString(string $cert, int $mode): Constructed
     {
-        if ($mode != ASN1::FORMAT_DER) {
+        if ($mode !== ASN1::FORMAT_DER) {
             $newcert = ASN1::extractBER($cert);
-            if ($mode == ASN1::FORMAT_PEM && $cert == $newcert) {
+            if ($mode === ASN1::FORMAT_PEM && $cert == $newcert) {
                 throw new UnexpectedValueException('Unable to decode PEM');
             }
             $cert = $newcert;
@@ -337,10 +417,10 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $rules['tbsCertificate']['extensions']['*'] = self::mapInExtensions(...);
         $rules['tbsCertificate']['subject']['rdnSequence']['*']['*'] = self::mapInDNs(...);
         $rules['tbsCertificate']['issuer']['rdnSequence']['*']['*'] = self::mapInDNs(...);
-        $rules['tbsCertificate']['subjectPublicKeyInfo'] = function (Constructed &$key): void {
+        $rules['tbsCertificate']['subjectPublicKeyInfo'] = static function (Constructed &$key): void {
             try {
                 $key = PublicKeyLoader::load($key->getEncoded());
-                if ($key instanceof RSA && $key->getLoadedFormat() == 'PKCS8') {
+                if ($key instanceof RSA && $key->getLoadedFormat() === 'PKCS8') {
                     $key = $key->withPadding(RSA::SIGNATURE_PKCS1);
                 }
             } catch (NoKeyLoadedException) {
@@ -350,50 +430,17 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return ASN1::mapConstructed($decoded, Maps\Certificate::MAP, $rules);
     }
 
-    public function &offsetGet(mixed $offset): mixed
-    {
-        $this->compile();
-        return $this->cert[$offset];
-    }
-
-    public function offsetExists(mixed $offset): bool
-    {
-        return isset($this->cert[$offset]);
-    }
-
-    public function offsetSet(mixed $offset, mixed $value): void
-    {
-        $this->cert[$offset] = $value;
-    }
-
-    public function offsetUnset(mixed $offset): void
-    {
-        unset($this->cert[$offset]);
-    }
-
+    /**
+     * @return array<string, mixed>|'...'
+     */
     public function currentlyDecoded(): array|string
     {
-        return $this->cert->currentlyDecoded();
-    }
-
-    public function __debugInfo(): array
-    {
-        if ($this->hideFullDecode) {
-            $this->hideFullDecode = false;
-            return ['value' => (string) $this];
-        }
-        $this->compile();
-        return $this->cert->__debugInfo();
-    }
-
-    public function keys(): array
-    {
-        return $this->cert instanceof Constructed ? $this->cert->keys() : array_keys($this->cert);
+        return $this->constructed->currentlyDecoded();
     }
 
     private function mapOutDNs(string $path): void
     {
-        $dns = &Arrays::subArray($this->cert, $path);
+        $dns = &Arrays::subArray($this->constructed, $path);
 
         if (!$dns) {
             return;
@@ -404,7 +451,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     private function mapOutExtensions(): void
     {
-        $extensions = &Arrays::subArray($this->cert, 'tbsCertificate/extensions');
+        $extensions = &Arrays::subArray($this->constructed, 'tbsCertificate/extensions');
         if (!$extensions || ($extensions instanceof Constructed && $extensions->hasEncoded())) {
             return;
         }
@@ -412,15 +459,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         self::mapOutExtensionsHelper($extensions);
     }
 
-    public function toArray(bool $convertPrimitives = false): array
-    {
-        $this->compile();
-        return $this->cert instanceof Constructed ? $this->cert->toArray($convertPrimitives) : $this->cert;
-    }
-
     public function setPadding(int $padding): void
     {
-        $publicKey = &$this->cert['tbsCertificate']['subjectPublicKeyInfo'];
+        $publicKey = &$this->constructed['tbsCertificate']['subjectPublicKeyInfo'];
         if (!$publicKey instanceof RSA) {
             throw new BadMethodCallException('Padding can only be set for RSA X509 certificates');
         }
@@ -430,7 +471,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     public function setHash(string $hash): void
     {
-        $publicKey = &$this->cert['tbsCertificate']['subjectPublicKeyInfo'];
+        $publicKey = &$this->constructed['tbsCertificate']['subjectPublicKeyInfo'];
         if (!$publicKey instanceof RSA && !$publicKey instanceof EC) {
             throw new BadMethodCallException('Hash can only be set for RSA or EC X509 certificates');
         }
@@ -440,7 +481,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     public function setMGFHash(string $hash): void
     {
-        $publicKey = &$this->cert['tbsCertificate']['subjectPublicKeyInfo'];
+        $publicKey = &$this->constructed['tbsCertificate']['subjectPublicKeyInfo'];
         if (!$publicKey instanceof RSA) {
             throw new BadMethodCallException('MGF Hash can only be set for RSA X509 certificates');
         }
@@ -450,7 +491,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     public function setLabel(string $label): void
     {
-        $publicKey = &$this->cert['tbsCertificate']['subjectPublicKeyInfo'];
+        $publicKey = &$this->constructed['tbsCertificate']['subjectPublicKeyInfo'];
         if (!$publicKey instanceof RSA) {
             throw new BadMethodCallException('MGF Hash can only be set for RSA X509 certificates');
         }
@@ -460,36 +501,40 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     public function getPublicKey(): AsymmetricKey&PublicKey
     {
-        if (!$this->cert['tbsCertificate']['subjectPublicKeyInfo'] instanceof PublicKey) {
+        // X509::load() accepts arrays so PublicKeyLoader::load() can get here with an array that isn't a certificate
+        if (!($this->constructed['tbsCertificate']['subjectPublicKeyInfo'] ?? null) instanceof PublicKey) {
             throw new UnexpectedValueException('Unable to decode subjectPublicKeyInfo');
         }
 
         /** @var AsymmetricKey&PublicKey $publicKey */
-        $publicKey = $this->cert['tbsCertificate']['subjectPublicKeyInfo'];
-        //if ($publicKey instanceof RSA && $publicKey->getLoadedFormat() == 'PKCS8') {
-        //    return $publicKey->withPadding(RSA::SIGNATURE_PKCS1);
-        //}
+        $publicKey = $this->constructed['tbsCertificate']['subjectPublicKeyInfo'];
         return $publicKey;
     }
 
+    /**
+     * @param array<string, mixed>|string|Element $props
+     */
     public function setSubjectDN(array|string|Element $props): void
     {
-        self::setDNInternal($this->cert['tbsCertificate']['subject'], $props);
+        self::setDNInternal($this->constructed['tbsCertificate']['subject'], $props);
     }
 
+    /**
+     * @param array<string, mixed>|string|Element $props
+     */
     public function setIssuerDN(array|string|Element $props): void
     {
-        self::setDNInternal($this->cert['tbsCertificate']['issuer'], $props);
+        self::setDNInternal($this->constructed['tbsCertificate']['issuer'], $props);
     }
 
     public function resetSubjectDN(): void
     {
-        self::setDNInternal($this->cert['tbsCertificate']['subject'], []);
+        self::setDNInternal($this->constructed['tbsCertificate']['subject'], []);
     }
 
     public function resetIssuerDN(): void
     {
-        self::setDNInternal($this->cert['tbsCertificate']['issuer'], []);
+        self::setDNInternal($this->constructed['tbsCertificate']['issuer'], []);
     }
 
     /**
@@ -497,7 +542,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      */
     private function decodeElementDN(string $which): void
     {
-        if ($this->cert['tbsCertificate'][$which] instanceof Element) {
+        if ($this->constructed['tbsCertificate'][$which] instanceof Element) {
             $this->compile();
         }
     }
@@ -505,27 +550,36 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     public function removeIssuerDNProps(string $propName): void
     {
         $this->decodeElementDN('issuer');
-        self::removeDNPropsInternal($this->cert['tbsCertificate']['issuer'], $propName);
+        self::removeDNPropsInternal($this->constructed['tbsCertificate']['issuer'], $propName);
     }
 
     public function removeSubjectDNProps(string $propName): void
     {
         $this->decodeElementDN('subject');
-        self::removeDNPropsInternal($this->cert['tbsCertificate']['subject'], $propName);
+        self::removeDNPropsInternal($this->constructed['tbsCertificate']['subject'], $propName);
     }
 
+    /**
+     * @param string|BaseString|array<string|BaseType|Element|array<string, mixed>>|Element|Constructed $value
+     */
     public function addIssuerDNProp(string $propName, string|BaseString|array|Element|Constructed $value): void
     {
         $this->decodeElementDN('issuer');
-        self::addDNPropsInternal($this->cert['tbsCertificate']['issuer'], $propName, $value);
+        self::addDNPropsInternal($this->constructed['tbsCertificate']['issuer'], $propName, $value);
     }
 
+    /**
+     * @param string|BaseString|array<string|BaseType|Element|array<string, mixed>>|Element|Constructed $value
+     */
     public function addSubjectDNProp(string $propName, string|BaseString|array|Element|Constructed $value): void
     {
         $this->decodeElementDN('subject');
-        self::addDNPropsInternal($this->cert['tbsCertificate']['subject'], $propName, $value);
+        self::addDNPropsInternal($this->constructed['tbsCertificate']['subject'], $propName, $value);
     }
 
+    /**
+     * @param array<string|BaseString|array<string|BaseType|Element|array<string, mixed>>|Element|Constructed> $values
+     */
     public function addIssuerDNProps(string $propName, array $values): void
     {
         foreach ($values as $value) {
@@ -533,6 +587,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         }
     }
 
+    /**
+     * @param array<string|BaseString|array<string|BaseType|Element|array<string, mixed>>|Element|Constructed> $values
+     */
     public function addSubjectDNProps(string $propName, array $values): void
     {
         foreach ($values as $value) {
@@ -543,52 +600,68 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     public function hasSubjectDNProp(string $propName): bool
     {
         $this->decodeElementDN('subject');
-        return self::hasDNPropsInternal($this->cert['tbsCertificate']['subject'], $propName);
+        return self::hasDNPropsInternal($this->constructed['tbsCertificate']['subject'], $propName);
     }
 
     public function hasIssuerDNProp(string $propName): bool
     {
         $this->decodeElementDN('issuer');
-        return self::hasDNPropsInternal($this->cert['tbsCertificate']['issuer'], $propName);
+        return self::hasDNPropsInternal($this->constructed['tbsCertificate']['issuer'], $propName);
     }
 
+    /**
+     * @return list<BaseType|Element|array<mixed>>
+     */
     public function getSubjectDNProps(string $propName): array
     {
         $this->decodeElementDN('subject');
-        return self::retrieveDNProps($this->cert['tbsCertificate']['subject'], $propName);
+        return self::retrieveDNProps($this->constructed['tbsCertificate']['subject'], $propName);
     }
 
+    /**
+     * @return list<BaseType|Element|array<mixed>>
+     */
     public function getIssuerDNProps(string $propName): array
     {
         $this->decodeElementDN('issuer');
-        return self::retrieveDNProps($this->cert['tbsCertificate']['issuer'], $propName);
+        return self::retrieveDNProps($this->constructed['tbsCertificate']['issuer'], $propName);
     }
 
+    /**
+     * @return ($format is self::DN_ARRAY ? array{rdnSequence: array<int, mixed>} : (
+     *     $format is self::DN_OPENSSL ? array<string, string|BaseType|list<string|BaseType>> : string
+     * ))
+     */
     public function getSubjectDN(int $format = self::DN_STRING): array|string
     {
         $this->decodeElementDN('subject');
-        return self::formatDN($this->cert['tbsCertificate']['subject'], $format);
+        return self::formatDN($this->constructed['tbsCertificate']['subject'], $format);
     }
 
+    /**
+     * @return ($format is self::DN_ARRAY ? array{rdnSequence: array<int, mixed>} : (
+     *     $format is self::DN_OPENSSL ? array<string, string|BaseType|list<string|BaseType>> : string
+     * ))
+     */
     public function getIssuerDN(int $format = self::DN_STRING): array|string
     {
         $this->decodeElementDN('issuer');
-        return self::formatDN($this->cert['tbsCertificate']['issuer'], $format);
+        return self::formatDN($this->constructed['tbsCertificate']['issuer'], $format);
     }
 
     public function setPublicKey(PublicKey $publicKey): void
     {
-        $this->cert['tbsCertificate']['subjectPublicKeyInfo'] = $publicKey;
+        $this->constructed['tbsCertificate']['subjectPublicKeyInfo'] = $publicKey;
     }
 
     public function hasPublicKey(): bool
     {
-        return $this->cert['tbsCertificate']['subjectPublicKeyInfo'] instanceof PublicKey;
+        return $this->constructed['tbsCertificate']['subjectPublicKeyInfo'] instanceof PublicKey;
     }
 
     public function removePublicKey(): void
     {
-        $this->cert['tbsCertificate']['subjectPublicKeyInfo'] = [
+        $this->constructed['tbsCertificate']['subjectPublicKeyInfo'] = [
             'algorithm' => ['algorithm' => '0.0'],
             'subjectPublicKey' => "\0",
         ];
@@ -599,7 +672,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      */
     public function setStartDate(\DateTimeInterface|string $date): void
     {
-        $this->cert['tbsCertificate']['validity']['notBefore'] = ASN1::formatTime($date);
+        $this->constructed['tbsCertificate']['validity']['notBefore'] = ASN1::formatTime($date);
     }
 
     /**
@@ -625,7 +698,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             $date = ASN1::formatTime($date);
         }
 
-        $this->cert['tbsCertificate']['validity']['notAfter'] = $date;
+        $this->constructed['tbsCertificate']['validity']['notAfter'] = $date;
     }
 
     public function setSerialNumber(string|BigInteger $serial, int $base = 256): void
@@ -636,78 +709,29 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         if ($serial->isNegative()) {
             $serial = new BigInteger($serial->toBytes(true), 256);
         }
-        $this->cert['tbsCertificate']['serialNumber'] = $serial;
+        $this->constructed['tbsCertificate']['serialNumber'] = $serial;
     }
 
-    public function count(): int
-    {
-        return is_array($this->cert) ? count($this->cert) : $this->cert->count();
-    }
-
-    public function rewind(): void
-    {
-        $this->compile();
-        $this->cert->rewind();
-    }
-
-    public function current(): mixed
-    {
-        $this->compile();
-        return $this->cert->current();
-    }
-
-    public function key(): mixed
-    {
-        $this->compile();
-        return $this->cert->key();
-    }
-
-    public function next(): void
-    {
-        $this->compile();
-        $this->cert->next();
-    }
-
-    public function valid(): bool
-    {
-        $this->compile();
-        return $this->cert->valid();
-    }
-
-    private function compile(): void
-    {
-        if (!$this->cert instanceof Constructed) {
-            $temp = self::load("$this");
-            $this->cert = $temp->cert;
-        }
-        if ($this->cert->hasEncoded()) {
-            return;
-        }
-        $temp = self::load("$this");
-        $this->cert = $temp->cert;
-    }
-
+    /**
+     * @param array{binary?: bool, ...} $options
+     */
     public function toString(array $options = []): string
     {
-        //if ($this->cert['tbsCertificate']['serialNumber']->isNegative()) {
-        //    throw new UnexpectedValueException('The serial number of an X.509 certificate must be positive');
-        //}
-
-        $publicKey = $this->cert['tbsCertificate']['subjectPublicKeyInfo'];
+        $publicKey = $this->constructed['tbsCertificate']['subjectPublicKeyInfo'];
         if ($publicKey instanceof PublicKey) {
             $origKey = $publicKey;
             $format = $publicKey instanceof RSA && ($publicKey->getPadding() & RSA::SIGNATURE_PSS) ? 'PSS' : 'PKCS8';
-            $this->cert['tbsCertificate']['subjectPublicKeyInfo'] = new Element($publicKey->toString($format, ['binary' => true]));
+            $this->constructed['tbsCertificate']['subjectPublicKeyInfo'] = new Element($publicKey->toString($format, ['binary' => true]));
         }
 
         $this->mapOutDNs('tbsCertificate/issuer/rdnSequence');
         $this->mapOutDNs('tbsCertificate/subject/rdnSequence');
         $this->mapOutExtensions();
 
-        $cert = ASN1::encodeDER($this->cert, Maps\Certificate::MAP);
+        $cert = ASN1::encodeDER($this->constructed, Maps\Certificate::MAP);
 
         if (isset($origKey)) {
-            $this->cert['tbsCertificate']['subjectPublicKeyInfo'] = $origKey;
+            $this->constructed['tbsCertificate']['subjectPublicKeyInfo'] = $origKey;
         }
 
         if ($options['binary'] ?? self::$binary) {
@@ -717,26 +741,17 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return "-----BEGIN CERTIFICATE-----\r\n" . chunk_split(Strings::base64_encode($cert), 64) . '-----END CERTIFICATE-----';
     }
 
-    public function __toString(): string
-    {
-        return $this->toString();
-    }
-
-    public function getEncoded(): string
-    {
-        $this->compile();
-        return $this->cert->getEncoded();
-    }
-
     public function setAuthorityKeyIdentifier(string|OctetString $value): void
     {
         if (is_string($value)) {
             $value = new OctetString($value);
         }
         $this->setExtension('id-ce-authorityKeyIdentifier', [
+            // these could be set as well, to identify the exact CA certificate, but $issuer (the CA's
+            // certificate) would need to be passed in:
             //'authorityCertIssuer' => [
             //    [
-            //        'directoryName' => $issuer['tbsCertificate']['subject']
+            //        'directoryName' => $issuer['tbsCertificate']['issuer']
             //    ]
             //],
             //'authorityCertSerialNumber' => $issuer['tbsCertificate']['serialNumber'],
@@ -763,19 +778,19 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     */
     public function createSubjectKeyIdentifier(int $method = 1): string
     {
-        if ($method != 1 && $method != 2) {
+        if ($method !== 1 && $method !== 2) {
             throw new InvalidArgumentException('method must be either 1 or 2');
         }
 
-        if (!$this->cert['tbsCertificate']['subjectPublicKeyInfo'] instanceof PublicKey) {
+        if (!$this->constructed['tbsCertificate']['subjectPublicKeyInfo'] instanceof PublicKey) {
             throw new UnexpectedValueException('createSubjectKeyIdentifier only works if the public key is actually recognized by phpseclib as a public key');
         }
 
-        $key = $this->cert['tbsCertificate']['subjectPublicKeyInfo']->toString('PKCS8', ['binary' => true]);
+        $key = $this->constructed['tbsCertificate']['subjectPublicKeyInfo']->toString('PKCS8', ['binary' => true]);
         $hash = new Hash('sha1');
         $hash = $hash->hash($key);
 
-        if ($method == 2) {
+        if ($method === 2) {
             $hash = substr($hash, -8);
             $hash[0] = chr((ord($hash[0]) & 0x0F) | 0x40);
         }
@@ -784,27 +799,34 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return $hash;
     }
 
+    /**
+     * @return list<string>
+     */
     public function listExtensions(): array
     {
-        if (!isset($this->cert['tbsCertificate']['extensions'])) {
+        if (!isset($this->constructed['tbsCertificate']['extensions'])) {
             return [];
         }
         $exts = [];
-        foreach ($this->cert['tbsCertificate']['extensions'] as $ext) {
+        foreach ($this->constructed['tbsCertificate']['extensions'] as $ext) {
             $exts[] = (string) $ext['extnId'];
         }
         return $exts;
     }
 
-    // returns the first instance of an extension even if there are multiple instances
-    // or null if said extension isn't present
+    /**
+     * Returns the first instance of an extension even if there are multiple instances
+     * or null if said extension isn't present
+     *
+     * @return array{extnId: string, extnValue: BaseType|Element, critical: bool}|null
+     */
     public function getExtension(string $name): ?array
     {
         $this->compile();
-        if (!isset($this->cert['tbsCertificate']['extensions'])) {
+        if (!isset($this->constructed['tbsCertificate']['extensions'])) {
             return null;
         }
-        foreach ($this->cert['tbsCertificate']['extensions'] as $ext) {
+        foreach ($this->constructed['tbsCertificate']['extensions'] as $ext) {
             if (self::extensionMatch($name, $ext['extnId'])) {
                 return [
                     'extnId' => $name,
@@ -818,10 +840,10 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     public function hasExtension(string $name): bool
     {
-        if (!isset($this->cert['tbsCertificate']['extensions'])) {
+        if (!isset($this->constructed['tbsCertificate']['extensions'])) {
             return false;
         }
-        foreach ($this->cert['tbsCertificate']['extensions'] as $ext) {
+        foreach ($this->constructed['tbsCertificate']['extensions'] as $ext) {
             if (!$ext['extnId'] instanceof OID) {
                 $ext['extnId'] = new OID($ext['extnId']);
             }
@@ -838,13 +860,15 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      * getExtension() calls compile(), which encodes and reloads the whole certificate after any change, so methods
      * that read an extension only to change it, and may be called repeatedly, use this instead. An Element is only
      * decoded by compile(), though
+     *
+     * @return array<int|string, mixed>|string|BaseType|Element|null
      */
     private function getExtensionValueToUpdate(string $name): array|string|BaseType|Element|null
     {
-        if (!isset($this->cert['tbsCertificate']['extensions'])) {
+        if (!isset($this->constructed['tbsCertificate']['extensions'])) {
             return null;
         }
-        foreach ($this->cert['tbsCertificate']['extensions'] as $ext) {
+        foreach ($this->constructed['tbsCertificate']['extensions'] as $ext) {
             if (self::extensionMatch($name, $ext['extnId'])) {
                 return $ext['extnValue'] instanceof Element ? $this->getExtension($name)['extnValue'] : $ext['extnValue'];
             }
@@ -859,9 +883,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     {
         $origCritical = $critical;
         $critical ??= self::getExtensionCriticalValue($name);
-        if (isset($this->cert['tbsCertificate']['extensions'])) {
-            foreach ($this->cert['tbsCertificate']['extensions'] as $i => $ext) {
-                $ext = &$this->cert['tbsCertificate']['extensions'][$i];
+        if (isset($this->constructed['tbsCertificate']['extensions'])) {
+            foreach ($this->constructed['tbsCertificate']['extensions'] as $i => $ext) {
+                $ext = &$this->constructed['tbsCertificate']['extensions'][$i];
                 if (self::extensionMatch($name, $ext['extnId'])) {
                     $ext['extnValue'] = $value;
                     if (isset($origCritical)) {
@@ -872,10 +896,10 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                 unset($ext);
             }
         } else {
-            $this->cert['tbsCertificate']['extensions'] = [];
+            $this->constructed['tbsCertificate']['extensions'] = [];
         }
 
-        $this->cert['tbsCertificate']['extensions'][] = [
+        $this->constructed['tbsCertificate']['extensions'][] = [
             'extnId' => $name,
             'critical' => $critical,
             'extnValue' => $value,
@@ -885,12 +909,12 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     // remove all instances of a particular extension
     public function removeExtension(string $name): void
     {
-        if (!isset($this->cert['tbsCertificate']['extensions'])) {
+        if (!isset($this->constructed['tbsCertificate']['extensions'])) {
             return;
         }
-        foreach ($this->cert['tbsCertificate']['extensions'] as $i => $ext) {
+        foreach ($this->constructed['tbsCertificate']['extensions'] as $i => $ext) {
             if (self::extensionMatch($name, $ext['extnId'])) {
-                unset($this->cert['tbsCertificate']['extensions'][$i]);
+                unset($this->constructed['tbsCertificate']['extensions'][$i]);
             }
         }
     }
@@ -910,6 +934,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         self::$checkKeyUsage = $oldKeyUsage;
     }
 
+    /**
+     * @param array<string, mixed>|string|Element $props
+     */
     public function setDN(array|string|Element $props): void
     {
         $this->testForSelfSigned();
@@ -932,6 +959,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $this->removeSubjectDNProps($propName);
     }
 
+    /**
+     * @param string|BaseString|array<string|BaseType|Element|array<string, mixed>>|Element|Constructed $value
+     */
     public function addDNProp(string $propName, string|BaseString|array|Element|Constructed $value): void
     {
         $this->testForSelfSigned();
@@ -940,6 +970,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $this->addIssuerDNProp($propName, $value);
     }
 
+    /**
+     * @param array<string|BaseString|array<string|BaseType|Element|array<string, mixed>>|Element|Constructed> $values
+     */
     public function addDNProps(string $propName, array $values): void
     {
         $this->testForSelfSigned();
@@ -948,6 +981,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $this->addIssuerDNProps($propName, $values);
     }
 
+    /**
+     * @return list<BaseType|Element|array<mixed>>
+     */
     public function getDNProps(string $propName): array
     {
         $this->testForSelfSigned();
@@ -962,6 +998,11 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return $this->hasSubjectDNProp($propName);
     }
 
+    /**
+     * @return ($format is self::DN_ARRAY ? array{rdnSequence: array<int, mixed>} : (
+     *     $format is self::DN_OPENSSL ? array<string, string|BaseType|list<string|BaseType>> : string
+     * ))
+     */
     public function getDN(int $format = self::DN_STRING): array|string
     {
         $this->testForSelfSigned();
@@ -1031,6 +1072,8 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      * the certificate is going to be signed with: "CAs MUST use the one-way hash function
      * that is associated with the certificate signature to compute one hash value"
      *
+     * @param string|array<string>|null $uris
+     * @param string|array<string> $hashes
      * @link https://www.rfc-editor.org/rfc/rfc9399#section-4.1
      */
     public function addSubjectLogo(string $mediaType, string $data, string|array|null $uris = null, string|array $hashes = 'sha256'): void
@@ -1043,6 +1086,8 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      *
      * Works the same way as addSubjectLogo()
      *
+     * @param string|array<string>|null $uris
+     * @param string|array<string> $hashes
      * @link https://www.rfc-editor.org/rfc/rfc9399#section-4.1
      */
     public function addIssuerLogo(string $mediaType, string $data, string|array|null $uris = null, string|array $hashes = 'sha256'): void
@@ -1050,16 +1095,17 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $this->addLogo('issuerLogo', $mediaType, $data, $uris, $hashes);
     }
 
+    /**
+     * @param string|array<string>|null $uris
+     * @param string|array<string> $hashes
+     */
     private function addLogo(string $type, string $mediaType, string $data, string|array|null $uris, string|array $hashes): void
     {
         $isSVG = self::isSVG($mediaType);
         // the hash is calculated over the uncompressed SVG
         if ($isSVG && str_starts_with($data, "\x1f\x8b")) {
-            if (!function_exists('gzdecode')) {
-                throw new BadConfigurationException('gzdecode() is not available');
-            }
-            $data = @gzdecode($data);
-            if ($data === false) {
+            $data = Strings::decompress($data, self::MAX_LOGO_SIZE);
+            if ($data === null) {
                 throw new InvalidArgumentException('Unable to decompress gzip compressed SVG');
             }
         }
@@ -1119,6 +1165,12 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      * An empty array is returned if there is no subjectLogo or if it uses indirect addressing.
      * Audio, image info, community logos and other logos can be accessed via getExtension().
      *
+     * @return list<array{
+     *     mediaType: string,
+     *     uris: list<string>,
+     *     hashes: array<string, string>,
+     *     data: ?string,
+     * }>
      * @link https://www.rfc-editor.org/rfc/rfc9399#section-4.1
      */
     public function getSubjectLogos(): array
@@ -1131,6 +1183,12 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      *
      * Works the same way as getSubjectLogos()
      *
+     * @return list<array{
+     *     mediaType: string,
+     *     uris: list<string>,
+     *     hashes: array<string, string>,
+     *     data: ?string,
+     * }>
      * @link https://www.rfc-editor.org/rfc/rfc9399#section-4.1
      */
     public function getIssuerLogos(): array
@@ -1138,6 +1196,14 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         return $this->getLogos('issuerLogo');
     }
 
+    /**
+     * @return list<array{
+     *     mediaType: string,
+     *     uris: list<string>,
+     *     hashes: array<string, string>,
+     *     data: ?string,
+     * }>
+     */
     private function getLogos(string $type): array
     {
         $ext = $this->hasExtension('id-pe-logotype') ? $this->getExtension('id-pe-logotype')['extnValue'] : [];
@@ -1196,11 +1262,8 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             base64_decode($matches[2]) :
             rawurldecode($matches[2]);
         if (str_starts_with($data, "\x1f\x8b")) {
-            if (!function_exists('gzdecode')) {
-                throw new BadConfigurationException('gzdecode() is not available');
-            }
-            $decompressed = @gzdecode($data);
-            if ($decompressed !== false) {
+            $decompressed = Strings::decompress($data, self::MAX_LOGO_SIZE);
+            if ($decompressed !== null) {
                 $data = $decompressed;
             }
         }
@@ -1253,6 +1316,21 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     /**
      * Register the mapping for a custom/unsupported extension.
+     *
+     * @param array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * } $mapping
      */
     public static function registerExtension(string $id, array $mapping): void
     {
@@ -1267,6 +1345,21 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
     /**
      * Returns the mapping for a registered extension or null if $id isn't registered
+     *
+     * @return array{
+     *     type: int,
+     *     children?: array<string, mixed>,
+     *     mapping?: array<int, string>,
+     *     min?: int,
+     *     max?: int,
+     *     constant?: int,
+     *     class?: int,
+     *     cast?: int,
+     *     optional?: true,
+     *     explicit?: true,
+     *     implicit?: true,
+     *     default?: mixed,
+     * }|null
      */
     public static function getRegisteredExtension(string $id): ?array
     {
@@ -1290,12 +1383,12 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     public function getSignableSection(): string
     {
         $this->compile();
-        return $this->cert['tbsCertificate']->getEncoded();
+        return $this->constructed['tbsCertificate']->getEncoded();
     }
 
     public function setSignature(string $signature): void
     {
-        $this->cert['signature'] = new BitString("\0$signature");
+        $this->constructed['signature'] = new BitString("\0$signature");
     }
 
     /**
@@ -1304,16 +1397,16 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     public function identifySignatureAlgorithm(#[\SensitiveParameter] PrivateKey $key): void
     {
         $algorithm = self::identifySignatureAlgorithmHelper($key);
-        $this->cert['tbsCertificate']['signature'] = $algorithm;
-        $this->cert['signatureAlgorithm'] = $algorithm;
+        $this->constructed['tbsCertificate']['signature'] = $algorithm;
+        $this->constructed['signatureAlgorithm'] = $algorithm;
     }
 
     public function copySigningX509Attributes(X509 $x509): void
     {
         $this->setIssuerDN($x509->getSubjectDN(X509::DN_ARRAY));
-        $subjectKeyIdentifier = $x509->getExtension('id-ce-subjectKeyIdentifier');
-        if (isset($subjectKeyIdentifier)) {
-            $this->setAuthorityKeyIdentifier($subjectKeyIdentifier['extnValue']);
+        $subjectKeyIdentifier = $x509->getExtension('id-ce-subjectKeyIdentifier')['extnValue'] ?? null;
+        if ($subjectKeyIdentifier instanceof OctetString) {
+            $this->setAuthorityKeyIdentifier($subjectKeyIdentifier);
         }
     }
 
@@ -1339,12 +1432,15 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
         // IPv6 addresses in URLs are enclosed in square brackets
         $host = $components['host'];
-        if (strlen($host) > 2 && $host[0] == '[' && $host[strlen($host) - 1] == ']') {
+        if (strlen($host) > 2 && $host[0] === '[' && $host[strlen($host) - 1] === ']') {
             $host = substr($host, 1, -1);
         }
         $ip = inet_pton($host);
 
         if ($names = $this->getExtension('id-ce-subjectAltName')) {
+            if (!$names['extnValue'] instanceof Constructed) {
+                return false;
+            }
             foreach ($names['extnValue'] as $name) {
                 $key = $name->index;
                 $value = (string) $name->value;
@@ -1357,7 +1453,8 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                            field in the Subject field of the certificate MUST be used. Although
                            the use of the Common Name is existing practice, it is deprecated and
                            Certification Authorities are encouraged to use the dNSName instead. */
-                        if ($this->matchesWildcard($value, $components['host'])) {
+                        // RFC 9525 section 6.2: IP addresses are only ever compared with iPAddress entries
+                        if ($ip === false && $this->matchesWildcard($value, $components['host'])) {
                             return true;
                         }
                         break;
@@ -1375,8 +1472,14 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             return false;
         }
 
+        // per the RFC2818 quote above, IP addresses have to be in the subjectAltName
+        if ($ip !== false) {
+            return false;
+        }
+
+        // RFC2818 says to use the most specific CN. when there's more than one that's the last one
         if ($value = $this->getSubjectDNProps('id-at-commonName')) {
-            return $this->matchesWildcard((string) $value[0], $components['host']);
+            return $this->matchesWildcard((string) end($value), $components['host']);
         }
 
         return false;
@@ -1397,10 +1500,16 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     private function matchesWildcard(string $name, string $host): bool
     {
         if (!str_contains($name, '*')) {
-            return strcasecmp($name, $host) == 0;
+            return strcasecmp($name, $host) === 0;
         }
 
         if (substr_count($name, '*') > 1 || strlen($name) < 3 || !str_starts_with($name, '*.')) {
+            return false;
+        }
+
+        // a wildcard can't cover a whole top-level domain (eg. *.com). that's not a full public suffix check
+        // (*.co.uk would still be accepted) but CAs aren't supposed to issue certs like that anyway
+        if (!str_contains(substr($name, 2), '.')) {
             return false;
         }
 
@@ -1410,12 +1519,10 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             return false;
         }
 
-        return strcasecmp(substr($name, 1), substr($host, $pos)) == 0;
+        return strcasecmp(substr($name, 1), substr($host, $pos)) === 0;
     }
 
     /**
-     * Validate a date
-     *
      * If $date isn't defined it is assumed to be the current date.
      */
     private function validateDate(\DateTimeInterface|string|null $date = null): bool
@@ -1424,10 +1531,10 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             $date = new \DateTimeImmutable($date ?? 'now', new \DateTimeZone(@date_default_timezone_get()));
         }
 
-        $notBefore = $this->cert['tbsCertificate']['validity']['notBefore'];
+        $notBefore = $this->constructed['tbsCertificate']['validity']['notBefore'];
         $notBefore = $notBefore['generalTime'] ?? $notBefore['utcTime'];
 
-        $notAfter = $this->cert['tbsCertificate']['validity']['notAfter'];
+        $notAfter = $this->constructed['tbsCertificate']['validity']['notAfter'];
         $notAfter = $notAfter['generalTime'] ?? $notAfter['utcTime'];
 
         $notBefore = new \DateTimeImmutable("$notBefore", new \DateTimeZone(@date_default_timezone_get()));
@@ -1449,8 +1556,6 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     }
 
     /**
-     * Validate a signature
-     *
      * Returns true if the signature is verified, false if it is not correct or on error
      *
      * By default returns false for self-signed certs. Call validateSignature(false) to make this support
@@ -1470,6 +1575,13 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      *
      *  - issuerAndSerialNumber
      *  - subjectKeyIdentifier
+     *
+     * @param self|CRL|Choice|array{
+     *     issuerAndSerialNumber: array{issuer: Choice|array{rdnSequence: array<int, mixed>}, serialNumber: BigInteger},
+     * }|array{
+     *     subjectKeyIdentifier: BaseType|Element,
+     * } $subject
+     * @param list<string> $expectedKeyUsage
      */
     public function isIssuerOf(self|CRL|Choice|array $subject, array $expectedKeyUsage = []): bool
     {
@@ -1486,10 +1598,8 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             $ext = $this->getExtension('id-ce-keyUsage')['extnValue'];
             $found = false;
             foreach ($expected as $search) {
-                switch (true) {
-                    case $ext instanceof BitString && $ext->contains($search):
-                    case is_array($ext) && in_array($search, $ext):
-                        $found = true;
+                if ($ext instanceof BitString && $ext->contains($search)) {
+                    $found = true;
                 }
             }
             if (!$found) {
@@ -1501,6 +1611,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                     return false;
                 }
                 $ext = $this->getExtension('id-ce-basicConstraints')['extnValue'];
+                if (!$ext instanceof Constructed) {
+                    return false;
+                }
                 switch (true) {
                     case $ext['cA'] instanceof Boolean && !$ext['cA']->value:
                     case is_bool($ext['cA']) && !$ext['cA']:
@@ -1513,13 +1626,13 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             if (isset($subject['issuerAndSerialNumber'])) {
                 $format = self::$strictDNComparison ? self::DN_ASN1 : self::DN_CANON;
                 if (self::formatDN($subject['issuerAndSerialNumber']['issuer'], $format) === $this->getIssuerDN($format)) {
-                    return $subject['issuerAndSerialNumber']['serialNumber']->equals($this->cert['tbsCertificate']['serialNumber']);
+                    return $subject['issuerAndSerialNumber']['serialNumber']->equals($this->constructed['tbsCertificate']['serialNumber']);
                 }
                 return false;
             }
             if (isset($subject['subjectKeyIdentifier'])) {
                 $subjectKeyID = $this->getExtension('id-ce-subjectKeyIdentifier');
-                return isset($subjectKeyID['subjectKeyIdentifier']) && $subject['subjectKeyIdentifier']->value === $subjectKeyID['extnValue']->value;
+                return isset($subjectKeyID) && $subject['subjectKeyIdentifier']->value === $subjectKeyID['extnValue']->value;
             }
             // it shouldn't be possible to get to this point
             return false;
@@ -1528,12 +1641,13 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $format = self::$strictDNComparison ? self::DN_ASN1 : self::DN_CANON;
         if ($subject->getIssuerDN($format) === $this->getSubjectDN($format)) {
             $authorityKey = $subject->getExtension('id-ce-authorityKeyIdentifier');
+            if (isset($authorityKey) && !$authorityKey['extnValue'] instanceof Constructed) {
+                return false;
+            }
             $subjectKeyID = $this->getExtension('id-ce-subjectKeyIdentifier');
             switch (true) {
                 case !isset($authorityKey) || !isset($subjectKeyID):
                 case isset($authorityKey['extnValue']['keyIdentifier']) && $authorityKey['extnValue']['keyIdentifier']->value === $subjectKeyID['extnValue']->value:
-                //case !isset($authorityKey) && !isset($subjectKeyID):
-                //case isset($subjectKeyID) && isset($authorityKey) && isset($authorityKey['extnValue']['keyIdentifier']) && $authorityKey['extnValue']['keyIdentifier']->value === $subjectKeyID['extnValue']->value:
                     if (isset($authorityKey) && isset($authorityKey['extnValue']['authorityCertSerialNumber']) && !$authorityKey['extnValue']['authorityCertSerialNumber']->equals($this['tbsCertificate']['serialNumber'])) {
                         return false;
                     }
@@ -1548,11 +1662,15 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     {
         $crl = $this->getExtension('id-ce-cRLDistributionPoints');
         if ($crl) {
+            // the CRL can't be checked if the extension that says where it is can't be decoded
+            if (!$crl['extnValue'] instanceof Constructed) {
+                return false;
+            }
             $key = '*/distributionPoint/fullName/*/uniformResourceIdentifier';
             try {
                 $url = (string) Arrays::subArrayWithWildcards($crl['extnValue'], $key);
                 // self::$inCRLFunction should return true if the serial number IS in the CRL
-                if ((self::$inCRLFunction)($url, $this->cert['tbsCertificate']['serialNumber'])) {
+                if ((self::$inCRLFunction)($url, $this->constructed['tbsCertificate']['serialNumber'])) {
                     return false;
                 }
             } catch (UnexpectedValueException) {
@@ -1574,7 +1692,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      */
     private function validateSignatureCountable(bool $caonly, int $count, bool $fetched = false): bool
     {
-        if ($count == self::$recur_limit) {
+        if ($count === self::$recur_limit) {
             return false;
         }
 
@@ -1606,9 +1724,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
         $signatureResult = self::validateSignatureHelper(
             $signingCert->getPublicKey(),
-            $this->cert['signatureAlgorithm']['algorithm'],
-            $this->cert['signature'],
-            $this->cert['tbsCertificate']->getEncoded()
+            $this->constructed['signatureAlgorithm']['algorithm'],
+            $this->constructed['signature'],
+            $this->constructed['tbsCertificate']->getEncoded()
         );
         $dateResult = isset(self::$targetValidationDate) ? $this->validateDate(self::$targetValidationDate) : true;
         $result = $signatureResult && $dateResult;
@@ -1628,7 +1746,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     private function testForIntermediate(bool $caonly, int $count): bool
     {
         $opts = $this->getExtension('id-pe-authorityInfoAccess');
-        if (!isset($opts)) {
+        if (!isset($opts) || !$opts['extnValue'] instanceof Constructed) {
             return false;
         }
         foreach ($opts['extnValue'] as $opt) {
@@ -1648,8 +1766,8 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         }
 
         // the fetches for a chain of issuers share one timeout
-        if ($count == 0) {
-            self::$urlFetchDeadline = microtime(true) + self::$urlFetchTimeout;
+        if ($count === 0) {
+            self::$urlFetchDeadline = hrtime(true) / 1e9 + self::$urlFetchTimeout;
         }
         $cert = self::fetchURL($url, self::$urlFetchDeadline);
         if (!isset($cert)) {
@@ -1670,14 +1788,14 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         // the fetched certificate is going to be used as an issuer so it has to be a CA
         if (self::$checkBasicConstraints) {
             $basicConstraints = $parent->getExtension('id-ce-basicConstraints')['extnValue'] ?? null;
-            $cA = $basicConstraints['cA'] ?? false;
+            $cA = $basicConstraints instanceof Constructed ? $basicConstraints['cA'] : false;
             if (!($cA instanceof Boolean ? $cA->value : $cA === true)) {
                 return false;
             }
         }
         if (self::$checkKeyUsage && $parent->hasExtension('id-ce-keyUsage')) {
             $keyUsage = $parent->getExtension('id-ce-keyUsage')['extnValue'];
-            if (!($keyUsage instanceof BitString ? $keyUsage->contains('keyCertSign') : in_array('keyCertSign', $keyUsage))) {
+            if (!$keyUsage instanceof BitString || !$keyUsage->contains('keyCertSign')) {
                 return false;
             }
         }
@@ -1688,7 +1806,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
 
         // the issuer is kept so that it needn't be downloaded again but it's only added once
         foreach (self::$CAs as $ca) {
-            if ((string) $ca->cert['signature'] === (string) $parent->cert['signature']) {
+            if ((string) $ca->constructed['signature'] === (string) $parent->constructed['signature']) {
                 return true;
             }
         }
@@ -1706,9 +1824,12 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      * If you're trying to get the chain of a self signed cert that has a copy of itself
      * in the CA store then I guess you'll get a two element array back wherein the first
      * and last elements are the same.
+     *
+     * @return non-empty-list<X509>
      */
     public function getValidationChain(): array
     {
+        // isset() instead of === null, as PHPStan does not see that validateSignature() sets $this->issuer
         if (!isset($this->issuer)) {
             $this->validateSignature();
             if (!isset($this->issuer)) {
@@ -1738,6 +1859,9 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             $cert = $certs[$i];
             $issuer = $cert->issuer;
             $ext = $issuer->getExtension('id-ce-basicConstraints');
+            if (isset($ext) && !$ext['extnValue'] instanceof Constructed) {
+                return false;
+            }
             if (isset($ext['extnValue']['pathLenConstraint'])) {
                 $pathLenConstraint = (int) ((string) $ext['extnValue']['pathLenConstraint']);
                 if ($this->caSeq - $issuer->caSeq - 1 > $pathLenConstraint) {
@@ -1822,7 +1946,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                 if (!isset($names[$type])) {
                     continue;
                 }
-                if (!in_array($type, ['dNSName', 'rfc822Name', 'directoryName', 'iPAddress'])) {
+                if (!in_array($type, ['dNSName', 'rfc822Name', 'directoryName', 'iPAddress'], true)) {
                     return false;
                 }
                 foreach ($names[$type] as $name) {
@@ -1852,6 +1976,8 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
      *
      * directoryNames are in their canonical form and iPAddresses are binary. Names of the types that
      * aren't supported are empty strings since all that matters is whether there are any.
+     *
+     * @return array<string, list<string>>|null
      */
     private function getConstrainableNames(): ?array
     {
@@ -1950,7 +2076,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                 if ($base === '') {
                     return true;
                 }
-                if ($base[0] == '.') {
+                if ($base[0] === '.') {
                     return str_ends_with($name, $base);
                 }
                 return $name === $base || str_ends_with($name, '.' . $base);
@@ -1976,12 +2102,12 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                 if ($base === '') {
                     return true;
                 }
-                return $base[0] == '.' ? str_ends_with($domain, $base) : $domain === $base;
+                return $base[0] === '.' ? str_ends_with($domain, $base) : $domain === $base;
             case 'directoryName':
                 return str_starts_with($name, $base);
             case 'iPAddress':
                 // $base is the address followed by the mask
-                if (strlen($base) != 2 * strlen($name)) {
+                if (strlen($base) !== 2 * strlen($name)) {
                     return false;
                 }
                 $mask = substr($base, strlen($name));
@@ -1991,8 +2117,6 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     }
 
     /**
-     * Fetches a URL
-     *
      * The host is resolved once and the connection is pinned to that IP. A fetch
      * callback registered via setURLFetchCallback() judges the resolved IP and must
      * approve it for the fetch to proceed; with no callback registered, no fetch
@@ -2003,7 +2127,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     private static function fetchURL(string $url, ?float $deadline = null): ?string
     {
         // looking up the host and asking the callback count against the timeout too
-        $now = microtime(true);
+        $now = hrtime(true) / 1e9;
         $deadline ??= $now + self::$urlFetchTimeout;
         if ($now >= $deadline) {
             return null;
@@ -2016,11 +2140,10 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
         $host = $parts['host'];
         $port = $parts['port'] ?? 80;
 
-        if (filter_var($host, FILTER_VALIDATE_IP)) {
-            $ip = $host;
-            if (preg_match('/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/i', $ip, $m)) {
-                $ip = $m[1];
-            }
+        // parse_url() leaves the brackets around IPv6 addresses
+        $literal = str_starts_with($host, '[') ? substr($host, 1, -1) : $host;
+        if (filter_var($literal, FILTER_VALIDATE_IP)) {
+            $ip = $literal;
         } else {
             $records = dns_get_record($host, DNS_A | DNS_AAAA);
             if (!$records) {
@@ -2030,6 +2153,15 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             if ($ip === null) {
                 return null;
             }
+        }
+
+        // connecting to an IPv4-mapped IPv6 address (::ffff:0:0/96) connects to the IPv4 address in it, so the callback
+        // is given that IPv4 address instead. PHP's FILTER_FLAG_NO_PRIV_RANGE and FILTER_FLAG_NO_RES_RANGE don't
+        // recognize IPv4-mapped addresses so a callback using them would otherwise let ::ffff:127.0.0.1 or
+        // ::ffff:169.254.169.254 through
+        $packed = inet_pton($ip);
+        if ($packed !== false && strlen($packed) === 16 && str_starts_with($packed, str_repeat("\0", 10) . "\xFF\xFF")) {
+            $ip = inet_ntop(substr($packed, 12));
         }
 
         if (!(self::$urlFetchCallback)($host, $ip, $port, $parts['scheme'])) {
@@ -2042,7 +2174,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
             case 'http':
                 // as in SSH2, no single wait is longer than an hour, so that an INF timeout still
                 // converts to a valid socket timeout
-                $timeout = min($deadline - microtime(true), 3600);
+                $timeout = min($deadline - hrtime(true) / 1e9, 3600);
                 if ($timeout <= 0) {
                     return null;
                 }
@@ -2061,7 +2193,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                 // read the whole response, giving up once it takes too long or gets too big
                 $response = '';
                 while (!feof($fsock)) {
-                    $timeout = min($deadline - microtime(true), 3600);
+                    $timeout = min($deadline - hrtime(true) / 1e9, 3600);
                     if ($timeout <= 0) {
                         return null;
                     }
@@ -2091,8 +2223,7 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
                 }
                 $data = substr($response, $pos + 4);
                 break;
-            //case 'ftp':
-            //case 'ldap':
+            // TODO: support ftp and ldap
             default:
                 return null; // fail closed on unhandled schemes
         }
@@ -2143,10 +2274,5 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     public static function setURLFetchMaxSize(int $size): void
     {
         self::$urlFetchMaxSize = $size;
-    }
-
-    public function enableHideFullDecode(): void
-    {
-        $this->hideFullDecode = true;
     }
 }

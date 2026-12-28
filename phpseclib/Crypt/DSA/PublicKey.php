@@ -16,6 +16,14 @@ namespace phpseclib4\Crypt\DSA;
 use phpseclib4\Crypt\{Common, DSA};
 use phpseclib4\Crypt\DSA\Formats\Signature\ASN1 as ASN1Signature;
 use phpseclib4\Exception\{BadConfigurationException, UnexpectedValueException};
+use phpseclib4\Math\BigInteger;
+
+use function function_exists;
+use function in_array;
+use function is_array;
+use function is_string;
+use function openssl_get_md_methods;
+use function openssl_verify;
 
 /**
  * DSA Public Key
@@ -44,7 +52,7 @@ final class PublicKey extends DSA implements Common\PublicKey
         $shortFormat = $this->shortFormat;
         $format = $this->sigFormat;
 
-        if ($shortFormat == 'Raw') {
+        if ($shortFormat === 'Raw') {
             if (is_string($signature)) {
                 throw new UnexpectedValueException('Raw signatures must be arrays');
             }
@@ -59,12 +67,12 @@ final class PublicKey extends DSA implements Common\PublicKey
         }
 
         if (function_exists('openssl_get_md_methods') && self::$forcedEngine !== 'PHP') {
-            if (in_array($this->hash->getHash(), openssl_get_md_methods())) {
-                $sig = $format != 'ASN1' ? ASN1Signature::save($r, $s) : $signature;
+            if (in_array($this->hash->getHash(), openssl_get_md_methods(), true)) {
+                $sig = $format !== 'ASN1' ? ASN1Signature::save($r, $s) : $signature;
 
                 $result = openssl_verify($message, $sig, $this->toString('PKCS8'), $this->hash->getHash());
 
-                if ($result != -1) {
+                if ($result !== -1) {
                     return (bool) $result;
                 }
             } elseif (self::$forcedEngine === 'OpenSSL') {
@@ -100,6 +108,9 @@ final class PublicKey extends DSA implements Common\PublicKey
         return $type::savePublicKey($this->p, $this->q, $this->g, $this->y, $options);
     }
 
+    /**
+     * @return array{p: BigInteger, q: BigInteger, g: BigInteger, y: BigInteger}
+     */
     public function toArray(): array
     {
         return [

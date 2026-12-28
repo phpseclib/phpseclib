@@ -20,6 +20,24 @@ declare(strict_types=1);
 
 namespace phpseclib4\File;
 
+use function array_fill;
+use function array_merge;
+use function array_shift;
+use function array_slice;
+use function array_splice;
+use function count;
+use function explode;
+use function htmlspecialchars;
+use function max;
+use function ord;
+use function preg_match;
+use function rtrim;
+use function str_pad;
+use function str_repeat;
+use function strlen;
+use function substr;
+use function substr_replace;
+
 /**
  * Pure-PHP ANSI Decoder
  *
@@ -37,18 +55,17 @@ class ANSI
      */
     private int $max_y;
 
-    /**
-     * Max History
-     */
     private int $max_history;
 
     /**
-     * History
+     * @var list<string>
      */
     private array $history;
 
     /**
      * History Attributes
+     *
+     * @var list<list<\stdClass>>
      */
     private array $history_attrs;
 
@@ -84,6 +101,8 @@ class ANSI
 
     /**
      * An empty attribute row
+     *
+     * @var list<\stdClass>
      */
     private array $attr_row;
 
@@ -96,6 +115,8 @@ class ANSI
 
     /**
      * The current screen attributes
+     *
+     * @var list<list<\stdClass>>
      */
     private array $attrs;
 
@@ -104,16 +125,6 @@ class ANSI
      */
     private string $ansi;
 
-    /**
-     * Tokenization
-     */
-    private array $tokenization;
-
-    /**
-     * Default Constructor.
-     *
-     * @return ANSI
-     */
     public function __construct()
     {
         $attr_cell = new \stdClass();
@@ -126,8 +137,8 @@ class ANSI
         $this->base_attr_cell = clone $attr_cell;
         $this->attr_cell = clone $attr_cell;
 
-        $this->setHistory(200);
         $this->setDimensions(80, 24);
+        $this->setHistory(200);
     }
 
     /**
@@ -139,8 +150,10 @@ class ANSI
     {
         $this->max_x = $x - 1;
         $this->max_y = $y - 1;
-        $this->x = $this->y = 0;
-        $this->history = $this->history_attrs = [];
+        $this->x = 0;
+        $this->y = 0;
+        $this->history = [];
+        $this->history_attrs = [];
         $this->attr_row = array_fill(0, $this->max_x + 2, $this->base_attr_cell);
         $this->screen = array_fill(0, $this->max_y + 1, '');
         $this->attrs = array_fill(0, $this->max_y + 1, $this->attr_row);
@@ -152,12 +165,19 @@ class ANSI
      */
     public function setHistory(int $history): void
     {
-        $this->max_history = $history;
+        $this->max_history = max(0, $history);
+        $this->trimHistory();
     }
 
-    /**
-     * Load a string
-     */
+    private function trimHistory(): void
+    {
+        $excess = count($this->history) - $this->max_history;
+        if ($excess > 0) {
+            array_splice($this->history, 0, $excess);
+            array_splice($this->history_attrs, 0, $excess);
+        }
+    }
+
     public function loadString(string $source): void
     {
         $this->setDimensions($this->max_x + 1, $this->max_y + 1);
@@ -169,7 +189,7 @@ class ANSI
      */
     public function appendString(string $source): void
     {
-        $this->tokenization = [''];
+        $attributes = null;
         for ($i = 0; $i < strlen($source); $i++) {
             if (strlen($this->ansi)) {
                 $this->ansi .= $source[$i];
@@ -177,23 +197,22 @@ class ANSI
                 // http://en.wikipedia.org/wiki/ANSI_escape_code#Sequence_elements
                 // single character CSI's not currently supported
                 switch (true) {
-                    case $this->ansi == "\x1B=":
+                    case $this->ansi === "\x1B=":
                         $this->ansi = '';
                         continue 2;
-                    case strlen($this->ansi) == 2 && $chr >= 64 && $chr <= 95 && $chr != ord('['):
+                    case strlen($this->ansi) === 2 && $chr >= 64 && $chr <= 95 && $chr !== ord('['):
                     case strlen($this->ansi) > 2 && $chr >= 64 && $chr <= 126:
                         break;
                     default:
                         continue 2;
                 }
-                $this->tokenization[] = $this->ansi;
-                $this->tokenization[] = '';
                 // http://ascii-table.com/ansi-escape-sequences-vt-100.php
                 switch ($this->ansi) {
                     case "\x1B[H": // Move cursor to upper left corner
                         $this->old_x = $this->x;
                         $this->old_y = $this->y;
-                        $this->x = $this->y = 0;
+                        $this->x = 0;
+                        $this->y = 0;
                         break;
                     case "\x1B[J": // Clear screen from cursor down
                         $this->history = array_merge($this->history, array_slice(array_splice($this->screen, $this->y + 1), 0, $this->old_y));
@@ -202,10 +221,7 @@ class ANSI
                         $this->history_attrs = array_merge($this->history_attrs, array_slice(array_splice($this->attrs, $this->y + 1), 0, $this->old_y));
                         $this->attrs = array_merge($this->attrs, array_fill($this->y, $this->max_y, $this->attr_row));
 
-                        if (count($this->history) == $this->max_history) {
-                            array_shift($this->history);
-                            array_shift($this->history_attrs);
-                        }
+                        $this->trimHistory();
                         // no break
                     case "\x1B[K": // Clear screen from cursor right
                         $this->screen[$this->y] = substr($this->screen[$this->y], 0, $this->x);
@@ -250,6 +266,7 @@ class ANSI
                             case preg_match('#\x1B\[(\d+);(\d+)r#', $this->ansi, $match): // Set top and bottom lines of a window
                                 break;
                             case preg_match('#\x1B\[(\d*(?:;\d*)*)m#', $this->ansi, $match): // character attributes
+                                $attributes = null;
                                 $attr_cell = &$this->attr_cell;
                                 $mods = explode(';', $match[1]);
                                 foreach ($mods as $mod) {
@@ -274,9 +291,7 @@ class ANSI
                                             $attr_cell->foreground = $temp;
                                             break;
                                         default: // set colors
-                                            //$front = $attr_cell->reverse ? &$attr_cell->background : &$attr_cell->foreground;
                                             $front = &$attr_cell->{ $attr_cell->reverse ? 'background' : 'foreground' };
-                                            //$back = $attr_cell->reverse ? &$attr_cell->foreground : &$attr_cell->background;
                                             $back = &$attr_cell->{ $attr_cell->reverse ? 'foreground' : 'background' };
                                             switch ($mod) {
                                                 // phpcs:disable
@@ -300,22 +315,20 @@ class ANSI
                                                 // phpcs:enable
 
                                                 default:
-                                                    //user_error('Unsupported attribute: ' . $mod);
                                                     $this->ansi = '';
                                                     break 2;
                                             }
                                     }
                                 }
+                                // clones share properties that are still references, so later colors would change earlier cells
+                                unset($front, $back);
                                 break;
-                            default:
-                                //user_error("{$this->ansi} is unsupported\r\n");
                         }
                 }
                 $this->ansi = '';
                 continue;
             }
 
-            $this->tokenization[count($this->tokenization) - 1] .= $source[$i];
             switch ($source[$i]) {
                 case "\r":
                     $this->x = 0;
@@ -338,30 +351,26 @@ class ANSI
                 case "\x0F": // shift
                     break;
                 case "\x1B": // start ANSI escape code
-                    $this->tokenization[count($this->tokenization) - 1] = substr($this->tokenization[count($this->tokenization) - 1], 0, -1);
-                    //if (!strlen($this->tokenization[count($this->tokenization) - 1])) {
-                    //    array_pop($this->tokenization);
-                    //}
                     $this->ansi .= "\x1B";
                     break;
                 default:
-                    $this->attrs[$this->y][$this->x] = clone $this->attr_cell;
-                    if ($this->x > strlen($this->screen[$this->y])) {
-                        $this->screen[$this->y] = str_repeat(' ', $this->x);
-                    }
-                    $this->screen[$this->y] = substr_replace(
-                        $this->screen[$this->y],
-                        $source[$i],
-                        $this->x,
-                        1
-                    );
-
                     if ($this->x > $this->max_x) {
                         $this->x = 0;
                         $this->newLine();
-                    } else {
-                        $this->x++;
                     }
+                    if (!isset($attributes)) {
+                        $attributes = clone $this->attr_cell;
+                    }
+                    $this->attrs[$this->y][$this->x] = $attributes;
+                    if ($this->x > strlen($this->screen[$this->y])) {
+                        $this->screen[$this->y] = str_pad($this->screen[$this->y], $this->x);
+                    }
+                    if ($this->x === strlen($this->screen[$this->y])) {
+                        $this->screen[$this->y] .= $source[$i];
+                    } else {
+                        $this->screen[$this->y] = substr_replace($this->screen[$this->y], $source[$i], $this->x, 1);
+                    }
+                    $this->x++;
             }
         }
     }
@@ -373,10 +382,6 @@ class ANSI
      */
     private function newLine(): void
     {
-        //if ($this->y < $this->max_y) {
-        //    $this->y++;
-        //}
-
         while ($this->y >= $this->max_y) {
             $this->history[] = array_shift($this->screen);
             $this->screen[] = '';
@@ -384,7 +389,7 @@ class ANSI
             $this->history_attrs[] = array_shift($this->attrs);
             $this->attrs[] = $this->attr_row;
 
-            if (count($this->history) >= $this->max_history) {
+            if (count($this->history) > $this->max_history) {
                 array_shift($this->history);
                 array_shift($this->history_attrs);
             }
@@ -402,7 +407,8 @@ class ANSI
         $output = '';
 
         if ($last_attr != $cur_attr) {
-            $close = $open = '';
+            $close = '';
+            $open = '';
             if ($last_attr->foreground != $cur_attr->foreground) {
                 if ($cur_attr->foreground != 'white') {
                     $open .= '<span style="color: ' . $cur_attr->foreground . '">';
@@ -494,9 +500,9 @@ class ANSI
         }
         $base_attr_cell = $this->base_attr_cell;
         $this->base_attr_cell = $last_attr;
-        $scrollback .= $this->getScreen();
+        $scrollback .= $this->getScreenHelper();
         $this->base_attr_cell = $base_attr_cell;
 
-        return '<pre width="' . ($this->max_x + 1) . '" style="color: white; background: black">' . $scrollback . '</span></pre>';
+        return '<pre width="' . ($this->max_x + 1) . '" style="color: white; background: black">' . $scrollback . '</pre>';
     }
 }

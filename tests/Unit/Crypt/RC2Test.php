@@ -10,17 +10,28 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Crypt;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\RC2;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class RC2Test extends PhpseclibTestCase
+use function bin2hex;
+use function pack;
+use function str_repeat;
+
+final class RC2Test extends PhpseclibTestCase
 {
-    public static $engines = [
+    /**
+     * @var list<string>
+     */
+    public static array $engines = [
         'PHP',
         'Eval',
         'OpenSSL',
     ];
 
+    /**
+     * @return list<array{string, string, int, string, string}>
+     */
     public static function engineVectors(): array
     {
         // tests from https://tools.ietf.org/html/rfc2268#page-8
@@ -91,19 +102,19 @@ class RC2Test extends PhpseclibTestCase
         $internal = $rc2->encrypt('d');
 
         $result = pack('H*', 'e3b36057f4821346');
-        $this->assertEquals($result, $internal, 'Failed asserting that the internal engine produced the correct result');
+        $this->assertSame($result, $internal, 'Failed asserting that the internal engine produced the correct result');
 
         $rc2->setPreferredEngine('OpenSSL');
-        if ($rc2->getEngine() == 'OpenSSL') {
+        if ($rc2->getEngine() === 'OpenSSL') {
             $openssl = $rc2->encrypt('d');
-            $this->assertEquals($result, $openssl, 'Failed asserting that the OpenSSL engine produced the correct result');
+            $this->assertSame($result, $openssl, 'Failed asserting that the OpenSSL engine produced the correct result');
         } else {
             self::markTestSkipped('Unable to initialize OpenSSL engine');
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('engineVectors')]
-    public function testVectors($engine, $key, $keyLen, $plaintext, $ciphertext): void
+    #[DataProvider('engineVectors')]
+    public function testVectors(string $engine, string $key, int $keyLen, string $plaintext, string $ciphertext): void
     {
         $rc2 = new RC2('cbc');
         $rc2->disablePadding();
@@ -116,9 +127,9 @@ class RC2Test extends PhpseclibTestCase
         $rc2->setPreferredEngine($engine);
 
         $result = bin2hex($rc2->encrypt(pack('H*', $plaintext)));
-        $this->assertEquals($result, $ciphertext, "Failed asserting that $plaintext yielded expected output in $engine engine");
+        $this->assertSame($result, $ciphertext, "Failed asserting that $plaintext yielded expected output in $engine engine");
 
         $result = bin2hex($rc2->decrypt(pack('H*', $ciphertext)));
-        $this->assertEquals($result, $plaintext, "Failed asserting that decrypted result yielded $plaintext as a result in $engine engine");
+        $this->assertSame($result, $plaintext, "Failed asserting that decrypted result yielded $plaintext as a result in $engine engine");
     }
 }

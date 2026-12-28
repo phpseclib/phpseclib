@@ -13,7 +13,7 @@ namespace phpseclib4\Tests\Unit\Math\BigInteger;
 use phpseclib4\Exception\BadConfigurationException;
 use phpseclib4\Math\BigInteger\Engines\PHP64;
 
-class PHP64OpenSSLTest extends TestCase
+final class PHP64OpenSSLTest extends TestCase
 {
     public static function setUpBeforeClass(): void
     {
@@ -28,7 +28,7 @@ class PHP64OpenSSLTest extends TestCase
         }
     }
 
-    public function getInstance($x = 0, $base = 10): PHP64
+    public function getInstance(int|string $x = 0, int $base = 10): PHP64
     {
         return new PHP64($x, $base);
     }

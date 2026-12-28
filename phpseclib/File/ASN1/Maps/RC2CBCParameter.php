@@ -18,8 +18,6 @@ namespace phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1;
 
 /**
- * RC2CBCParameter
- *
  * from https://tools.ietf.org/html/rfc2898#appendix-A.3
  *
  * @author  Jim Wigginton <terrafrost@php.net>

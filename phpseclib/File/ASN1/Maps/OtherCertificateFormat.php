@@ -18,8 +18,6 @@ namespace phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1;
 
 /**
- * OtherCertificateFormat
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 abstract class OtherCertificateFormat

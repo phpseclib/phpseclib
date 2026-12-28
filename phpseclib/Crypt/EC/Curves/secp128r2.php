@@ -20,6 +20,8 @@ use phpseclib4\Math\BigInteger;
 
 class secp128r2 extends Prime
 {
+    public const PARAMS_SHA1 = 'ebde7ff09f9c5e99c137247b71239f00e7031a28';
+
     public function __construct()
     {
         // same as secp128r1

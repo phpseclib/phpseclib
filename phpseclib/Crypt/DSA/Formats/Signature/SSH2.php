@@ -21,6 +21,10 @@ use phpseclib4\Common\Functions\Strings;
 use phpseclib4\Exception\{LengthException, UnexpectedValueException};
 use phpseclib4\Math\BigInteger;
 
+use function str_pad;
+use function strlen;
+use function substr;
+
 /**
  * SSH2 Signature Handler
  *
@@ -30,12 +34,14 @@ abstract class SSH2
 {
     /**
      * Loads a signature
+     *
+     * @return array{r: BigInteger, s: BigInteger}
      */
     public static function load(string $sig): array
     {
         $result = Strings::unpackSSH2('ss', $sig);
         [$type, $blob] = $result;
-        if ($type != 'ssh-dss' || strlen($blob) != 40) {
+        if ($type != 'ssh-dss' || strlen($blob) !== 40) {
             throw new UnexpectedValueException('Both R and S must be less than or equal to 20 bytes in length');
         }
 

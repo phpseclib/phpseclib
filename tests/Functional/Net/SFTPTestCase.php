@@ -13,13 +13,15 @@ namespace phpseclib4\Tests\Functional\Net;
 use phpseclib4\Net\SFTP;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
 
+use function uniqid;
+
 /**
  * This class provides each test method with a new and empty $this->scratchDir.
  */
 abstract class SFTPTestCase extends PhpseclibFunctionalTestCase
 {
     protected ?SFTP $sftp = null;
-    protected $scratchDir;
+    protected string $scratchDir;
 
     public function setUp(): void
     {
@@ -37,7 +39,7 @@ abstract class SFTPTestCase extends PhpseclibFunctionalTestCase
 
     public function tearDown(): void
     {
-        if ($this->sftp) {
+        if ($this->sftp !== null) {
             $this->sftp->chdir($this->getEnv('SSH_HOME'));
             $this->sftp->delete($this->scratchDir);
         }

@@ -17,7 +17,12 @@ use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Exception\BadConfigurationException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
-class SignatureTest extends PhpseclibTestCase
+use function chr;
+use function ord;
+use function pack;
+use function substr;
+
+final class SignatureTest extends PhpseclibTestCase
 {
     public function testPKCSSignature(): void
     {
@@ -144,7 +149,7 @@ kBniZHdFBAZBTE14YJUBkw==
         $dsa = $dsa
             ->withHash('sha1')
             ->withSignatureFormat('SSH2');
-        $this->assertEquals('SSH2', $dsa->getSignatureFormat());
+        $this->assertSame('SSH2', $dsa->getSignatureFormat());
         $message = pack('H*', '8bfc69a222c12ddf6bc6bf33c9cadc106af04feb');
         $signature = pack('H*', '000000077373682d64737300000028a7a2e55dc43e5e6145aa94daa0552ea479d1139d6d6ba50650b489e24e976593e73f76557813d6bc');
 
@@ -158,5 +163,47 @@ kBniZHdFBAZBTE14YJUBkw==
         }
         // reset
         DSA::forceEngine();
+    }
+
+    public function testNonDERSignaturesAreRejected(): void
+    {
+        $dsa = PublicKeyLoader::load('-----BEGIN DSA PRIVATE KEY-----
+MIIBvAIBAAKBgQDsGAHAM16bsPlwl7jaec4QMynYa0YLiLiOZC4mvH4UW/tRJxTz
+aV7eH1EtnP9D9J78x/07wKYs8zJEWCXmuq0UluQfjA47+pb68b/ucQTNeZHboNN9
+5oEi+8BCSK0y8G3uf3Y89qHvqa9Si6rP374MinEMrbVFm+UpsGflFcd83wIVALtJ
+ANi+lYG7xMKQ/bE4+bS8gemNAoGBAORowvirD7AB9x2SpdiME41+O4jVR8rs6+GX
+Ml3Hif6Yt1kem0CeraX9SNoyBNAzjD5TVMGIdGlgRr6GNreHeXMGWlvdDkvCACER
+ZEEtMsKZicm+yl6kR8AGHTCA/PBltHfyrFQd4n9I//UDqI4RjqzvpCXGQcVEsSDY
+CCBGBQJRAoGBALnHTAZlpoLJZuSBVtnMuRM3cSX43IkE9w9FveDV1jX5mmfK7yBV
+pQFV8eVJfk91ERQ4Dn6ePLUv2dRIt4a0S0qHqadgzyoFyqkmmUi1kNLyixtRqh+m
+2gXx0t63HEpZDbEPppdpnlppZquVQh7TyrKSXW9MTzUkQjFI9UY7kZeKAhQXiJgI
+kBniZHdFBAZBTE14YJUBkw==
+-----END DSA PRIVATE KEY-----');
+        $this->assertInstanceOf(PrivateKey::class, $dsa);
+        $dsa = $dsa->withSignatureFormat('ASN1');
+        $public = $dsa->getPublicKey();
+        $sig = $dsa->sign('zzz');
+        $this->assertTrue($public->verify('zzz', $sig));
+        foreach (self::nonDERVariants($sig) as $name => $variant) {
+            $this->assertFalse($public->verify('zzz', $variant), $name);
+        }
+    }
+
+    /**
+     * Returns non-DER encodings of an ASN1 signature that BER decoders accept
+     *
+     * @return array<string, string>
+     */
+    private static function nonDERVariants(string $sig): array
+    {
+        // short form lengths are assumed
+        $rLength = ord($sig[3]);
+        $r = substr($sig, 4, $rLength);
+        $rest = substr($sig, 4 + $rLength);
+        return [
+            'long form length' => "\x30\x81" . substr($sig, 1),
+            'extra leading zero' => "\x30" . chr(ord($sig[1]) + 1) . "\x02" . chr($rLength + 1) . "\0" . $r . $rest,
+            'trailing data' => $sig . "\0",
+        ];
     }
 }

@@ -15,6 +15,17 @@ declare(strict_types=1);
 
 namespace phpseclib4\Math\BigInteger\Engines;
 
+use function array_pop;
+use function count;
+use function end;
+use function floor;
+use function fmod;
+use function reset;
+use function str_pad;
+use function strlen;
+use function substr;
+use function unpack;
+
 /**
  * Pure-PHP 32-bit Engine.
  *
@@ -50,7 +61,7 @@ class PHP32 extends PHP
      */
     protected function initialize(int $base): void
     {
-        if ($base != 256 && $base != -256) {
+        if ($base !== 256 && $base !== -256) {
             parent::initialize($base);
             return;
         }
@@ -66,12 +77,12 @@ class PHP32 extends PHP
         while (true) {
             $i -= 4;
             if ($i < 0) {
-                if ($i == -4) {
+                if ($i === -4) {
                     break;
                 }
                 $val = substr($val, 0, 4 + $i);
                 $val = str_pad($val, 4, "\0", STR_PAD_LEFT);
-                if ($val == "\0\0\0\0") {
+                if ($val === "\0\0\0\0") {
                     break;
                 }
                 $i = 0;
@@ -84,7 +95,7 @@ class PHP32 extends PHP
             if ($step) {
                 $digit = (int) floor($digit / 2 ** (2 * $step));
             }
-            if ($step != 3) {
+            if ($step !== 3) {
                 $digit = (int) fmod($digit, static::BASE_FULL);
                 $i++;
             }
@@ -238,7 +249,7 @@ class PHP32 extends PHP
      */
     public function equals(PHP32 $x): bool
     {
-        return $this->value === $x->value && $this->is_negative == $x->is_negative;
+        return $this->value === $x->value && $this->is_negative === $x->is_negative;
     }
 
     /**
