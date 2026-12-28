@@ -396,9 +396,6 @@ class Salsa20 extends StreamCipher
         return $r1 | $r2;
     }
 
-    /**
-     * The quarterround function
-     */
     protected static function quarterRound(int &$a, int &$b, int &$c, int &$d): void
     {
         $b ^= self::leftRotate($a + $d, 7);
@@ -407,9 +404,6 @@ class Salsa20 extends StreamCipher
         $a ^= self::leftRotate($d + $c, 18);
     }
 
-    /**
-     * The doubleround function
-     */
     protected static function doubleRound(int &$x0, int &$x1, int &$x2, int &$x3, int &$x4, int &$x5, int &$x6, int &$x7, int &$x8, int &$x9, int &$x10, int &$x11, int &$x12, int &$x13, int &$x14, int &$x15): void
     {
         // columnRound

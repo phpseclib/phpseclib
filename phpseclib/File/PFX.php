@@ -258,8 +258,6 @@ class PFX implements \ArrayAccess, \Countable, \Iterator, \Stringable
     }
 
     /**
-     * Verifies the MAC
-     *
      * The MAC is the only thing that protects the integrity of unencrypted bags and it's also the only way to tell if
      * the password is correct when the bags aren't encrypted
      *

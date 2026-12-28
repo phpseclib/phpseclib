@@ -17,8 +17,6 @@ use phpseclib4\File\Common\Signable;
 use phpseclib4\Math\BigInteger;
 
 /**
- * PrivateKey interface
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 interface PrivateKey

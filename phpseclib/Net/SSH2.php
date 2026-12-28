@@ -3351,8 +3351,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Gets Binary Packets
-     *
      * Messages that are handled by filter() (eg. SSH_MSG_IGNORE) are skipped and the next packet is read in their place.
      * That's done in a loop, instead of by having filter() call get_binary_packet() again, so that a server can't use a flood of
      * them to make the call stack, and the memory it uses, grow until PHP runs out.
@@ -4147,8 +4145,6 @@ class SSH2 implements \Stringable
     }
 
     /**
-     * Sends Binary Packets
-     *
      * See '6. Binary Packet Protocol' of rfc4253 for more info.
      *
      * @see self::_get_binary_packet()

@@ -2232,8 +2232,6 @@ class X509 implements \ArrayAccess, \Countable, \Iterator, Signable, \Stringable
     }
 
     /**
-     * Fetches a URL
-     *
      * The host is resolved once and the connection is pinned to that IP. A fetch
      * callback registered via setURLFetchCallback() judges the resolved IP and must
      * approve it for the fetch to proceed; with no callback registered, no fetch

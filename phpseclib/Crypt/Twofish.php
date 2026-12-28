@@ -376,8 +376,6 @@ class Twofish extends BlockCipher
     }
 
     /**
-     * Rijndael supports five different key lengths
-     *
      * @throws LengthException if the key length isn't supported
      * @see self::setKeyLength()
      */

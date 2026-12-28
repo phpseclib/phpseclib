@@ -16,8 +16,6 @@ namespace phpseclib4\Crypt\Common;
 use phpseclib4\Math\BigInteger;
 
 /**
- * PublicKey interface
- *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
 interface PublicKey
