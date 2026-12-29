@@ -84,6 +84,19 @@ abstract class Strings
     }
 
     /**
+     * String Read
+     *
+     * Does what shift() does without copying the rest of the string: $string is left as it is and $offset is moved
+     * past what was read.
+     */
+    private static function read(string $string, int &$offset, int $length = 1): string
+    {
+        $substr = substr($string, $offset, $length);
+        $offset += strlen($substr);
+        return $substr;
+    }
+
+    /**
      * String Pop
      *
      * Inspired by array_pop
@@ -114,13 +127,34 @@ abstract class Strings
      */
     public static function unpackSSH2(string $format, string &$data): array
     {
+        $offset = 0;
+        try {
+            return self::unpackSSH2At($format, $data, $offset);
+        } finally {
+            $data = substr($data, $offset);
+        }
+    }
+
+    /**
+     * Parse SSH2-style string from an offset
+     *
+     * Does what unpackSSH2() does without copying the rest of $data for every field: $data is left as it is and
+     * $offset is moved past what was parsed.
+     *
+     * This is only really intended for replies to SSH_FXP_READDIR, which can be much longer than any other SFTP packet
+     * and thus risk taking up much more memory.
+     *
+     * @return ($format is 'N' ? array{int} : ($format is 'CN' ? array{int, int} : list<int|float|bool|string|BigInteger|list<string>>))
+     */
+    public static function unpackSSH2At(string $format, string $data, int &$offset): array
+    {
         $format = self::formatPack($format);
         $result = [];
         for ($i = 0; $i < strlen($format); $i++) {
             switch ($format[$i]) {
                 case 'C':
                 case 'b':
-                    if (!strlen($data)) {
+                    if (strlen($data) - $offset < 1) {
                         throw new UnexpectedValueException('At least one byte needs to be present for successful C / b decodes');
                     }
                     break;
@@ -128,12 +162,12 @@ abstract class Strings
                 case 'i':
                 case 's':
                 case 'L':
-                    if (strlen($data) < 4) {
+                    if (strlen($data) - $offset < 4) {
                         throw new UnexpectedValueException('At least four byte needs to be present for successful N / i / s / L decodes');
                     }
                     break;
                 case 'Q':
-                    if (strlen($data) < 8) {
+                    if (strlen($data) - $offset < 8) {
                         throw new UnexpectedValueException('At least eight byte needs to be present for successful N / i / s / L decodes');
                     }
                     break;
@@ -142,13 +176,13 @@ abstract class Strings
             }
             switch ($format[$i]) {
                 case 'C':
-                    $result[] = ord(self::shift($data));
+                    $result[] = ord(self::read($data, $offset));
                     continue 2;
                 case 'b':
-                    $result[] = ord(self::shift($data)) !== 0;
+                    $result[] = ord(self::read($data, $offset)) !== 0;
                     continue 2;
                 case 'N':
-                    [, $temp] = unpack('N', self::shift($data, 4));
+                    [, $temp] = unpack('N', self::read($data, $offset, 4));
                     $result[] = $temp;
                     continue 2;
                 case 'Q':
@@ -157,17 +191,19 @@ abstract class Strings
                     // 64-bit floats can be used to get larger numbers then 32-bit signed ints would allow
                     // for. sure, you're not gonna get the full precision of 64-bit numbers but just because
                     // you need > 32-bit precision doesn't mean you need the full 64-bit precision
-                    ['upper' => $upper, 'lower' => $lower] = unpack('Nupper/Nlower', self::shift($data, 8));
+                    ['upper' => $upper, 'lower' => $lower] = unpack('Nupper/Nlower', self::read($data, $offset, 8));
                     $temp = $upper ? 4294967296 * $upper : 0;
                     $temp += $lower < 0 ? ($lower & 0x7FFFFFFFF) + 0x80000000 : $lower;
                     $result[] = $temp;
                     continue 2;
             }
-            [, $length] = unpack('N', self::shift($data, 4));
-            if (strlen($data) < $length) {
-                throw new UnexpectedValueException("$length bytes needed; " . strlen($data) . ' bytes available');
+            [, $length] = unpack('N', self::read($data, $offset, 4));
+            if (strlen($data) - $offset < $length) {
+                throw new UnexpectedValueException(
+                    "$length bytes needed; " . (strlen($data) - $offset) . ' bytes available'
+                );
             }
-            $temp = self::shift($data, $length);
+            $temp = self::read($data, $offset, $length);
             switch ($format[$i]) {
                 case 'i':
                     $result[] = new BigInteger($temp, -256);
