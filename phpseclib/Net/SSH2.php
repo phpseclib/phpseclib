@@ -2658,7 +2658,7 @@ class SSH2 implements \Stringable
 
         $this->open_channel(self::CHANNEL_EXEC);
 
-        if ($this->request_pty === true) {
+        if ($this->request_pty) {
             $terminal_modes = pack('C', TerminalMode::TTY_OP_END);
             $packet = Strings::packSSH2(
                 'CNsCsN4s',
@@ -2728,7 +2728,7 @@ class SSH2 implements \Stringable
 
         $this->initExec($command);
 
-        if ($this->request_pty === true) {
+        if ($this->request_pty) {
             $this->channel_id_last_interactive = self::CHANNEL_EXEC;
             return null;
         }
@@ -5251,9 +5251,6 @@ class SSH2 implements \Stringable
      */
     public function getExitStatus(): ?int
     {
-        if ($this->exit_status === null) {
-            return null;
-        }
         return $this->exit_status;
     }
 

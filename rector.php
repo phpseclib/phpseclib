@@ -9,6 +9,7 @@ use Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector;
 use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
 use Rector\CodeQuality\Rector\FunctionLike\SimplifyUselessVariableRector;
 use Rector\CodeQuality\Rector\Identical\SimplifyArraySearchRector;
+use Rector\CodeQuality\Rector\Identical\SimplifyBoolIdenticalTrueRector;
 use Rector\CodeQuality\Rector\Identical\StrlenZeroToIdenticalEmptyStringRector;
 use Rector\CodeQuality\Rector\If_\SimplifyIfReturnBoolRector;
 use Rector\CodeQuality\Rector\Isset_\IssetOnPropertyObjectToPropertyExistsRector;
@@ -25,7 +26,9 @@ use Rector\DeadCode\Rector\Cast\RecastingRemovalRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessParamTagRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessReturnTagRector;
 use Rector\DeadCode\Rector\Property\RemoveUselessVarTagRector;
+use Rector\DeadCode\Rector\Stmt\RemoveConditionExactReturnRector;
 use Rector\DeadCode\Rector\Switch_\RemoveDuplicatedCaseInSwitchRector;
+use Rector\DeadCode\Rector\Ternary\TernaryToBooleanOrFalseToBooleanAndRector;
 use Rector\Php70\Rector\MethodCall\ThisCallOnStaticMethodToStaticCallRector;
 use Rector\Php70\Rector\StmtsAwareInterface\IfIssetToCoalescingRector;
 use Rector\Php70\Rector\Variable\WrapVariableVariableNameInCurlyBracesRector;
@@ -33,6 +36,7 @@ use Rector\Php71\Rector\List_\ListToArrayDestructRector;
 use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
 use Rector\Php74\Rector\If_\IfToNullCoalescingAssignRector;
 use Rector\Php80\Rector\Catch_\RemoveUnusedVariableInCatchRector;
+use Rector\Php80\Rector\Class_\StringableForToStringRector;
 use Rector\Php80\Rector\FuncCall\ClassOnObjectRector;
 use Rector\Php80\Rector\Identical\StrStartsWithRector;
 use Rector\Php80\Rector\Switch_\ChangeSwitchToMatchRector;
@@ -47,6 +51,7 @@ use Rector\TypeDeclaration\Rector\FunctionLike\AddClosureParamTypeForArrayMapRec
 use Rector\TypeDeclaration\Rector\Property\TypedPropertyFromAssignsRector;
 use Rector\TypeDeclarationDocblocks\Rector\ClassMethod\AddReturnDocblockForCommonObjectDenominatorRector;
 use Rector\TypeDeclarationDocblocks\Rector\ClassMethod\DocblockGetterReturnArrayFromPropertyDocblockVarRector;
+use Rector\TypeDeclarationDocblocks\Rector\ClassMethod\DocblockReturnArrayFromDirectArrayInstanceRector;
 use Rector\TypeDeclarationDocblocks\Rector\Property\MergePhpstanDocTagIntoNativeRector;
 
 return RectorConfig::configure()
@@ -63,6 +68,7 @@ return RectorConfig::configure()
         UseIdenticalOverEqualWithSameTypeRector::class,
         SimplifyUselessVariableRector::class,
         SimplifyArraySearchRector::class,
+        SimplifyBoolIdenticalTrueRector::class,
         StrlenZeroToIdenticalEmptyStringRector::class,
         SimplifyIfReturnBoolRector::class,
         IssetOnPropertyObjectToPropertyExistsRector::class,
@@ -78,7 +84,9 @@ return RectorConfig::configure()
         RemoveUselessParamTagRector::class,
         RemoveUselessReturnTagRector::class,
         RemoveUselessVarTagRector::class,
+        RemoveConditionExactReturnRector::class,
         RemoveDuplicatedCaseInSwitchRector::class,
+        TernaryToBooleanOrFalseToBooleanAndRector::class,
         ThisCallOnStaticMethodToStaticCallRector::class,
         IfIssetToCoalescingRector::class,
         WrapVariableVariableNameInCurlyBracesRector::class,
@@ -86,6 +94,7 @@ return RectorConfig::configure()
         ClosureToArrowFunctionRector::class,
         IfToNullCoalescingAssignRector::class,
         RemoveUnusedVariableInCatchRector::class,
+        StringableForToStringRector::class,
         ClassOnObjectRector::class,
         StrStartsWithRector::class,
         ChangeSwitchToMatchRector::class,
@@ -100,6 +109,7 @@ return RectorConfig::configure()
         TypedPropertyFromAssignsRector::class,
         AddReturnDocblockForCommonObjectDenominatorRector::class,
         DocblockGetterReturnArrayFromPropertyDocblockVarRector::class,
+        DocblockReturnArrayFromDirectArrayInstanceRector::class,
         MergePhpstanDocTagIntoNativeRector::class,
     ])
     ->withSkip([

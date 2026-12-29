@@ -441,6 +441,8 @@ abstract class AsymmetricKey implements \Stringable
 
     /**
      * __debugInfo() magic method
+     *
+     * @return array{value: string}
      */
     public function __debugInfo(): array
     {
