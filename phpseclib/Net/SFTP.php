@@ -327,10 +327,12 @@ class SFTP extends SSH2
     /**
      * Arbitrary Length Packets Flag
      *
-     * Determines whether or not packets of any length should be allowed,
-     * in cases where the server chooses the packet length (such as
-     * directory listings). By default, packets are only allowed to be
-     * 256 * 1024 bytes (SFTP_MAX_MSG_LENGTH from OpenSSH's sftp-common.h)
+     * Determines whether or not packets of any length should be allowed.
+     * By default, packets are only allowed to be 256 * 1024 bytes
+     * (SFTP_MAX_MSG_LENGTH from OpenSSH's sftp-common.h), except for
+     * SSH_FXP_NAME packets, which directory listings are sent in, since
+     * the server chooses how long those are. They are allowed to be
+     * 16 * 1024 * 1024 bytes (SFTP_READDIR_MAXLEN from libssh2)
      *
      * @see self::enableArbitraryLengthPackets()
      * @see self::_get_sftp_packet()
@@ -3541,8 +3543,8 @@ class SFTP extends SSH2
 
         $start = microtime(true);
 
-        // SFTP packet length
-        while (strlen($this->packet_buffer) < 4) {
+        // SFTP packet length, and the packet type, which decides how long the packet may be
+        while (strlen($this->packet_buffer) < 5) {
             $temp = $this->get_channel_packet(self::CHANNEL, true);
             if ($temp === true) {
                 if (!isset($this->channel_status[self::CHANNEL]) || $this->channel_status[self::CHANNEL] === NET_SSH2_MSG_CHANNEL_CLOSE) {
@@ -3565,8 +3567,12 @@ class SFTP extends SSH2
         $tempLength = $length;
         $tempLength -= strlen($this->packet_buffer) - 4;
 
-        // 256 * 1024 is what SFTP_MAX_MSG_LENGTH is set to in OpenSSH's sftp-common.h
-        if (!$this->allow_arbitrary_length_packets && !$this->use_request_id && $tempLength > 256 * 1024) {
+        // 256 * 1024 is what SFTP_MAX_MSG_LENGTH is set to in OpenSSH's sftp-common.h and 16 * 1024 * 1024 is what
+        // SFTP_READDIR_MAXLEN is set to in libssh2
+        $max_length = ord($this->packet_buffer[4]) == NET_SFTP_NAME ? 16 * 1024 * 1024 : 256 * 1024;
+        if (!$this->allow_arbitrary_length_packets && $length > $max_length) {
+            // the rest of the packet can't be skipped without reading it
+            $this->disconnect_helper(NET_SSH2_DISCONNECT_PROTOCOL_ERROR);
             throw new \RuntimeException('Invalid Size');
         }
 

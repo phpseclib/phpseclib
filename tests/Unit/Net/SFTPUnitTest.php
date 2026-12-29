@@ -92,6 +92,107 @@ class SFTPUnitTest extends PhpseclibTestCase
         );
     }
 
+    public function testGetStopsAtPacketThatIsTooLong()
+    {
+        self::requireInternals(SFTP::class);
+
+        $sftp = new ChannelSFTP();
+        // the reply to the first request says it has 1 GiB of data. what follows is the start of that data
+        $sftp->replies = [pack('NCN2', 0x40000009, NET_SFTP_DATA, 0, 0x40000000), 'a', 'a'];
+
+        try {
+            $sftp->get('file.txt');
+        } catch (\RuntimeException $e) {
+        }
+        $this->assertTrue(isset($e), 'Failed asserting that get() rejected the packet');
+        $this->assertSame('Invalid Size', $e->getMessage());
+        $this->assertCount(2, $sftp->responses, 'Failed asserting that get() does not read the rest of the packet');
+
+        $this->assertFalse($sftp->stat('file.txt'));
+        $this->assertCount(2, $sftp->responses, 'Failed asserting that the rest of the packet is not read as a reply');
+    }
+
+    public function testRawlistWithLongPacket()
+    {
+        self::requireInternals(SFTP::class);
+
+        $sftp = new ChannelSFTP();
+        $sftp->disableStatCache();
+        // one file, whose longname makes the packet longer than any other packet may be, then SSH_FX_EOF with an
+        // empty error message and language tag, then the same with SSH_FX_OK as the reply to CLOSE
+        $longname = str_repeat('a', 512 * 1024);
+        $sftp->replies = [
+            pack('NCN2', strlen($longname) + 29, NET_SFTP_NAME, 1, 1) .
+                Strings::packSSH2('ssN', 'file.txt', $longname, 0),
+            pack('NCN4', 17, NET_SFTP_STATUS, 1, NET_SFTP_STATUS_EOF, 0, 0),
+            pack('NCN4', 17, NET_SFTP_STATUS, 1, NET_SFTP_STATUS_OK, 0, 0),
+        ];
+
+        $this->assertSame(['file.txt'], array_keys($sftp->rawlist('.')));
+    }
+
+    public function testLongPacketThatIsNotDirectoryListing()
+    {
+        self::requireInternals(SFTP::class);
+
+        $sftp = new ChannelSFTP();
+        // a reply to READDIR that is too long and isn't SSH_FXP_NAME. the length arrives before the type does
+        $sftp->replies = [pack('N', 256 * 1024 + 1), pack('CN', NET_SFTP_STATUS, 1)];
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Invalid Size');
+        $sftp->rawlist('.');
+    }
+
+    public function testRawlistWithPacketThatIsTooLong()
+    {
+        self::requireInternals(SFTP::class);
+
+        $sftp = new ChannelSFTP();
+        // a directory listing of 16 MiB is read, which here ends with there being no more of it
+        $sftp->replies = [pack('N', 0x1000000), pack('CN', NET_SFTP_NAME, 1)];
+
+        try {
+            $sftp->rawlist('.');
+        } catch (\UnexpectedValueException $e) {
+        }
+        $this->assertSame(1, $sftp->timeouts, 'Failed asserting that rawlist() went on reading the packet');
+
+        $sftp = new ChannelSFTP();
+        $sftp->replies = [pack('NCN', 0x1000001, NET_SFTP_NAME, 1)];
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Invalid Size');
+        $sftp->rawlist('.');
+    }
+
+    public function testArbitraryLengthPackets()
+    {
+        self::requireInternals(SFTP::class);
+
+        $sftp = new ChannelSFTP();
+        $sftp->enableArbitraryLengthPackets();
+        $message = str_repeat('a', 512 * 1024);
+        $sftp->replies = [
+            pack('NCN2', strlen($message) + 17, NET_SFTP_STATUS, 1, NET_SFTP_STATUS_FAILURE) .
+                Strings::packSSH2('ss', $message, ''),
+        ];
+
+        $this->assertFalse($sftp->readlink('link'));
+        $this->assertSame('NET_SFTP_STATUS_FAILURE: ' . $message, $sftp->getLastSFTPError());
+
+        $sftp = new ChannelSFTP();
+        $sftp->enableArbitraryLengthPackets();
+        // a directory listing that says it's 1 GiB long is read, which here ends with there being no more of it
+        $sftp->replies = [pack('NCN', 0x40000000, NET_SFTP_NAME, 1)];
+
+        try {
+            $sftp->rawlist('.');
+        } catch (\UnexpectedValueException $e) {
+        }
+        $this->assertSame(1, $sftp->timeouts, 'Failed asserting that rawlist() went on reading the packet');
+    }
+
     public function testGetWithShortReads()
     {
         self::requireInternals(SFTP::class);
@@ -514,13 +615,13 @@ class FakeSFTP extends SFTP
 }
 
 /**
- * Answers SFTP requests on the SSH channel from memory instead of a server. OPEN gets a handle, and the first READ gets
- * everything in $replies. Once nothing is left to read, reading times out.
+ * Answers SFTP requests on the SSH channel from memory instead of a server. OPEN and OPENDIR get a handle, and the
+ * first READ or READDIR gets everything in $replies. Once nothing is left to read, reading times out.
  */
 class ChannelSFTP extends SFTP
 {
     /**
-     * SFTP packets that are sent in reply to the first READ
+     * SFTP packets that are sent in reply to the first READ or READDIR
      *
      * @var string[]
      */
@@ -566,7 +667,7 @@ class ChannelSFTP extends SFTP
     {
         // with request ids, an SFTP packet is its length, its type, its request id and its payload
         $type = ord($data[4]);
-        if ($type == NET_SFTP_OPEN) {
+        if ($type == NET_SFTP_OPEN || $type == NET_SFTP_OPENDIR) {
             $this->responses[] = pack('NCN2a*', 15, NET_SFTP_HANDLE, 1, 6, 'handle');
             return;
         }
