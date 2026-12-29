@@ -24,10 +24,7 @@ trait ConstantUtilityTrait
             $constantNameToValueMap = $reflectionClass->getConstants();
             self::$valueToConstantNameMap = array_flip($constantNameToValueMap);
         }
-        if (isset(self::$valueToConstantNameMap[$value])) {
-            return self::$valueToConstantNameMap[$value];
-        }
-        return null;
+        return self::$valueToConstantNameMap[$value] ?? null;
     }
 
     public static function getConstantNameByValue(string|int $value): string

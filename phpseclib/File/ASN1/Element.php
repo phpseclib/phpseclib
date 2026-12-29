@@ -43,6 +43,9 @@ class Element implements \Stringable
     {
     }
 
+    /**
+     * @return array{value: string}
+     */
     public function __debugInfo(): array
     {
         return ['value' => bin2hex($this->value)];

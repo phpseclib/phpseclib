@@ -41,10 +41,10 @@ use function unlink;
 
 final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
 {
-    protected static string $scratchDir;
-    protected static string $exampleData;
-    protected static int $exampleDataLength;
-    protected static string $buffer;
+    private static string $scratchDir;
+    private static string $exampleData;
+    private static int $exampleDataLength;
+    private static string $buffer;
 
     public static function setUpBeforeClass(): void
     {

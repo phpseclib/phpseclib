@@ -9,7 +9,9 @@ use Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector;
 use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
 use Rector\CodeQuality\Rector\FunctionLike\SimplifyUselessVariableRector;
 use Rector\CodeQuality\Rector\Identical\SimplifyArraySearchRector;
+use Rector\CodeQuality\Rector\Identical\SimplifyBoolIdenticalTrueRector;
 use Rector\CodeQuality\Rector\Identical\StrlenZeroToIdenticalEmptyStringRector;
+use Rector\CodeQuality\Rector\If_\ArrayExplicitBoolCompareRector;
 use Rector\CodeQuality\Rector\If_\SimplifyIfReturnBoolRector;
 use Rector\CodeQuality\Rector\Isset_\IssetOnPropertyObjectToPropertyExistsRector;
 use Rector\CodeQuality\Rector\Switch_\SingularSwitchToIfRector;
@@ -25,17 +27,27 @@ use Rector\DeadCode\Rector\Cast\RecastingRemovalRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessParamTagRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessReturnTagRector;
 use Rector\DeadCode\Rector\Property\RemoveUselessVarTagRector;
+use Rector\DeadCode\Rector\Stmt\RemoveConditionExactReturnRector;
 use Rector\DeadCode\Rector\Switch_\RemoveDuplicatedCaseInSwitchRector;
+use Rector\DeadCode\Rector\Ternary\TernaryToBooleanOrFalseToBooleanAndRector;
 use Rector\Php70\Rector\MethodCall\ThisCallOnStaticMethodToStaticCallRector;
+use Rector\Php70\Rector\StmtsAwareInterface\IfIssetToCoalescingRector;
 use Rector\Php70\Rector\Variable\WrapVariableVariableNameInCurlyBracesRector;
 use Rector\Php71\Rector\List_\ListToArrayDestructRector;
+use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
+use Rector\Php74\Rector\If_\IfToNullCoalescingAssignRector;
 use Rector\Php80\Rector\Catch_\RemoveUnusedVariableInCatchRector;
+use Rector\Php80\Rector\Class_\StringableForToStringRector;
 use Rector\Php80\Rector\FuncCall\ClassOnObjectRector;
 use Rector\Php80\Rector\Identical\StrStartsWithRector;
+use Rector\Php80\Rector\Switch_\ChangeSwitchToMatchRector;
+use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
+use Rector\PHPUnit\CodeQuality\Rector\ClassMethod\DataProviderArrayItemsNewLinedRector;
 use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertEqualsToSameRector;
 use Rector\PHPUnit\CodeQuality\Rector\StmtsAwareInterface\DeclareStrictTypesTestsRector;
 use Rector\Privatization\Rector\Class_\FinalizeTestCaseClassRector;
 use Rector\Privatization\Rector\ClassMethod\PrivatizeFinalClassMethodRector;
+use Rector\Privatization\Rector\Property\PrivatizeFinalClassPropertyRector;
 use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddMethodCallBasedStrictParamTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddReturnDocblockForScalarArrayFromAssignsRector;
@@ -43,6 +55,7 @@ use Rector\TypeDeclaration\Rector\FunctionLike\AddClosureParamTypeForArrayMapRec
 use Rector\TypeDeclaration\Rector\Property\TypedPropertyFromAssignsRector;
 use Rector\TypeDeclarationDocblocks\Rector\ClassMethod\AddReturnDocblockForCommonObjectDenominatorRector;
 use Rector\TypeDeclarationDocblocks\Rector\ClassMethod\DocblockGetterReturnArrayFromPropertyDocblockVarRector;
+use Rector\TypeDeclarationDocblocks\Rector\ClassMethod\DocblockReturnArrayFromDirectArrayInstanceRector;
 use Rector\TypeDeclarationDocblocks\Rector\Property\MergePhpstanDocTagIntoNativeRector;
 
 return RectorConfig::configure()
@@ -59,7 +72,9 @@ return RectorConfig::configure()
         UseIdenticalOverEqualWithSameTypeRector::class,
         SimplifyUselessVariableRector::class,
         SimplifyArraySearchRector::class,
+        SimplifyBoolIdenticalTrueRector::class,
         StrlenZeroToIdenticalEmptyStringRector::class,
+        ArrayExplicitBoolCompareRector::class,
         SimplifyIfReturnBoolRector::class,
         IssetOnPropertyObjectToPropertyExistsRector::class,
         SingularSwitchToIfRector::class,
@@ -74,17 +89,27 @@ return RectorConfig::configure()
         RemoveUselessParamTagRector::class,
         RemoveUselessReturnTagRector::class,
         RemoveUselessVarTagRector::class,
+        RemoveConditionExactReturnRector::class,
         RemoveDuplicatedCaseInSwitchRector::class,
+        TernaryToBooleanOrFalseToBooleanAndRector::class,
         ThisCallOnStaticMethodToStaticCallRector::class,
+        IfIssetToCoalescingRector::class,
         WrapVariableVariableNameInCurlyBracesRector::class,
         ListToArrayDestructRector::class,
+        ClosureToArrowFunctionRector::class,
+        IfToNullCoalescingAssignRector::class,
         RemoveUnusedVariableInCatchRector::class,
+        StringableForToStringRector::class,
         ClassOnObjectRector::class,
         StrStartsWithRector::class,
+        ChangeSwitchToMatchRector::class,
+        PreferPHPUnitThisCallRector::class,
+        DataProviderArrayItemsNewLinedRector::class,
         AssertEqualsToSameRector::class,
         DeclareStrictTypesTestsRector::class,
         FinalizeTestCaseClassRector::class,
         PrivatizeFinalClassMethodRector::class,
+        PrivatizeFinalClassPropertyRector::class,
         AddArrowFunctionReturnTypeRector::class,
         AddMethodCallBasedStrictParamTypeRector::class,
         AddReturnDocblockForScalarArrayFromAssignsRector::class,
@@ -92,6 +117,7 @@ return RectorConfig::configure()
         TypedPropertyFromAssignsRector::class,
         AddReturnDocblockForCommonObjectDenominatorRector::class,
         DocblockGetterReturnArrayFromPropertyDocblockVarRector::class,
+        DocblockReturnArrayFromDirectArrayInstanceRector::class,
         MergePhpstanDocTagIntoNativeRector::class,
     ])
     ->withSkip([
@@ -139,8 +165,19 @@ return RectorConfig::configure()
             __DIR__ . '/phpseclib/Math/BigInteger/Engines/Engine.php',
             __DIR__ . '/phpseclib/Math/BigInteger/Engines/PHP.php',
         ],
+        // drops the PHPStan ignore
+        IfIssetToCoalescingRector::class => [
+            __DIR__ . '/phpseclib/File/Common/Traits/Extension.php',
+        ],
         // PHPStan reports a repeated assertSame() on the same call as unresolvable type
         AssertEqualsToSameRector::class => [
             __DIR__ . '/tests/Functional/Net/SSH2Test.php',
+        ],
+        // DH, DSA, EC and RSA set these properties on the keys they load
+        PrivatizeFinalClassPropertyRector::class => [
+            __DIR__ . '/phpseclib/Crypt/DH/PrivateKey.php',
+            __DIR__ . '/phpseclib/Crypt/DSA/PrivateKey.php',
+            __DIR__ . '/phpseclib/Crypt/EC/PrivateKey.php',
+            __DIR__ . '/phpseclib/Crypt/RSA/PrivateKey.php',
         ],
     ]);

@@ -598,7 +598,7 @@ abstract class TestCase extends PhpseclibTestCase
         $e = $this->getInstance(str_repeat('1', 1794), 2);
         $x = $this->getInstance(1);
         $n = $this->getInstance(2);
-        self::assertSame('1', $x->powMod($e, $n)->toString());
+        $this->assertSame('1', $x->powMod($e, $n)->toString());
     }
 
     public function testRoot(): void

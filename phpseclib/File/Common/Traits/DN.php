@@ -173,110 +173,81 @@ trait DN
             return $propName;
         }
 
-        switch (strtolower($propName)) {
-            case 'jurisdictionofincorporationcountryname':
-            case 'jurisdictioncountryname':
-            case 'jurisdictionc':
-                return 'jurisdictionOfIncorporationCountryName';
-            case 'jurisdictionofincorporationstateorprovincename':
-            case 'jurisdictionstateorprovincename':
-            case 'jurisdictionst':
-                return 'jurisdictionOfIncorporationStateOrProvinceName';
-            case 'jurisdictionlocalityname':
-            case 'jurisdictionl':
-                return 'jurisdictionLocalityName';
-            case 'id-at-businesscategory':
-            case 'businesscategory':
-                return 'id-at-businessCategory';
-            case 'id-at-countryname':
-            case 'countryname':
-            case 'c':
-                return 'id-at-countryName';
-            case 'id-at-organizationname':
-            case 'organizationname':
-            case 'o':
-                return 'id-at-organizationName';
-            case 'id-at-dnqualifier':
-            case 'dnqualifier':
-                return 'id-at-dnQualifier';
-            case 'id-at-commonname':
-            case 'commonname':
-            case 'cn':
-                return 'id-at-commonName';
-            case 'id-at-stateorprovincename':
-            case 'stateorprovincename':
-            case 'state':
-            case 'province':
-            case 'provincename':
-            case 'st':
-                return 'id-at-stateOrProvinceName';
-            case 'id-at-localityname':
-            case 'localityname':
-            case 'l':
-                return 'id-at-localityName';
-            case 'id-at-emailaddress':
-            case 'id-emailaddress':
-            case 'emailaddress':
-                return 'pkcs-9-at-emailAddress';
-            case 'id-at-serialnumber':
-            case 'serialnumber':
-                return 'id-at-serialNumber';
-            case 'id-at-postalcode':
-            case 'postalcode':
-                return 'id-at-postalCode';
-            case 'id-at-streetaddress':
-            case 'streetaddress':
-                return 'id-at-streetAddress';
-            case 'id-at-name':
-            case 'name':
-                return 'id-at-name';
-            case 'id-at-givenname':
-            case 'givenname':
-            case 'gn':
-                return 'id-at-givenName';
-            case 'id-at-surname':
-            case 'surname':
-            case 'sn':
-                return 'id-at-surname';
-            case 'id-at-initials':
-            case 'initials':
-                return 'id-at-initials';
-            case 'id-at-generationqualifier':
-            case 'generationqualifier':
-                return 'id-at-generationQualifier';
-            case 'id-at-organizationalunitname':
-            case 'organizationalunitname':
-            case 'ou':
-                return 'id-at-organizationalUnitName';
-            case 'id-at-organizationidentifier':
-            case 'organizationidentifier':
-                return 'id-at-organizationIdentifier';
-            case 'id-at-pseudonym':
-            case 'pseudonym':
-                return 'id-at-pseudonym';
-            case 'id-at-title':
-            case 'title':
-                return 'id-at-title';
-            case 'id-at-description':
-            case 'description':
-                return 'id-at-description';
-            case 'id-at-role':
-            case 'role':
-                return 'id-at-role';
-            case 'id-at-uniqueidentifier':
-            case 'uniqueidentifier':
-            case 'x500uniqueidentifier':
-                return 'id-at-uniqueIdentifier';
-            case 'postaladdress':
-            case 'id-at-postaladdress':
-                return 'id-at-postalAddress';
-            case 'dc':
-            case 'domaincomponent':
-            case 'id-domaincomponent':
-                return 'id-domainComponent';
-            default:
-                throw new InvalidArgumentException("$propName is not a supported distinguished name attribute");
-        }
+        return match (strtolower($propName)) {
+            'jurisdictionofincorporationcountryname',
+            'jurisdictioncountryname',
+            'jurisdictionc' => 'jurisdictionOfIncorporationCountryName',
+            'jurisdictionofincorporationstateorprovincename',
+            'jurisdictionstateorprovincename',
+            'jurisdictionst' => 'jurisdictionOfIncorporationStateOrProvinceName',
+            'jurisdictionlocalityname',
+            'jurisdictionl' => 'jurisdictionLocalityName',
+            'id-at-businesscategory',
+            'businesscategory' => 'id-at-businessCategory',
+            'id-at-countryname',
+            'countryname',
+            'c' => 'id-at-countryName',
+            'id-at-organizationname',
+            'organizationname',
+            'o' => 'id-at-organizationName',
+            'id-at-dnqualifier',
+            'dnqualifier' => 'id-at-dnQualifier',
+            'id-at-commonname',
+            'commonname',
+            'cn' => 'id-at-commonName',
+            'id-at-stateorprovincename',
+            'stateorprovincename',
+            'state',
+            'province',
+            'provincename',
+            'st' => 'id-at-stateOrProvinceName',
+            'id-at-localityname',
+            'localityname',
+            'l' => 'id-at-localityName',
+            'id-at-emailaddress',
+            'id-emailaddress',
+            'emailaddress' => 'pkcs-9-at-emailAddress',
+            'id-at-serialnumber',
+            'serialnumber' => 'id-at-serialNumber',
+            'id-at-postalcode',
+            'postalcode' => 'id-at-postalCode',
+            'id-at-streetaddress',
+            'streetaddress' => 'id-at-streetAddress',
+            'id-at-name',
+            'name' => 'id-at-name',
+            'id-at-givenname',
+            'givenname',
+            'gn' => 'id-at-givenName',
+            'id-at-surname',
+            'surname',
+            'sn' => 'id-at-surname',
+            'id-at-initials',
+            'initials' => 'id-at-initials',
+            'id-at-generationqualifier',
+            'generationqualifier' => 'id-at-generationQualifier',
+            'id-at-organizationalunitname',
+            'organizationalunitname',
+            'ou' => 'id-at-organizationalUnitName',
+            'id-at-organizationidentifier',
+            'organizationidentifier' => 'id-at-organizationIdentifier',
+            'id-at-pseudonym',
+            'pseudonym' => 'id-at-pseudonym',
+            'id-at-title',
+            'title' => 'id-at-title',
+            'id-at-description',
+            'description' => 'id-at-description',
+            'id-at-role',
+            'role' => 'id-at-role',
+            'id-at-uniqueidentifier',
+            'uniqueidentifier',
+            'x500uniqueidentifier' => 'id-at-uniqueIdentifier',
+            'postaladdress',
+            'id-at-postaladdress' => 'id-at-postalAddress',
+            'dc',
+            'domaincomponent',
+            'id-domaincomponent' => 'id-domainComponent',
+            default => throw new InvalidArgumentException("$propName is not a supported distinguished name attribute"),
+        };
     }
 
     // if you want to replace a DN prop you should do removeDNProp and then addDNProp
