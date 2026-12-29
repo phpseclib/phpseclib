@@ -16,6 +16,9 @@ final class PHP32Test extends TestCase
 {
     public static function setUpBeforeClass(): void
     {
+        if (!PHP32::isValidEngine()) {
+            self::markTestSkipped('PHP32 engine is not available.');
+        }
         PHP32::setModExpEngine('DefaultEngine');
     }
 
