@@ -39,6 +39,7 @@ use phpseclib4\Crypt\Common\{AsymmetricKey, PublicKey};
 use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Exception\{
     BadConfigurationException,
+    BadMethodCallException,
     ConnectionClosedException,
     ServiceUnavailableException,
     UnexpectedValueException
@@ -128,6 +129,29 @@ class Agent
                 throw new ServiceUnavailableException('Unable to open address');
             }
         }
+    }
+
+    /**
+     * Prevents serialization
+     *
+     * The connection can't be serialized so a serialized Agent would be of no use. Unserializing one could also make
+     * it a link in an object injection (POP) chain
+     *
+     * @return array<mixed>
+     */
+    public function __serialize(): array
+    {
+        throw new BadMethodCallException('Agent objects cannot be serialized');
+    }
+
+    /**
+     * Prevents unserialization
+     *
+     * @param array<mixed> $data
+     */
+    public function __unserialize(array $data): void
+    {
+        throw new BadMethodCallException('Agent objects cannot be unserialized');
     }
 
     /**

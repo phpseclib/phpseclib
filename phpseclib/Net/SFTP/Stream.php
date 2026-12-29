@@ -18,7 +18,10 @@ declare(strict_types=1);
 namespace phpseclib4\Net\SFTP;
 
 use phpseclib4\Crypt\Common\PrivateKey;
-use phpseclib4\Exception\FileSystemException;
+use phpseclib4\Exception\{
+    BadMethodCallException,
+    FileSystemException
+};
 use phpseclib4\Net\{SFTP, SSH2};
 use phpseclib4\Net\SSH2\MessageType as SSH2MessageType;
 
@@ -116,6 +119,29 @@ class Stream
         if (defined('NET_SFTP_STREAM_LOGGING')) {
             echo "__construct()\r\n";
         }
+    }
+
+    /**
+     * Prevents serialization
+     *
+     * The connection can't be serialized so a serialized Stream would be of no use. Unserializing one could also make
+     * it a link in an object injection (POP) chain
+     *
+     * @return array<mixed>
+     */
+    public function __serialize(): array
+    {
+        throw new BadMethodCallException('Stream objects cannot be serialized');
+    }
+
+    /**
+     * Prevents unserialization
+     *
+     * @param array<mixed> $data
+     */
+    public function __unserialize(array $data): void
+    {
+        throw new BadMethodCallException('Stream objects cannot be unserialized');
     }
 
     /**
