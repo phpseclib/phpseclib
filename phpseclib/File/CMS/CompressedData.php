@@ -94,7 +94,13 @@ class CompressedData extends Structure
             throw new UnexpectedValueException('The ContentInfo content should be a constructed type');
         }
         $decoded = ASN1::decodeBER($content->value);
-        $cms['content'] = ASN1::mapConstructed($decoded, Maps\CompressedData::MAP);
+        // content is being replaced with a decoded version of itself so the original encoding is still good
+        ASN1::disableCacheInvalidation();
+        try {
+            $cms['content'] = ASN1::mapConstructed($decoded, Maps\CompressedData::MAP);
+        } finally {
+            ASN1::enableCacheInvalidation();
+        }
         $cms['content']->parent = $cms;
         $cms['content']->key = 'content';
         return $cms;

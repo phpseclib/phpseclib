@@ -112,6 +112,39 @@ final class StructureTest extends PhpseclibTestCase
         $this->assertSame($structure->keys(), array_keys($structure->toArray()));
     }
 
+    /**
+     * @param \Closure(): Structure $create
+     */
+    #[DataProvider('structures')]
+    public function testForeachEnds(\Closure $create, string $firstKey): void
+    {
+        $structure = $create();
+        $keys = [];
+        foreach ($structure as $key => $value) {
+            $keys[] = $key;
+            if (count($keys) > 20) {
+                break;
+            }
+        }
+        $this->assertSame($firstKey, $keys[0]);
+        $this->assertSame($structure->keys(), $keys);
+    }
+
+    public function testLoadedCMSKeepsEncoding(): void
+    {
+        foreach ([new CMS\DigestedData('hello, world!'), new CMS\CompressedData('hello, world!')] as $cms) {
+            $encoded = $cms->toString(['binary' => true]);
+            $cms = CMS::load($encoded);
+            $this->assertTrue($cms->hasEncoded());
+            $this->assertSame($encoded, $cms->getEncoded());
+
+            // changes still need to invalidate the encoding
+            $cms['content']['version'] = 'v3';
+            $this->assertFalse($cms->hasEncoded());
+            $this->assertSame('v3', (string) CMS::load($cms->getEncoded())['content']['version']);
+        }
+    }
+
     public function testHasEncodedAndGetTagAfterChange(): void
     {
         $x509 = X509::load((string) self::createX509(EC::createKey('nistp256')));
