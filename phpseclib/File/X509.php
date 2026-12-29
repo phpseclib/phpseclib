@@ -53,6 +53,7 @@ use phpseclib4\File\Common\Traits\{ASN1Signature, DN, Extension};
 use phpseclib4\Math\BigInteger;
 
 use function array_merge;
+use function array_shift;
 use function array_unique;
 use function array_unshift;
 use function array_values;
@@ -176,6 +177,25 @@ class X509 extends NonExpandableStructure implements Signable
      * @var list<X509>
      */
     private static array $CAs = [];
+
+    /**
+     * Issuers downloaded via the authority info access extension, keyed by URL
+     *
+     * These aren't trust anchors: they're validated again every time they're used, so that expiry,
+     * revocation and the current settings are taken into account, but they needn't be downloaded
+     * or decoded again
+     *
+     * @var array<string, X509>
+     */
+    private static array $fetchedIssuers = [];
+
+    /**
+     * The most issuers that'll be kept in self::$fetchedIssuers
+     *
+     * The URLs come from the certs being validated so without a limit the cache could grow for as long
+     * as the process runs
+     */
+    private const MAX_FETCHED_ISSUERS = 100;
 
     /**
      * Binary key flag
@@ -312,6 +332,7 @@ class X509 extends NonExpandableStructure implements Signable
     public static function clearCAStore(): void
     {
         self::$CAs = [];
+        self::$fetchedIssuers = [];
     }
 
     /**
@@ -1684,13 +1705,8 @@ class X509 extends NonExpandableStructure implements Signable
      * Validate a signature
      *
      * Performs said validation whilst keeping track of how many times validation method is called
-     *
-     * Once an intermediate has been fetched via the authority info access extension the cert is validated
-     * again, with $fetched set, against the CA store that now has the intermediate. If the intermediate
-     * didn't issue the cert it isn't fetched again: that would be the same URL, the same intermediate and
-     * a fresh timeout every time, for as long as the server kept sending it.
      */
-    private function validateSignatureCountable(bool $caonly, int $count, bool $fetched = false): bool
+    private function validateSignatureCountable(bool $caonly, int $count): bool
     {
         if ($count === self::$recur_limit) {
             return false;
@@ -1705,16 +1721,18 @@ class X509 extends NonExpandableStructure implements Signable
             }
         }
 
+        if (!isset($signingCert) && !$caonly) {
+            try {
+                $this->testForSelfSigned();
+                $signingCert = $this;
+            } catch (BadMethodCallException) {
+            }
+        }
+
         if (!isset($signingCert)) {
-            if ($caonly) {
-                return !$fetched && $this->testForIntermediate(true, $count) && $this->validateSignatureCountable(true, $count, true);
-            } else {
-                try {
-                    $this->testForSelfSigned();
-                    $signingCert = $this;
-                } catch (BadMethodCallException) {
-                    return !$fetched && $this->testForIntermediate(true, $count) && $this->validateSignatureCountable(true, $count, true);
-                }
+            $signingCert = $this->testForIntermediate($count);
+            if (!isset($signingCert)) {
+                return false;
             }
         }
 
@@ -1739,15 +1757,17 @@ class X509 extends NonExpandableStructure implements Signable
     }
 
     /**
-     * Validates an intermediate cert as identified via authority info access extension
+     * Gets the issuer identified via the authority info access extension
      *
      * See https://tools.ietf.org/html/rfc4325 for more info
+     *
+     * Returns the issuer if it issued this cert and validates against the CA store and null otherwise
      */
-    private function testForIntermediate(bool $caonly, int $count): bool
+    private function testForIntermediate(int $count): ?self
     {
         $opts = $this->getExtension('id-pe-authorityInfoAccess');
         if (!isset($opts) || !$opts['extnValue'] instanceof Constructed) {
-            return false;
+            return null;
         }
         foreach ($opts['extnValue'] as $opt) {
             if ($opt['accessMethod'] == 'id-ad-caIssuers') {
@@ -1762,7 +1782,17 @@ class X509 extends NonExpandableStructure implements Signable
         }
 
         if (!isset($url)) {
-            return false;
+            return null;
+        }
+
+        // a previously downloaded issuer is validated again; if it no longer validates (eg. it's expired) it's
+        // downloaded again, in case the server now has a different one
+        if (isset(self::$fetchedIssuers[$url])) {
+            $parent = self::$fetchedIssuers[$url];
+            if ($this->validateFetchedIssuer($parent, $count)) {
+                return $parent;
+            }
+            unset(self::$fetchedIssuers[$url]);
         }
 
         // the fetches for a chain of issuers share one timeout
@@ -1771,7 +1801,7 @@ class X509 extends NonExpandableStructure implements Signable
         }
         $cert = self::fetchURL($url, self::$urlFetchDeadline);
         if (!isset($cert)) {
-            return false;
+            return null;
         }
 
         /*
@@ -1785,7 +1815,25 @@ class X509 extends NonExpandableStructure implements Signable
         */
         $parent = self::load($cert);
 
-        // the fetched certificate is going to be used as an issuer so it has to be a CA
+        if (!$this->validateFetchedIssuer($parent, $count)) {
+            return null;
+        }
+
+        if (count(self::$fetchedIssuers) >= self::MAX_FETCHED_ISSUERS) {
+            array_shift(self::$fetchedIssuers);
+        }
+        self::$fetchedIssuers[$url] = $parent;
+
+        return $parent;
+    }
+
+    /**
+     * Tests whether or not a downloaded issuer issued this cert and validates against the CA store
+     */
+    private function validateFetchedIssuer(self $parent, int $count): bool
+    {
+        // the downloaded certificate is going to be used as an issuer so it has to be a CA. isIssuerOf() only
+        // checks basic constraints when it checks key usage
         if (self::$checkBasicConstraints) {
             $basicConstraints = $parent->getExtension('id-ce-basicConstraints')['extnValue'] ?? null;
             $cA = $basicConstraints instanceof Constructed ? $basicConstraints['cA'] : false;
@@ -1793,26 +1841,11 @@ class X509 extends NonExpandableStructure implements Signable
                 return false;
             }
         }
-        if (self::$checkKeyUsage && $parent->hasExtension('id-ce-keyUsage')) {
-            $keyUsage = $parent->getExtension('id-ce-keyUsage')['extnValue'];
-            if (!$keyUsage instanceof BitString || !$keyUsage->contains('keyCertSign')) {
-                return false;
-            }
-        }
-
-        if (!$parent->validateSignatureCountable($caonly, ++$count)) {
+        if (!$parent->isIssuerOf($this)) {
             return false;
         }
-
-        // the issuer is kept so that it needn't be downloaded again but it's only added once
-        foreach (self::$CAs as $ca) {
-            if ((string) $ca->constructed['signature'] === (string) $parent->constructed['signature']) {
-                return true;
-            }
-        }
-        self::$CAs[] = $parent;
-
-        return true;
+        $parent->issuer = null;
+        return $parent->validateSignatureCountable(true, $count + 1);
     }
 
     /**

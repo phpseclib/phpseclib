@@ -1096,6 +1096,57 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         return $result;
     }
 
+    public function testFetchedIssuersAreRevalidated(): void
+    {
+        // an issuer downloaded via the authority info access extension isn't added to the CA store,
+        // where it'd be trusted without its dates being checked again, but it isn't downloaded again either
+        $rootKey = EC::createKey('Ed25519');
+        $root = new X509($rootKey->getPublicKey());
+        $root->setDN('CN=Root');
+        $root->makeCA();
+        $rootKey->sign($root);
+        X509::addCA("$root");
+
+        $issuerKey = EC::createKey('Ed25519');
+        $issuer = new X509($issuerKey->getPublicKey());
+        $issuer->setSubjectDN('CN=Issuer');
+        $issuer->setIssuerDN('CN=Root');
+        $issuer->setStartDate('2023-01-01 00:00:00');
+        $issuer->setEndDate('2024-12-31 00:00:00');
+        $issuer->setExtension('id-ce-basicConstraints', ['cA' => true]);
+        $issuer->setExtension('id-ce-keyUsage', ['keyCertSign']);
+        $rootKey->sign($issuer);
+
+        $url = $this->startURLFetchServer('body', X509::load("$issuer")->toString(['binary' => true]));
+        $leaf = static function (string $start, string $end) use ($issuerKey, $url): X509 {
+            $leaf = new X509(EC::createKey('Ed25519')->getPublicKey());
+            $leaf->setSubjectDN('CN=leaf.example');
+            $leaf->setIssuerDN('CN=Issuer');
+            $leaf->setStartDate($start);
+            $leaf->setEndDate($end);
+            $leaf->setExtension('id-pe-authorityInfoAccess', [[
+                'accessMethod' => 'id-ad-caIssuers',
+                'accessLocation' => ['uniformResourceIdentifier' => $url],
+            ]]);
+            $issuerKey->sign($leaf);
+            return X509::load("$leaf");
+        };
+        $old = $leaf('2024-01-01 00:00:00', '2024-12-31 00:00:00');
+        $new = $leaf('2026-01-01 00:00:00', '2036-01-01 00:00:00');
+        X509::setURLFetchCallback(static fn (): bool => true);
+
+        X509::setTargetValidationDate('2024-06-01');
+        $this->assertTrue($old->validateSignature());
+        $this->assertCount(1, X509::getCAs());
+
+        // url_fetch_server.php only answers one request so this works only if the issuer was kept
+        $this->stopURLFetchServer();
+        $this->assertTrue(X509::load("$old")->validateSignature());
+
+        X509::setTargetValidationDate('now');
+        $this->assertFalse($new->validateSignature());
+    }
+
     public function testCanonicalDNLeavesCertUnchanged(): void
     {
         // DN_CANON normalizes the values of each RDN. that has to be done on a copy, otherwise the
@@ -1531,11 +1582,11 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
 
         // the time for the chain is up, so the issuer's issuer isn't fetched
         self::setVar($x509, 'urlFetchDeadline', hrtime(true) / 1e9);
-        $this->assertFalse(self::callFunc($x509, 'testForIntermediate', [true, 1]));
+        $this->assertNull(self::callFunc($x509, 'testForIntermediate', [1]));
         $this->assertSame([], $this->urlFetches);
 
         // a new chain gets the whole timeout
-        $this->assertFalse(self::callFunc($x509, 'testForIntermediate', [true, 0]));
+        $this->assertNull(self::callFunc($x509, 'testForIntermediate', [0]));
         $this->assertSame(['127.0.0.1'], $this->urlFetches);
     }
 
