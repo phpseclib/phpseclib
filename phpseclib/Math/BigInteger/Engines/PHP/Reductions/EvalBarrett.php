@@ -21,12 +21,13 @@ use phpseclib4\Math\BigInteger\Engines\PHP\Base;
 use function abs;
 use function array_map;
 use function array_unshift;
+use function bin2hex;
 use function count;
 use function floor;
 use function fmod;
 use function implode;
 use function is_float;
-use function uniqid;
+use function random_bytes;
 
 /**
  * PHP Dynamic Barrett Modular Exponentiation Engine
@@ -404,7 +405,7 @@ abstract class EvalBarrett extends Base
      */
     private static function generateInlineCompare(array $known, string $unknown, string $subcode): string
     {
-        $uniqid = uniqid();
+        $uniqid = bin2hex(random_bytes(8));
         $code = 'loop_' . $uniqid . ':
             $clength = count($' . $unknown . ');
             switch (true) {
