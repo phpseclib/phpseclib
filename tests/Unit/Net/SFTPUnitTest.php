@@ -612,6 +612,141 @@ final class SFTPUnitTest extends PhpseclibTestCase
         $this->assertCount(68, $sftp->responses, 'Failed asserting that get() reads no more replies than it sent requests');
     }
 
+    public function testLongPacketIsRejected(): void
+    {
+        // the reply says it has 1 GiB of attributes. it's followed by a reply that stat() could use
+        $sftp = self::createSFTPWithReplies([
+            pack('NCN', 0x40000005, PacketType::ATTRS, 1),
+            pack('NCNNJN', 21, PacketType::ATTRS, 1, Attribute::SIZE | Attribute::PERMISSIONS, 5, 0100644),
+        ]);
+        try {
+            $sftp->stat('file.txt');
+            $this->fail('Expected the packet to be rejected');
+        } catch (UnexpectedValueException $e) {
+            $this->assertSame('Invalid Size', $e->getMessage());
+        }
+
+        // what comes after the length is the rest of the long packet, so it isn't read as a reply
+        $this->expectException(InvalidStateException::class);
+        $sftp->stat('file.txt');
+    }
+
+    public function testRawlistWithLongPacket(): void
+    {
+        // the reply to OPENDIR, then one file, whose longname makes the packet longer than any other packet may be,
+        // then SSH_FX_EOF with an empty error message and language tag, then the same with SSH_FX_OK as the reply to
+        // CLOSE
+        $longname = str_repeat('a', 512 * 1024);
+        $sftp = self::createSFTPWithReplies([
+            pack('NCN', 15, PacketType::HANDLE, 1) . Strings::packSSH2('s', 'handle'),
+            pack('NCN2', strlen($longname) + 29, PacketType::NAME, 1, 1) .
+                Strings::packSSH2('ssN', 'file.txt', $longname, 0),
+            pack('NCN4', 17, PacketType::STATUS, 1, StatusCode::EOF, 0, 0),
+            pack('NCN4', 17, PacketType::STATUS, 1, StatusCode::OK, 0, 0),
+        ]);
+
+        $this->assertSame(['file.txt'], array_keys($sftp->rawlist('.')));
+    }
+
+    public function testLongPacketThatIsNotDirectoryListing(): void
+    {
+        // the reply to OPENDIR, then a reply to READDIR that is too long and isn't SSH_FXP_NAME. the length arrives
+        // before the type does
+        $sftp = self::createSFTPWithReplies([
+            pack('NCN', 15, PacketType::HANDLE, 1) . Strings::packSSH2('s', 'handle'),
+            pack('N', 256 * 1024 + 1),
+            pack('CN', PacketType::STATUS, 1),
+        ]);
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Invalid Size');
+        $sftp->rawlist('.');
+    }
+
+    public function testRawlistWithPacketThatIsTooLong(): void
+    {
+        // a directory listing of 16 MiB is read, which here ends with there being no more of it
+        $handle = pack('NCN', 15, PacketType::HANDLE, 1) . Strings::packSSH2('s', 'handle');
+        $sftp = self::createSFTPWithReplies([$handle, pack('N', 0x1000000), pack('CN', PacketType::NAME, 1)]);
+        try {
+            $sftp->rawlist('.');
+            $this->fail('Expected the rest of the packet to be read');
+        } catch (\UnexpectedValueException $e) {
+            $this->assertSame('No SFTP packet to read', $e->getMessage());
+        }
+
+        $sftp = self::createSFTPWithReplies([$handle, pack('NCN', 0x1000001, PacketType::NAME, 1)]);
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Invalid Size');
+        $sftp->rawlist('.');
+    }
+
+    public function testArbitraryLengthPackets(): void
+    {
+        $message = str_repeat('a', 512 * 1024);
+        $sftp = self::createSFTPWithReplies([
+            pack('NCN2', strlen($message) + 17, PacketType::STATUS, 1, StatusCode::FAILURE) .
+                Strings::packSSH2('ss', $message, ''),
+        ]);
+        $sftp->enableArbitraryLengthPackets();
+        try {
+            $sftp->readlink('link');
+            $this->fail('Expected the status to be thrown');
+        } catch (FileSystemException $e) {
+            $this->assertSame("Error from server (SSH_FX_FAILURE): $message", $e->getMessage());
+        }
+
+        // a directory listing that says it's 1 GiB long is read, which here ends with there being no more of it
+        $sftp = self::createSFTPWithReplies([
+            pack('NCN', 15, PacketType::HANDLE, 1) . Strings::packSSH2('s', 'handle'),
+            pack('NCN', 0x40000000, PacketType::NAME, 1),
+        ]);
+        $sftp->enableArbitraryLengthPackets();
+        $this->expectException(\UnexpectedValueException::class);
+        $this->expectExceptionMessage('No SFTP packet to read');
+        $sftp->rawlist('.');
+    }
+
+    /**
+     * Creates an SFTP connection that reads the given SFTP packets from memory instead of a server
+     *
+     * @param list<string> $replies What the SSH channel returns each time it is read
+     */
+    private static function createSFTPWithReplies(array $replies): SFTP
+    {
+        self::requireInternals(SFTP::class);
+
+        $sftp = new class ($replies) extends SFTP {
+            /**
+             * @param list<string> $replies
+             */
+            public function __construct(private array $replies)
+            {
+                parent::__construct('localhost');
+
+                // what logging in and starting the SFTP subsystem would have set up
+                $this->bitmap = SSH2::MASK_LOGIN;
+                (new \ReflectionProperty(SFTP::class, 'pwd'))->setValue($this, '/home/test');
+                (new \ReflectionProperty(SFTP::class, 'version'))->setValue($this, 3);
+                (new \ReflectionProperty(SFTP::class, 'use_request_id'))->setValue($this, true);
+            }
+
+            protected function send_channel_packet(int $client_channel, string $data): void
+            {
+            }
+
+            protected function get_channel_packet(int $client_channel, bool $skip_extended = false): string
+            {
+                if (!count($this->replies)) {
+                    throw new \UnexpectedValueException('No SFTP packet to read');
+                }
+                return array_shift($this->replies);
+            }
+        };
+        $sftp->disableStatCache();
+
+        return $sftp;
+    }
+
     /**
      * Creates an SFTP connection that serves a small directory tree from memory instead of a server, by answering
      * SFTP requests on the SSH channel:
