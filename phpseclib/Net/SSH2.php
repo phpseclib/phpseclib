@@ -63,6 +63,7 @@ use phpseclib4\Crypt\{
 };
 use phpseclib4\Crypt\Common\{PrivateKey, SymmetricKey};
 use phpseclib4\Exception\{
+    BadMethodCallException,
     ConnectionClosedException,
     InvalidArgumentException,
     InvalidModeException,
@@ -3151,6 +3152,29 @@ class SSH2 implements \Stringable
     public function __destruct()
     {
         $this->disconnect();
+    }
+
+    /**
+     * Prevents serialization
+     *
+     * The connection can't be serialized so a serialized SSH2 would be of no use. Unserializing one could also make
+     * it a link in an object injection (POP) chain
+     *
+     * @return array<mixed>
+     */
+    public function __serialize(): array
+    {
+        throw new BadMethodCallException('SSH2 objects cannot be serialized');
+    }
+
+    /**
+     * Prevents unserialization
+     *
+     * @param array<mixed> $data
+     */
+    public function __unserialize(array $data): void
+    {
+        throw new BadMethodCallException('SSH2 objects cannot be unserialized');
     }
 
     /**
