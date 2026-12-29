@@ -109,9 +109,7 @@ final class PrivateKey extends MLDSA implements Common\PrivateKey
      */
     private function getRawPublicKey(): string
     {
-        if ($this->publicKey === null) {
-            $this->publicKey = self::derivePublicKey($this->withPassword()->toString('PKCS8'), $this->parameterSet);
-        }
+        $this->publicKey ??= self::derivePublicKey($this->withPassword()->toString('PKCS8'), $this->parameterSet);
 
         return $this->publicKey;
     }

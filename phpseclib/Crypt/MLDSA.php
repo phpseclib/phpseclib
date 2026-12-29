@@ -215,9 +215,7 @@ abstract class MLDSA extends AsymmetricKey
      */
     public static function isSupported(): bool
     {
-        if (!isset(self::$engineAvailable)) {
-            self::$engineAvailable = self::probeOpenSSL();
-        }
+        self::$engineAvailable ??= self::probeOpenSSL();
 
         return self::$engineAvailable;
     }

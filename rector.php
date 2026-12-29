@@ -173,11 +173,13 @@ return RectorConfig::configure()
         AssertEqualsToSameRector::class => [
             __DIR__ . '/tests/Functional/Net/SSH2Test.php',
         ],
-        // DH, DSA, EC and RSA set these properties on the keys they load
+        // DH, DSA, EC, MLDSA and RSA set these properties on the keys they load
         PrivatizeFinalClassPropertyRector::class => [
             __DIR__ . '/phpseclib/Crypt/DH/PrivateKey.php',
             __DIR__ . '/phpseclib/Crypt/DSA/PrivateKey.php',
             __DIR__ . '/phpseclib/Crypt/EC/PrivateKey.php',
+            __DIR__ . '/phpseclib/Crypt/MLDSA/PrivateKey.php',
+            __DIR__ . '/phpseclib/Crypt/MLDSA/PublicKey.php',
             __DIR__ . '/phpseclib/Crypt/RSA/PrivateKey.php',
         ],
     ]);
