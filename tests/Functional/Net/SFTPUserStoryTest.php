@@ -36,7 +36,6 @@ use function str_repeat;
 use function strlen;
 use function substr;
 use function sys_get_temp_dir;
-use function uniqid;
 use function unlink;
 
 final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
@@ -50,7 +49,7 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     {
         parent::setUpBeforeClass();
 
-        self::$scratchDir = uniqid('phpseclib-sftp-scratch-');
+        self::$scratchDir = 'phpseclib-sftp-scratch-' . bin2hex(random_bytes(8));
 
         self::$exampleData = str_repeat('abcde12345', 1000);
         self::$exampleDataLength = 10000;

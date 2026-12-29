@@ -13,7 +13,8 @@ namespace phpseclib4\Tests\Functional\Net;
 use phpseclib4\Net\SFTP;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
 
-use function uniqid;
+use function bin2hex;
+use function random_bytes;
 
 /**
  * This class provides each test method with a new and empty $this->scratchDir.
@@ -26,7 +27,7 @@ abstract class SFTPTestCase extends PhpseclibFunctionalTestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->scratchDir = uniqid('phpseclib-sftp-scratch-');
+        $this->scratchDir = 'phpseclib-sftp-scratch-' . bin2hex(random_bytes(8));
 
         $this->sftp = new SFTP($this->getEnv('SSH_HOSTNAME'));
         $this->assertTrue($this->sftp->login(
