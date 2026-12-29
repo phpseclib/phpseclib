@@ -46,9 +46,9 @@ use function basename;
 use function chr;
 use function fclose;
 use function fopen;
-use function fputs;
 use function fread;
 use function fstat;
+use function fwrite;
 use function in_array;
 use function is_bool;
 use function is_file;
@@ -262,7 +262,7 @@ class SCP extends SSH2
             if (is_null($local_file)) {
                 $content .= $data;
             } else {
-                fputs($fp, $data);
+                fwrite($fp, $data);
             }
 
             if (isset($progressCallback)) {

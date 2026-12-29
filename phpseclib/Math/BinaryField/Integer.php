@@ -47,7 +47,7 @@ use function unpack;
  * @author  Jim Wigginton <terrafrost@php.net>
  * @phpstan-consistent-constructor
  */
-class Integer extends Base
+class Integer extends Base implements \Stringable
 {
     /**
      * Holds the BinaryField's value
@@ -512,6 +512,8 @@ class Integer extends Base
 
     /**
      *  __debugInfo() magic method
+     *
+     * @return array{value: string}
      */
     public function __debugInfo(): array
     {

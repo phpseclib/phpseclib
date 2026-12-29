@@ -22,7 +22,7 @@ use function array_diff_key;
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
-class UTCTime extends \DateTime implements BaseType
+class UTCTime extends \DateTime implements BaseType, \Stringable
 {
     use Common;
 

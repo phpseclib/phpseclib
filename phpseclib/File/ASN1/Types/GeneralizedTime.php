@@ -22,7 +22,7 @@ use function array_diff_key;
  *
  * @author  Jim Wigginton <terrafrost@php.net>
  */
-class GeneralizedTime extends \DateTime implements BaseType
+class GeneralizedTime extends \DateTime implements BaseType, \Stringable
 {
     use Common;
 

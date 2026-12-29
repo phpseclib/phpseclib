@@ -745,7 +745,10 @@ Private-MAC: b85ca0eb7c612df5d18af85128821bd53faaa3ef');
      */
     public static function twistedEdwardCurves(): array
     {
-        return [[new Ed25519()], [new Ed448()]];
+        return [
+            [new Ed25519()],
+            [new Ed448()],
+        ];
     }
 
     /**
@@ -845,7 +848,10 @@ Private-MAC: b85ca0eb7c612df5d18af85128821bd53faaa3ef');
      */
     public static function montgomeryCurves(): array
     {
-        return [[new Curve25519()], [new Curve448()]];
+        return [
+            [new Curve25519()],
+            [new Curve448()],
+        ];
     }
 
     #[DataProvider('montgomeryCurves')]

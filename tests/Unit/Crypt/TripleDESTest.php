@@ -223,7 +223,7 @@ final class TripleDESTest extends PhpseclibTestCase
         $td->setPreferredEngine('Eval');
         $td->setKey(base64_decode($key));
         $ciphertext = $td->encrypt(str_repeat('a', 32));
-        self::assertSame($expectedCiphertext, base64_encode($ciphertext));
+        $this->assertSame($expectedCiphertext, base64_encode($ciphertext));
     }
 
     /**

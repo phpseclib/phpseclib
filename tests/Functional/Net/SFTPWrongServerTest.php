@@ -19,7 +19,7 @@ final class SFTPWrongServerTest extends TestCase
             self::fail('The connection to the non-existent server must not succeed.');
         } catch (ServiceUnavailableException $e) {
             // getaddrinfo message seems not to return stable text
-            self::assertSame(
+            $this->assertSame(
                 'Cannot connect to dummy-server:22. Error 0. php_network_getaddresses: getaddrinfo',
                 substr($e->getMessage(), 0, 81)
             );

@@ -29,9 +29,9 @@ use function uniqid;
 
 final class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
 {
-    protected static string $remoteFile;
-    protected static string $exampleData;
-    protected static int $exampleDataLength;
+    private static string $remoteFile;
+    private static string $exampleData;
+    private static int $exampleDataLength;
 
     public static function setUpBeforeClass(): void
     {
