@@ -2490,7 +2490,7 @@ abstract class SymmetricKey
                     }
                     while ($_len >= ' . $block_size . ') {
                         $in = $_iv;
-                        ' . $encrypt_block . ';
+                        ' . $encrypt_block . '
                         $_iv = $in ^ substr($_text, $_i, ' . $block_size . ');
                         $_ciphertext.= $_iv;
                         $_len-= ' . $block_size . ';
