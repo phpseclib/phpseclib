@@ -196,6 +196,30 @@ FndAlFnyh782RoE6ORRHxKgaO1qomK0ewReUTrO6mEt1SdbQDAHJX8XU2ro43Xl9
         $this->assertSame("hello, world!\n", $decrypted);
     }
 
+    /**
+     * The padding comes from the keyEncryptionAlgorithm and not the private key
+     */
+    public function testPKCS1KeyTransport(): void
+    {
+        $plaintext = 'hello, world!';
+
+        $private = RSA::createKey(1024);
+        $x509 = new X509($private->getPublicKey());
+        $x509->setDN('O=phpseclib demo');
+        $x509->makeCA();
+        $private->sign($x509);
+        $x509 = X509::load("$x509");
+        $x509->setPadding(RSA::ENCRYPTION_PKCS1);
+
+        $cms = new CMS\EncryptedData($plaintext);
+        $cms->createNewRecipientFromX509($x509);
+
+        $recipient = CMS::load("$cms")->getRecipients()[0];
+        $this->assertInstanceOf(KeyTransRecipient::class, $recipient);
+        $this->assertSame('rsaEncryption', (string) $recipient['keyEncryptionAlgorithm']['algorithm']);
+        $this->assertSame($plaintext, $recipient->withKey($private)->decrypt());
+    }
+
     public function testECEncrypt(): void
     {
         $plaintext = 'hello, world!';

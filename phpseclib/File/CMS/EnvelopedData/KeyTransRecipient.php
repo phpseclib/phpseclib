@@ -82,6 +82,8 @@ class KeyTransRecipient extends Recipient implements DerivableKey, SearchableKey
             }
             $label = Arrays::subArray($this->constructed, 'keyEncryptionAlgorithm/parameters/pSourceAlgorithm')['parameters'] ?? '';
             $kek = $kek->withLabel("$label");
+        } elseif ($this->constructed['keyEncryptionAlgorithm']['algorithm'] == 'rsaEncryption') {
+            $kek = $kek->withPadding(RSA::ENCRYPTION_PKCS1);
         }
 
         $this->cms->cek = $kek->decrypt($encryptedKey);
