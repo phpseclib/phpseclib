@@ -262,6 +262,92 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
         $this->assertTrue($ssh->isTimeout());
     }
 
+    public function testChannelDataBeforeRequestReply()
+    {
+        self::requireInternals('phpseclib\Net\SSH2');
+
+        // the NET_SSH2_MSG_* constants are defined by the constructor
+        new SSH2('localhost');
+
+        $confirmation = pack('CN4', NET_SSH2_MSG_CHANNEL_OPEN_CONFIRMATION, SSH2::CHANNEL_EXEC, 0, 0x7FFFFFFF, 0x4000);
+        $success = pack('CN', NET_SSH2_MSG_CHANNEL_SUCCESS, SSH2::CHANNEL_EXEC);
+        $eof = pack('CN', NET_SSH2_MSG_CHANNEL_EOF, SSH2::CHANNEL_EXEC);
+        $close = pack('CN', NET_SSH2_MSG_CHANNEL_CLOSE, SSH2::CHANNEL_EXEC);
+        // for a channel that was never opened, which makes phpseclib raise a user error
+        $unopened = pack('CN', NET_SSH2_MSG_CHANNEL_EOF, SSH2::CHANNEL_SHELL);
+        $data = array();
+        foreach (array('a', 'b', 'c') as $output) {
+            $data[] = pack('CN2a*', NET_SSH2_MSG_CHANNEL_DATA, SSH2::CHANNEL_EXEC, strlen($output), $output);
+        }
+
+        // output that the server sends before it replies to the exec request is returned ahead of what it sends after.
+        // packets in the buffer are processed the same way that packets read from the socket are
+        list($ssh, $server) = $this->createLoggedInSSH();
+        $ssh->kex_buffer = array($confirmation, $data[0], $data[1], $success, $data[2], $eof, $close);
+        $this->assertSame('abc', $ssh->exec('id'));
+
+        // the server can send as much as it likes before its reply. if every packet added to the call stack it'd be
+        // over 1000 calls deep by the time that the user error is raised
+        $ssh->kex_buffer = array_merge(array($confirmation), array_fill(0, 1000, $data[0]), array($unopened));
+        $depth = 0;
+        set_error_handler(function () use (&$depth) {
+            $depth = max($depth, count(debug_backtrace()));
+            return true;
+        });
+        $result = $ssh->exec('id');
+        restore_error_handler();
+
+        $this->assertFalse($result);
+        $this->assertFalse($ssh->isConnected());
+        $this->assertLessThan(1000, $depth);
+    }
+
+    public function testPacketsForClosingChannelDontGrowCallStack()
+    {
+        self::requireInternals('phpseclib\Net\SSH2');
+
+        // the NET_SSH2_MSG_* constants are defined by the constructor
+        new SSH2('localhost');
+
+        $confirmation = pack('CN4', NET_SSH2_MSG_CHANNEL_OPEN_CONFIRMATION, SSH2::CHANNEL_EXEC, 0, 0x7FFFFFFF, 0x4000);
+        $success = pack('CN', NET_SSH2_MSG_CHANNEL_SUCCESS, SSH2::CHANNEL_EXEC);
+        $data = pack('CN2a*', NET_SSH2_MSG_CHANNEL_DATA, SSH2::CHANNEL_EXEC, 1, 'a');
+        // for a channel that was never opened, which makes phpseclib raise a user error
+        $unopened = pack('CN', NET_SSH2_MSG_CHANNEL_EOF, SSH2::CHANNEL_SHELL);
+
+        // the callback stops exec() at the first packet, so phpseclib closes the channel and waits for the server to do
+        // the same, discarding what the server sends for the channel until then. if every packet added to the call
+        // stack it'd be over 1000 calls deep by the time that the user error is raised
+        list($ssh, $server) = $this->createLoggedInSSH();
+        $ssh->kex_buffer = array_merge(array($confirmation, $success), array_fill(0, 1001, $data), array($unopened));
+        $depth = 0;
+        set_error_handler(function () use (&$depth) {
+            $depth = max($depth, count(debug_backtrace()));
+            return true;
+        });
+        $result = $ssh->exec('id', function () {
+            return true;
+        });
+        restore_error_handler();
+
+        $this->assertTrue($result);
+        $this->assertFalse($ssh->isConnected());
+        $this->assertLessThan(1000, $depth);
+    }
+
+    /**
+     * @return array an SSH2 object as it is after login(), and the server's end of its connection
+     */
+    private function createLoggedInSSH()
+    {
+        $ssh = new SSH2('localhost');
+        $ssh->bitmap = SSH2::MASK_CONNECTED | SSH2::MASK_LOGIN;
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        list($ssh->fsock, $server) = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+
+        return array($ssh, $server);
+    }
+
     public function testDecompressedPacketSize()
     {
         if (!function_exists('deflate_init')) {
