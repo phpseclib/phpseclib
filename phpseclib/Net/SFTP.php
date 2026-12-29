@@ -3862,8 +3862,8 @@ class Net_SFTP extends Net_SSH2
             if ($temp === true) {
                 if ($this->channel_status[NET_SFTP_CHANNEL] === NET_SSH2_MSG_CHANNEL_CLOSE) {
                     $this->channel_close = true;
-                    $this->packet_buffer = '';
-                    $this->pending_replies = 0;
+                    // the next channel starts SFTP from the beginning, with an SSH_FXP_INIT that has no request id
+                    $this->_reset_sftp();
                 }
                 $this->packet_type = false;
                 return false;
@@ -3899,8 +3899,7 @@ class Net_SFTP extends Net_SSH2
             if (is_bool($temp)) {
                 if ($temp && $this->channel_status[NET_SFTP_CHANNEL] === NET_SSH2_MSG_CHANNEL_CLOSE) {
                     $this->channel_close = true;
-                    $this->packet_buffer = '';
-                    $this->pending_replies = 0;
+                    $this->_reset_sftp();
                 }
                 $this->packet_type = false;
                 return false;
