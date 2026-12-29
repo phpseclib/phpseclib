@@ -92,7 +92,16 @@ final class PrivateKey extends RSA implements Common\PrivateKey
             case $this->coefficients[2]->equals(self::$zero):
             case empty($this->exponents):
             case $this->exponents[1]->equals(self::$zero):
-                return $x->modPow($this->exponent, $this->modulus);
+                // without the CRT parameters the private exponent is used directly. blinding needs the public
+                // exponent, which some keys don't have (it's zero when it isn't known)
+                if (!self::$enableBlinding || !isset($this->publicExponent) || $this->publicExponent->equals(self::$zero)) {
+                    return $x->modPow($this->exponent, $this->modulus);
+                }
+                $r = BigInteger::randomRange(self::$one, $this->modulus->subtract(self::$one));
+                [, $x] = $x->multiply($r->modPow($this->publicExponent, $this->modulus))->divide($this->modulus);
+                $x = $x->modPow($this->exponent, $this->modulus);
+                [, $x] = $x->multiply($r->modInverse($this->modulus))->divide($this->modulus);
+                return $x;
         }
 
         $num_primes = count($this->primes);
