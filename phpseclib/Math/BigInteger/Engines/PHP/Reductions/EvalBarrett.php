@@ -72,11 +72,7 @@ abstract class EvalBarrett extends Base
                 [, $temp] = $lhs->divide($rhs);
                 return $temp->value;
             ';
-            eval('$func = static function ($x) { ' . $code . '};');
-            // @phpstan-ignore variable.undefined (The eval's only statement assigns $func; a parse error throws before this line.)
-            self::$custom_reduction = $func;
-            // @phpstan-ignore variable.undefined (The eval's only statement assigns $func; a parse error throws before this line.)
-            return $func;
+            return self::$custom_reduction = eval('return static function ($x) { ' . $code . '};');
         }
 
         $correctionNeeded = false;
@@ -158,13 +154,7 @@ abstract class EvalBarrett extends Base
 
         $code .= 'return $temp;';
 
-        eval('$func = static function ($n) { ' . $code . '};');
-
-        // @phpstan-ignore variable.undefined (The eval's only statement assigns $func; a parse error throws before this line.)
-        self::$custom_reduction = $func;
-
-        // @phpstan-ignore variable.undefined (The eval's only statement assigns $func; a parse error throws before this line.)
-        return $func;
+        return self::$custom_reduction = eval('return static function ($n) { ' . $code . '};');
     }
 
     /**
