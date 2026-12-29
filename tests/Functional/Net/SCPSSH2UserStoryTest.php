@@ -16,16 +16,17 @@ use phpseclib4\Exception\FileSystemException;
 use phpseclib4\Net\SCP;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
 
+use function bin2hex;
 use function fclose;
 use function file_get_contents;
 use function filesize;
 use function fopen;
 use function is_resource;
+use function random_bytes;
 use function rewind;
 use function str_repeat;
 use function stream_get_contents;
 use function strlen;
-use function uniqid;
 
 final class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
 {
@@ -36,7 +37,7 @@ final class SCPSSH2UserStoryTest extends PhpseclibFunctionalTestCase
     public static function setUpBeforeClass(): void
     {
         parent::setUpBeforeClass();
-        self::$remoteFile = uniqid('phpseclib-scp-ssh2-') . '.txt';
+        self::$remoteFile = 'phpseclib-scp-ssh2-' . bin2hex(random_bytes(8)) . '.txt';
         self::$exampleData = str_repeat('abscp12345', 1000);
         self::$exampleDataLength = 10000;
     }
