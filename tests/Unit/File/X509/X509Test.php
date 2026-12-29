@@ -1931,6 +1931,13 @@ NDEuGt30Vl2de7G1glnhaceB6Q9KfH7p2gAwNP9JMTtx3PtEcA==
         $this->assertFalse($x509->validateURL('https://www.example.com/'));
     }
 
+    public function testOrganizationIdentifierShortName()
+    {
+        $x509 = new X509();
+        $this->assertTrue($x509->setDNProp('organizationIdentifier', 'VATDE-123456789'));
+        $this->assertSame(['VATDE-123456789'], $x509->getDNProp('id-at-organizationIdentifier'));
+    }
+
     public function testLoadX509LongDashes()
     {
         // ASN1::extractBER() used to take quadratic time with this on PHP < 7.2 or without PCRE's JIT
