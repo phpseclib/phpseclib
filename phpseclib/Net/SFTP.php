@@ -1235,15 +1235,16 @@ class SFTP extends SSH2
             $response = $this->get_sftp_packet();
             switch ($this->packet_type) {
                 case NET_SFTP_NAME:
-                    list($count) = Strings::unpackSSH2('N', $response);
+                    $offset = 0;
+                    list($count) = Strings::unpackSSH2At('N', $response, $offset);
                     for ($i = 0; $i < $count; $i++) {
-                        list($shortname) = Strings::unpackSSH2('s', $response);
+                        list($shortname) = Strings::unpackSSH2At('s', $response, $offset);
                         // SFTPv4 "removed the long filename from the names structure-- it can now be
                         //         built from information available in the attrs structure."
                         if ($this->version < 4) {
-                            list($longname) = Strings::unpackSSH2('s', $response);
+                            list($longname) = Strings::unpackSSH2At('s', $response, $offset);
                         }
-                        $attributes = $this->parseAttributes($response);
+                        $attributes = $this->parseAttributesAt($response, $offset);
                         if (!isset($attributes['type']) && $this->version < 4) {
                             $fileType = $this->parseLongname($longname);
                             if ($fileType) {
@@ -3222,14 +3223,15 @@ class SFTP extends SSH2
      * @param string $key
      * @param int $flags
      * @param string $response
+     * @param int $offset
      * @return array
      */
-    private function parseTime($key, $flags, &$response)
+    private function parseTime($key, $flags, $response, &$offset)
     {
         $attr = [];
-        list($attr[$key]) = Strings::unpackSSH2('Q', $response);
+        list($attr[$key]) = Strings::unpackSSH2At('Q', $response, $offset);
         if ($flags & NET_SFTP_ATTR_SUBSECOND_TIMES) {
-            list($attr[$key . '-nseconds']) = Strings::unpackSSH2('N', $response);
+            list($attr[$key . '-nseconds']) = Strings::unpackSSH2At('N', $response, $offset);
         }
         return $attr;
     }
@@ -3244,12 +3246,34 @@ class SFTP extends SSH2
      */
     protected function parseAttributes(&$response)
     {
+        $offset = 0;
+        try {
+            return $this->parseAttributesAt($response, $offset);
+        } finally {
+            // before PHP 8, substr('', 0) is false
+            if ($offset) {
+                $response = substr($response, $offset);
+            }
+        }
+    }
+
+    /**
+     * Parse Attributes from an offset
+     *
+     * $response is left as it is and $offset is moved past the attributes.
+     *
+     * @param string $response
+     * @param int $offset
+     * @return array
+     */
+    private function parseAttributesAt($response, &$offset)
+    {
         $attr = [];
 
         if ($this->version >= 4) {
-            list($flags, $attr['type']) = Strings::unpackSSH2('NC', $response);
+            list($flags, $attr['type']) = Strings::unpackSSH2At('NC', $response, $offset);
         } else {
-            list($flags) = Strings::unpackSSH2('N', $response);
+            list($flags) = Strings::unpackSSH2At('N', $response, $offset);
         }
 
         foreach (self::$attributes as $key => $value) {
@@ -3291,13 +3315,13 @@ class SFTP extends SSH2
                     // IEEE 754 binary64 "double precision" on such platforms and
                     // as such can represent integers of at least 2^50 without loss
                     // of precision. Interpreted in filesize, 2^50 bytes = 1024 TiB.
-                    list($attr['size']) = Strings::unpackSSH2('Q', $response);
+                    list($attr['size']) = Strings::unpackSSH2At('Q', $response, $offset);
                     break;
                 case NET_SFTP_ATTR_UIDGID: // 0x00000002 (SFTPv3 only)
-                    list($attr['uid'], $attr['gid']) = Strings::unpackSSH2('NN', $response);
+                    list($attr['uid'], $attr['gid']) = Strings::unpackSSH2At('NN', $response, $offset);
                     break;
                 case NET_SFTP_ATTR_PERMISSIONS: // 0x00000004
-                    list($attr['mode']) = Strings::unpackSSH2('N', $response);
+                    list($attr['mode']) = Strings::unpackSSH2At('N', $response, $offset);
                     $fileType = $this->parseMode($attr['mode']);
                     if ($this->version < 4 && $fileType !== false) {
                         $attr += ['type' => $fileType];
@@ -3305,28 +3329,28 @@ class SFTP extends SSH2
                     break;
                 case NET_SFTP_ATTR_ACCESSTIME: // 0x00000008
                     if ($this->version >= 4) {
-                        $attr += $this->parseTime('atime', $flags, $response);
+                        $attr += $this->parseTime('atime', $flags, $response, $offset);
                         break;
                     }
-                    list($attr['atime'], $attr['mtime']) = Strings::unpackSSH2('NN', $response);
+                    list($attr['atime'], $attr['mtime']) = Strings::unpackSSH2At('NN', $response, $offset);
                     break;
                 case NET_SFTP_ATTR_CREATETIME:       // 0x00000010 (SFTPv4+)
-                    $attr += $this->parseTime('createtime', $flags, $response);
+                    $attr += $this->parseTime('createtime', $flags, $response, $offset);
                     break;
                 case NET_SFTP_ATTR_MODIFYTIME:       // 0x00000020
-                    $attr += $this->parseTime('mtime', $flags, $response);
+                    $attr += $this->parseTime('mtime', $flags, $response, $offset);
                     break;
                 case NET_SFTP_ATTR_ACL:              // 0x00000040
                     // access control list
                     // see https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-04#section-5.7
                     // currently unsupported
-                    list($count) = Strings::unpackSSH2('N', $response);
+                    list($count) = Strings::unpackSSH2At('N', $response, $offset);
                     for ($i = 0; $i < $count; $i++) {
                         list($type, $flag, $mask, $who) = Strings::unpackSSH2('N3s', $result);
                     }
                     break;
                 case NET_SFTP_ATTR_OWNERGROUP:       // 0x00000080
-                    list($attr['owner'], $attr['$group']) = Strings::unpackSSH2('ss', $response);
+                    list($attr['owner'], $attr['$group']) = Strings::unpackSSH2At('ss', $response, $offset);
                     break;
                 case NET_SFTP_ATTR_SUBSECOND_TIMES:  // 0x00000100
                     break;
@@ -3336,7 +3360,7 @@ class SFTP extends SSH2
                     // tells if you file is:
                     // readonly, system, hidden, case inensitive, archive, encrypted, compressed, sparse
                     // append only, immutable, sync
-                    list($attrib_bits, $attrib_bits_valid) = Strings::unpackSSH2('N2', $response);
+                    list($attrib_bits, $attrib_bits_valid) = Strings::unpackSSH2At('N2', $response, $offset);
                     // if we were actually gonna implement the above it ought to be
                     // $attr['attrib-bits'] and $attr['attrib-bits-valid']
                     // eg. - instead of _
@@ -3345,36 +3369,36 @@ class SFTP extends SSH2
                     // see https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-13#section-7.4
                     // represents the number of bytes that the file consumes on the disk. will
                     // usually be larger than the 'size' field
-                    list($attr['allocation-size']) = Strings::unpackSSH2('Q', $response);
+                    list($attr['allocation-size']) = Strings::unpackSSH2At('Q', $response, $offset);
                     break;
                 case NET_SFTP_ATTR_TEXT_HINT:        // 0x00000800
                     // https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-13#section-7.10
                     // currently unsupported
                     // tells if file is "known text", "guessed text", "known binary", "guessed binary"
-                    list($text_hint) = Strings::unpackSSH2('C', $response);
+                    list($text_hint) = Strings::unpackSSH2At('C', $response, $offset);
                     // the above should be $attr['text-hint']
                     break;
                 case NET_SFTP_ATTR_MIME_TYPE:        // 0x00001000
                     // see https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-13#section-7.11
-                    list($attr['mime-type']) = Strings::unpackSSH2('s', $response);
+                    list($attr['mime-type']) = Strings::unpackSSH2At('s', $response, $offset);
                     break;
                 case NET_SFTP_ATTR_LINK_COUNT:       // 0x00002000
                     // see https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-13#section-7.12
-                    list($attr['link-count']) = Strings::unpackSSH2('N', $response);
+                    list($attr['link-count']) = Strings::unpackSSH2At('N', $response, $offset);
                     break;
                 case NET_SFTP_ATTR_UNTRANSLATED_NAME:// 0x00004000
                     // see https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-13#section-7.13
-                    list($attr['untranslated-name']) = Strings::unpackSSH2('s', $response);
+                    list($attr['untranslated-name']) = Strings::unpackSSH2At('s', $response, $offset);
                     break;
                 case NET_SFTP_ATTR_CTIME:            // 0x00008000
                     // 'ctime' contains the last time the file attributes were changed.  The
                     // exact meaning of this field depends on the server.
-                    $attr += $this->parseTime('ctime', $flags, $response);
+                    $attr += $this->parseTime('ctime', $flags, $response, $offset);
                     break;
                 case NET_SFTP_ATTR_EXTENDED: // 0x80000000
-                    list($count) = Strings::unpackSSH2('N', $response);
+                    list($count) = Strings::unpackSSH2At('N', $response, $offset);
                     for ($i = 0; $i < $count; $i++) {
-                        list($key, $value) = Strings::unpackSSH2('ss', $response);
+                        list($key, $value) = Strings::unpackSSH2At('ss', $response, $offset);
                         $attr[$key] = $value;
                     }
             }
