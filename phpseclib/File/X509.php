@@ -239,14 +239,10 @@ class X509 extends NonExpandableStructure implements Signable
             // of time, however, phpseclib, making no assumptions on the underlying filesystem, doesn't
             // really have a mechanism to do this. if you want to save CRLs to some sort of DB then you can
             // replace this function with one that'll cache to the DB and pull from the DB when appropriate
-            self::$inCRLFunction = static function (string $url, BigInteger $serial): bool {
-                return false;
-            };
+            self::$inCRLFunction = static fn (string $url, BigInteger $serial): bool => false;
         }
 
-        self::$urlFetchCallback ??= static function (string $host, string $ip, int $port, string $scheme): bool {
-            return false;
-        };
+        self::$urlFetchCallback ??= static fn (string $host, string $ip, int $port, string $scheme): bool => false;
 
         ASN1::loadOIDs('X509');
 

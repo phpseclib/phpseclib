@@ -358,9 +358,7 @@ class ANSI
                         $this->x = 0;
                         $this->newLine();
                     }
-                    if (!isset($attributes)) {
-                        $attributes = clone $this->attr_cell;
-                    }
+                    $attributes ??= clone $this->attr_cell;
                     $this->attrs[$this->y][$this->x] = $attributes;
                     if ($this->x > strlen($this->screen[$this->y])) {
                         $this->screen[$this->y] = str_pad($this->screen[$this->y], $this->x);

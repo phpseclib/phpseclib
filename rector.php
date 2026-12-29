@@ -27,11 +27,15 @@ use Rector\DeadCode\Rector\ClassMethod\RemoveUselessReturnTagRector;
 use Rector\DeadCode\Rector\Property\RemoveUselessVarTagRector;
 use Rector\DeadCode\Rector\Switch_\RemoveDuplicatedCaseInSwitchRector;
 use Rector\Php70\Rector\MethodCall\ThisCallOnStaticMethodToStaticCallRector;
+use Rector\Php70\Rector\StmtsAwareInterface\IfIssetToCoalescingRector;
 use Rector\Php70\Rector\Variable\WrapVariableVariableNameInCurlyBracesRector;
 use Rector\Php71\Rector\List_\ListToArrayDestructRector;
+use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
+use Rector\Php74\Rector\If_\IfToNullCoalescingAssignRector;
 use Rector\Php80\Rector\Catch_\RemoveUnusedVariableInCatchRector;
 use Rector\Php80\Rector\FuncCall\ClassOnObjectRector;
 use Rector\Php80\Rector\Identical\StrStartsWithRector;
+use Rector\Php80\Rector\Switch_\ChangeSwitchToMatchRector;
 use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertEqualsToSameRector;
 use Rector\PHPUnit\CodeQuality\Rector\StmtsAwareInterface\DeclareStrictTypesTestsRector;
 use Rector\Privatization\Rector\Class_\FinalizeTestCaseClassRector;
@@ -76,11 +80,15 @@ return RectorConfig::configure()
         RemoveUselessVarTagRector::class,
         RemoveDuplicatedCaseInSwitchRector::class,
         ThisCallOnStaticMethodToStaticCallRector::class,
+        IfIssetToCoalescingRector::class,
         WrapVariableVariableNameInCurlyBracesRector::class,
         ListToArrayDestructRector::class,
+        ClosureToArrowFunctionRector::class,
+        IfToNullCoalescingAssignRector::class,
         RemoveUnusedVariableInCatchRector::class,
         ClassOnObjectRector::class,
         StrStartsWithRector::class,
+        ChangeSwitchToMatchRector::class,
         AssertEqualsToSameRector::class,
         DeclareStrictTypesTestsRector::class,
         FinalizeTestCaseClassRector::class,
@@ -111,6 +119,10 @@ return RectorConfig::configure()
             __DIR__ . '/phpseclib/File/CMS/SignedData.php',
             __DIR__ . '/phpseclib/File/X509.php',
             __DIR__ . '/phpseclib/Net/SFTP/Stream.php',
+        ],
+        // drops the PHPStan ignore
+        IfIssetToCoalescingRector::class => [
+            __DIR__ . '/phpseclib/File/Common/Traits/Extension.php',
         ],
         // drops the commented out cases and the PHPStan ignore
         SingularSwitchToIfRector::class => [

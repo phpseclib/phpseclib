@@ -420,15 +420,10 @@ abstract class AsymmetricKey implements \Stringable
             static::$forcedEngine = null;
             return;
         }
-        switch ($engine) {
-            case 'PHP':
-            case 'OpenSSL':
-            case 'libsodium':
-                static::$forcedEngine = $engine;
-                break;
-            default:
-                throw new BadConfigurationException('Valid engines are null, PHP, OpenSSL or libsodium');
+        if (!in_array($engine, ['PHP', 'OpenSSL', 'libsodium'], true)) {
+            throw new BadConfigurationException('Valid engines are null, PHP, OpenSSL or libsodium');
         }
+        static::$forcedEngine = $engine;
     }
 
     public static function getForcedEngine(): ?string
