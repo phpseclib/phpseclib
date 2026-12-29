@@ -2864,7 +2864,7 @@ class X509
             case 'ou':
                 return 'id-at-organizationalUnitName';
             case 'id-at-organizationidentifier':
-            case 'organizationIdentifier':
+            case 'organizationidentifier':
                 return 'id-at-organizationIdentifier';
             case 'id-at-pseudonym':
             case 'pseudonym':
