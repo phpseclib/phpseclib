@@ -1267,23 +1267,24 @@ class SFTP extends SSH2
                     if (strlen($response) < 4) {
                         return false;
                     }
-                    extract(unpack('Ncount', $this->_string_shift($response, 4)));
+                    $offset = 0;
+                    extract(unpack('Ncount', $this->_string_read($response, $offset, 4)));
                     for ($i = 0; $i < $count; $i++) {
-                        if (strlen($response) < 4) {
+                        if (strlen($response) - $offset < 4) {
                             return false;
                         }
-                        extract(unpack('Nlength', $this->_string_shift($response, 4)));
-                        $shortname = $this->_string_shift($response, $length);
+                        extract(unpack('Nlength', $this->_string_read($response, $offset, 4)));
+                        $shortname = $this->_string_read($response, $offset, $length);
                         // SFTPv4 "removed the long filename from the names structure-- it can now be
                         //         built from information available in the attrs structure."
                         if ($this->version < 4) {
-                            if (strlen($response) < 4) {
+                            if (strlen($response) - $offset < 4) {
                                 return false;
                             }
-                            extract(unpack('Nlength', $this->_string_shift($response, 4)));
-                            $longname = $this->_string_shift($response, $length);
+                            extract(unpack('Nlength', $this->_string_read($response, $offset, 4)));
+                            $longname = $this->_string_read($response, $offset, $length);
                         }
-                        $attributes = $this->_parseAttributes($response);
+                        $attributes = $this->_parseAttributes($response, $offset);
                         if (!isset($attributes['type']) && $this->version < 4) {
                             $fileType = $this->_parseLongname($longname);
                             if ($fileType) {
@@ -1698,7 +1699,8 @@ class SFTP extends SSH2
         $response = $this->_get_sftp_packet();
         switch ($this->packet_type) {
             case NET_SFTP_ATTRS:
-                return $this->_parseAttributes($response);
+                $offset = 0;
+                return $this->_parseAttributes($response, $offset);
             case NET_SFTP_STATUS:
                 $this->_logError($response);
                 return false;
@@ -1903,7 +1905,8 @@ class SFTP extends SSH2
         $response = $this->_get_sftp_packet();
         switch ($this->packet_type) {
             case NET_SFTP_ATTRS:
-                $attrs = $this->_parseAttributes($response);
+                $offset = 0;
+                $attrs = $this->_parseAttributes($response, $offset);
                 return $attrs['permissions'];
             case NET_SFTP_STATUS:
                 $this->_logError($response);
@@ -3322,6 +3325,27 @@ class SFTP extends SSH2
     }
 
     /**
+     * Reads from a string at an offset and moves the offset past what was read
+     *
+     * Does what _string_shift() does without copying the rest of the string.
+     *
+     * This is only really intended for replies to SSH_FXP_READDIR, which can be much longer than any other SFTP packet
+     * and thus risk taking up much more memory.
+     *
+     * @param string $string
+     * @param int $offset
+     * @param int $length
+     * @return string
+     * @access private
+     */
+    function _string_read($string, &$offset, $length = 1)
+    {
+        $substr = substr($string, $offset, $length);
+        $offset+= strlen($substr);
+        return $substr;
+    }
+
+    /**
      * Parse Time
      *
      * See '7.7.  Times' of draft-ietf-secsh-filexfer-13 for more info.
@@ -3329,19 +3353,20 @@ class SFTP extends SSH2
      * @param string $key
      * @param int $flags
      * @param string $response
+     * @param int $offset
      * @return array
      * @access private
      */
-    function _parseTime($key, $flags, &$response)
+    function _parseTime($key, $flags, $response, &$offset)
     {
-        if (strlen($response) < 8) {
+        if (strlen($response) - $offset < 8) {
             user_error('Malformed file attributes');
             return array();
         }
         $attr = array();
-        $attr[$key] = hexdec(bin2hex($this->_string_shift($response, 8)));
+        $attr[$key] = hexdec(bin2hex($this->_string_read($response, $offset, 8)));
         if ($flags & NET_SFTP_ATTR_SUBSECOND_TIMES) {
-            $attr+= extract(unpack('N' . $key . '_nseconds', $this->_string_shift($response, 4)));
+            $attr+= extract(unpack('N' . $key . '_nseconds', $this->_string_read($response, $offset, 4)));
         }
         return $attr;
     }
@@ -3352,10 +3377,11 @@ class SFTP extends SSH2
      * See '7.  File Attributes' of draft-ietf-secsh-filexfer-13 for more info.
      *
      * @param string $response
+     * @param int $offset
      * @return array
      * @access private
      */
-    function _parseAttributes(&$response)
+    function _parseAttributes($response, &$offset)
     {
         if ($this->version >= 4) {
             $length = 5;
@@ -3366,11 +3392,11 @@ class SFTP extends SSH2
         }
 
         $attr = array();
-        if (strlen($response) < $length) {
+        if (strlen($response) - $offset < $length) {
             user_error('Malformed file attributes');
             return array();
         }
-        extract(unpack($format, $this->_string_shift($response, $length)));
+        extract(unpack($format, $this->_string_read($response, $offset, $length)));
         if (isset($type)) {
             $attr['type'] = $type;
         }
@@ -3413,21 +3439,21 @@ class SFTP extends SSH2
                     // IEEE 754 binary64 "double precision" on such platforms and
                     // as such can represent integers of at least 2^50 without loss
                     // of precision. Interpreted in filesize, 2^50 bytes = 1024 TiB.
-                    $attr['size'] = hexdec(bin2hex($this->_string_shift($response, 8)));
+                    $attr['size'] = hexdec(bin2hex($this->_string_read($response, $offset, 8)));
                     break;
                 case NET_SFTP_ATTR_UIDGID:           // 0x00000002 (SFTPv3 or earlier)
-                    if (strlen($response) < 8) {
+                    if (strlen($response) - $offset < 8) {
                         user_error('Malformed file attributes');
                         return $attr;
                     }
-                    $attr+= unpack('Nuid/Ngid', $this->_string_shift($response, 8));
+                    $attr+= unpack('Nuid/Ngid', $this->_string_read($response, $offset, 8));
                     break;
                 case NET_SFTP_ATTR_PERMISSIONS:      // 0x00000004
-                    if (strlen($response) < 4) {
+                    if (strlen($response) - $offset < 4) {
                         user_error('Malformed file attributes');
                         return $attr;
                     }
-                    $attr+= unpack('Npermissions', $this->_string_shift($response, 4));
+                    $attr+= unpack('Npermissions', $this->_string_read($response, $offset, 4));
                     // mode == permissions; permissions was the original array key and is retained for bc purposes.
                     // mode was added because that's the more industry standard terminology
                     $attr+= array('mode' => $attr['permissions']);
@@ -3438,65 +3464,65 @@ class SFTP extends SSH2
                     break;
                 case NET_SFTP_ATTR_ACCESSTIME:       // 0x00000008
                     if ($this->version >= 4) {
-                        $attr+= $this->_parseTime('atime', $flags, $response);
+                        $attr+= $this->_parseTime('atime', $flags, $response, $offset);
                         break;
                     }
-                    if (strlen($response) < 8) {
+                    if (strlen($response) - $offset < 8) {
                         user_error('Malformed file attributes');
                         return $attr;
                     }
-                    $attr+= unpack('Natime/Nmtime', $this->_string_shift($response, 8));
+                    $attr+= unpack('Natime/Nmtime', $this->_string_read($response, $offset, 8));
                     break;
                 case NET_SFTP_ATTR_CREATETIME:       // 0x00000010 (SFTPv4+)
-                    $attr+= $this->_parseTime('createtime', $flags, $response);
+                    $attr+= $this->_parseTime('createtime', $flags, $response, $offset);
                     break;
                 case NET_SFTP_ATTR_MODIFYTIME:       // 0x00000020
-                    $attr+= $this->_parseTime('mtime', $flags, $response);
+                    $attr+= $this->_parseTime('mtime', $flags, $response, $offset);
                     break;
                 case NET_SFTP_ATTR_ACL:              // 0x00000040
                     // access control list
                     // see https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-04#section-5.7
                     // currently unsupported
-                    if (strlen($response) < 4) {
+                    if (strlen($response) - $offset < 4) {
                         user_error('Malformed file attributes');
                         return $attr;
                     }
-                    extract(unpack('Ncount', $this->_string_shift($response, 4)));
+                    extract(unpack('Ncount', $this->_string_read($response, $offset, 4)));
                     for ($i = 0; $i < $count; $i++) {
-                        if (strlen($response) < 16) {
+                        if (strlen($response) - $offset < 16) {
                             user_error('Malformed file attributes');
                             return $attr;
                         }
-                        extract(unpack('Ntype/Nflag/Nmask/Nlength', $this->_string_shift($response, 16)));
-                        if (strlen($response) < $length) {
+                        extract(unpack('Ntype/Nflag/Nmask/Nlength', $this->_string_read($response, $offset, 16)));
+                        if (strlen($response) - $offset < $length) {
                             user_error('Malformed file attributes');
                             return $attr;
                         }
-                        $this->_string_shift($response, $length); // who
+                        $this->_string_read($response, $offset, $length); // who
                     }
                     break;
                 case NET_SFTP_ATTR_OWNERGROUP:       // 0x00000080
-                    if (strlen($response) < 4) {
+                    if (strlen($response) - $offset < 4) {
                         user_error('Malformed file attributes');
                         return $attr;
                     }
-                    extract(unpack('Nlength', $this->_string_shift($response, 4)));
-                    if (strlen($response) < $length) {
+                    extract(unpack('Nlength', $this->_string_read($response, $offset, 4)));
+                    if (strlen($response) - $offset < $length) {
                         user_error('Malformed file attributes');
                         return $attr;
                     }
-                    $attr['owner'] = $this->_string_shift($response, $length);
+                    $attr['owner'] = $this->_string_read($response, $offset, $length);
 
-                    if (strlen($response) < 4) {
+                    if (strlen($response) - $offset < 4) {
                         user_error('Malformed file attributes');
                         return $attr;
                     }
-                    extract(unpack('Nlength', $this->_string_shift($response, 4)));
-                    if (strlen($response) < $length) {
+                    extract(unpack('Nlength', $this->_string_read($response, $offset, 4)));
+                    if (strlen($response) - $offset < $length) {
                         user_error('Malformed file attributes');
                         return $attr;
                     }
-                    $attr['group'] = $this->_string_shift($response, $length);
+                    $attr['group'] = $this->_string_read($response, $offset, $length);
                     break;
                 case NET_SFTP_ATTR_SUBSECOND_TIMES:  // 0x00000100
                     break;
@@ -3506,82 +3532,82 @@ class SFTP extends SSH2
                     // tells if you file is:
                     // readonly, system, hidden, case inensitive, archive, encrypted, compressed, sparse
                     // append only, immutable, sync
-                    if (strlen($response) < 8) {
+                    if (strlen($response) - $offset < 8) {
                         user_error('Malformed file attributes');
                         return $attr;
                     }
-                    extract(unpack('Nattrib-bits/Nattrib-bits-valid', $this->_string_shift($response, 8)));
+                    extract(unpack('Nattrib-bits/Nattrib-bits-valid', $this->_string_read($response, $offset, 8)));
                     break;
                 case NET_SFTP_ATTR_ALLOCATION_SIZE:  // 0x00000400 (SFTPv6+)
                     // see https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-13#section-7.4
                     // represents the number of bytes htat the file consumes on the disk. will
                     // usually be larger than the 'size' field
-                    $attr['allocation-size'] = hexdec(bin2hex($this->_string_shift($response, 8)));
+                    $attr['allocation-size'] = hexdec(bin2hex($this->_string_read($response, $offset, 8)));
                     break;
                 case NET_SFTP_ATTR_TEXT_HINT:        // 0x00000800
                     // https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-13#section-7.10
                     // currently unsupported
                     // tells if file is "known text", "guessed text", "known binary", "guessed binary"
-                    extract(unpack('Ctext-hint', $this->_string_shift($response)));
+                    extract(unpack('Ctext-hint', $this->_string_read($response, $offset)));
                     break;
                 case NET_SFTP_ATTR_MIME_TYPE:        // 0x00001000
                     // see https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-13#section-7.11
-                    if (strlen($response) < 4) {
+                    if (strlen($response) - $offset < 4) {
                         user_error('Malformed file attributes');
                         return $attr;
                     }
-                    extract(unpack('Nlength', $this->_string_shift($response, 4)));
-                    if (strlen($response) < $length) {
+                    extract(unpack('Nlength', $this->_string_read($response, $offset, 4)));
+                    if (strlen($response) - $offset < $length) {
                         user_error('Malformed file attributes');
                         return $attr;
                     }
-                    $attr['mime-type'] = $this->_string_shift($response, $length);
+                    $attr['mime-type'] = $this->_string_read($response, $offset, $length);
                     break;
                 case NET_SFTP_ATTR_LINK_COUNT:       // 0x00002000
                     // see https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-13#section-7.12
-                    if (strlen($response) < 4) {
+                    if (strlen($response) - $offset < 4) {
                         user_error('Malformed file attributes');
                         return $attr;
                     }
-                    $attr+= unpack('Nlink-count', $this->_string_shift($response, 4));
+                    $attr+= unpack('Nlink-count', $this->_string_read($response, $offset, 4));
                     break;
                 case NET_SFTP_ATTR_UNTRANSLATED_NAME:// 0x00004000
                     // see https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-13#section-7.13
-                    if (strlen($response) < 4) {
+                    if (strlen($response) - $offset < 4) {
                         user_error('Malformed file attributes');
                         return $attr;
                     }
-                    extract(unpack('Nlength', $this->_string_shift($response, 4)));
-                    if (strlen($response) < $length) {
+                    extract(unpack('Nlength', $this->_string_read($response, $offset, 4)));
+                    if (strlen($response) - $offset < $length) {
                         user_error('Malformed file attributes');
                         return $attr;
                     }
-                    $attr['untranslated-name'] = $this->_string_shift($response, $length);
+                    $attr['untranslated-name'] = $this->_string_read($response, $offset, $length);
                     break;
                 case NET_SFTP_ATTR_CTIME:            // 0x00008000
                     // 'ctime' contains the last time the file attributes were changed.  The
                     // exact meaning of this field depends on the server.
-                    $attr+= $this->_parseTime('ctime', $flags, $response);
+                    $attr+= $this->_parseTime('ctime', $flags, $response, $offset);
                     break;
                 case NET_SFTP_ATTR_EXTENDED:         // 0x80000000
-                    if (strlen($response) < 4) {
+                    if (strlen($response) - $offset < 4) {
                         user_error('Malformed file attributes');
                         return $attr;
                     }
-                    extract(unpack('Ncount', $this->_string_shift($response, 4)));
+                    extract(unpack('Ncount', $this->_string_read($response, $offset, 4)));
                     for ($i = 0; $i < $count; $i++) {
-                        if (strlen($response) < 4) {
+                        if (strlen($response) - $offset < 4) {
                             user_error('Malformed file attributes');
                             return $attr;
                         }
-                        extract(unpack('Nlength', $this->_string_shift($response, 4)));
-                        $key = $this->_string_shift($response, $length);
-                        if (strlen($response) < 4) {
+                        extract(unpack('Nlength', $this->_string_read($response, $offset, 4)));
+                        $key = $this->_string_read($response, $offset, $length);
+                        if (strlen($response) - $offset < 4) {
                             user_error('Malformed file attributes');
                             return $attr;
                         }
-                        extract(unpack('Nlength', $this->_string_shift($response, 4)));
-                        $attr[$key] = $this->_string_shift($response, $length);
+                        extract(unpack('Nlength', $this->_string_read($response, $offset, 4)));
+                        $attr[$key] = $this->_string_read($response, $offset, $length);
                     }
             }
         }
