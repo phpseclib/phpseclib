@@ -316,12 +316,12 @@ final class ASN1Test extends PhpseclibTestCase
     public function testMaps(): void
     {
         $files = scandir(__DIR__ . '/../../../phpseclib/File/ASN1/Maps');
-        self::assertNotEmpty($files);
+        $this->assertNotEmpty($files);
         foreach ($files as $file) {
             if ($file === '.' || $file === '..') {
                 continue;
             }
-            self::assertTrue(defined('phpseclib4\\File\\ASN1\\Maps\\' . basename($file, '.php') . '::MAP'));
+            $this->assertTrue(defined('phpseclib4\\File\\ASN1\\Maps\\' . basename($file, '.php') . '::MAP'));
         }
     }
 
@@ -1052,7 +1052,18 @@ RVJUSU5PTUlTX1VOSVRFX0hPUk9EQVRBR0VfODE2MTBfMDA1MDAwMDQyMA==');
     public static function regexMetacharacterLengths(): array
     {
         // chunk lengths whose length octet is a PCRE metacharacter or the pattern delimiter
-        return [['('], ['['], ['.'], ['*'], ['?'], ['\\'], ['|'], ['#'], ['{'], ['+']];
+        return [
+            ['('],
+            ['['],
+            ['.'],
+            ['*'],
+            ['?'],
+            ['\\'],
+            ['|'],
+            ['#'],
+            ['{'],
+            ['+'],
+        ];
     }
 
     #[DataProvider('regexMetacharacterLengths')]

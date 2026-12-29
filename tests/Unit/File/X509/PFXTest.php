@@ -193,7 +193,7 @@ final class PFXTest extends PhpseclibTestCase
                     'certId' => 'x509Certificate',
                     'certValue' => $x509,
                 ],
-            ] + ($bagAttributes ? ['bagAttributes' => $bagAttributes] : []);
+            ] + ($bagAttributes !== [] ? ['bagAttributes' => $bagAttributes] : []);
         }
 
         $pfx->setPassword('password');

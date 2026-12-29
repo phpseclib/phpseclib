@@ -11,6 +11,7 @@ use Rector\CodeQuality\Rector\FunctionLike\SimplifyUselessVariableRector;
 use Rector\CodeQuality\Rector\Identical\SimplifyArraySearchRector;
 use Rector\CodeQuality\Rector\Identical\SimplifyBoolIdenticalTrueRector;
 use Rector\CodeQuality\Rector\Identical\StrlenZeroToIdenticalEmptyStringRector;
+use Rector\CodeQuality\Rector\If_\ArrayExplicitBoolCompareRector;
 use Rector\CodeQuality\Rector\If_\SimplifyIfReturnBoolRector;
 use Rector\CodeQuality\Rector\Isset_\IssetOnPropertyObjectToPropertyExistsRector;
 use Rector\CodeQuality\Rector\Switch_\SingularSwitchToIfRector;
@@ -40,10 +41,13 @@ use Rector\Php80\Rector\Class_\StringableForToStringRector;
 use Rector\Php80\Rector\FuncCall\ClassOnObjectRector;
 use Rector\Php80\Rector\Identical\StrStartsWithRector;
 use Rector\Php80\Rector\Switch_\ChangeSwitchToMatchRector;
+use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
+use Rector\PHPUnit\CodeQuality\Rector\ClassMethod\DataProviderArrayItemsNewLinedRector;
 use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertEqualsToSameRector;
 use Rector\PHPUnit\CodeQuality\Rector\StmtsAwareInterface\DeclareStrictTypesTestsRector;
 use Rector\Privatization\Rector\Class_\FinalizeTestCaseClassRector;
 use Rector\Privatization\Rector\ClassMethod\PrivatizeFinalClassMethodRector;
+use Rector\Privatization\Rector\Property\PrivatizeFinalClassPropertyRector;
 use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddMethodCallBasedStrictParamTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddReturnDocblockForScalarArrayFromAssignsRector;
@@ -70,6 +74,7 @@ return RectorConfig::configure()
         SimplifyArraySearchRector::class,
         SimplifyBoolIdenticalTrueRector::class,
         StrlenZeroToIdenticalEmptyStringRector::class,
+        ArrayExplicitBoolCompareRector::class,
         SimplifyIfReturnBoolRector::class,
         IssetOnPropertyObjectToPropertyExistsRector::class,
         SingularSwitchToIfRector::class,
@@ -98,10 +103,13 @@ return RectorConfig::configure()
         ClassOnObjectRector::class,
         StrStartsWithRector::class,
         ChangeSwitchToMatchRector::class,
+        PreferPHPUnitThisCallRector::class,
+        DataProviderArrayItemsNewLinedRector::class,
         AssertEqualsToSameRector::class,
         DeclareStrictTypesTestsRector::class,
         FinalizeTestCaseClassRector::class,
         PrivatizeFinalClassMethodRector::class,
+        PrivatizeFinalClassPropertyRector::class,
         AddArrowFunctionReturnTypeRector::class,
         AddMethodCallBasedStrictParamTypeRector::class,
         AddReturnDocblockForScalarArrayFromAssignsRector::class,
@@ -130,10 +138,6 @@ return RectorConfig::configure()
             __DIR__ . '/phpseclib/File/X509.php',
             __DIR__ . '/phpseclib/Net/SFTP/Stream.php',
         ],
-        // drops the PHPStan ignore
-        IfIssetToCoalescingRector::class => [
-            __DIR__ . '/phpseclib/File/Common/Traits/Extension.php',
-        ],
         // drops the commented out cases and the PHPStan ignore
         SingularSwitchToIfRector::class => [
             __DIR__ . '/phpseclib/Crypt/Common/Formats/Keys/PKCS8.php',
@@ -161,8 +165,19 @@ return RectorConfig::configure()
             __DIR__ . '/phpseclib/Math/BigInteger/Engines/Engine.php',
             __DIR__ . '/phpseclib/Math/BigInteger/Engines/PHP.php',
         ],
+        // drops the PHPStan ignore
+        IfIssetToCoalescingRector::class => [
+            __DIR__ . '/phpseclib/File/Common/Traits/Extension.php',
+        ],
         // PHPStan reports a repeated assertSame() on the same call as unresolvable type
         AssertEqualsToSameRector::class => [
             __DIR__ . '/tests/Functional/Net/SSH2Test.php',
+        ],
+        // DH, DSA, EC and RSA set these properties on the keys they load
+        PrivatizeFinalClassPropertyRector::class => [
+            __DIR__ . '/phpseclib/Crypt/DH/PrivateKey.php',
+            __DIR__ . '/phpseclib/Crypt/DSA/PrivateKey.php',
+            __DIR__ . '/phpseclib/Crypt/EC/PrivateKey.php',
+            __DIR__ . '/phpseclib/Crypt/RSA/PrivateKey.php',
         ],
     ]);

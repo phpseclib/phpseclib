@@ -620,7 +620,11 @@ final class HashTest extends PhpseclibTestCase
      */
     public static function macsWithoutPKCS12Data(): array
     {
-        return [['umac-32'], ['umac-128'], ['aes_cmac']];
+        return [
+            ['umac-32'],
+            ['umac-128'],
+            ['aes_cmac'],
+        ];
     }
 
     #[DataProvider('macsWithoutPKCS12Data')]
