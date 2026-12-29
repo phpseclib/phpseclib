@@ -77,6 +77,7 @@ use function count;
 use function defined;
 use function floor;
 use function function_exists;
+use function in_array;
 use function openssl_error_string;
 use function openssl_pkey_export;
 use function openssl_pkey_new;
@@ -646,27 +647,27 @@ abstract class RSA extends AsymmetricKey
 
         // Hash supports algorithms that PKCS#1 doesn't support. md5-96 and sha1-96, for example.
         // Hash::getHash() returns sha512/224 and sha3/224 as sha512-224 and sha3-224, so accept both.
-        switch (str_replace('-', '/', strtolower($hash))) {
-            case 'md2':
-            case 'md5':
-            case 'sha1':
-            case 'sha256':
-            case 'sha384':
-            case 'sha512':
-            case 'sha224':
-            case 'sha512/224':
-            case 'sha512/256':
-            case 'sha3/224':
-            case 'sha3/256':
-            case 'sha3/384':
-            case 'sha3/512':
-                $new->hash = new Hash($hash);
-                break;
-            default:
-                throw new UnsupportedAlgorithmException(
-                    "The only supported hash algorithms are: md2, md5, sha1, sha256, sha384, sha512, sha224, sha512/224, sha512/256, sha3/224, sha3/256, sha3/384, sha3/512 - $hash provided"
-                );
+        $supported = [
+            'md2',
+            'md5',
+            'sha1',
+            'sha256',
+            'sha384',
+            'sha512',
+            'sha224',
+            'sha512/224',
+            'sha512/256',
+            'sha3/224',
+            'sha3/256',
+            'sha3/384',
+            'sha3/512',
+        ];
+        if (!in_array(str_replace('-', '/', strtolower($hash)), $supported, true)) {
+            throw new UnsupportedAlgorithmException(
+                "The only supported hash algorithms are: md2, md5, sha1, sha256, sha384, sha512, sha224, sha512/224, sha512/256, sha3/224, sha3/256, sha3/384, sha3/512 - $hash provided"
+            );
         }
+        $new->hash = new Hash($hash);
         $new->hLen = $new->hash->getLengthInBytes();
 
         return $new;
@@ -684,27 +685,27 @@ abstract class RSA extends AsymmetricKey
 
         // Hash supports algorithms that PKCS#1 doesn't support.  md5-96 and sha1-96, for example.
         // Hash::getHash() returns sha512/224 and sha3/224 as sha512-224 and sha3-224, so accept both.
-        switch (str_replace('-', '/', strtolower($hash))) {
-            case 'md2':
-            case 'md5':
-            case 'sha1':
-            case 'sha256':
-            case 'sha384':
-            case 'sha512':
-            case 'sha224':
-            case 'sha512/224':
-            case 'sha512/256':
-            case 'sha3/224':
-            case 'sha3/256':
-            case 'sha3/384':
-            case 'sha3/512':
-                $new->mgfHash = new Hash($hash);
-                break;
-            default:
-                throw new UnsupportedAlgorithmException(
-                    "The only supported hash algorithms are: md2, md5, sha1, sha256, sha384, sha512, sha224, sha512/224, sha512/256, sha3/224, sha3/256, sha3/384, sha3/512 - $hash provided"
-                );
+        $supported = [
+            'md2',
+            'md5',
+            'sha1',
+            'sha256',
+            'sha384',
+            'sha512',
+            'sha224',
+            'sha512/224',
+            'sha512/256',
+            'sha3/224',
+            'sha3/256',
+            'sha3/384',
+            'sha3/512',
+        ];
+        if (!in_array(str_replace('-', '/', strtolower($hash)), $supported, true)) {
+            throw new UnsupportedAlgorithmException(
+                "The only supported hash algorithms are: md2, md5, sha1, sha256, sha384, sha512, sha224, sha512/224, sha512/256, sha3/224, sha3/256, sha3/384, sha3/512 - $hash provided"
+            );
         }
+        $new->mgfHash = new Hash($hash);
         $new->mgfHLen = $new->mgfHash->getLengthInBytes();
 
         return $new;

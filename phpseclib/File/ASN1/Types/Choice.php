@@ -92,7 +92,7 @@ class Choice implements \ArrayAccess, \Countable, \Iterator, BaseType, \Stringab
 
     public function hasTypeID(): bool
     {
-        return $this->value instanceof BaseType ? $this->value->hasTypeID() : false;
+        return $this->value instanceof BaseType && $this->value->hasTypeID();
     }
 
     public function hasWrapping(): bool

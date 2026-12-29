@@ -98,9 +98,7 @@ U9VQQSQzY1oZMVX8i1m5WUTLPz2yLJIBQVdXqhMCQBGoiuSoSjafUhV7i1cEGpb88h5NBYZzWXGZ
         $probeCiphertext = $probePublickey->encrypt($probePlaintext);
         $probeOutput = '';
 
-        set_error_handler(static function (): bool {
-            return true;
-        });
+        set_error_handler(static fn (): bool => true);
 
         try {
             $canOpenSSLDecrypt = openssl_private_decrypt(

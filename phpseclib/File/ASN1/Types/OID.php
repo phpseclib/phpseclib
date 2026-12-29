@@ -56,7 +56,7 @@ class OID implements BaseType, \Stringable
             $this->value = ASN1::decodeOID($this->value->value)->value;
         }
         $this->tryToSetName();
-        return $this->name ?? $this->value;
+        return (string) ($this->name ?? $this->value);
     }
 
     private function tryToSetName(): void
