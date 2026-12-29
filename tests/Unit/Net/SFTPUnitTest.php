@@ -21,6 +21,7 @@ use phpseclib4\Net\SSH2;
 use phpseclib4\Net\SSH2\MessageType;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function array_fill;
 use function array_keys;
 use function array_merge;
 use function array_shift;
@@ -31,6 +32,7 @@ use function fopen;
 use function fwrite;
 use function implode;
 use function in_array;
+use function microtime;
 use function min;
 use function ord;
 use function pack;
@@ -225,6 +227,126 @@ final class SFTPUnitTest extends PhpseclibTestCase
             pack('CN', MessageType::CHANNEL_SUCCESS, SFTP::CHANNEL),
             pack('CN3CN', MessageType::CHANNEL_DATA, SFTP::CHANNEL, 9, 5, PacketType::VERSION, 3),
         ];
+    }
+
+    public function testRawlistWithAttributes(): void
+    {
+        // two files with a name, a longname and SFTPv3 attributes. the first has a size, a uid and a gid, permissions
+        // and an access and a modification time. the second has permissions and one extended attribute
+        $names = pack('N', 2) .
+            Strings::packSSH2('ssN', 'file.txt', '-rw-r--r-- 1', 0xF) .
+            Strings::packSSH2('QN5', 1234, 1000, 1000, 0100644, 1700000000, 1700000001) .
+            Strings::packSSH2('ssN', 'dir', 'drwxr-xr-x 2', Attribute::EXTENDED | Attribute::PERMISSIONS) .
+            Strings::packSSH2('N2ss', 040755, 1, 'key', 'value');
+        $sftp = self::createListingSFTP([$names], 3);
+
+        $list = $sftp->rawlist('.');
+        $this->assertSame(['file.txt', 'dir'], array_keys($list));
+        $this->assertSame(1234, $list['file.txt']['size']);
+        $this->assertSame(1000, $list['file.txt']['gid']);
+        $this->assertSame(1700000001, $list['file.txt']['mtime']);
+        $this->assertSame(FileType::DIRECTORY, $list['dir']['type']);
+        $this->assertSame('value', $list['dir']['key']);
+
+        // SFTPv6 has no longname. this file has a type, a size, an owner and a group
+        $names = pack('N', 1) .
+            Strings::packSSH2('sNC', 'file.txt', Attribute::SIZE | Attribute::OWNERGROUP, FileType::REGULAR) .
+            Strings::packSSH2('Qss', 1234, 'user', 'group');
+        $sftp = self::createListingSFTP([$names], 6);
+
+        $list = $sftp->rawlist('.');
+        $this->assertSame(1234, $list['file.txt']['size']);
+        $this->assertSame('user', $list['file.txt']['owner']);
+    }
+
+    public function testRawlistWithManyFilesInOnePacket(): void
+    {
+        // 150000 files with a one byte name, an empty longname and no attributes, in packets of 1000 files and then
+        // in one packet
+        $names = pack('N', 1000) . str_repeat(Strings::packSSH2('ssN', 'a', '', 0), 1000);
+        $sftp = self::createListingSFTP(array_fill(0, 150000 / 1000, $names), 3);
+        $start = microtime(true);
+        $this->assertSame(['a'], $sftp->nlist('.'));
+        $manyPackets = microtime(true) - $start;
+
+        $names = pack('N', 150000) . str_repeat(Strings::packSSH2('ssN', 'a', '', 0), 150000);
+        $sftp = self::createListingSFTP([$names], 3);
+        $start = microtime(true);
+        $this->assertSame(['a'], $sftp->nlist('.'));
+        $onePacket = microtime(true) - $start;
+
+        $this->assertLessThan(
+            5 * $manyPackets,
+            $onePacket,
+            'Failed asserting that the time it takes to list a file does not grow with the size of the packet'
+        );
+    }
+
+    /**
+     * Creates an SFTP connection that serves one directory from memory instead of a server, by answering SFTP
+     * requests on the SSH channel
+     *
+     * @param list<string> $names Payloads of the SSH_FXP_NAME packets that SSH_FXP_READDIR is answered with
+     * @param int $version SFTP version
+     */
+    private static function createListingSFTP(array $names, int $version): SFTP
+    {
+        self::requireInternals(SFTP::class);
+
+        $sftp = new class ($names, $version) extends SFTP {
+            /**
+             * SFTP packets waiting to be read
+             *
+             * @var list<string>
+             */
+            private array $responses = [];
+
+            /**
+             * @param list<string> $names
+             */
+            public function __construct(private array $names, int $version)
+            {
+                parent::__construct('localhost');
+
+                // what logging in and starting the SFTP subsystem would have set up
+                $this->bitmap = SSH2::MASK_LOGIN;
+                (new \ReflectionProperty(SFTP::class, 'pwd'))->setValue($this, '/home/test');
+                (new \ReflectionProperty(SFTP::class, 'version'))->setValue($this, $version);
+                (new \ReflectionProperty(SFTP::class, 'use_request_id'))->setValue($this, true);
+            }
+
+            protected function send_channel_packet(int $client_channel, string $data): void
+            {
+                // with request ids, an SFTP packet is its length, its type, its request id and its payload
+                switch (ord($data[4])) {
+                    case PacketType::OPENDIR:
+                        $this->responses[] = pack('NCN', 15, PacketType::HANDLE, 1) . Strings::packSSH2('s', 'handle');
+                        break;
+                    case PacketType::READDIR:
+                        if (count($this->names)) {
+                            $names = array_shift($this->names);
+                            $this->responses[] = pack('NCN', strlen($names) + 5, PacketType::NAME, 1) . $names;
+                            break;
+                        }
+                        // SSH_FX_EOF with an empty error message and language tag
+                        $this->responses[] = pack('NCN4', 17, PacketType::STATUS, 1, StatusCode::EOF, 0, 0);
+                        break;
+                    case PacketType::CLOSE:
+                        $this->responses[] = pack('NCN4', 17, PacketType::STATUS, 1, StatusCode::OK, 0, 0);
+                }
+            }
+
+            protected function get_channel_packet(int $client_channel, bool $skip_extended = false): string
+            {
+                if (!count($this->responses)) {
+                    throw new \UnexpectedValueException('No SFTP packet to read');
+                }
+                return array_shift($this->responses);
+            }
+        };
+        $sftp->disableStatCache();
+
+        return $sftp;
     }
 
     public function testStatWithoutFileType(): void
