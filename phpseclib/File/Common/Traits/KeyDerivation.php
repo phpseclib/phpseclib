@@ -25,6 +25,7 @@ use phpseclib4\File\CMS\EncryptedData;
 
 use function array_shift;
 use function count;
+use function hash_equals;
 use function implode;
 use function pack;
 use function sha1;
@@ -61,7 +62,7 @@ trait KeyDerivation
             }
         }
 
-        if ($a != $iv) {
+        if (!hash_equals($iv, $a)) {
             throw new UnexpectedValueException('Error with unwrapping');
         }
         return implode('', $r);
@@ -86,7 +87,7 @@ trait KeyDerivation
         $cekicv = $cipher->decrypt($temp1);
         $cek = substr($cekicv, 0, 24);
         $icv = substr($cekicv, -8);
-        if ($icv != substr(sha1($cek, true), 0, 8)) {
+        if (!hash_equals(substr(sha1($cek, true), 0, 8), $icv)) {
             throw new UnexpectedValueException('Checksum validation failed');
         }
         return $cek;
