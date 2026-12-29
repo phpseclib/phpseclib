@@ -416,6 +416,35 @@ SnVaiQIiAOdakPLGwNkOQpTQDfr8+XW5NCNlwp2iA1i1jYkSeWNnJw==
         }
     }
 
+    public function testPSSSigWithoutLeadingZero()
+    {
+        $rsa = PublicKeyLoader::load('-----BEGIN PUBLIC KEY-----
+MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCSO9M8Pa/5pJcPJ1wcrYjL/nFA
+t4a2J+yg+ljwYMGTa6Q3hT87E0/PiuFZAghW8nW7cQhGj4YCCWkkjLGv5DC6oCm+
+x0AMPXRMNfKdyZ7jSVVdz9WzjnCt0nw6fqQGgBkxIx/fBlXnJ8Q4sRrkIooK+DeH
+A5oVl4YyeWrARsKD9QIDAQAB
+-----END PUBLIC KEY-----')
+            ->withHash('sha256')
+            ->withMGFHash('sha256');
+
+        // about one signature in 256 starts with a zero byte
+        $sig = base64_decode('AMGH9U3Wz+Nwj9P0aU5uJDY30YZW/uAJfiv8/2DXvys4KVqowmnCKKj1U+om9kn2koVXo3tv+qDQiweUNk5/ixMK' .
+            '0jGRIlgGVda2tTwcnZmryO1NtQwC0sgbYPdT9JQp4slefUuBei5JuT2zLCltulw7f2ZwLU0le46wIekrTKE=');
+
+        try {
+            foreach (['OpenSSL', 'PHP'] as $engine) {
+                try {
+                    RSA::forceEngine($engine);
+                    $this->assertTrue($rsa->verify('zzz', $sig));
+                    $this->assertFalse($rsa->verify('zzz', substr($sig, 1)));
+                } catch (BadConfigurationException $e) {
+                }
+            }
+        } finally {
+            RSA::forceEngine();
+        }
+    }
+
     public function testHash()
     {
         $pub = <<<HERE
