@@ -788,6 +788,34 @@ zUlir0ACPypC1Q==
         RSA::forceEngine();
     }
 
+    public function testBlindingWithoutCRTParameters(): void
+    {
+        // a PKCS#1 key whose primes, exponents and coefficient are all zero, so the private exponent is used directly
+        $privateKey = PublicKeyLoader::load('-----BEGIN RSA PRIVATE KEY-----
+MIIBHgIBAAKBgQC8xV7sh5Awyelt020SS34TjzWPu0Pt04DZcWU6WD/pjlyPJGu8
+kfFyMlktv+XR9DDs1P+PNBhFO0k2Onp/dDNDg9FbdLq+AoaNuS0CMbh9PDI1WA+u
+spsOrdY4v8881cgY7wqvCml87fsz8GGF13saGKXeAdtIyPFbJBuZOlqJZQIDAQAB
+AoGAV6Kla9ePiCbkmJjz5O9pK3lrmzuL0KhFBC2RmiGIIkx2CfoVjiiO174qCoQx
+FGRyJjDIJ9o+fj2Ewokpf2wZs6ufRedmWqUE+PGuo1VRfANnZhGN5RQCVep4viR/
+6Z82oChz36m2EuWmAOmtSIqaVjSBMxA9l1wnwduDMdO+JWECAQACAQACAQACAQAC
+AQA=
+-----END RSA PRIVATE KEY-----');
+        $this->assertInstanceOf(PrivateKey::class, $privateKey);
+        $publicKey = $privateKey->getPublicKey();
+
+        RSA::forceEngine('PHP');
+        try {
+            foreach ([false, true] as $blinding) {
+                $blinding ? RSA::enableBlinding() : RSA::disableBlinding();
+                $this->assertTrue($publicKey->verify('abc', $privateKey->sign('abc')));
+                $this->assertSame('secret', $privateKey->decrypt($publicKey->encrypt('secret')));
+            }
+        } finally {
+            RSA::enableBlinding();
+            RSA::forceEngine();
+        }
+    }
+
     #[Group('github2164')]
     public function testLongSaltLengthPSS(): void
     {
