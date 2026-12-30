@@ -21,32 +21,9 @@ use phpseclib3\Exception\BadConfigurationException;
 use phpseclib3\File\ASN1;
 use phpseclib3\Math\BigInteger;
 use phpseclib3\Math\PrimeField;
-use phpseclib3\Tests\PhpseclibTestCase;
 
-class CurveTest extends PhpseclibTestCase
+class CurveTest extends CurveTestCase
 {
-    public static function curves()
-    {
-        $curves = [];
-        foreach (new \DirectoryIterator(__DIR__ . '/../../../../phpseclib/Crypt/EC/Curves/') as $file) {
-            if ($file->getExtension() != 'php') {
-                continue;
-            }
-            $testName = $file->getBasename('.php');
-            if ($testName == 'Curve25519' || $testName == 'Curve448') {
-                continue;
-            }
-            $class = 'phpseclib3\Crypt\EC\Curves\\' . $testName;
-            $reflect = new \ReflectionClass($class);
-            if ($reflect->isFinal()) {
-                continue;
-            }
-            $curves[] = [$testName];
-        }
-
-        return $curves;
-    }
-
     public static function allCurves()
     {
         $curves = [];
@@ -156,36 +133,6 @@ class CurveTest extends PhpseclibTestCase
         $this->assertSame(sha1($encoded), $class::PARAMS_SHA1);
     }
 
-    /**
-     * Sign with internal engine, verify with best engine
-     *
-     * @requires PHP 7.0
-     */
-    /** @dataProvider curves */
-    public function testInternalSign($name)
-    {
-        self::skipSlowCurves($name);
-
-        $plaintext = 'zzz';
-
-        EC::forceEngine('PHP');
-        $privatekey = EC::createKey($name);
-        $publickey = $privatekey->getPublicKey();
-        $sig = $privatekey->sign($plaintext);
-
-        $engines = ['libsodium', 'OpenSSL', 'PHP'];
-        foreach ($engines as $engine) {
-            try {
-                EC::forceEngine($engine);
-                $this->assertTrue($publickey->verify($plaintext, $sig));
-            } catch (BadConfigurationException $e) {
-            }
-        }
-
-        // reset engine
-        EC::forceEngine();
-    }
-
     public function testCanSignWithAnEncryptedPrivateKey()
     {
         $plaintext = 'zzz';
@@ -204,57 +151,6 @@ class CurveTest extends PhpseclibTestCase
 
         // reset engine
         EC::forceEngine();
-    }
-
-    /**
-     * Sign with best engine, verify with internal engine
-     *
-     * @requires PHP 7.0
-     */
-    /** @dataProvider curves */
-    public function testInternalVerify($name)
-    {
-        self::skipSlowCurves($name);
-
-        $plaintext = 'zzz';
-
-        $engines = ['libsodium', 'OpenSSL'];
-        $sig = null;
-        foreach ($engines as $engine) {
-            try {
-                EC::forceEngine($engine);
-                $privatekey = EC::createKey($name);
-                $publickey = $privatekey->getPublicKey();
-                $sig = $privatekey->sign($plaintext);
-                break;
-            } catch (BadConfigurationException $e) {
-            }
-        }
-        if (!isset($sig)) {
-            EC::forceEngine();
-            self::markTestSkipped('Only the PHP engine supports this curve, and testInternalSign already verifies its signatures');
-        }
-
-        EC::forceEngine('PHP');
-        $this->assertTrue($publickey->verify($plaintext, $sig));
-
-        // reset engine
-        EC::forceEngine();
-    }
-
-    /**
-     * The binary field curves above 163 bits take seconds each with the PHP engine, and ten times longer on CI.
-     */
-    private static function isSlowCurve($name)
-    {
-        return (bool) preg_match('#^sect(?:193|233|239|283|409|571)#', $name);
-    }
-
-    private static function skipSlowCurves($name)
-    {
-        if (self::isSlowCurve($name)) {
-            self::markTestSkipped('The binary field curves above 163 bits are too slow to test');
-        }
     }
 
     /**
