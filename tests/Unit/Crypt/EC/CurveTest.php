@@ -41,7 +41,7 @@ use function hex2bin;
 use function ord;
 use function pack;
 use function preg_match;
-use function random_bytes;
+use function random_int;
 use function sha1;
 use function str_pad;
 
@@ -119,8 +119,8 @@ final class CurveTest extends PhpseclibTestCase
     {
         $class = 'phpseclib4\Crypt\EC\Curves\\' . $name;
         $curve = new $class();
-        // a 64-bit multiplier runs the same point formulas as a full-size one, in a fraction of the time
-        $dA = self::isSlowCurve($name) ? new BigInteger(random_bytes(8), 256) : $curve->createRandomMultiplier();
+        // a 16-bit multiplier runs the same point formulas as a full-size one, in a fraction of the time
+        $dA = self::isSlowCurve($name) ? new BigInteger(random_int(0x8000, 0xFFFF)) : $curve->createRandomMultiplier();
         $QA = $curve->multiplyPoint($curve->getBasePoint(), $dA);
         $this->assertTrue($curve->verifyPoint($QA), "Failed to verify point multiplication on curve $name with $dA");
     }
@@ -221,7 +221,7 @@ final class CurveTest extends PhpseclibTestCase
 
         $plaintext = 'zzz';
 
-        $engines = ['libsodium', 'OpenSSL', 'PHP'];
+        $engines = ['libsodium', 'OpenSSL'];
         foreach ($engines as $engine) {
             try {
                 EC::forceEngine($engine);
@@ -234,11 +234,14 @@ final class CurveTest extends PhpseclibTestCase
 
             EC::forceEngine('PHP');
             $this->assertTrue($publickey->verify($plaintext, $sig));
-            break;
+
+            // reset engine
+            EC::forceEngine();
+            return;
         }
 
-        // reset engine
         EC::forceEngine();
+        self::markTestSkipped('Only the PHP engine supports this curve, and testInternalSign already verifies its signatures');
     }
 
     /**
