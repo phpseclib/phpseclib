@@ -39,7 +39,7 @@ class Ed448 extends TwistedEdwards
             'FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFE' .
             'FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF',
             16
-        ));
+        ), knownPrime: true);
         $this->setCoefficients(
             new BigInteger(1),
             // -39081
