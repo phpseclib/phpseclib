@@ -23,6 +23,9 @@ pwsh -NoProfile -Command 'Get-Service sshd -ErrorAction SilentlyContinue | Stop-
 pwsh -NoProfile -Command "\$ErrorActionPreference = 'Stop'
     New-LocalUser -Name '$PHPSECLIB_SSH_USERNAME' -Password (ConvertTo-SecureString '$PHPSECLIB_SSH_PASSWORD' -AsPlainText -Force) -PasswordNeverExpires | Out-Null
     Add-LocalGroupMember -Group 'Users' -Member '$PHPSECLIB_SSH_USERNAME'"
+# Windows copies the default profile at a new user's first login. the runner images keep the Rust and .NET toolchains in
+# it, and copying those takes 15 seconds or so
+rm -rf /cygdrive/c/Users/Default/.{cargo,dotnet,rustup}
 
 ssh-host-config --yes
 # see setup-ssh-ubuntu.sh for these two
@@ -39,8 +42,8 @@ chmod 755 "$PHPSECLIB_SSH_HOME"
 cygrunsrv -S cygsshd
 wait_for_port 22
 
-# a new Windows user's first login takes 15 seconds or so, which is longer than phpseclib's default
-# timeout, so get it out of the way here. it also checks that password logins work
+# a new Windows user's first login is slower than later ones, so get it out of the way here. it also checks that
+# password logins work
 printf '#!/bin/sh\necho %s\n' "$PHPSECLIB_SSH_PASSWORD" > /tmp/askpass
 chmod +x /tmp/askpass
 SSH_ASKPASS=/tmp/askpass SSH_ASKPASS_REQUIRE=force ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password "$PHPSECLIB_SSH_USERNAME@localhost" true
