@@ -195,6 +195,42 @@ class Unit_Net_SFTPUnitTest extends PhpseclibTestCase
         $this->assertSame($contents, $sftp->uploaded);
     }
 
+    public function testGetAfterServerClosesChannel()
+    {
+        self::requireInternals('phpseclib\Net\SFTP');
+
+        $sftp = new SFTPUnitTest_SFTPWithoutConnection('localhost');
+        // a channel is opened, SFTP is started on it and get() opens the file
+        $start = array(
+            pack('CN4', NET_SSH2_MSG_CHANNEL_OPEN_CONFIRMATION, SFTP::CHANNEL, 0, 0x7FFFFFFF, 0x4000),
+            pack('CN', NET_SSH2_MSG_CHANNEL_SUCCESS, SFTP::CHANNEL),
+            pack('CN3CN', NET_SSH2_MSG_CHANNEL_DATA, SFTP::CHANNEL, 9, 5, NET_SFTP_VERSION, 3),
+            pack('CN3CN3a*N2', NET_SSH2_MSG_CHANNEL_DATA, SFTP::CHANNEL, 35, 31, NET_SFTP_NAME, 1, 1, 10, '/home/test', 0, 0),
+            pack('CN3CN2a*', NET_SSH2_MSG_CHANNEL_DATA, SFTP::CHANNEL, 19, 15, NET_SFTP_HANDLE, 1, 6, 'handle')
+        );
+        $sftp->bitmap = SSH2::MASK_LOGIN;
+        $sftp->fsock = fopen('php://memory', 'r');
+        $sftp->kex_buffer = array_merge(
+            $start,
+            array(
+                pack('CN', NET_SSH2_MSG_CHANNEL_EOF, SFTP::CHANNEL),
+                pack('CN', NET_SSH2_MSG_CHANNEL_CLOSE, SFTP::CHANNEL)
+            ),
+            $start,
+            array(
+                pack('CN3CN2a*', NET_SSH2_MSG_CHANNEL_DATA, SFTP::CHANNEL, 21, 17, NET_SFTP_DATA, 0, 8, 'contents'),
+                pack('CN3CN4', NET_SSH2_MSG_CHANNEL_DATA, SFTP::CHANNEL, 21, 17, NET_SFTP_STATUS, 1, NET_SFTP_STATUS_OK, 0, 0)
+            )
+        );
+
+        $this->assertFalse($sftp->get('file.txt', false, 0, 8));
+        $this->assertSame('contents', $sftp->get('file.txt', false, 0, 8));
+
+        // SSH_FXP_INIT is the one request without a request id
+        $init = pack('CN3CN', NET_SSH2_MSG_CHANNEL_DATA, 0, 9, 5, NET_SFTP_INIT, 3);
+        $this->assertCount(2, array_keys($sftp->sent, $init, true));
+    }
+
     public function testGetStopsAtReadThatTimesOut()
     {
         self::requireInternals('phpseclib\Net\SFTP');
@@ -474,6 +510,20 @@ class SFTPUnitTest_FakeSFTP extends SFTP
     function lstat($filename)
     {
         return array('type' => basename($filename) == 'subdir' ? NET_SFTP_TYPE_DIRECTORY : NET_SFTP_TYPE_REGULAR);
+    }
+}
+
+class SFTPUnitTest_SFTPWithoutConnection extends SFTP
+{
+    /**
+     * SSH packets that have been sent
+     */
+    var $sent = array();
+
+    function _send_binary_packet($data, $logged = null)
+    {
+        $this->sent[] = $data;
+        return true;
     }
 }
 
