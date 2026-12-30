@@ -1192,7 +1192,7 @@ class Constructed implements \ArrayAccess, \Countable, \Iterator, BaseType, \Str
     private static function incrementDepth(int &$depth): void
     {
         $depth++;
-        if ($depth === ASN1::getRecursionDepth()) {
+        if ($depth >= ASN1::getRecursionDepth()) {
             throw new ExcessivelyDeepDataException("Depth exceeds safe limits ($depth)");
         }
     }

@@ -230,7 +230,18 @@ class Signer extends Structure implements Signable
             // cache invalidation is a global setting: turn it back on even when decoding fails
             try {
                 for ($i = 0; $i < count($attr['value']); $i++) {
-                    $attr['value'][$i] = SignedData::load((string) $attr['value'][$i]);
+                    $token = SignedData::load((string) $attr['value'][$i]);
+                    // load() has already decoded the ContentInfo down to the signers, which copied their depths from
+                    // their parents as they were decoded, so each of them has to be updated
+                    $depth = $attr['value']->depth + 1;
+                    $token->constructed->depth = $depth;
+                    $token->constructed['content']->depth = $depth + 1;
+                    $token->constructed['content']['signerInfos']->depth = $depth + 2;
+                    foreach ($token->constructed['content']['signerInfos'] as $signer) {
+                        $signer->depth = $depth + 3;
+                        $signer->constructed->depth = $depth + 3;
+                    }
+                    $attr['value'][$i] = $token;
                 }
             } finally {
                 ASN1::enableCacheInvalidation();
@@ -257,10 +268,12 @@ class Signer extends Structure implements Signable
         // cache invalidation is a global setting: turn it back on even when decoding fails
         try {
             for ($i = 0; $i < count($attr['value']); $i++) {
-                $attr['value'][$i] = ASN1::mapConstructed(ASN1::decodeBER($attr['value'][$i]->value), $map, $rules);
+                $value = ASN1::mapConstructed(ASN1::decodeBER($attr['value'][$i]->value), $map, $rules);
+                // the depth is set before anything is decoded because the depths of the children are based on it
+                $value->depth = $attr['value']->depth + 1;
+                $attr['value'][$i] = $value;
                 $attr['value'][$i]->parent = $attr['value'];
                 $attr['value'][$i]->key = $i;
-                $attr['value'][$i]->depth = $attr['value']->depth + 1;
             }
         } finally {
             ASN1::enableCacheInvalidation();

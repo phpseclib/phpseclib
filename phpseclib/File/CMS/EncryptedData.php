@@ -186,12 +186,17 @@ class EncryptedData extends Structure
             $rules['originatorInfo']['crls'] = CMS::mapInCRLs(...);
             ASN1::disableCacheInvalidation();
             try {
-                $cms['content'] = ASN1::mapConstructed($decoded, Maps\EnvelopedData::MAP, $rules);
+                $content = ASN1::mapConstructed($decoded, Maps\EnvelopedData::MAP, $rules);
+                // the depth is set before anything is decoded because the depths of the children are based on it
+                $content->depth = $cms->depth + 1;
+                $cms['content'] = $content;
             } finally {
                 ASN1::enableCacheInvalidation();
             }
         } else {
-            $cms['content'] = ASN1::mapConstructed($decoded, Maps\EncryptedDataCMS::MAP);
+            $content = ASN1::mapConstructed($decoded, Maps\EncryptedDataCMS::MAP);
+            $content->depth = $cms->depth + 1;
+            $cms['content'] = $content;
         }
         $cms['content']->parent = $cms;
         $cms['content']->key = 'content';
