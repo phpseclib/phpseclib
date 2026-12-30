@@ -167,8 +167,7 @@ class Agent
             throw new ConnectionClosedException('Connection closed while requesting identities');
         }
 
-        $length = current(unpack('N', $this->readBytes(4)));
-        $packet = $this->readBytes($length);
+        $packet = $this->readMessage();
 
         [$type, $keyCount] = Strings::unpackSSH2('CN', $packet);
         if ($type != self::SSH_AGENT_IDENTITIES_ANSWER) {
@@ -293,11 +292,9 @@ class Agent
                 throw new ConnectionClosedException('Connection closed attempting to forward data to SSH agent');
             }
 
-            $agent_reply_bytes = current(unpack('N', $this->readBytes(4)));
+            $agent_reply_data = $this->readMessage();
 
-            $agent_reply_data = $this->readBytes($agent_reply_bytes);
-
-            $response .= pack('Na*', $agent_reply_bytes, $agent_reply_data);
+            $response .= Strings::packSSH2('s', $agent_reply_data);
         }
 
         return strlen($response) ? $response : null;
