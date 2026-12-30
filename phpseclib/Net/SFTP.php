@@ -2931,8 +2931,8 @@ class SFTP extends SSH2
             if ($temp === true) {
                 if (!isset($this->channel_status[self::CHANNEL]) || $this->channel_status[self::CHANNEL] === SSH2MessageType::CHANNEL_CLOSE) {
                     $this->channel_close = true;
-                    $this->packet_buffer = '';
-                    $this->pending_replies = 0;
+                    // the next channel starts SFTP from the beginning, with an SSH_FXP_INIT that has no request id
+                    $this->reset_sftp();
                 }
                 $this->packet_type = -1;
                 if ($this->isTimeout()) {
@@ -2971,8 +2971,7 @@ class SFTP extends SSH2
             if ($temp === true) {
                 if (!isset($this->channel_status[self::CHANNEL]) || $this->channel_status[self::CHANNEL] === SSH2MessageType::CHANNEL_CLOSE) {
                     $this->channel_close = true;
-                    $this->packet_buffer = '';
-                    $this->pending_replies = 0;
+                    $this->reset_sftp();
                 }
                 $this->packet_type = -1;
                 if ($this->isTimeout()) {

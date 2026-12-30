@@ -689,6 +689,56 @@ final class SFTPUnitTest extends PhpseclibTestCase
         $this->assertStringEndsWith(Strings::packSSH2('s', './dir/file.txt'), end($sftp->sent));
     }
 
+    public function testGetAfterServerClosesChannel(): void
+    {
+        self::requireInternals(SFTP::class);
+
+        $sftp = new class ('localhost') extends SFTP {
+            /**
+             * SSH packets that have been sent
+             *
+             * @var list<string>
+             */
+            public array $sent = [];
+
+            protected function send_binary_packet(#[\SensitiveParameter] string $data, ?string $logged = null): void
+            {
+                $this->sent[] = $data;
+            }
+        };
+        // a channel is opened, SFTP is started on it and get() opens the file
+        $start = [
+            pack('CN4', MessageType::CHANNEL_OPEN_CONFIRMATION, SFTP::CHANNEL, 0, 0x7FFFFFFF, 0x4000),
+            pack('CN', MessageType::CHANNEL_SUCCESS, SFTP::CHANNEL),
+            pack('CN3CN', MessageType::CHANNEL_DATA, SFTP::CHANNEL, 9, 5, PacketType::VERSION, 3),
+            pack('CN3CN3a*N2', MessageType::CHANNEL_DATA, SFTP::CHANNEL, 35, 31, PacketType::NAME, 1, 1, 10, '/home/test', 0, 0),
+            pack('CN3CN2a*', MessageType::CHANNEL_DATA, SFTP::CHANNEL, 19, 15, PacketType::HANDLE, 1, 6, 'handle'),
+        ];
+        self::setVar($sftp, 'bitmap', SSH2::MASK_LOGIN);
+        self::setVar($sftp, 'errorOnMultipleChannels', false);
+        self::setVar($sftp, 'fsock', fopen('php://memory', 'r'));
+        self::setVar($sftp, 'kex_buffer', [
+            ...$start,
+            pack('CN', MessageType::CHANNEL_EOF, SFTP::CHANNEL),
+            pack('CN', MessageType::CHANNEL_CLOSE, SFTP::CHANNEL),
+            ...$start,
+            pack('CN3CN2a*', MessageType::CHANNEL_DATA, SFTP::CHANNEL, 21, 17, PacketType::DATA, 0, 8, 'contents'),
+            pack('CN3CN4', MessageType::CHANNEL_DATA, SFTP::CHANNEL, 21, 17, PacketType::STATUS, 1, StatusCode::OK, 0, 0),
+        ]);
+
+        try {
+            $sftp->get('file.txt', null, 0, 8);
+            $this->fail('Failed asserting that get() fails if the server closes the channel');
+        } catch (UnexpectedSFTPPacketException $e) {
+            $this->assertSame('Error reading next SFTP packet', $e->getMessage());
+        }
+        $this->assertSame('contents', $sftp->get('file.txt', null, 0, 8));
+
+        // SSH_FXP_INIT is the one request without a request id
+        $init = pack('CN3CN', MessageType::CHANNEL_DATA, 0, 9, 5, PacketType::INIT, 3);
+        $this->assertCount(2, array_keys($sftp->sent, $init, true));
+    }
+
     public function testGetStopsAtRepliesToRequestsThatWereNotSent(): void
     {
         self::requireInternals(SFTP::class);
