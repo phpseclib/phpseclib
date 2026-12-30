@@ -470,13 +470,13 @@ class SFTPUnitTest extends PhpseclibTestCase
     }
 
     /**
-     * @return array an SFTP object with a timeout of one second, and the server's end of its connection
+     * @return array an SFTP object that times out after a tenth of a second, and the server's end of its connection
      */
     private function createLoggedInSFTP()
     {
         self::requireInternals(SFTP::class);
 
-        $sftp = new SFTP('localhost');
+        $sftp = new ImpatientSFTP('localhost');
         self::setVar($sftp, 'bitmap', SSH2::MASK_CONNECTED | SSH2::MASK_LOGIN);
         $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
         list($client, $server) = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
@@ -1037,5 +1037,17 @@ class FailingStream
     public function stream_stat()
     {
         return ['size' => 2 * self::READABLE];
+    }
+}
+
+/**
+ * Waits a tenth of a second at most for the server, for tests that wait for a timeout
+ */
+class ImpatientSFTP extends SFTP
+{
+    protected function get_channel_packet($client_channel, $skip_extended = false)
+    {
+        $this->curTimeout = min($this->curTimeout, 0.1);
+        return parent::get_channel_packet($client_channel, $skip_extended);
     }
 }
