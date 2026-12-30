@@ -786,6 +786,60 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertTrue($y->equals($zero));
     }
 
+    /**
+     * @return list<array{int, int, string, int}>
+     */
+    public static function providePrecisionsThatAreNotWholeBytes(): array
+    {
+        return [
+            [0b10000101011, 13, '042b', 0b1101111010100],
+            [0b10000101011, 11, '042b', 0b01111010100],
+            [0b11111, 5, '1f', 0],
+            [0, 5, '00', 0b11111],
+            [0, 9, '0000', 0b111111111],
+            [0, 16, '0000', 0xFFFF],
+        ];
+    }
+
+    #[DataProvider('providePrecisionsThatAreNotWholeBytes')]
+    public function testToHexAndBitwiseNOTWithPrecision(int $value, int $precision, string $hex, int $not): void
+    {
+        $x = $this->getInstance($value);
+        $x->setPrecision($precision);
+
+        $this->assertSame($hex, $x->toHex());
+        $this->assertSame((string) $not, $x->bitwise_not()->toString());
+    }
+
+    /**
+     * @return list<array{int, int, int, int}>
+     */
+    public static function provideRotations(): array
+    {
+        return [
+            [0b1101101, 8, 3, 0b01101011],
+            [0b1101101, 8, 11, 0b01101011],
+            [0b1101101, 8, -5, 0b01101011],
+            [0b1101101, 8, -21, 0b01101011],
+            [0b10000101011, 13, 4, 0b0001010110010],
+            [0b10000101011, 13, -22, 0b0001010110010],
+            [0, 8, 3, 0],
+            [0b1100101, -1, 2, 0b0010111],
+            [0b1100101, -1, -19, 0b0010111],
+            [0, -1, 3, 0],
+        ];
+    }
+
+    #[DataProvider('provideRotations')]
+    public function testBitwiseRotate(int $value, int $precision, int $shift, int $expected): void
+    {
+        $x = $this->getInstance($value);
+        $x->setPrecision($precision);
+
+        $this->assertSame((string) $expected, $x->bitwise_leftRotate($shift)->toString());
+        $this->assertSame((string) $expected, $x->bitwise_rightRotate(-$shift)->toString());
+    }
+
     public function testPrecisionMaskingTheTopDigit(): void
     {
         $x = $this->getInstance('4294967301'); // 2**32 + 5
