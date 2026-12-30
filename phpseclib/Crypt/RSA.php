@@ -989,6 +989,10 @@ abstract class RSA extends AsymmetricKey
                             }
                             break;
                         }
+                        // OpenSSL accepts PSS signatures that are shorter than the modulus
+                        if ($func === 'openssl_verify' && strlen($signature) !== $this->k) {
+                            return false;
+                        }
                         $hash = $this->hash->getHash();
 
                         $result = $this->signaturePadding === self::SIGNATURE_PSS ?
