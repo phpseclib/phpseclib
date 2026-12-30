@@ -61,6 +61,8 @@ jobs:
                 with:
                     php-version: ${{ matrix.php-version }}
                     extensions: gmp, sodium
+                    # Ubuntu's PHP loads Xdebug in coverage mode by default, which makes the tests up to 4 times slower
+                    coverage: none
             -   name: Get Composer Cache Directory and Week
                 id: composer-cache
                 shell: bash
