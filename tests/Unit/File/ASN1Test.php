@@ -645,6 +645,22 @@ class ASN1Test extends PhpseclibTestCase
         )));
     }
 
+    public function testConvertLongStrings()
+    {
+        // PHP's JIT only compiles loops that run often
+        $strings = [
+            ASN1::TYPE_UNIVERSAL_STRING => str_repeat("\0\0\0A\0\0\0B", 500),
+            ASN1::TYPE_BMP_STRING => str_repeat("\0A\0B", 500),
+            ASN1::TYPE_UTF8_STRING => str_repeat('AB', 500),
+            ASN1::TYPE_IA5_STRING => str_repeat('AB', 500)
+        ];
+        foreach ($strings as $from => $in) {
+            foreach ($strings as $to => $out) {
+                $this->assertSame(bin2hex($out), bin2hex(ASN1::convert($in, $from, $to)));
+            }
+        }
+    }
+
     /**
      * Xdebug aborts once the call stack is deeper than xdebug.max_nesting_level, which was 100 before Xdebug 2.3
      */
