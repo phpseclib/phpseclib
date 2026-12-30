@@ -97,7 +97,10 @@ class CompressedData extends Structure
         // content is being replaced with a decoded version of itself so the original encoding is still good
         ASN1::disableCacheInvalidation();
         try {
-            $cms['content'] = ASN1::mapConstructed($decoded, Maps\CompressedData::MAP);
+            $content = ASN1::mapConstructed($decoded, Maps\CompressedData::MAP);
+            // the depth is set before anything is decoded because the depths of the children are based on it
+            $content->depth = $cms->depth + 1;
+            $cms['content'] = $content;
         } finally {
             ASN1::enableCacheInvalidation();
         }

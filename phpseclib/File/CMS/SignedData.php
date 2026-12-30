@@ -132,7 +132,10 @@ class SignedData extends Structure implements Signable
             $rules['signerInfos'] = self::mapInSigners(...);
             $rules['encapContentInfo'] = self::mapInEncapContentInfo(...);
             $decoded = ASN1::decodeBER($content->value);
-            $cms['content'] = ASN1::mapConstructed($decoded, Maps\SignedData::MAP, $rules);
+            $content = ASN1::mapConstructed($decoded, Maps\SignedData::MAP, $rules);
+            // the depth is set before anything is decoded because the depths of the children are based on it
+            $content->depth = $cms->depth + 1;
+            $cms['content'] = $content;
             $cms['content']->parent = $cms;
             $cms['content']->key = 'content';
         } finally {
@@ -167,7 +170,11 @@ class SignedData extends Structure implements Signable
         try {
             if (self::extensionMatch('id-ct-TSTInfo', $eContent['eContentType'])) {
                 $temp = ASN1::decodeBER((string) $eContent['eContent']);
-                $eContent['eContent'] = ASN1::map($temp, Maps\TSTInfo::MAP);
+                $temp = ASN1::map($temp, Maps\TSTInfo::MAP);
+                if ($temp instanceof Constructed) {
+                    $temp->depth = $eContent->depth + 1;
+                }
+                $eContent['eContent'] = $temp;
             }
         } finally {
             ASN1::enableCacheInvalidation();

@@ -16,6 +16,7 @@ use phpseclib4\Crypt\EC;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Element;
+use phpseclib4\File\ASN1\Maps;
 use phpseclib4\File\ASN1\Types\{Choice, OID};
 use phpseclib4\File\CMS;
 use phpseclib4\File\CMS\SignedData;
@@ -23,6 +24,8 @@ use phpseclib4\File\CMS\SignedData\Signer;
 use phpseclib4\File\CRL;
 use phpseclib4\File\PFX;
 use phpseclib4\File\X509;
+use phpseclib4\Math\BigInteger;
+use phpseclib4\Exception\ExcessivelyDeepDataException;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
@@ -790,5 +793,45 @@ ybcPA9iklr0wAwYBAAMBAA==
         $this->assertTrue(CMS::load($cms)->validateSignature(false));
         $cms = $sign(['digestAlgorithm' => ['algorithm' => 'id-sha256', 'parameters' => null], 'signatureAlgorithm' => ['algorithm' => 'sha256WithRSAEncryption', 'parameters' => null]]);
         $this->assertTrue(CMS::load($cms)->validateSignature(false));
+    }
+
+    public function testNestedTimestampTokens(): void
+    {
+        // a timestamp token is a SignedData of its own, whose signer can have a timestamp token too
+        $cms = null;
+        for ($i = 0; $i < 30; $i++) {
+            $cms = self::signedDataWithTimestampToken($cms);
+        }
+        $cms = CMS::load($cms);
+
+        // the tokens are decoded as they're accessed, each one deeper than the one before it
+        $this->expectException(ExcessivelyDeepDataException::class);
+        for ($i = 1; $i < 30; $i++) {
+            $cms = $cms['content']['signerInfos'][0]['unsignedAttrs'][0]['value'][0];
+        }
+    }
+
+    /**
+     * A SignedData with one signer whose only unsigned attribute is $token, as an id-aa-timeStampToken
+     */
+    private static function signedDataWithTimestampToken(?string $token): string
+    {
+        $signer = [
+            'version' => 'v1',
+            'sid' => ['issuerAndSerialNumber' => ['issuer' => ['rdnSequence' => []], 'serialNumber' => new BigInteger(1)]],
+            'digestAlgorithm' => ['algorithm' => 'id-sha256'],
+            'signatureAlgorithm' => ['algorithm' => 'rsaEncryption'],
+            'signature' => '',
+        ];
+        if (isset($token)) {
+            $signer['unsignedAttrs'] = [['type' => 'id-aa-timeStampToken', 'value' => [new Element($token)]]];
+        }
+        $signedData = ASN1::encodeDER([
+            'version' => 'v1',
+            'digestAlgorithms' => [['algorithm' => 'id-sha256']],
+            'encapContentInfo' => ['eContentType' => 'id-data'],
+            'signerInfos' => [$signer],
+        ], Maps\SignedData::MAP);
+        return ASN1::encodeDER(['contentType' => 'id-signedData', 'content' => new Element($signedData)], Maps\ContentInfo::MAP);
     }
 }
