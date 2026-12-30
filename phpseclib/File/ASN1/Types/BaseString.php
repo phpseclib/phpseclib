@@ -85,16 +85,14 @@ abstract class BaseString implements BaseType, \Stringable
             }
 
             // Get an input character as a 32-bit value.
-            $c = ord($in[$i++]);
+            // The tracing JIT of PHP 8.4 to 8.6 can read the wrong bytes if $i changes between the reads
+            $c = ord($in[$i]);
+            for ($j = 1; $j < $insize; ++$j) {
+                $c = ($c << 8) | ord($in[$i + $j]);
+            }
+            $i += $j;
             switch (true) {
-                case $insize == 4:
-                    $c = ($c << 8) | ord($in[$i++]);
-                    $c = ($c << 8) | ord($in[$i++]);
-                    // no break
-                case $insize == 2:
-                    $c = ($c << 8) | ord($in[$i++]);
-                    // no break
-                case $insize == 1:
+                case $insize > 0:
                 // only single byte UTF-8 characters have the first bit set to 1
                 case ($c & 0x80) === 0x00:
                     break;
