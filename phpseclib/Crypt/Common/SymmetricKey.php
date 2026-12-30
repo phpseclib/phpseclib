@@ -983,7 +983,7 @@ abstract class SymmetricKey
                     return openssl_encrypt($plaintext, $this->cipher_name_openssl, $this->key, OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING);
                 case self::MODE_CBC:
                     $result = openssl_encrypt($plaintext, $this->cipher_name_openssl, $this->key, OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING, $this->encryptIV);
-                    if ($this->continuousBuffer) {
+                    if ($this->continuousBuffer && $result !== '') {
                         $this->encryptIV = substr($result, -$this->block_size);
                     }
                     return $result;
@@ -1310,7 +1310,7 @@ abstract class SymmetricKey
                 case self::MODE_CBC:
                     $offset = $this->block_size;
                     $plaintext = openssl_decrypt($ciphertext, $this->cipher_name_openssl, $this->key, OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING, $this->decryptIV);
-                    if ($this->continuousBuffer) {
+                    if ($this->continuousBuffer && $ciphertext !== '') {
                         $this->decryptIV = substr($ciphertext, -$offset, $this->block_size);
                     }
                     break;
