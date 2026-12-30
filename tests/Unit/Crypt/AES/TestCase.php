@@ -295,6 +295,46 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame(bin2hex($c1), bin2hex($c2));
     }
 
+    #[DataProvider('continuousBufferEmptyStringCombos')]
+    public function testContinuousBufferEmptyString(string $op, string $mode): void
+    {
+        $getInstance = function () use ($mode): AES {
+            $aes = new AES($mode);
+            $aes->setPreferredEngine($this->engine);
+            $aes->setKey(str_repeat('a', 16));
+            $aes->setIV(str_repeat('x', 16));
+            $aes->disablePadding();
+            $this->_checkEngine($aes);
+
+            return $aes;
+        };
+
+        $expected = $getInstance()->{$op}(str_repeat('d', 32));
+
+        $aes = $getInstance();
+        $aes->enableContinuousBuffer();
+        $actual = '';
+        foreach ([0, 16, 0, 16] as $len) {
+            $actual .= $aes->{$op}(str_repeat('d', $len));
+        }
+
+        $this->assertSame(bin2hex($expected), bin2hex($actual));
+    }
+
+    /**
+     * @return list<array{string, string}>
+     */
+    public static function continuousBufferEmptyStringCombos(): array
+    {
+        $result = [];
+        foreach (['cbc', 'ctr', 'ofb', 'cfb', 'cfb8'] as $mode) {
+            $result[] = ['encrypt', $mode];
+            $result[] = ['decrypt', $mode];
+        }
+
+        return $result;
+    }
+
     /**
      * Pretty much the same as testContinuousBufferBattery with the caveat that continuous mode is not enabled.
      *
