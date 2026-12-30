@@ -548,11 +548,13 @@ final class SSH2Test extends PhpseclibFunctionalTestCase
         $ssh = $this->getSSH2Login();
         $this->assertSame(0, $ssh->getOpenChannelCount());
         $ssh->enablePTY();
-        $ssh->exec('ping -c 3 127.0.0.1; exit');
+        $ssh->exec('ping -c 2 127.0.0.1; exit');
         $ssh->write("ping 127.0.0.2\n", SSH2::CHANNEL_SHELL);
         $ssh->setTimeout(3);
-        $output = $ssh->read('', SSH2::READ_SIMPLE, SSH2::CHANNEL_SHELL);
+        // the exec channel closes after a second, while this waits for the third ping (macOS doesn't answer 127.0.0.2)
+        $output = $ssh->read('#PING 127\.0\.0\.2.*seq[= ]3#s', SSH2::READ_REGEX, SSH2::CHANNEL_SHELL);
         $this->assertStringContainsString('PING 127.0.0.2', $output);
+        $ssh->setTimeout(1);
         $output = $ssh->read('', SSH2::READ_SIMPLE, SSH2::CHANNEL_EXEC);
         $this->assertStringContainsString('PING 127.0.0.1', $output);
         $this->assertSame(1, $ssh->getOpenChannelCount());
