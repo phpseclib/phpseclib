@@ -403,6 +403,38 @@ final class ASN1Test extends PhpseclibTestCase
         $this->assertEquals($orig, ASN1::decodeOID("$new"));
     }
 
+    /**
+     * @return list<array{string, string}>
+     */
+    public static function oidEncodings(): array
+    {
+        return [
+            ['0.0', '00'],
+            ['0.39.0', '2700'],
+            ['1.39.127.128', '4f7f8100'],
+            ['2.47.16383.16384', '7fff7f818000'],
+            ['2.48', '8100'],
+            ['1.2.840.113549.9.9.9', '2a864886f70d090909'],
+            // around the largest 32-bit integer
+            ['2.2147483647', '888080804f'],
+            ['1.3.999999999', '2b83dceb937f'],
+            ['1.3.1000000000', '2b83dceb9400'],
+            ['1.3.2147483647.2147483648', '2b87ffffff7f8880808000'],
+            // around the largest 64-bit integer
+            ['1.3.72057594037927935.72057594037927936', '2bffffffffffffff7f818080808080808000'],
+            ['1.3.999999999999999999', '2b8df0add6babb8fff7f'],
+            ['1.3.9223372036854775807', '2bffffffffffffffff7f'],
+            ['1.3.9223372036854775808', '2b81808080808080808000'],
+        ];
+    }
+
+    #[DataProvider('oidEncodings')]
+    public function testOIDEncodings(string $oid, string $encoded): void
+    {
+        $this->assertSame($encoded, bin2hex(ASN1::encodeOID($oid)));
+        $this->assertSame($oid, (string) ASN1::decodeOID(hex2bin($encoded)));
+    }
+
     public function testOIDWithANegativeArc(): void
     {
         $this->expectException(\RuntimeException::class);
