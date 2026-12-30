@@ -18,6 +18,8 @@ echo "$PHPSECLIB_SSH_USERNAME:$PHPSECLIB_SSH_PASSWORD" | sudo chpasswd
 sudo sed -i '/pam_motd/d' /etc/pam.d/sshd
 sudo loginctl enable-linger "$PHPSECLIB_SSH_USERNAME"
 sudo systemctl start "user@$(id -u "$PHPSECLIB_SSH_USERNAME").service"
+# pam_unix waits up to 3 seconds before it refuses a wrong password
+sudo sed -i 's/pam_unix\.so/& nodelay/' /etc/pam.d/common-auth
 ssh-keygen -t rsa -b 1024 -f "$HOME/.ssh/id_rsa" -q -N ""
 eval `ssh-agent -s`
 ssh-add "$HOME/.ssh/id_rsa"
