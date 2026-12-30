@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\System\SSH;
 
+use phpseclib4\Crypt\EC;
+use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\System\SSH\Agent;
+use phpseclib4\System\SSH\Agent\Identity;
 use phpseclib4\Tests\PhpseclibTestCase;
 
 use function bin2hex;
@@ -73,5 +76,35 @@ final class AgentTest extends PhpseclibTestCase
             bin2hex($agent->forwardData(pack('NC', 0x7FFFFFFF, Agent::SSH_AGENTC_REQUEST_IDENTITIES)))
         );
         $this->assertSame('', FakeAgentStream::$written);
+    }
+
+    /**
+     * fread() allocates as many bytes as it's asked for up front so an agent's lengths are checked before they're used
+     */
+    public function testRequestIdentitiesRejectsLongReplies(): void
+    {
+        $agent = self::createAgent(pack('NC', 0x7FFFFFF0, Agent::SSH_AGENT_IDENTITIES_ANSWER));
+
+        $this->expectException(ResourceLimitException::class);
+        $agent->requestIdentities();
+    }
+
+    public function testForwardDataRejectsLongReplies(): void
+    {
+        $agent = self::createAgent(pack('NC', 0x7FFFFFF0, Agent::SSH_AGENT_IDENTITIES_ANSWER));
+
+        $this->expectException(ResourceLimitException::class);
+        $agent->forwardData(pack('NC', 1, Agent::SSH_AGENTC_REQUEST_IDENTITIES));
+    }
+
+    public function testSignRejectsLongReplies(): void
+    {
+        $fsock = fopen('agenttest://' . bin2hex(pack('NC', 0x7FFFFFF0, Agent::SSH_AGENT_SIGN_RESPONSE)), 'r+');
+        $identity = (new Identity($fsock))
+            ->withPublicKey(EC::createKey('Ed25519')->getPublicKey())
+            ->withPublicKeyBlob('blob');
+
+        $this->expectException(ResourceLimitException::class);
+        $identity->sign('hello');
     }
 }

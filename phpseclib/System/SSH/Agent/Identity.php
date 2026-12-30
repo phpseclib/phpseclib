@@ -35,12 +35,10 @@ use phpseclib4\File\CSR;
 use phpseclib4\System\SSH\Agent;
 use phpseclib4\System\SSH\Common\Traits\ReadBytes;
 
-use function current;
 use function fwrite;
 use function is_array;
 use function strlen;
 use function strtolower;
-use function unpack;
 
 /**
  * Pure-PHP ssh-agent client identity object
@@ -283,8 +281,7 @@ class Identity implements PrivateKey
             throw new ConnectionClosedException('Connection closed during signing');
         }
 
-        $length = current(unpack('N', $this->readBytes(4)));
-        $packet = $this->readBytes($length);
+        $packet = $this->readMessage();
 
         [$type, $signature_blob] = Strings::unpackSSH2('Cs', $packet);
         if ($type != Agent::SSH_AGENT_SIGN_RESPONSE) {
