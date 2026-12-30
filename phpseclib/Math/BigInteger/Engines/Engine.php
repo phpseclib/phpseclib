@@ -245,7 +245,7 @@ abstract class Engine implements \JsonSerializable
     {
         $comparison = $this->compare(new static());
         if ($comparison == 0) {
-            return $this->precision > 0 ? str_repeat(chr(0), ($this->precision + 1) >> 3) : '';
+            return $this->precision > 0 ? str_repeat(chr(0), ($this->precision + 7) >> 3) : '';
         }
 
         $temp = $comparison < 0 ? $this->add(new static(1)) : $this;
@@ -502,13 +502,15 @@ abstract class Engine implements \JsonSerializable
      */
     public function bitwise_not()
     {
-        // calculate "not" without regard to $this->precision
-        // (will always result in a smaller number.  ie. ~1 isn't 1111 1110 - it's 0)
         $temp = $this->toBytes();
+        if ($this->precision > 0) {
+            return $this->normalize(new static(~$temp, 256));
+        }
+
+        // without a precision the result is always a smaller number. ie. ~1 isn't 1111 1110 - it's 0
         if ($temp == '') {
             return $this->normalize(static::$zero[static::class]);
         }
-        $pre_msb = decbin(ord($temp[0]));
         $temp = ~$temp;
         $msb = decbin(ord($temp[0]));
         if (strlen($msb) == 8) {
@@ -516,49 +518,7 @@ abstract class Engine implements \JsonSerializable
         }
         $temp[0] = chr(bindec($msb));
 
-        // see if we need to add extra leading 1's
-        $current_bits = strlen($pre_msb) + 8 * strlen($temp) - 8;
-        $new_bits = $this->precision - $current_bits;
-        if ($new_bits <= 0) {
-            return $this->normalize(new static($temp, 256));
-        }
-
-        // generate as many leading 1's as we need to.
-        $leading_ones = chr((1 << ($new_bits & 0x7)) - 1) . str_repeat(chr(0xFF), $new_bits >> 3);
-
-        self::base256_lshift($leading_ones, $current_bits);
-
-        $temp = str_pad($temp, strlen($leading_ones), chr(0), STR_PAD_LEFT);
-
-        return $this->normalize(new static($leading_ones | $temp, 256));
-    }
-
-    /**
-     * Logical Left Shift
-     *
-     * Shifts binary strings $shift bits, essentially multiplying by 2**$shift.
-     *
-     * @param string $x
-     * @param int $shift
-     * @return void
-     */
-    protected static function base256_lshift(&$x, $shift)
-    {
-        if ($shift == 0) {
-            return;
-        }
-
-        $num_bytes = $shift >> 3; // eg. floor($shift/8)
-        $shift &= 7; // eg. $shift % 8
-
-        $carry = 0;
-        for ($i = strlen($x) - 1; $i >= 0; --$i) {
-            $temp = (ord($x[$i]) << $shift) | $carry;
-            $x[$i] = chr($temp & 0xFF);
-            $carry = $temp >> 8;
-        }
-        $carry = ($carry != 0) ? chr($carry) : '';
-        $x = $carry . $x . str_repeat(chr(0), $num_bytes);
+        return $this->normalize(new static($temp, 256));
     }
 
     /**
@@ -581,6 +541,8 @@ abstract class Engine implements \JsonSerializable
                 $mask = $this->bitmask->subtract(new static(1));
                 $mask = $mask->toBytes();
             }
+        } elseif ($bits === '') {
+            return clone $this;
         } else {
             $temp = ord($bits[0]);
             for ($i = 0; $temp >> $i; ++$i) {
@@ -589,10 +551,10 @@ abstract class Engine implements \JsonSerializable
             $mask = chr((1 << ($precision & 0x7)) - 1) . str_repeat(chr(0xFF), $precision >> 3);
         }
 
+        $shift %= $precision;
         if ($shift < 0) {
             $shift += $precision;
         }
-        $shift %= $precision;
 
         if (!$shift) {
             return clone $this;

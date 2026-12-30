@@ -159,8 +159,10 @@ class BCMath extends Engine
             $current = bcdiv($current, '16777216', 0);
         }
 
+        $length = ($this->precision + 7) >> 3;
+
         return $this->precision > 0 ?
-            substr(str_pad($value, $this->precision >> 3, chr(0), STR_PAD_LEFT), -($this->precision >> 3)) :
+            substr(str_pad($value, $length, chr(0), STR_PAD_LEFT), -$length) :
             ltrim($value, chr(0));
     }
 

@@ -147,13 +147,15 @@ class GMP extends Engine
         }
 
         if (gmp_cmp($this->value, gmp_init(0)) == 0) {
-            return $this->precision > 0 ? str_repeat(chr(0), ($this->precision + 1) >> 3) : '';
+            return $this->precision > 0 ? str_repeat(chr(0), ($this->precision + 7) >> 3) : '';
         }
 
         $temp = gmp_export($this->value);
 
+        $length = ($this->precision + 7) >> 3;
+
         return $this->precision > 0 ?
-            substr(str_pad($temp, $this->precision >> 3, chr(0), STR_PAD_LEFT), -($this->precision >> 3)) :
+            substr(str_pad($temp, $length, chr(0), STR_PAD_LEFT), -$length) :
             ltrim($temp, chr(0));
     }
 
