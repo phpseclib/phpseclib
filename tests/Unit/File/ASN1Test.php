@@ -28,6 +28,8 @@ use phpseclib4\File\ASN1\Element;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\File\ASN1\Types\ExplicitNull;
 use phpseclib4\File\ASN1\Types\GraphicString;
+use phpseclib4\File\ASN1\Types\BMPString;
+use phpseclib4\File\ASN1\Types\IA5String;
 use phpseclib4\File\ASN1\Types\UniversalString;
 use phpseclib4\File\ASN1\Types\UTF8String;
 use phpseclib4\File\ASN1\Types\GeneralizedTime;
@@ -1157,6 +1159,22 @@ RVJUSU5PTUlTX1VOSVRFX0hPUk9EQVRBR0VfODE2MTBfMDA1MDAwMDQyMA==');
         $s = ASN1::decodeBER(hex2bin('1c080000004100000042'))['content'];
         $this->assertInstanceOf(UniversalString::class, $s);
         $this->assertSame('AB', $s->toUTF8String()->value);
+    }
+
+    public function testConvertLongStrings(): void
+    {
+        // PHP's JIT only compiles loops that run often
+        $strings = [
+            'toUniversalString' => new UniversalString(str_repeat("\0\0\0A\0\0\0B", 500)),
+            'toBMPString' => new BMPString(str_repeat("\0A\0B", 500)),
+            'toUTF8String' => new UTF8String(str_repeat('AB', 500)),
+            'toIA5String' => new IA5String(str_repeat('AB', 500)),
+        ];
+        foreach ($strings as $in) {
+            foreach ($strings as $method => $out) {
+                $this->assertSame(bin2hex($out->value), bin2hex($in->$method()->value));
+            }
+        }
     }
 
     public function testConvertTwoByteUTF8(): void
