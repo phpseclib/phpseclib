@@ -117,8 +117,11 @@ jobs:
                 if: matrix.os == 'windows-latest'
                 shell: pwsh
                 run: C:\cygwin\bin\bash.exe --login -o igncr "$env:GITHUB_WORKSPACE\.github\scripts\setup-ssh-windows.sh"
-            -   name: PHPUnit
-                run: vendor/bin/phpunit
+            -   parallel:
+                    -   name: Unit Tests
+                        run: vendor/bin/phpunit tests/Unit
+                    -   name: Functional Tests
+                        run: vendor/bin/phpunit tests/Functional
         strategy:
             fail-fast: false
             matrix:
