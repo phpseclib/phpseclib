@@ -9,6 +9,7 @@
 namespace phpseclib3\Tests\Unit\Crypt\EC;
 
 use phpseclib3\Crypt\EC;
+use phpseclib3\Crypt\EC\Curves\secp256r1;
 use phpseclib3\Crypt\EC\Curves\sect163r2;
 use phpseclib3\Crypt\EC\Formats\Keys\OpenSSH;
 use phpseclib3\Crypt\EC\Formats\Keys\PKCS1;
@@ -19,7 +20,9 @@ use phpseclib3\Crypt\EC\PrivateKey;
 use phpseclib3\Crypt\EC\PublicKey;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Exception\NoKeyLoadedException;
+use phpseclib3\Exception\UnsupportedCurveException;
 use phpseclib3\Exception\UnsupportedFormatException;
+use phpseclib3\File\ASN1;
 use phpseclib3\Math\BigInteger;
 use phpseclib3\Tests\PhpseclibTestCase;
 
@@ -536,6 +539,24 @@ pomV7r6gmoMYteGVABfgAAAAD3ZhZ3JhbnRAdmFncmFudAECAwQFBg==
         $this->assertSameNL($expected, $actual);
     }
 
+    public function testXMLDoctype()
+    {
+        $key = '<?xml version="1.0"?>
+<!DOCTYPE ECDSAKeyValue [<!ENTITY x "58511060653801744393249179046482833320204931884267326155134056258624064349885">]>
+<ECDSAKeyValue>
+<DomainParameters>
+  <NamedCurve URN="urn:oid:1.2.840.10045.3.1.7" />
+</DomainParameters>
+<PublicKey>
+  <X Value="&x;" />
+  <Y Value="102403352136827775240910267217779508359028642524881540878079119895764161434936" />
+</PublicKey>
+</ECDSAKeyValue>';
+
+        $this->expectException(NoKeyLoadedException::class);
+        PublicKeyLoader::load($key);
+    }
+
     public function testXMLRoundTrip()
     {
         $key = EC::loadFormat('XML', self::rfc4050Key());
@@ -649,6 +670,72 @@ AQIDBA==
         $this->assertTrue($key->verify('zzz', $sig));
     }
 
+    // openssl ecparam -name prime256v1 -genkey -noout -param_enc explicit
+    public function testSpecifiedCurveToOtherFormats()
+    {
+        $key = PublicKeyLoader::load('-----BEGIN EC PRIVATE KEY-----
+MIIBaAIBAQQg4FJEoVm5DhftCVK/y4kIGXgoZnLzAdVgg5F1PEaQ6laggfowgfcC
+AQEwLAYHKoZIzj0BAQIhAP////8AAAABAAAAAAAAAAAAAAAA////////////////
+MFsEIP////8AAAABAAAAAAAAAAAAAAAA///////////////8BCBaxjXYqjqT57Pr
+vVV2mIa8ZR0GsMxTsPY7zjw+J9JgSwMVAMSdNgiG5wSTamZ44ROdJreBn36QBEEE
+axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpZP40Li/hp/m47n60p8D54W
+K84zV2sxXs7LtkBoN79R9QIhAP////8AAAAA//////////+85vqtpxeehPO5ysL8
+YyVRAgEBoUQDQgAE8lmDG2sVe/gXRiD6HB4rShsEKJabRW4z/2B3a+dURzwSZ5Bw
+Je0YxgYbzBTaHxwxFwjUDUdEYvScXa2BiqmuKw==
+-----END EC PRIVATE KEY-----');
+        $this->assertInstanceOf(PrivateKey::class, $key);
+        $this->assertSame('secp256r1', $key->getCurve());
+
+        foreach (['OpenSSH', 'PuTTY', 'JWK'] as $format) {
+            $key2 = PublicKeyLoader::load($key->toString($format));
+            $this->assertInstanceOf(PrivateKey::class, $key2);
+            $this->assertSame($key->toString('PKCS8'), $key2->toString('PKCS8'));
+        }
+
+        $public = $key->getPublicKey();
+        foreach ([false, true] as $rfc4050) {
+            $rfc4050 ? XML::enableRFC4050Syntax() : XML::disableRFC4050Syntax();
+            $key2 = EC::loadFormat('XML', $public->toString('XML', ['namedCurve' => false]));
+            $this->assertSame($public->toString('OpenSSH'), $key2->toString('OpenSSH'));
+        }
+    }
+
+    public function testSpecifiedCurveWithoutName()
+    {
+        // secp256r1 with five times its base point as the base point
+        $key = PublicKeyLoader::load($expected = '-----BEGIN EC PRIVATE KEY-----
+MIIBTgIBAQQgmYVbv4SFpZFa3v9lhArKmnSYCgMkHTxwfgMQ0S0trfuggeAwgd0C
+AQEwLAYHKoZIzj0BAQIhAP////8AAAABAAAAAAAAAAAAAAAA////////////////
+MEQEIP////8AAAABAAAAAAAAAAAAAAAA///////////////8BCBaxjXYqjqT57Pr
+vVV2mIa8ZR0GsMxTsPY7zjw+J9JgSwRBBFFZC3pRUUDS14TIVghmj9/vjIL9H1vl
+JCFVSg3D0DPt4MF9qJBKcn2K4b82v4p5Jg0BLwDU2AiI0dC7RP2hbaQCIQD/////
+AAAAAP//////////vOb6racXnoTzucrC/GMlUaFEA0IABMgMZYCeSvK8qtzPpXbT
+3BJv9H/z5zgyiQpMiLp/O3Gs7ZgO4KAKiuWGwpsx+iVIPrwmwGEpSjq7XEsd9oxB
+ZSE=
+-----END EC PRIVATE KEY-----');
+        $this->assertInstanceOf(PrivateKey::class, $key);
+        $this->assertSame(['specifiedCurve'], array_keys($key->getCurve()));
+        $this->assertSameNL($expected, $key->toString('PKCS1'));
+
+        foreach (['OpenSSH', 'PuTTY', 'JWK'] as $format) {
+            try {
+                $key->toString($format);
+                $this->fail("$format should not support specified curves");
+            } catch (UnsupportedCurveException $e) {
+                $this->assertSame("Specified curves aren't supported", $e->getMessage());
+            }
+        }
+    }
+
+    public function testSpecifiedCurveWithDifferentOrder()
+    {
+        $order = (new secp256r1())->getOrder()->toBytes();
+        $key = EC::createKey('secp256r1')->getPublicKey()->toString('PKCS8', ['namedCurve' => false]);
+        $key = str_replace($order, substr($order, 0, -1) . "\x4F", ASN1::extractBER($key), $count);
+        $this->assertSame(1, $count);
+        $this->assertSame(['specifiedCurve'], array_keys(EC::loadFormat('PKCS8', $key)->getCurve()));
+    }
+
     public function testOpenSSHPrivateEd25519()
     {
         $key = '-----BEGIN OPENSSH PRIVATE KEY-----
@@ -747,6 +834,15 @@ MIIEDwIBADATBgcqhkjOPQIBBggqhkjOPQMBBwSCA/MwggPvAgEBBIID6P//////
 
         $key = PublicKeyLoader::load($key, 'test');
         $this->assertInstanceOf(PrivateKey::class, $key);
+    }
+
+    public function testLoadFormatSetsComment()
+    {
+        $private = EC::createKey('Ed25519');
+        foreach ([$private, $private->getPublicKey()] as $key) {
+            $openSSH = $key->toString('OpenSSH', ['comment' => 'user@host']);
+            $this->assertSame('user@host', EC::loadFormat('OpenSSH', $openSSH)->getComment());
+        }
     }
 
     public function testECasJWK()

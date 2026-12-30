@@ -18,6 +18,8 @@ use phpseclib3\Math\BigInteger;
 
 class secp384r1 extends Prime
 {
+    const PARAMS_SHA1 = 'cf4675fa4b9785f38a74ceaacc045cfe0bd999b1';
+
     public function __construct()
     {
         $this->setModulo(new BigInteger(

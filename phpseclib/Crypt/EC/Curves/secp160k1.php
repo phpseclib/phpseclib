@@ -18,6 +18,8 @@ use phpseclib3\Math\BigInteger;
 
 class secp160k1 extends KoblitzPrime
 {
+    const PARAMS_SHA1 = 'd6755f7fd4b89163b1b5525c9983f1a09f5ae38b';
+
     public function __construct()
     {
         // same as secp160r2

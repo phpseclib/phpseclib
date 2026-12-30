@@ -254,6 +254,7 @@ abstract class AsymmetricKey
 
         $new = static::onLoad($components);
         $new->format = $format;
+        $new->comment = isset($components['comment']) ? $components['comment'] : null;
         return $new instanceof PrivateKey ?
             $new->withPassword($password) :
             $new;

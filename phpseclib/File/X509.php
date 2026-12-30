@@ -1229,12 +1229,10 @@ class X509
         $port = isset($parts['port']) ? $parts['port'] : 80;
 
         if (isset(self::$urlFetchCallback)) {
-            if (filter_var($host, FILTER_VALIDATE_IP)) {
-                $ip = $host;
-                // unwrap IPv4-mapped IPv6 so the callback judges the real v4 address
-                if (preg_match('/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/i', $ip, $m)) {
-                    $ip = $m[1];
-                }
+            // parse_url() leaves the brackets around IPv6 addresses
+            $literal = $host[0] == '[' ? substr($host, 1, -1) : $host;
+            if (filter_var($literal, FILTER_VALIDATE_IP)) {
+                $ip = $literal;
             } else {
                 $records = dns_get_record($host, DNS_A | DNS_AAAA);
                 if (!$records) {
@@ -1247,6 +1245,14 @@ class X509
                 } else {
                     return false;
                 }
+            }
+            // connecting to an IPv4-mapped IPv6 address (::ffff:0:0/96) connects to the IPv4 address in it, so the
+            // callback is given that IPv4 address instead. PHP's FILTER_FLAG_NO_PRIV_RANGE and
+            // FILTER_FLAG_NO_RES_RANGE don't recognize IPv4-mapped addresses so a callback using them would
+            // otherwise let ::ffff:127.0.0.1 or ::ffff:169.254.169.254 through
+            $packed = inet_pton($ip);
+            if ($packed !== false && strlen($packed) == 16 && substr($packed, 0, 12) === str_repeat("\0", 10) . "\xFF\xFF") {
+                $ip = inet_ntop(substr($packed, 12));
             }
             if (!call_user_func(self::$urlFetchCallback, $host, $ip, $port, $parts['scheme'])) {
                 return false;
@@ -1807,7 +1813,7 @@ class X509
             case 'ou':
                 return 'id-at-organizationalUnitName';
             case 'id-at-organizationidentifier':
-            case 'organizationIdentifier':
+            case 'organizationidentifier':
                 return 'id-at-organizationIdentifier';
             case 'id-at-pseudonym':
             case 'pseudonym':

@@ -22,6 +22,8 @@ use phpseclib3\Math\BigInteger;
 //class secp256k1 extends Prime
 class secp256k1 extends KoblitzPrime
 {
+    const PARAMS_SHA1 = '190269b841ec68e90cc6be2a7e460a164af58540';
+
     public function __construct()
     {
         $this->setModulo(new BigInteger('FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2F', 16));

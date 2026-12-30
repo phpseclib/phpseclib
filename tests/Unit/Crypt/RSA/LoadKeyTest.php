@@ -1046,6 +1046,19 @@ OFLPBrLe4Hw=
         $this->assertInstanceOf(PublicKey::class, $rsa->getPublicKey());
     }
 
+    public function testXMLDoctype()
+    {
+        $key = '<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE RSAKeyValue [<!ENTITY n "AKoYq6Q7UN7vOFmPr4fSq2NORXHBMKm8p7h4JnQU+quLRxvYll9cn8OBhIXq9SnCYkbzBVBkqN4ZyMM4vlSWy66wWdwLNYFDtEo1RJ6yZBExIaRVvX/eP6yRnpS1b7m7T2Uc2yPq1DnWzVI+sIGR51s1/ROnQZswkPJHh71PThln">]>
+<RSAKeyValue>
+  <Modulus>&n;</Modulus>
+  <Exponent>AQAB</Exponent>
+</RSAKeyValue>';
+
+        $this->expectException(NoKeyLoadedException::class);
+        PublicKeyLoader::load($key);
+    }
+
     public function testPSS()
     {
         $key = '-----BEGIN PRIVATE KEY-----
@@ -1342,6 +1355,63 @@ Private-MAC: d26baf87446604974287b682ed9e0c00ce54e460e1cb719953a81291147b3c59
                 $this->fail('RuntimeException should have been thrown');
             } catch (\RuntimeException $e) {
                 $this->assertSame('Only supported versions are 2 and 3', $e->getMessage());
+            }
+        }
+    }
+
+    public function testPuTTYV3ExpensiveArgon2()
+    {
+        if (!function_exists('sodium_crypto_pwhash')) {
+            self::markTestSkipped('sodium_crypto_pwhash() function is not available.');
+        }
+
+        $key = 'PuTTY-User-Key-File-3: ssh-rsa
+Encryption: aes256-cbc
+Comment: rsa-key-20220216
+Public-Lines: 6
+AAAAB3NzaC1yc2EAAAADAQABAAABAQCJ39DLYw81oZmBMeRze+Plu0p8+kJezer4
+mRpltRoqpZ0yRnyb5k0FtXrDeYL9IyCceOTsse/qks3CtVWQ2q7C2tqyezmk8mDf
+aKXqnaSG3hHZo7vJcy76J7NNB6Mz2BxF9RGvb+sylEKdWOJdgmYC6dzyvpg/0qs6
+yNPQGA5QOOzy2AstxnsujDl16I0GGsjw7ybc5844Hq4VhIQaft2Yd35UqGt5G1hs
+nIZu1cLO/F+8xs+0xEY04FvJRNAoJGlVc8oPx7slU7vF5m22AmBqrhkljbid72OR
+oXpI+4c7zc0dYZBIMoAEIJKTbliQE1WV0lYiXkS9RY3UjUyPLho9
+Key-Derivation: Argon2id
+Argon2-Memory: 8192
+Argon2-Passes: 13
+Argon2-Parallelism: 1
+Argon2-Salt: d9bfa07d14a450a26ada4eb5d30c4dae
+Private-Lines: 14
+L3TUmo97jnxJVYIScxzPIaq19/yNQ5HDQKGSTz4vqUrQR3wXQEyhzxlN2mm5zZtT
+pst7K61P0awtjs4kHUfsKxXh/upv7ndS9u9G7cnnBfP5mjs0wAE2VaghbP4UXprH
+/MQC9Dr13Iuydv5Oih+PLpkvM3DbY5t+nrIWy/29yDLYe/QjLvy346Gz3pnLmCfb
+hbEFfjefdppa+6QZ+qU6ai/NMAM/Q5OxjRlIo1brrKJNvMrbzP7irZ4+Ao2Or/hX
+nb2ZZLY0eUotD8iFuOk2EjjqP9iakag1OHdvdy6EcPzkIObN5YeZGz9/hRDFr9Ml
+xNxdaw5c1BhqU5pm0B0HUDqW5kmYTiugUKQiGr0+1ckliUt6jsb7YImnqJIgL7PS
+vKcqNvz95u4on77gHPl2JdsXxuz6jOkDwc9jvsJCtIMJ8qhAVXGS7WaH2aF9ty7B
+4E+f2yIbsRr0RFCZoTTjTmhtYsVd7DYo0Jftya3Sh/lVO1MLo1z8em0MFJdR683N
+tRDA2lbRPOdKYaiKdyp5bAsl4fqPR1e2GR9ybalPn/XSFDRtDfdMr7hyQboBR7uC
+X3nYsh5OiXakUSr2ST41pP27s8F48590M6xWb9LGFJA+JqmAZ5rxPTxFYjkz27y9
+Yvlq6lvM+XsUREPrxhWrHya4Jyp4WtyVtJXDg626hoZBSEtcOY/mbPfwVFnoU9vz
+V8TI/YU837mUceEJlEQEbT+bFJfh0W5jzAYx2xX6uPnDkodBMK2p6QS3ZKib0NJ7
+W+jQr9TT40H0agZhtAmPKaLGxtgdpUps1CDPV+8Y/pBf28CsI2DjFaOYopZXcW9s
+vCIjXopt4wAKbXiLyb5JXzFfB7CVron48NHB7wzuwvnUoYa/4dbjeEos+1y72xoP
+Private-MAC: d26baf87446604974287b682ed9e0c00ce54e460e1cb719953a81291147b3c59
+';
+
+        $argon2i = str_replace('Key-Derivation: Argon2id', 'Key-Derivation: Argon2i', $key);
+        $tests = [
+            'more than 256MiB of memory' => str_replace('Argon2-Memory: 8192', 'Argon2-Memory: 262145', $key),
+            'more than 16GiB of memory * passes' => str_replace('Argon2-Passes: 13', 'Argon2-Passes: 2049', $key),
+            'too large to be an int' => str_replace('Argon2-Passes: 13', 'Argon2-Passes: 99999999999999999999', $key),
+            'less than 8KiB of memory' => str_replace('Argon2-Memory: 8192', 'Argon2-Memory: 7', $key),
+            'less than 3 passes for Argon2i' => str_replace('Argon2-Passes: 13', 'Argon2-Passes: 2', $argon2i),
+        ];
+        foreach ($tests as $name => $test) {
+            try {
+                PuTTY::load($test, 'demo');
+                $this->fail("$name should have been rejected");
+            } catch (\RuntimeException $e) {
+                $this->assertStringContainsString('Argon2', $e->getMessage(), $name);
             }
         }
     }

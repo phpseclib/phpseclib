@@ -612,7 +612,6 @@ abstract class PHP extends Engine
             // calculate the "common residue"
             ++$quotient_value[$x_max - $y_max];
             $x = $x->subtract($temp);
-            $x_max = count($x->value) - 1;
         }
 
         for ($i = $x_max; $i >= $y_max + 1; --$i) {
@@ -870,7 +869,14 @@ abstract class PHP extends Engine
         // and I don't want to do that...
         $temp->value = $this->value;
         $temp->is_negative = $this->is_negative;
-        $temp->rshift($shift);
+        if ($this->is_negative) {
+            // >> rounds a negative number down: -x >> n == -(((x - 1) >> n) + 1)
+            $temp->value = static::subtractHelper($this->value, false, [1], false)[self::VALUE];
+            $temp->rshift($shift);
+            $temp->value = static::addHelper($temp->value, false, [1], false)[self::VALUE];
+        } else {
+            $temp->rshift($shift);
+        }
 
         return $this->normalize($temp);
     }

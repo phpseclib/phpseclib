@@ -18,6 +18,8 @@ use phpseclib3\Math\BigInteger;
 
 class brainpoolP256t1 extends Prime
 {
+    const PARAMS_SHA1 = '15499421bd0b8b0860be1788228ee41a4d736b30';
+
     public function __construct()
     {
         $this->setModulo(new BigInteger('A9FB57DBA1EEA9BC3E660A909D838D726E3BF623D52620282013481D1F6E5377', 16));

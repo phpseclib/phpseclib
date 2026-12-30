@@ -124,6 +124,24 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame('1', (string) $r);
     }
 
+    public function testDivideWithZeroLimbsInTheQuotient()
+    {
+        $one = $this->getInstance(1);
+        $y = $this->getInstance('123456789abcdef0123456789abcdef', 16);
+        foreach ([26, 31] as $limb) { // the two limb sizes, in bits
+            $high = $one->bitwise_leftShift(3 * $limb);
+            foreach ([$high->add($one), $high->add($one->bitwise_leftShift($limb))->add($one)] as $quotient) {
+                foreach ([$this->getInstance(), $y->subtract($one)] as $remainder) {
+                    list($q, $r) = $quotient->multiply($y)->add($remainder)->divide($y);
+
+                    // equals() also notices a quotient whose limbs are too big, which toString() hides
+                    $this->assertTrue($q->equals($quotient), "$quotient * $y + $remainder: quotient $q");
+                    $this->assertTrue($r->equals($remainder), "$quotient * $y + $remainder: remainder $r");
+                }
+            }
+        }
+    }
+
     public function testDivideNegativeExact()
     {
         // The second element of divide() is the "common residue" -- the first
@@ -371,7 +389,18 @@ abstract class TestCase extends PhpseclibTestCase
 
         $this->assertSame('-784', (string) $x->bitwise_leftShift(4));
         $this->assertSame('-49', (string) $x->bitwise_leftShift(0));
-        $this->assertTrue($x->bitwise_rightShift(4)->isNegative());
+        $this->assertSame('-4', (string) $x->bitwise_rightShift(4));
+        $this->assertSame('-1', (string) $x->bitwise_rightShift(6));
+        $this->assertSame('-49', (string) $x->bitwise_rightShift(0));
+        $this->assertSame('-3', (string) $this->getInstance('-48')->bitwise_rightShift(4));
+        $this->assertSame('-1', (string) $this->getInstance('-1')->bitwise_rightShift(100));
+    }
+
+    public function testBitwiseSplitOfANegativeNumber()
+    {
+        $parts = $this->getInstance('-49')->bitwise_split(4);
+
+        $this->assertSame(['3', '1'], array_map('strval', $parts));
     }
 
     public function testSerializable()

@@ -18,6 +18,8 @@ use phpseclib3\Math\BigInteger;
 
 class secp160r2 extends Prime
 {
+    const PARAMS_SHA1 = 'dc33bc006129ad8f69555f5096e08cb506c31af9';
+
     public function __construct()
     {
         // same as secp160k1

@@ -89,6 +89,19 @@ class SFTPStreamTest extends SFTPTestCase
         $this->assertSame(str_repeat('a', 8192) . '0', file_get_contents($this->buildUrl('zero-tail.txt'), false, $context));
     }
 
+    public function testPutEmptyStream()
+    {
+        $context = stream_context_create([
+            'sftp' => ['session' => $this->sftp],
+        ]);
+        $this->sftp->put('empty.txt', '');
+        $fp = fopen($this->buildUrl('empty.txt'), 'rb', false, $context);
+        $this->assertIsResource($fp);
+        $this->assertTrue($this->sftp->put('empty-copy.txt', $fp));
+        fclose($fp);
+        $this->assertSame(0, $this->sftp->filesize('empty-copy.txt'));
+    }
+
     protected function buildUrl($suffix)
     {
         return sprintf(

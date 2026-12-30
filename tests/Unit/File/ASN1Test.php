@@ -448,6 +448,13 @@ class ASN1Test extends PhpseclibTestCase
         $this->assertNull($decoded);
     }
 
+    public function testOIDWithANegativeArc()
+    {
+        $this->expectException(\RuntimeException::class);
+
+        ASN1::encodeOID('1.2.-5');
+    }
+
     public function testConstructedMismatch()
     {
         $em = pack('H*', '1031300d0609608648016503040201050004207509e5bda0c762d2bac7f90d758b5b2263fa01ccbc542ab5e3df163be08e6ca9');
@@ -636,6 +643,22 @@ class ASN1Test extends PhpseclibTestCase
             ['a' => 5],
             ['type' => ASN1::TYPE_SEQUENCE, 'children' => ['a' => ['type' => ASN1::TYPE_INTEGER]]] + $map
         )));
+    }
+
+    public function testConvertLongStrings()
+    {
+        // PHP's JIT only compiles loops that run often
+        $strings = [
+            ASN1::TYPE_UNIVERSAL_STRING => str_repeat("\0\0\0A\0\0\0B", 500),
+            ASN1::TYPE_BMP_STRING => str_repeat("\0A\0B", 500),
+            ASN1::TYPE_UTF8_STRING => str_repeat('AB', 500),
+            ASN1::TYPE_IA5_STRING => str_repeat('AB', 500)
+        ];
+        foreach ($strings as $from => $in) {
+            foreach ($strings as $to => $out) {
+                $this->assertSame(bin2hex($out), bin2hex(ASN1::convert($in, $from, $to)));
+            }
+        }
     }
 
     /**

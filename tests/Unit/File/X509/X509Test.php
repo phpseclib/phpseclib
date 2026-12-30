@@ -789,6 +789,31 @@ p1/+4sG5fGET+m6BqJ+pYKa2/afPfg==
         return true;
     }
 
+    public function testURLFetchCallbackGetsIPv4ForIPv4MappedAddresses()
+    {
+        // IPv4-mapped IPv6 addresses connect to the IPv4 address in them, which PHP's FILTER_FLAG_NO_PRIV_RANGE
+        // and FILTER_FLAG_NO_RES_RANGE don't recognize, so the callback needs to see the IPv4 address
+        X509::setURLFetchCallback([$this, 'recordURLFetchIP']);
+        $tests = [
+            'http://[::ffff:127.0.0.1]/' => '127.0.0.1',
+            'http://[::ffff:7f00:1]/' => '127.0.0.1',
+            'http://[::FFFF:169.254.169.254]/' => '169.254.169.254',
+            'http://[::1]/' => '::1',
+            'http://127.0.0.1/' => '127.0.0.1',
+        ];
+        foreach ($tests as $url => $expected) {
+            $this->urlFetches = [];
+            $this->assertFalse(self::callFunc(new X509(), 'fetchURL', [$url]));
+            $this->assertSame([$expected], $this->urlFetches, $url);
+        }
+    }
+
+    public function recordURLFetchIP($host, $ip, $port, $scheme)
+    {
+        $this->urlFetches[] = $ip;
+        return false;
+    }
+
     public function testURLFetchMaxSize()
     {
         $this->assertFalse(self::callFunc(new X509(), 'fetchURL', [$this->startURLFetchServer('large')]));
@@ -1904,6 +1929,13 @@ NDEuGt30Vl2de7G1glnhaceB6Q9KfH7p2gAwNP9JMTtx3PtEcA==
         $this->assertFalse($x509->validateURL('https://32.1.4.112/'));
         $this->assertFalse($x509->validateURL('https://[::ffff:204.152.200.250]/'));
         $this->assertFalse($x509->validateURL('https://www.example.com/'));
+    }
+
+    public function testOrganizationIdentifierShortName()
+    {
+        $x509 = new X509();
+        $this->assertTrue($x509->setDNProp('organizationIdentifier', 'VATDE-123456789'));
+        $this->assertSame(['VATDE-123456789'], $x509->getDNProp('id-at-organizationIdentifier'));
     }
 
     public function testLoadX509LongDashes()

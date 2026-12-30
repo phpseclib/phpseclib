@@ -1313,7 +1313,7 @@ abstract class ASN1
             $forty = new BigInteger(40);
         }
 
-        if (!preg_match('#(?:\d+\.)+#', $source)) {
+        if (!preg_match('#^\d+(?:\.\d+)+$#', $source)) {
             $oid = isset(self::$reverseOIDs[$source]) ? self::$reverseOIDs[$source] : false;
         } else {
             $oid = $source;
@@ -1477,16 +1477,14 @@ abstract class ASN1
             }
 
             // Get an input character as a 32-bit value.
-            $c = ord($in[$i++]);
+            // The tracing JIT of PHP 8.4 to 8.6 can read the wrong bytes if $i changes between the reads
+            $c = ord($in[$i]);
+            for ($j = 1; $j < $insize; ++$j) {
+                $c = ($c << 8) | ord($in[$i + $j]);
+            }
+            $i += $j;
             switch (true) {
-                case $insize == 4:
-                    $c = ($c << 8) | ord($in[$i++]);
-                    $c = ($c << 8) | ord($in[$i++]);
-                    // fall-through
-                case $insize == 2:
-                    $c = ($c << 8) | ord($in[$i++]);
-                    // fall-through
-                case $insize == 1:
+                case $insize > 0:
                     break;
                 case ($c & 0x80) == 0x00:
                     break;

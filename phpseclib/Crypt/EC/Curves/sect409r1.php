@@ -18,6 +18,8 @@ use phpseclib3\Math\BigInteger;
 
 class sect409r1 extends Binary
 {
+    const PARAMS_SHA1 = '7ff85720980da147806ae23f5ee875ee0c35fd2f';
+
     public function __construct()
     {
         $this->setModulo(409, 87, 0);
