@@ -169,7 +169,6 @@ class PHP64 extends PHP
      */
     public function modInverse(PHP64 $n): ?PHP64
     {
-        // @phpstan-ignore return.type (The shared Engine helper preserves the PHP64 operand family; null represents a non-invertible value.)
         return $this->modInverseHelper($n);
     }
 
@@ -256,7 +255,6 @@ class PHP64 extends PHP
      */
     public function modPow(PHP64 $e, PHP64 $n): ?PHP64
     {
-        // @phpstan-ignore return.type (The shared Engine helper preserves the PHP64 operands and nullable result.)
         return $this->powModOuter($e, $n);
     }
 
@@ -267,7 +265,6 @@ class PHP64 extends PHP
      */
     public function powMod(PHP64 $e, PHP64 $n): ?PHP64
     {
-        // @phpstan-ignore return.type (The shared Engine helper preserves the PHP64 operands and nullable result.)
         return $this->powModOuter($e, $n);
     }
 
@@ -302,7 +299,6 @@ class PHP64 extends PHP
      */
     public function pow(PHP64 $n): PHP64
     {
-        // @phpstan-ignore return.type (The PHP helper clones this PHP64 receiver or constructs PHP64 multiplication results.)
         return $this->powHelper($n);
     }
 

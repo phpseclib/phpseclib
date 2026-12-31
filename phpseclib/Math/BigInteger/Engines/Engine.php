@@ -326,6 +326,10 @@ abstract class Engine implements \JsonSerializable, \Stringable
      * Say you have (30 mod 17 * x mod 17) mod 17 == 1.  x can be found using modular inverses.
      *
      * {@internal See {@link http://www.cacr.math.uwaterloo.ca/hac/about/chap14.pdf#page=21 HAC 14.64} for more information.}
+     *
+     * @template T of Engine
+     * @param T $n
+     * @return T|static|null
      */
     protected function modInverseHelper(Engine $n): ?Engine
     {
@@ -580,6 +584,11 @@ abstract class Engine implements \JsonSerializable, \Stringable
 
     /**
      * Performs some pre-processing for powMod
+     *
+     * @template T of Engine
+     * @param T $e
+     * @param T $n
+     * @return T|static|null
      */
     protected function powModOuter(Engine $e, Engine $n): ?Engine
     {

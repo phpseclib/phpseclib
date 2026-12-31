@@ -80,11 +80,6 @@ class ANSI
     private int $y;
 
     /**
-     * Old Column
-     */
-    private int $old_x;
-
-    /**
      * Old Row
      */
     private int $old_y;
@@ -209,7 +204,6 @@ class ANSI
                 // http://ascii-table.com/ansi-escape-sequences-vt-100.php
                 switch ($this->ansi) {
                     case "\x1B[H": // Move cursor to upper left corner
-                        $this->old_x = $this->x;
                         $this->old_y = $this->y;
                         $this->x = 0;
                         $this->y = 0;
@@ -247,17 +241,14 @@ class ANSI
                                 $this->y += (int) $match[1];
                                 break;
                             case preg_match('#\x1B\[(\d+);(\d+)H#', $this->ansi, $match): // Move cursor to screen location v,h
-                                $this->old_x = $this->x;
                                 $this->old_y = $this->y;
                                 $this->x = $match[2] - 1;
                                 $this->y = (int) $match[1] - 1;
                                 break;
                             case preg_match('#\x1B\[(\d+)C#', $this->ansi, $match): // Move cursor right n lines
-                                $this->old_x = $this->x;
                                 $this->x += $match[1];
                                 break;
                             case preg_match('#\x1B\[(\d+)D#', $this->ansi, $match): // Move cursor left n lines
-                                $this->old_x = $this->x;
                                 $this->x -= $match[1];
                                 if ($this->x < 0) {
                                     $this->x = 0;

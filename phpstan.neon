@@ -16,13 +16,6 @@ parameters:
     checkMissingOverrideMethodAttribute: false
 
     ignoreErrors:
-        # One ANSI option field is written but never read.
-        -
-            identifier: property.onlyWritten
-            rawMessage: 'Property phpseclib4\File\ANSI::$old_x is never read, only written.'
-            path: phpseclib/File/ANSI.php
-            count: 1 
-
         # GCM fallback constructs a same-algorithm CTR helper cipher.
         -
             identifier: new.static
