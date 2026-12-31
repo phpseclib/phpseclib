@@ -162,6 +162,9 @@ class SignedData extends Structure implements Signable
             }
             $content[$key] = $val;
         }
+        // copying the children over invalidated the cached encoding of the ContentInfo. encoding it again caches it
+        // and is quick since the children all have cached encodings
+        $this->toString(['binary' => true]);
     }
 
     public static function mapInEncapContentInfo(Constructed $eContent): void
@@ -190,7 +193,9 @@ class SignedData extends Structure implements Signable
                 if ($certs[$i]->index != 'certificate') {
                     continue;
                 }
-                $certs[$i]['certificate'] = X509::load((string) $certs[$i]->getEncoded(), ASN1::FORMAT_DER);
+                $cert = X509::load((string) $certs[$i]->getEncoded(), ASN1::FORMAT_DER);
+                $cert->setParent($certs[$i]);
+                $certs[$i]['certificate'] = $cert;
             }
         } finally {
             ASN1::enableCacheInvalidation();
@@ -205,7 +210,9 @@ class SignedData extends Structure implements Signable
                 if ($crls[$i]->index != 'crl') {
                     continue;
                 }
-                $crls[$i]['crl'] = CRL::load((string) $crls[$i]->getEncoded(), ASN1::FORMAT_DER);
+                $crl = CRL::load((string) $crls[$i]->getEncoded(), ASN1::FORMAT_DER);
+                $crl->setParent($crls[$i]);
+                $crls[$i]['crl'] = $crl;
             }
         } finally {
             ASN1::enableCacheInvalidation();

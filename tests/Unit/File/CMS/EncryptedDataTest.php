@@ -84,4 +84,12 @@ lHt+YbD7A18NJVeJgx0R9IAQKnjC5UnRa0hP1rdkZs+Y5Q==
         $x509 = new X509(EC::createKey('nistp256')->getPublicKey());
         CMS\EncryptedData::load([])->createNewRecipientFromX509($x509);
     }
+
+    public function testNewEncryptedDataIsEncoded(): void
+    {
+        $cms = new CMS\EncryptedData('hello, world!');
+        $encoded = $cms->getEncoded();
+        $this->assertTrue($cms->hasEncoded());
+        $this->assertSame('hello, world!', CMS::load($encoded)->withKey($cms->getKey())->decrypt());
+    }
 }

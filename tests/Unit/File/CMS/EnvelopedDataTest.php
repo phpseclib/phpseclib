@@ -23,6 +23,7 @@ use phpseclib4\File\CMS\EnvelopedData\{KEKRecipient, KeyTransRecipient, Password
 use phpseclib4\File\X509;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\File\ASN1;
+use phpseclib4\Math\BigInteger;
 use phpseclib4\Tests\PhpseclibTestCase;
 
 use function base64_decode;
@@ -547,6 +548,11 @@ HZ5LFXx7/Cul
 
         $cms = CMS::load("$cms");
         $this->assertSame("$x509", (string) $cms->getCertificates()[0]);
+
+        // changing the certificate changes the CMS it's in
+        $cms->getCertificates()[0]['tbsCertificate']['serialNumber'] = new BigInteger(12345);
+        $cms = CMS::load("$cms");
+        $this->assertSame('12345', (string) $cms->getCertificates()[0]['tbsCertificate']['serialNumber']);
     }
 
     public function testMultiRecipients(): void

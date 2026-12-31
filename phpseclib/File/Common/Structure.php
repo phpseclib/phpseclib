@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace phpseclib4\File\Common;
 
 use phpseclib4\File\ASN1\Constructed;
+use phpseclib4\File\ASN1\Types\Choice;
 
 use function array_key_first;
 use function array_keys;
@@ -78,8 +79,16 @@ abstract class Structure implements \ArrayAccess, \Countable, \Iterator, \String
     public function getEncoded(): string
     {
         $this->compile();
-        // the CMS classes replace 'content' as they decode it, which leaves nothing cached for the ContentInfo around it
-        return $this->constructed->hasEncoded() ? $this->constructed->getEncoded() : $this->toString(['binary' => true]);
+        return $this->constructed->getEncoded();
+    }
+
+    /**
+     * Makes changes to this structure invalidate the cached encoding of what it's in, eg. a certificate in a CMS
+     */
+    public function setParent(Choice|Constructed $parent): void
+    {
+        $this->compile();
+        $this->constructed->parent = $parent;
     }
 
     public function hasEncoded(): bool
