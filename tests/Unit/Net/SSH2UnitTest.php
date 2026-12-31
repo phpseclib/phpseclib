@@ -415,7 +415,7 @@ class SSH2UnitTest extends PhpseclibTestCase
     {
         list($ssh, $server) = $this->createSSHWithOpenChannels();
 
-        // the server doesn't answer the exec channel's close within close_channel()'s 5 seconds
+        // the server doesn't answer the exec channel's close before close_channel() stops waiting for it
         self::callFunc($ssh, 'close_channel', [SSH2::CHANNEL_EXEC]);
 
         // what it sent up to its own close of the exec channel arrives while the shell channel closes
@@ -451,7 +451,7 @@ class SSH2UnitTest extends PhpseclibTestCase
     {
         self::requireInternals(SSH2::class);
 
-        $ssh = new SSH2('localhost');
+        $ssh = new ImpatientSSH2('localhost');
         self::setVar($ssh, 'bitmap', SSH2::MASK_CONNECTED | SSH2::MASK_LOGIN | SSH2::MASK_SHELL);
         $channels = [SSH2::CHANNEL_EXEC, SSH2::CHANNEL_SHELL];
         self::setVar($ssh, 'channel_status', array_fill_keys($channels, NET_SSH2_MSG_CHANNEL_DATA));
@@ -966,5 +966,17 @@ class SSH2UnitTest extends PhpseclibTestCase
                 }
             }
         }
+    }
+}
+
+/**
+ * Waits a tenth of a second at most for the server, for tests that wait for a timeout
+ */
+class ImpatientSSH2 extends SSH2
+{
+    protected function get_channel_packet($client_channel, $skip_extended = false)
+    {
+        $this->curTimeout = min($this->curTimeout, 0.1);
+        return parent::get_channel_packet($client_channel, $skip_extended);
     }
 }

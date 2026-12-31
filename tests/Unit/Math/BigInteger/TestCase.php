@@ -340,6 +340,30 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame("$c", '-6725760161961546967');
     }
 
+    public function testBitwiseOperationsOnNegativeNumbers()
+    {
+        // the numbers take one to four bytes in two's compliment, so most pairs differ in length
+        $numbers = [0, 1, -1, 127, -128, 128, -129, 255, -255, 61453, -65536, 0x7FFFFFFF, -0x7FFFFFFF];
+
+        foreach ($numbers as $a) {
+            foreach ($numbers as $b) {
+                $x = $this->getInstance($a);
+                $y = $this->getInstance($b);
+
+                $this->assertSame((string) ($a & $b), (string) $x->bitwise_and($y), "$a & $b");
+                $this->assertSame((string) ($a | $b), (string) $x->bitwise_or($y), "$a | $b");
+                $this->assertSame((string) ($a ^ $b), (string) $x->bitwise_xor($y), "$a ^ $b");
+            }
+        }
+
+        $x = $this->getInstance('123456789012345678901234567890');
+        $y = $this->getInstance(-256);
+
+        $this->assertSame('123456789012345678901234567680', (string) $x->bitwise_and($y));
+        $this->assertSame('-46', (string) $x->bitwise_or($y));
+        $this->assertSame('-123456789012345678901234567726', (string) $x->bitwise_xor($y));
+    }
+
     public function testBitwiseNOT()
     {
         $x = $this->getInstance('EEEEEEEEEEEEEEEEEEEEEEE', 16);

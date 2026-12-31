@@ -54,13 +54,34 @@ jobs:
         continue-on-error: ${{ matrix.php-version == '8.7' }}
         runs-on: ${{ matrix.os }}
         steps:
+            -   name: Install Cygwin
+                # the tests run Unix commands like mkfifo and ping on the server, so Windows uses Cygwin's OpenSSH
+                # server instead of the native one, which runs them with cmd.exe. installing it takes 40 seconds or
+                # so, so it runs in the background while PHP and the Composer packages are installed
+                id: cygwin
+                if: matrix.os == 'windows-latest'
+                background: true
+                # an install takes up to about 5 minutes, but an unreachable mirror can take 17 to fail
+                timeout-minutes: 10
+                continue-on-error: true
+                uses: cygwin/cygwin-install-action@v7
+                with:
+                    packages: openssh ping
+                    add-to-path: false
             -   name: Checkout
                 uses: actions/checkout@v7
+            -   name: Setup Secure Shell Functional Tests on macOS
+                id: macos-ssh
+                if: matrix.os == 'macos-latest'
+                background: true
+                run: .github/scripts/setup-ssh-macos.sh
             -   name: Setup PHP
                 uses: shivammathur/setup-php@v2
                 with:
                     php-version: ${{ matrix.php-version }}
                     extensions: gmp, sodium
+                    # Ubuntu's PHP loads Xdebug in coverage mode by default, which makes the tests up to 4 times slower
+                    coverage: none
             -   name: Get Composer Cache Directory and Week
                 id: composer-cache
                 shell: bash
@@ -90,21 +111,8 @@ jobs:
             -   name: Setup Secure Shell Functional Tests
                 if: matrix.os == 'ubuntu-latest'
                 run: .github/scripts/setup-ssh-ubuntu.sh
-            -   name: Setup Secure Shell Functional Tests on macOS
-                if: matrix.os == 'macos-latest'
-                run: .github/scripts/setup-ssh-macos.sh
-            -   name: Install Cygwin
-                # the tests run Unix commands like mkfifo and ping on the server, so Windows uses Cygwin's OpenSSH
-                # server instead of the native one, which runs them with cmd.exe
-                id: cygwin
-                if: matrix.os == 'windows-latest'
-                # an install takes up to about 5 minutes, but an unreachable mirror can take 17 to fail
-                timeout-minutes: 10
-                continue-on-error: true
-                uses: cygwin/cygwin-install-action@v7
-                with:
-                    packages: openssh ping
-                    add-to-path: false
+            -   name: Wait for the Background Steps
+                wait: [cygwin, macos-ssh]
             -   name: Install Cygwin from Another Mirror
                 # the default mirror sometimes can't be reached or serves a setup.ini that doesn't match its signature
                 if: matrix.os == 'windows-latest' && steps.cygwin.outcome != 'success'
