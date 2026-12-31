@@ -25,6 +25,7 @@ use phpseclib4\Crypt\EC\BaseCurves\{
     TwistedEdwards as TwistedEdwardsCurve
 };
 use phpseclib4\Crypt\EC\Curves\Curve25519;
+use phpseclib4\Crypt\EC\Curves\Ed25519;
 use phpseclib4\Exception\{
     UnexpectedValueException,
     UnsupportedCurveException,
@@ -54,6 +55,8 @@ use function ord;
 use function preg_match;
 use function sha1;
 use function sodium_crypto_box_publickey_from_secretkey;
+use function sodium_crypto_sign_publickey;
+use function sodium_crypto_sign_seed_keypair;
 use function str_pad;
 use function strlen;
 use function strrev;
@@ -481,6 +484,56 @@ trait Common
         }
 
         return [$components['curve']->multiplyPoint($components['curve']->getBasePoint(), $components['dA'])[0]];
+    }
+
+    /**
+     * @param array{curve: TwistedEdwardsCurve, dA: BigInteger, secret: string} $components
+     * @return list<Integer>
+     */
+    private static function deriveTwistedEdwardsPublicKey(#[\SensitiveParameter] array $components): array
+    {
+        $curve = $components['curve'];
+        $dA = $components['dA'];
+        $secret = $components['secret'];
+        $forcedEngine = EC::getForcedEngine();
+
+        $useLibsodium = !isset($forcedEngine) && $curve instanceof Ed25519 && function_exists('sodium_crypto_sign_seed_keypair');
+        if ($forcedEngine === 'libsodium') {
+            $useLibsodium = true;
+            if (!$curve instanceof Ed25519) {
+                throw new BadConfigurationException('Engine libsodium is forced but is not supported for Ed448');
+            }
+            if (!function_exists('sodium_crypto_sign_seed_keypair')) {
+                throw new BadConfigurationException('Engine libsodium is forced but not available');
+            }
+        }
+
+        if ($useLibsodium) {
+            return self::extractPoint(sodium_crypto_sign_publickey(sodium_crypto_sign_seed_keypair($secret)), $curve);
+        }
+
+        $useOpenSSL = !isset($forcedEngine) && function_exists('openssl_pkey_get_private');
+        if ($forcedEngine === 'OpenSSL') {
+            $useOpenSSL = true;
+            if (!function_exists('openssl_pkey_get_private')) {
+                throw new BadConfigurationException('Engine OpenSSL is forced but is not available');
+            }
+        }
+
+        if ($useOpenSSL) {
+            $pem = PKCS8::savePrivateKey($dA, $curve, [], $secret);
+            $res = openssl_pkey_get_private($pem);
+            if ($res !== false && ($details = openssl_pkey_get_details($res)) !== false) {
+                $index = $curve instanceof Ed25519 ? 'ed25519' : 'ed448';
+                return isset($details[$index]['pub_key']) ?
+                    self::extractPoint($details[$index]['pub_key'], $curve) :
+                    PKCS8::load($details['key'])['QA'];
+            } elseif ($forcedEngine === 'OpenSSL') {
+                throw new BadConfigurationException('Engine OpenSSL is forced but was unable to derive the public key because of ' . openssl_error_string());
+            }
+        }
+
+        return $curve->multiplyPoint($curve->getBasePoint(), $dA);
     }
 
     /**

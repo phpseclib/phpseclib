@@ -997,13 +997,13 @@ class Hash implements \Stringable
                     $one = new BigInteger(1);
 
                     $prime36 = new BigInteger("\x00\x00\x00\x0F\xFF\xFF\xFF\xFB", 256);
-                    self::$factory36 = new PrimeField($prime36);
+                    self::$factory36 = new PrimeField($prime36, true);
 
                     $prime64 = new BigInteger("\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xC5", 256);
-                    self::$factory64 = new PrimeField($prime64);
+                    self::$factory64 = new PrimeField($prime64, true);
 
                     $prime128 = new BigInteger("\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\x61", 256);
-                    self::$factory128 = new PrimeField($prime128);
+                    self::$factory128 = new PrimeField($prime128, true);
 
                     $temp = new BigInteger("\1\0\0\0\0\0\0\0\0", 256);
                     self::$offset64 = self::$factory64->newInteger($temp->subtract($prime64));

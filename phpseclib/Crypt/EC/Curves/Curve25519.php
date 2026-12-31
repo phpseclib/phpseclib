@@ -30,7 +30,7 @@ class Curve25519 extends Montgomery
     public function __construct()
     {
         // 2^255 - 19
-        $this->setModulo(new BigInteger('7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFED', 16));
+        $this->setModulo(new BigInteger('7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFED', 16), knownPrime: true);
         $this->a24 = $this->factory->newInteger(new BigInteger('121666'));
         $this->p = [$this->factory->newInteger(new BigInteger(9))];
         // 2^252 + 0x14def9dea2f79cd65812631a5cf5d3ed

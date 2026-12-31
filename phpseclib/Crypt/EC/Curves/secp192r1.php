@@ -27,7 +27,7 @@ class secp192r1 extends Prime
     public function __construct()
     {
         $modulo = new BigInteger('FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFFFFFFFFFFFF', 16);
-        $this->setModulo($modulo);
+        $this->setModulo($modulo, knownPrime: true);
 
         // algorithm 2.27 from http://diamond.boisestate.edu/~liljanab/MATH308/GuideToECC.pdf#page=66
         /* in theory this should be faster than regular modular reductions save for one small issue.

@@ -40,8 +40,10 @@ use function count;
 use function debug_backtrace;
 use function deflate_add;
 use function deflate_init;
+use function explode;
 use function extension_loaded;
 use function fclose;
+use function fgets;
 use function fopen;
 use function function_exists;
 use function fwrite;
@@ -53,14 +55,18 @@ use function microtime;
 use function min;
 use function ord;
 use function pack;
+use function proc_close;
+use function proc_open;
 use function rewind;
 use function str_repeat;
 use function str_starts_with;
+use function stream_context_get_options;
 use function stream_socket_pair;
 use function stream_socket_shutdown;
 use function strlen;
 use function strtoupper;
 use function substr;
+use function trim;
 
 final class SSH2UnitTest extends PhpseclibTestCase
 {
@@ -875,6 +881,32 @@ final class SSH2UnitTest extends PhpseclibTestCase
 
         $this->assertMatchesRegularExpression('/^\{[0-9a-f]{32}\}$/', $first->getResourceId());
         $this->assertNotSame($first->getResourceId(), $second->getResourceId());
+    }
+
+    public function testConnectionSendsSmallPacketsRightAway(): void
+    {
+        self::requireInternals(SSH2::class);
+
+        $server = proc_open([PHP_BINARY, '-r', <<<'PHP'
+            $server = stream_socket_server('tcp://127.0.0.1:0');
+            echo stream_socket_get_name($server, false), "\n";
+            $client = stream_socket_accept($server);
+            fwrite($client, "SSH-1.5-test\r\n");
+            fgets(STDIN);
+            PHP], [['pipe', 'r'], ['pipe', 'w']], $pipes);
+        [$host, $port] = explode(':', trim(fgets($pipes[1])));
+
+        $ssh = new SSH2($host, (int) $port);
+        try {
+            $ssh->login('username');
+            $this->fail('Expected SSH 1.5 to be refused');
+        } catch (UnsupportedValueException) {
+        } finally {
+            fclose($pipes[0]);
+            proc_close($server);
+        }
+
+        $this->assertTrue(stream_context_get_options(self::getVar($ssh, 'fsock'))['socket']['tcp_nodelay'] ?? false);
     }
 
     public function testLotsOfLinesBeforeIdentificationString(): void
