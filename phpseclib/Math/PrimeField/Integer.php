@@ -306,16 +306,37 @@ class Integer extends Base
         $modulo = &static::$modulo[$this->instanceID];
         $reduce = &static::$reduce[$this->instanceID];
 
+        // when p = 3 (mod 4), ie. when p - 1 has only one factor of two, n**((p + 1) / 4) is a square root of n if n has
+        // one. that covers most named curves, eg. secp256r1, secp256k1, secp384r1 and secp521r1
+        if ($modulo->testBit(1)) {
+            $r = $this->value->powMod($modulo->add($one)->bitwise_rightShift(2), $modulo);
+            return $reduce($r->multiply($r))->equals($this->value) ? new static($this->instanceID, $r, $this->field) : false;
+        }
+
         $p_1 = $modulo->subtract($one);
+        list($pow) = $p_1->divide($two);
+        // only squares have square roots. see https://en.wikipedia.org/wiki/Euler%27s_criterion
+        if (!$this->value->powMod($pow, $modulo)->equals($one)) {
+            return false;
+        }
+
         $q = clone $p_1;
         $s = BigInteger::scan1divide($q);
-        list($pow) = $p_1->divide($two);
-        for ($z = $one; !$z->equals($modulo); $z = $z->add($one)) {
-            $temp = $z->powMod($pow, $modulo);
-            if ($temp->equals($p_1)) {
-                break;
-            }
+
+        // Tonelli-Shanks does up to about s * s / 2 multiplications, where p - 1 = q * 2**s. that's fine for the
+        // primes of the named curves (s is at most 96, for secp224r1) but s can be almost as large as p for a
+        // specified curve, so Cipolla's algorithm, whose cost depends on the length of p, is used instead
+        if ($s > 32) {
+            return $this->cipolla();
         }
+
+        $result = $this->findNonResidue(function (BigInteger $z) {
+            return $z;
+        });
+        if (!isset($result)) {
+            return false;
+        }
+        list($z) = $result;
 
         $m = $s;
         $c = $z->powMod($q, $modulo);
@@ -344,6 +365,83 @@ class Integer extends Base
         }
 
         return new static($this->instanceID, $r, $this->field);
+    }
+
+    /**
+     * Finds a random value for which $f returns a quadratic non-residue
+     *
+     * Trying 1, 2, 3, etc. would take as many tries as the smallest non-residue is large, which depends on the
+     * prime. Half of the values are non-residues, so 64 random ones all being residues means p isn't prime
+     *
+     * @param callable $f
+     * @return array{BigInteger, BigInteger}|null the value and what $f returned for it
+     */
+    private function findNonResidue(callable $f)
+    {
+        $one = static::$one[$this->instanceID];
+        $modulo = static::$modulo[$this->instanceID];
+        $p_1 = $modulo->subtract($one);
+        list($pow) = $p_1->divide(static::$two[$this->instanceID]);
+        for ($i = 0; $i < 64; $i++) {
+            $z = BigInteger::randomRange($one, $p_1);
+            $w = $f($z);
+            if ($w->powMod($pow, $modulo)->equals($p_1)) {
+                return [$z, $w];
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Finds a square root with Cipolla's algorithm
+     *
+     * See https://en.wikipedia.org/wiki/Cipolla%27s_algorithm
+     *
+     * With a such that w = a**2 - n isn't a square, (a + sqrt(w))**((p + 1) / 2) is a square root of n, computed in
+     * the field extended with sqrt(w). That takes about two multiplications per bit of p, regardless of how many
+     * factors of two p - 1 has
+     *
+     * @return static|false
+     */
+    private function cipolla()
+    {
+        $one = static::$one[$this->instanceID];
+        $two = static::$two[$this->instanceID];
+        $modulo = static::$modulo[$this->instanceID];
+        $reduce = static::$reduce[$this->instanceID];
+        $n = $this->value;
+
+        $result = $this->findNonResidue(function (BigInteger $a) use ($reduce, $modulo, $n) {
+            return $reduce($reduce($a->multiply($a))->add($modulo)->subtract($n));
+        });
+        if (!isset($result)) {
+            return false;
+        }
+        list($a, $w) = $result;
+
+        // x + y * sqrt(w), starting from a + sqrt(w), raised to (p + 1) / 2 by squaring and multiplying
+        list($e) = $modulo->add($one)->divide($two);
+        $bits = $e->toBits();
+        $x = $a;
+        $y = $one;
+        for ($i = 1; $i < strlen($bits); $i++) {
+            // (x + y * sqrt(w))**2 = x**2 + y**2 * w + 2 * x * y * sqrt(w)
+            $xy = $reduce($x->multiply($y));
+            $x = $reduce($reduce($x->multiply($x))->add($reduce($reduce($y->multiply($y))->multiply($w))));
+            $y = $reduce($xy->add($xy));
+            if ($bits[$i] === '1') {
+                // (x + y * sqrt(w)) * (a + sqrt(w)) = x * a + y * w + (x + y * a) * sqrt(w)
+                $temp = $reduce($reduce($x->multiply($a))->add($reduce($y->multiply($w))));
+                $y = $reduce($x->add($reduce($y->multiply($a))));
+                $x = $temp;
+            }
+        }
+
+        // y is 0 when n is a square
+        if (!$reduce($x->multiply($x))->equals($n)) {
+            return false;
+        }
+        return new static($this->instanceID, $x, $this->field);
     }
 
     /**
