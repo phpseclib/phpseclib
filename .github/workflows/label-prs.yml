@@ -1,0 +1,34 @@
+name: Label PRs
+# pull_request runs can't label PRs from forks, because their token is read-only
+on:
+    workflow_run:
+        workflows: [CI]
+        types: [requested]
+
+permissions: {}
+
+concurrency:
+    group: ${{ github.workflow }}
+
+jobs:
+    label:
+        name: Label PRs
+        timeout-minutes: 5
+        permissions:
+            pull-requests: write
+        runs-on: ubuntu-latest
+        steps:
+            -   name: Add the Labels Named in Hidden Comments
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                    GH_REPO: ${{ github.repository }}
+                run: |
+                    gh api --paginate "repos/$GH_REPO/pulls?state=open&per_page=100" --jq '
+                        .[]
+                        | (.body // "" | capture("(^|\n)<!-- label: (?<label>base|merge-up) -->").label) as $label
+                        | select(any(.labels[]; .name == $label) | not)
+                        | "\(.number) \($label)"
+                    ' | while read -r number label; do
+                        gh api --silent "repos/$GH_REPO/issues/$number/labels" -f "labels[]=$label"
+                        echo "#$number: $label"
+                    done
