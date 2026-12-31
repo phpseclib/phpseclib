@@ -133,7 +133,6 @@ class SCP extends SSH2
 
         switch (true) {
             case is_resource($data):
-                $mode &= ~self::SOURCE_LOCAL_FILE;
                 $info = stream_get_meta_data($data);
                 // @phpstan-ignore isset.offset (Valid socket stream metadata may omit wrapper_type; preserve safe handling of resource sources.)
                 if (isset($info['wrapper_type']) && $info['wrapper_type'] === 'PHP' && $info['stream_type'] === 'Input') {
@@ -171,8 +170,7 @@ class SCP extends SSH2
 
         $sent = 0;
         while ($sent < $size) {
-            // @phpstan-ignore variable.undefined (Supported SCP modes select string data or a local file; other source flags are unsupported.)
-            $temp = $mode & self::SOURCE_STRING ? substr($data, $sent, $packet_size) : fread($fp, $packet_size);
+            $temp = isset($fp) ? fread($fp, $packet_size) : substr($data, $sent, $packet_size);
             $this->send_channel_packet(self::CHANNEL_EXEC, $temp);
             $sent += strlen($temp);
 
@@ -182,8 +180,7 @@ class SCP extends SSH2
         }
         $this->close_channel(self::CHANNEL_EXEC);
 
-        if ($mode !== self::SOURCE_STRING) {
-            // @phpstan-ignore variable.undefined (Every supported non-string SCP source initializes $fp; other mode values are unsupported.)
+        if (isset($fp) && $fp !== $data) {
             fclose($fp);
         }
     }
