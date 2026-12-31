@@ -52,10 +52,9 @@ final class SSH2Test extends PhpseclibFunctionalTestCase
     {
         $ssh = $this->getSSH2();
 
-        // @phpstan-ignore method.alreadyNarrowedType (Preserve the SSH2 constructor test assertion.)
-        $this->assertIsObject(
-            $ssh,
-            'Could not construct NET_SSH2 object.'
+        $this->assertFalse(
+            $ssh->isConnected(),
+            'Failed asserting that the constructor does not connect.'
         );
 
         return $ssh;
@@ -484,8 +483,8 @@ final class SSH2Test extends PhpseclibFunctionalTestCase
             'failed'
         );
 
-        // @phpstan-ignore method.alreadyNarrowedType (exec() can return null on failure.)
-        $this->assertIsString(
+        $this->assertStringStartsWith(
+            '/',
             $directory,
             'Failed asserting that exec succeeds after shell read/write'
         );

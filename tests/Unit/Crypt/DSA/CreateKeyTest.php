@@ -13,8 +13,6 @@ namespace phpseclib4\Tests\Unit\Crypt\DSA;
 use PHPUnit\Framework\Attributes\Depends;
 use phpseclib4\Crypt\DSA;
 use phpseclib4\Crypt\DSA\Parameters;
-use phpseclib4\Crypt\DSA\PrivateKey;
-use phpseclib4\Crypt\DSA\PublicKey;
 use phpseclib4\Exception\BadConfigurationException;
 use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Exception\NoKeyLoadedException;
@@ -51,23 +49,14 @@ final class CreateKeyTest extends PhpseclibTestCase
                 DSA::forceEngine($engine);
 
                 $privatekey = DSA::createKey();
-                // @phpstan-ignore method.alreadyNarrowedType (Keep runtime engine-result check.)
-                $this->assertInstanceOf(PrivateKey::class, $privatekey);
-                // @phpstan-ignore method.alreadyNarrowedType (Keep runtime engine-result check.)
-                $this->assertInstanceOf(PublicKey::class, $privatekey->getPublicKey());
+                $this->assertTrue($privatekey->getPublicKey()->verify('zzz', $privatekey->sign('zzz')));
 
                 $privatekey = DSA::createKey($params);
-                // @phpstan-ignore method.alreadyNarrowedType (Keep runtime engine-result check.)
-                $this->assertInstanceOf(PrivateKey::class, $privatekey);
-                // @phpstan-ignore method.alreadyNarrowedType (Keep runtime engine-result check.)
-                $this->assertInstanceOf(PublicKey::class, $privatekey->getPublicKey());
+                $this->assertTrue($privatekey->getPublicKey()->verify('zzz', $privatekey->sign('zzz')));
                 $this->assertSame("$params", "{$privatekey->getParameters()}");
 
                 $privatekey = DSA::createKey(512, 160);
-                // @phpstan-ignore method.alreadyNarrowedType (Keep runtime engine-result check.)
-                $this->assertInstanceOf(PrivateKey::class, $privatekey);
-                // @phpstan-ignore method.alreadyNarrowedType (Keep runtime engine-result check.)
-                $this->assertInstanceOf(PublicKey::class, $privatekey->getPublicKey());
+                $this->assertTrue($privatekey->getPublicKey()->verify('zzz', $privatekey->sign('zzz')));
                 $this->assertSame(['L' => 512, 'N' => 160], $privatekey->getLength());
             } catch (BadConfigurationException) {
             }

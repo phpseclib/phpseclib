@@ -53,8 +53,7 @@ Sgh5jjQE3e+VGbPNOkMbMCsKbfJfFDdP4TVtbVHCReSFtXZiXn7G9ExC6aY37WsL
     public function testParametersWithInteger(): void
     {
         $a = DH::createParameters(512);
-        // @phpstan-ignore method.alreadyNarrowedType (Keep DH serialization coverage.)
-        $this->assertIsString("$a");
+        $this->assertSame("$a", (string) DH::load("$a"));
     }
 
     public function testParametersWithBigIntegers(): void
@@ -79,10 +78,9 @@ Sgh5jjQE3e+VGbPNOkMbMCsKbfJfFDdP4TVtbVHCReSFtXZiXn7G9ExC6aY37WsL
     {
         $param = DH::createParameters('diffie-hellman-group1-sha1');
         $key = DH::createKey($param);
-        // @phpstan-ignore method.alreadyNarrowedType (Keep private-key serialization coverage.)
-        $this->assertIsString("$key");
-        // @phpstan-ignore method.alreadyNarrowedType (Keep public-key serialization coverage.)
-        $this->assertIsString((string) $key->getPublicKey());
+        $this->assertSame("$key", (string) DH::load("$key"));
+        $public = $key->getPublicKey();
+        $this->assertSame("$public", (string) DH::load("$public"));
     }
 
     public function testLoadPrivate(): void
@@ -388,8 +386,7 @@ Q3ADAIcv9LEmTBnSAOsCs1K9ExAmSv/T2/4+9dW28UYb+p/uV477d1wf+nCWS6VU
     public function testPrimeSizeLimit(): void
     {
         $prime = new BigInteger("\x80" . str_repeat("\0", 1248) . "\x01", 256); // 10000 bits
-        // @phpstan-ignore method.alreadyNarrowedType (A 10000-bit prime must not trip the limit; without an assertion the expectException() below would also pass if it did.)
-        $this->assertInstanceOf(Parameters::class, DH::createParameters($prime, new BigInteger(2)));
+        DH::createParameters($prime, new BigInteger(2));
 
         $prime = new BigInteger("\x80" . str_repeat("\0", 1249) . "\x01", 256); // 10008 bits
         $this->expectException(ResourceLimitException::class);
