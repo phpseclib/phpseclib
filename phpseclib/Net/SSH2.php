@@ -97,7 +97,9 @@ use function array_intersect;
 use function array_key_exists;
 use function array_merge;
 use function array_shift;
+use function array_unique;
 use function array_values;
+use function base64_decode;
 use function base64_encode;
 use function bin2hex;
 use function chr;
@@ -140,6 +142,7 @@ use function pack;
 use function preg_match;
 use function preg_replace;
 use function preg_replace_callback;
+use function preg_split;
 use function random_bytes;
 use function round;
 use function rtrim;
@@ -156,6 +159,7 @@ use function stream_set_timeout;
 use function strlen;
 use function strpos;
 use function substr;
+use function trim;
 use function unpack;
 use function version_compare;
 
@@ -565,6 +569,22 @@ class SSH2 implements \Stringable
      * @see self::getServerPublicHostKey()
      */
     private string $server_public_host_key;
+
+    /**
+     * The host keys the server is expected to have, as SSH wire format public keys
+     *
+     * @see self::expectServerPublicHostKey()
+     * @var list<string>
+     */
+    private array $expected_host_keys = [];
+
+    /**
+     * The host key algorithms for the expected host keys
+     *
+     * @see self::expectServerPublicHostKey()
+     * @var list<string>
+     */
+    private array $expected_host_key_algorithms = [];
 
     /**
      * Session identifier
@@ -1404,8 +1424,10 @@ class SSH2 implements \Stringable
 
         $kex_algorithms = $preferred['kex'] ??
             SSH2::getSupportedKEXAlgorithms();
-        $server_host_key_algorithms = $preferred['hostkey'] ??
-            SSH2::getSupportedHostKeyAlgorithms();
+        // the algorithms for the expected host keys take priority over the preferred algorithms
+        $server_host_key_algorithms = count($this->expected_host_key_algorithms) ?
+            $this->expected_host_key_algorithms :
+            ($preferred['hostkey'] ?? SSH2::getSupportedHostKeyAlgorithms());
         $s2c_encryption_algorithms = $preferred['server_to_client']['crypt'] ??
             SSH2::getSupportedEncryptionAlgorithms();
         $c2s_encryption_algorithms = $preferred['client_to_server']['crypt'] ??
@@ -1790,6 +1812,18 @@ class SSH2 implements \Stringable
                 case !in_array('ssh-rsa', $server_host_key_algorithms, true):
                     $this->disconnect_helper(DisconnectReason::HOST_KEY_NOT_VERIFIABLE);
                     throw new UnexpectedValueException('Server Host Key Algorithm Mismatch (' . $this->signature_format . ' vs ' . $server_host_key_algorithm . ')');
+            }
+        }
+
+        // this is checked before SSH_MSG_NEWKEYS so that nothing (eg. a password) is sent to a server whose
+        // host key isn't the expected one
+        if (count($this->expected_host_keys)) {
+            if (!in_array($this->server_public_host_key, $this->expected_host_keys, true)) {
+                $this->disconnect_helper(DisconnectReason::HOST_KEY_NOT_VERIFIABLE);
+                throw new UnexpectedValueException('Server public host key is not the expected host key');
+            }
+            if ($this->getServerPublicHostKey() === null) {
+                throw new UnexpectedValueException('Server signature verification failed');
             }
         }
 
@@ -5169,6 +5203,74 @@ class SSH2 implements \Stringable
     public function getBannerMessage(): string
     {
         return $this->banner_message;
+    }
+
+    /**
+     * Sets the host key(s) the server is expected to have
+     *
+     * Each key is expected to be in the format getServerPublicHostKey() returns or in OpenSSH's public key format (eg.
+     * a line from ~/.ssh/known_hosts without the host name). The host key algorithms are taken from the expected
+     * keys and override whatever was set with setPreferredAlgorithms(), so that a server with more than one host key
+     * uses one of the expected ones. The server uses the first of those algorithms that it supports so, with more
+     * than one expected key, it's the key for that algorithm that has to match. If the server's host key isn't one of
+     * the expected ones, or its signature can't be verified, the connection is closed before authentication and an
+     * exception is thrown.
+     *
+     * Fingerprints aren't accepted: the key type can't be determined from one, so the matching host key algorithm
+     * can't be requested.
+     *
+     * Has to be called before connecting.
+     */
+    public function expectServerPublicHostKey(string ...$keys): void
+    {
+        if ($this->bitmap & self::MASK_CONSTRUCTOR) {
+            throw new BadMethodCallException('expectServerPublicHostKey() has to be called before connecting');
+        }
+        if (!count($keys)) {
+            throw new InvalidArgumentException('At least one host key is needed');
+        }
+
+        // Crypt\Common\Formats\Keys\OpenSSH::load() isn't used to parse the keys. it checks the key type against
+        // static::$types, which only its subclasses fill in, and the key type isn't known until the key has been
+        // parsed. it also returns the key with the key type removed, and comparing the key with the one the server
+        // sends needs the key exactly as it was sent, rather than a key object re-encoded with toString()
+        $supported = static::getSupportedHostKeyAlgorithms();
+        $blobs = [];
+        $algorithms = [];
+        foreach ($keys as $key) {
+            $parts = preg_split('#\s+#', trim($key));
+            $blob = isset($parts[1]) ? base64_decode($parts[1], true) : false;
+            if ($blob === false) {
+                throw new InvalidArgumentException('Host keys need to be in the format getServerPublicHostKey() returns');
+            }
+            // unpackSSH2() removes what it unpacks from the string it's given
+            $temp = $blob;
+            try {
+                [$type] = Strings::unpackSSH2('s', $temp);
+            } catch (UnexpectedValueException) {
+                throw new InvalidArgumentException('Host key could not be decoded');
+            }
+            // an ssh-rsa key can make ssh-rsa, rsa-sha2-256 and rsa-sha2-512 signatures. getServerPublicHostKey() returns
+            // the signature algorithm whereas OpenSSH's public key format has the key type
+            $keyAlgorithms = $type === 'ssh-rsa' ?
+                ['rsa-sha2-512', 'rsa-sha2-256', 'ssh-rsa'] :
+                [$type];
+            if (!in_array($parts[0], $keyAlgorithms, true)) {
+                throw new InvalidArgumentException("Host key type ($type) doesn't match $parts[0]");
+            }
+            if (!in_array($type, $supported, true)) {
+                throw new UnsupportedAlgorithmException("Host key type ($type) is not supported");
+            }
+            // if a signature algorithm was given (eg. rsa-sha2-256) it's tried first
+            if ($parts[0] !== $type) {
+                $keyAlgorithms = array_merge([$parts[0]], $keyAlgorithms);
+            }
+            $blobs[] = $blob;
+            $algorithms = array_merge($algorithms, array_intersect($keyAlgorithms, $supported));
+        }
+
+        $this->expected_host_keys = $blobs;
+        $this->expected_host_key_algorithms = array_values(array_unique($algorithms));
     }
 
     /**

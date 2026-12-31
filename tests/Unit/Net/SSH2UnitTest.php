@@ -12,7 +12,9 @@ namespace phpseclib4\Tests\Unit\Net;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Common\Functions\Strings;
+use phpseclib4\Crypt\EC;
 use phpseclib4\Crypt\TripleDES;
+use phpseclib4\Exception\BadMethodCallException;
 use phpseclib4\Exception\ConnectionClosedException;
 use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Exception\InvalidStateException;
@@ -1141,5 +1143,58 @@ final class SSH2UnitTest extends PhpseclibTestCase
                 }
             }
         }
+    }
+
+    public function testExpectServerPublicHostKeyAlgorithms(): void
+    {
+        $rsa = 'AAAAB3NzaC1yc2EAAAADAQABAAAAgQC7';
+        $ed25519 = EC::createKey('Ed25519')->getPublicKey()->toString('OpenSSH');
+        $ecdsa = EC::createKey('nistp256')->getPublicKey()->toString('OpenSSH', ['comment' => 'a comment']);
+
+        $ssh = new SSH2('localhost');
+        $ssh->setPreferredAlgorithms(['hostkey' => ['ssh-ed25519']]);
+        // OpenSSH's public key format with an RSA key gets the RSA signature algorithms, SHA-1 last
+        $ssh->expectServerPublicHostKey("ssh-rsa $rsa", $ecdsa);
+        $this->assertSame(
+            ['rsa-sha2-512', 'rsa-sha2-256', 'ssh-rsa', 'ecdsa-sha2-nistp256'],
+            self::getVar($ssh, 'expected_host_key_algorithms')
+        );
+
+        // what getServerPublicHostKey() returns has the signature algorithm, which is tried first
+        $ssh->expectServerPublicHostKey("rsa-sha2-256 $rsa", $ed25519);
+        $this->assertSame(
+            ['rsa-sha2-256', 'rsa-sha2-512', 'ssh-rsa', 'ssh-ed25519'],
+            self::getVar($ssh, 'expected_host_key_algorithms')
+        );
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function invalidHostKeys(): array
+    {
+        return [
+            'fingerprint' => ['SHA256:nThbg6kXUpJWGl7E1IGOCspRomTxdCARLviKw6E5SY8'],
+            'no key' => ['ssh-ed25519'],
+            'not base64' => ['ssh-ed25519 !!!!'],
+            'truncated' => ['ssh-rsa AAAA'],
+            'mismatched type' => ['ssh-ed25519 AAAAB3NzaC1yc2EAAAADAQABAAAAgQC7'],
+        ];
+    }
+
+    #[DataProvider('invalidHostKeys')]
+    public function testExpectServerPublicHostKeyRejectsInvalidKeys(string $key): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        (new SSH2('localhost'))->expectServerPublicHostKey($key);
+    }
+
+    public function testExpectServerPublicHostKeyAfterConnecting(): void
+    {
+        $ssh = new SSH2('localhost');
+        self::setVar($ssh, 'bitmap', SSH2::MASK_CONSTRUCTOR);
+
+        $this->expectException(BadMethodCallException::class);
+        $ssh->expectServerPublicHostKey('ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAAAgQC7');
     }
 }

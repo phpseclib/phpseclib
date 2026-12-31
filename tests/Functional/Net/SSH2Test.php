@@ -13,12 +13,15 @@ namespace phpseclib4\Tests\Functional\Net;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Group;
+use phpseclib4\Crypt\EC;
 use phpseclib4\Exception\NoSupportedAlgorithmsException;
+use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Net\SFTP;
 use phpseclib4\Net\SSH2;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
 
 use function array_filter;
+use function explode;
 use function fsockopen;
 use function preg_match;
 use function sleep;
@@ -195,6 +198,32 @@ final class SSH2Test extends PhpseclibFunctionalTestCase
         $ssh = $this->getSSH2();
 
         $this->assertIsString($ssh->getServerPublicHostKey());
+    }
+
+    public function testExpectServerPublicHostKey(): void
+    {
+        $key = $this->getSSH2()->getServerPublicHostKey();
+        $this->assertIsString($key);
+
+        $ssh = $this->getSSH2();
+        $ssh->expectServerPublicHostKey($key);
+        $this->assertTrue($ssh->login($this->getEnv('SSH_USERNAME'), $this->getEnv('SSH_PASSWORD')));
+        $this->assertSame(explode(' ', $key)[0], $ssh->getAlgorithmsNegotiated()['hostkey']);
+        $this->assertSame($key, $ssh->getServerPublicHostKey());
+    }
+
+    public function testUnexpectedServerPublicHostKey(): void
+    {
+        $ssh = $this->getSSH2();
+        // the server has an Ed25519 host key but not this one
+        $ssh->expectServerPublicHostKey(EC::createKey('Ed25519')->getPublicKey()->toString('OpenSSH'));
+        try {
+            $ssh->login($this->getEnv('SSH_USERNAME'), $this->getEnv('SSH_PASSWORD'));
+            $this->fail('An unexpected host key was accepted');
+        } catch (UnexpectedValueException $e) {
+            $this->assertSame('Server public host key is not the expected host key', $e->getMessage());
+        }
+        $this->assertFalse($ssh->isAuthenticated());
     }
 
     public function testOpenSocketConnect(): void
