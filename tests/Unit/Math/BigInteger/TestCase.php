@@ -372,6 +372,24 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame('-123456789012345678901234567726', (string) $x->bitwise_xor($y));
     }
 
+    public function testTestBit()
+    {
+        foreach ([0, 1, -1, 5, -5, 127, -128, 255, -256, 61453, -65536, 0x7FFFFFFF, -0x7FFFFFFF] as $number) {
+            $x = $this->getInstance($number);
+            for ($i = 0; $i < 31; $i++) {
+                $this->assertSame((bool) ($number >> $i & 1), $x->testBit($i), "bit $i of $number");
+            }
+            $this->assertSame($number < 0, $x->testBit(200), "bit 200 of $number");
+        }
+
+        // -(2 ** 100) has 100 zeros, followed by ones
+        $x = $this->getInstance('-1267650600228229401496703205376');
+        $this->assertFalse($x->testBit(0));
+        $this->assertFalse($x->testBit(99));
+        $this->assertTrue($x->testBit(100));
+        $this->assertTrue($x->testBit(101));
+    }
+
     public function testBitwiseNOT()
     {
         $x = $this->getInstance('EEEEEEEEEEEEEEEEEEEEEEE', 16);

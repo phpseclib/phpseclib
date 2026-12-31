@@ -1208,11 +1208,16 @@ abstract class PHP extends Engine
         $digit = (int) floor($x / static::BASE);
         $bit = $x % static::BASE;
 
-        if (!isset($this->value[$digit])) {
-            return false;
+        $value = $this->value;
+        $negative = $this->is_negative && count($value);
+        if ($negative) {
+            // in two's compliment, the bits of a negative number are the inverse of the bits of -x - 1
+            $value = static::subtractHelper($value, false, [1], false)[self::VALUE];
         }
 
-        return (bool)($this->value[$digit] & (1 << $bit));
+        $set = isset($value[$digit]) && ($value[$digit] & (1 << $bit));
+
+        return $set !== $negative;
     }
 
     /**
