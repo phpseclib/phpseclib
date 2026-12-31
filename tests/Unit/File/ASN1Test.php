@@ -12,7 +12,9 @@ namespace phpseclib4\Tests\Unit\File;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
-use phpseclib4\Crypt\PublicKeyLoader;
+use phpseclib4\Crypt\{DH, DSA, PublicKeyLoader, RSA};
+use phpseclib4\Crypt\DSA\Formats\Signature\ASN1 as DSASignature;
+use phpseclib4\Crypt\EC\Formats\Signature\ASN1 as ECSignature;
 use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\Constructed;
@@ -620,6 +622,12 @@ final class ASN1Test extends PhpseclibTestCase
             'EnvelopedData content' => [static fn(): EncryptedData => EncryptedData::load($cms('1.2.840.113549.1.7.3'))],
             'PFX' => [static fn(): PFX => PFX::load($bad)],
             'PFX SafeContents' => [static fn(): PFX => PFX::load($pfx())],
+            'DH PKCS1' => [static fn(): DH => DH::loadFormat('PKCS1', $bad)],
+            'DSA PKCS1' => [static fn(): DSA => DSA::loadFormat('PKCS1', $bad)],
+            'RSA PKCS1' => [static fn(): RSA => RSA::loadFormat('PKCS1', $bad)],
+            'RSA PKCS8' => [static fn(): RSA => RSA::loadFormat('PKCS8', $bad)],
+            'DSA signature' => [static fn(): array => DSASignature::load($bad)],
+            'EC signature' => [static fn(): array => ECSignature::load($bad)],
         ];
     }
 

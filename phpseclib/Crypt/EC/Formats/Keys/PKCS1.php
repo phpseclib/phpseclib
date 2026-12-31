@@ -79,7 +79,7 @@ abstract class PKCS1 extends Progenitor
 
             $decoded = parent::loadHelper(self::extractPEM($key, 'EC PRIVATE KEY'), $password);
             $decoded = ASN1::decodeBER($decoded);
-            $ecPrivate = ASN1::map($decoded, Maps\ECPrivateKey::MAP)->toArray(); // @phpstan-ignore method.notFound
+            $ecPrivate = ASN1::mapConstructed($decoded, Maps\ECPrivateKey::MAP)->toArray();
 
             if (isset($ecPrivate['parameters'])) {
                 $components['curve'] = self::loadCurveByParam($ecPrivate['parameters']);
@@ -120,7 +120,7 @@ abstract class PKCS1 extends Progenitor
             return ['curve' => self::loadCurveByParam($key)];
         }
 
-        $key = ASN1::map($decoded, Maps\ECPrivateKey::MAP)->toArray(); // @phpstan-ignore method.notFound
+        $key = ASN1::mapConstructed($decoded, Maps\ECPrivateKey::MAP)->toArray();
         if (!isset($key['parameters'])) {
             throw new UnexpectedValueException('Key cannot be loaded without parameters');
         }
