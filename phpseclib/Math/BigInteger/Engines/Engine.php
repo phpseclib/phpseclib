@@ -1160,6 +1160,17 @@ abstract class Engine implements \JsonSerializable, \Stringable
     }
 
     /**
+     * Pads a two's compliment number to $length bytes by repeating its sign bit
+     */
+    private static function signExtend(string $x, int $length): string
+    {
+        // the sign can be secret, so this doesn't branch on it
+        $pad = chr(-(ord(substr($x . chr(0), 0, 1)) >> 7) & 0xFF);
+
+        return str_pad($x, $length, $pad, STR_PAD_LEFT);
+    }
+
+    /**
      * Logical And
      *
      * @return static
@@ -1171,8 +1182,8 @@ abstract class Engine implements \JsonSerializable, \Stringable
 
         $length = max(strlen($left), strlen($right));
 
-        $left = str_pad($left, $length, chr(0), STR_PAD_LEFT);
-        $right = str_pad($right, $length, chr(0), STR_PAD_LEFT);
+        $left = self::signExtend($left, $length);
+        $right = self::signExtend($right, $length);
 
         return $this->normalize(new static($left & $right, -256));
     }
@@ -1189,8 +1200,8 @@ abstract class Engine implements \JsonSerializable, \Stringable
 
         $length = max(strlen($left), strlen($right));
 
-        $left = str_pad($left, $length, chr(0), STR_PAD_LEFT);
-        $right = str_pad($right, $length, chr(0), STR_PAD_LEFT);
+        $left = self::signExtend($left, $length);
+        $right = self::signExtend($right, $length);
 
         return $this->normalize(new static($left | $right, -256));
     }
@@ -1208,8 +1219,8 @@ abstract class Engine implements \JsonSerializable, \Stringable
         $length = max(strlen($left), strlen($right));
 
 
-        $left = str_pad($left, $length, chr(0), STR_PAD_LEFT);
-        $right = str_pad($right, $length, chr(0), STR_PAD_LEFT);
+        $left = self::signExtend($left, $length);
+        $right = self::signExtend($right, $length);
         return $this->normalize(new static($left ^ $right, -256));
     }
 
