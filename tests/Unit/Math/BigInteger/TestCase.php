@@ -10,10 +10,18 @@ namespace phpseclib3\Tests\Unit\Math\BigInteger;
 
 use phpseclib3\Exception\BadConfigurationException;
 use phpseclib3\Exception\DivisionByZeroException;
+use phpseclib3\Math\BigInteger;
 use phpseclib3\Tests\PhpseclibTestCase;
 
 abstract class TestCase extends PhpseclibTestCase
 {
+    public static function tearDownAfterClass()
+    {
+        // setUpBeforeClass() changes the modexp engine for the whole process, which can make later tests very slow
+        $engine = BigInteger::getEngine();
+        BigInteger::setEngine($engine[0], [$engine[1]]);
+    }
+
     public function testConstructorBase2()
     {
         // 2**65 = 36893488147419103232
