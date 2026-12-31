@@ -633,19 +633,7 @@ class DES extends BlockCipher
     {
         static $sbox1, $sbox2, $sbox3, $sbox4, $sbox5, $sbox6, $sbox7, $sbox8, $shuffleip, $shuffleinvip;
         if (!$sbox1) {
-            $sbox1 = array_map(self::safe_intval(...), self::$sbox1);
-            $sbox2 = array_map(self::safe_intval(...), self::$sbox2);
-            $sbox3 = array_map(self::safe_intval(...), self::$sbox3);
-            $sbox4 = array_map(self::safe_intval(...), self::$sbox4);
-            $sbox5 = array_map(self::safe_intval(...), self::$sbox5);
-            $sbox6 = array_map(self::safe_intval(...), self::$sbox6);
-            $sbox7 = array_map(self::safe_intval(...), self::$sbox7);
-            $sbox8 = array_map(self::safe_intval(...), self::$sbox8);
-            /* Merge $shuffle with $[inv]ipmap */
-            for ($i = 0; $i < 256; ++$i) {
-                $shuffleip[]    =  self::$shuffle[self::$ipmap[$i]];
-                $shuffleinvip[] =  self::$shuffle[self::$invipmap[$i]];
-            }
+            [$sbox1, $sbox2, $sbox3, $sbox4, $sbox5, $sbox6, $sbox7, $sbox8, $shuffleip, $shuffleinvip] = self::getTables();
         }
 
         $keys  = $this->keys[$mode];
@@ -1235,6 +1223,30 @@ class DES extends BlockCipher
     }
 
     /**
+     * The S-boxes and the two permutations merged with $shuffle, built once for all ciphers
+     *
+     * @return array{list<int>, list<int>, list<int>, list<int>, list<int>, list<int>, list<int>, list<int>, list<string>, list<string>}
+     */
+    protected static function getTables(): array
+    {
+        static $tables;
+        if (!isset($tables)) {
+            $sboxes = array_map(
+                static fn (array $sbox): array => array_map(self::safe_intval(...), $sbox),
+                [self::$sbox1, self::$sbox2, self::$sbox3, self::$sbox4, self::$sbox5, self::$sbox6, self::$sbox7, self::$sbox8]
+            );
+            $shuffleip = [];
+            $shuffleinvip = [];
+            for ($i = 0; $i < 256; ++$i) {
+                $shuffleip[] = self::$shuffle[self::$ipmap[$i]];
+                $shuffleinvip[] = self::$shuffle[self::$invipmap[$i]];
+            }
+            $tables = [...$sboxes, $shuffleip, $shuffleinvip];
+        }
+        return $tables;
+    }
+
+    /**
      * Setup the performance-optimized function for de/encrypt()
      *
      * @see Common\SymmetricKey::setupInlineCrypt()
@@ -1248,19 +1260,7 @@ class DES extends BlockCipher
 
         $init_crypt = 'static $sbox1, $sbox2, $sbox3, $sbox4, $sbox5, $sbox6, $sbox7, $sbox8, $shuffleip, $shuffleinvip;
             if (!$sbox1) {
-                $sbox1 = array_map(self::safe_intval(...), self::$sbox1);
-                $sbox2 = array_map(self::safe_intval(...), self::$sbox2);
-                $sbox3 = array_map(self::safe_intval(...), self::$sbox3);
-                $sbox4 = array_map(self::safe_intval(...), self::$sbox4);
-                $sbox5 = array_map(self::safe_intval(...), self::$sbox5);
-                $sbox6 = array_map(self::safe_intval(...), self::$sbox6);
-                $sbox7 = array_map(self::safe_intval(...), self::$sbox7);
-                $sbox8 = array_map(self::safe_intval(...), self::$sbox8);'
-                /* Merge $shuffle with $[inv]ipmap */ . '
-                for ($i = 0; $i < 256; ++$i) {
-                    $shuffleip[]    =  self::$shuffle[self::$ipmap[$i]];
-                    $shuffleinvip[] =  self::$shuffle[self::$invipmap[$i]];
-                }
+                [$sbox1, $sbox2, $sbox3, $sbox4, $sbox5, $sbox6, $sbox7, $sbox8, $shuffleip, $shuffleinvip] = self::getTables();
             }
         ';
 

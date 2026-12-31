@@ -23,11 +23,11 @@ parameters:
             path: phpseclib/File/ANSI.php
             count: 1 
 
-        # GCM fallback constructs same-algorithm CTR/ECB helper ciphers.
+        # GCM fallback constructs a same-algorithm CTR helper cipher.
         -
             identifier: new.static
             path: phpseclib/Crypt/Common/SymmetricKey.php
-            count: 3
+            count: 1
 
         # Engine/provider capability boundary: protected backend algorithms are
         # supplied by the concrete families; no universal Engine API is implied.

@@ -665,15 +665,10 @@ class Twofish extends BlockCipher
     {
         $K = $this->K;
         $init_crypt = '
-            static $S0, $S1, $S2, $S3;
-            if (!$S0) {
-                for ($i = 0; $i < 256; ++$i) {
-                    $S0[] = self::safe_intval($this->S0[$i]);
-                    $S1[] = self::safe_intval($this->S1[$i]);
-                    $S2[] = self::safe_intval($this->S2[$i]);
-                    $S3[] = self::safe_intval($this->S3[$i]);
-                }
-            }
+            $S0 = $this->S0;
+            $S1 = $this->S1;
+            $S2 = $this->S2;
+            $S3 = $this->S3;
         ';
 
         $safeint = self::safe_intval_inline();
