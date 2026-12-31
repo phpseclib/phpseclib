@@ -18,7 +18,7 @@ namespace phpseclib4\File\Common\Traits;
 use phpseclib4\Common\Functions\Arrays;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
-use phpseclib4\File\ASN1\Types\{BaseType, Choice, OID, OctetString};
+use phpseclib4\File\ASN1\Types\{BaseType, Boolean, Choice, OID, OctetString};
 
 use function array_key_last;
 use function array_keys;
@@ -397,6 +397,64 @@ trait Extension
 
             default => false
         };
+    }
+
+    /**
+     * Returns the critical extensions that are neither processed by phpseclib nor handled by the application
+     *
+     * "A certificate-using system MUST reject the certificate if it encounters a critical extension it does not
+     *  recognize or a critical extension that contains information that it cannot process."
+     *
+     *  -- https://www.rfc-editor.org/rfc/rfc5280#section-4.2
+     *
+     * An extension that's processed but that couldn't be decoded is returned too, since it can't be processed
+     *
+     * @param iterable<mixed> $extensions
+     * @param list<string> $processed the names of the extensions that phpseclib processes
+     * @param array<string, true> $handled the OIDs of the extensions that the application handles
+     * @return list<string> the names of the extensions, or their OIDs if they don't have names
+     */
+    private static function getUnhandledCriticalExtensionsHelper(iterable $extensions, array $processed, array $handled): array
+    {
+        $unhandled = [];
+        foreach ($extensions as $ext) {
+            $critical = $ext['critical'] ?? false;
+            if (!($critical instanceof Boolean ? $critical->value : $critical === true)) {
+                continue;
+            }
+            $name = (string) $ext['extnId'];
+            if (isset($handled[ASN1::getOIDFromName($name)])) {
+                continue;
+            }
+            if (!in_array($name, $processed, true) || $ext['extnValue'] instanceof Element) {
+                $unhandled[] = $name;
+            }
+        }
+        return $unhandled;
+    }
+
+    /**
+     * Tests whether or not an extension is present more than once
+     *
+     * "A certificate MUST NOT include more than one instance of a particular extension."
+     *
+     *  -- https://www.rfc-editor.org/rfc/rfc5280#section-4.2
+     *
+     * The extension getters only return the first instance so a second one could go unnoticed
+     *
+     * @param iterable<mixed> $extensions
+     */
+    private static function hasDuplicateExtensions(iterable $extensions): bool
+    {
+        $seen = [];
+        foreach ($extensions as $ext) {
+            $oid = ASN1::getOIDFromName((string) $ext['extnId']);
+            if (isset($seen[$oid])) {
+                return true;
+            }
+            $seen[$oid] = true;
+        }
+        return false;
     }
 
     private static function extensionMatch(string $search, OID|string $candidate): bool

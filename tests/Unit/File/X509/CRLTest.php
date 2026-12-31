@@ -242,4 +242,98 @@ xbyT0osik+w=
         $this->assertSame($expected, $crl->getRevokedAsArray());
         $this->assertSame($expected, CRL::load("$crl")->getRevokedAsArray());
     }
+
+    public function testCriticalExtensions(): void
+    {
+        $caKey = EC::createKey('Ed25519');
+        $ca = new X509($caKey->getPublicKey());
+        $ca->setDN('CN=Root');
+        $ca->makeCA();
+        $caKey->sign($ca);
+        X509::addCA("$ca");
+
+        try {
+            $crl = static function (?string $name, mixed $value, bool $entry = false) use ($ca, $caKey): CRL {
+                $crl = new CRL();
+                $crl->revoke(new BigInteger(5));
+                $crl->setDN($ca->getDN());
+                if (isset($name)) {
+                    if ($entry) {
+                        $crl->setRevokedExtension(new BigInteger(5), $name, $value, true);
+                    } else {
+                        $crl->setExtension($name, $value, true);
+                    }
+                }
+                $caKey->sign($crl);
+                return CRL::load("$crl");
+            };
+
+            $this->assertTrue($crl(null, null)->validateSignature());
+            $this->assertTrue($crl('id-ce-cRLNumber', new BigInteger(1))->validateSignature());
+
+            // a CRL that's limited to some certificates
+            $limited = $crl('id-ce-issuingDistributionPoint', ['onlyContainsUserCerts' => true]);
+            $this->assertSame(['id-ce-issuingDistributionPoint'], $limited->getUnhandledCriticalExtensions());
+            $this->assertFalse($limited->validateSignature());
+            CRL::addHandledCriticalExtension('id-ce-issuingDistributionPoint');
+            $this->assertTrue($limited->validateSignature());
+            CRL::removeHandledCriticalExtension('id-ce-issuingDistributionPoint');
+
+            // an entry for a certificate issued by another CA
+            $indirect = $crl('id-ce-certificateIssuer', [['dNSName' => 'example.com']], true);
+            $this->assertSame(['id-ce-certificateIssuer'], $indirect->getUnhandledCriticalExtensions());
+            $this->assertFalse($indirect->validateSignature());
+        } finally {
+            CRL::removeHandledCriticalExtension('id-ce-issuingDistributionPoint');
+            X509::clearCAStore();
+        }
+    }
+
+    public function testDuplicateExtensions(): void
+    {
+        $caKey = EC::createKey('Ed25519');
+        $ca = new X509($caKey->getPublicKey());
+        $ca->setDN('CN=Root');
+        $ca->makeCA();
+        $caKey->sign($ca);
+        X509::addCA("$ca");
+
+        try {
+            $crl = new CRL();
+            $crl->setDN($ca->getDN());
+            $crl->setExtension('id-ce-cRLNumber', new BigInteger(1));
+            $crl['tbsCertList']['crlExtensions'][] = ['extnId' => 'id-ce-cRLNumber', 'critical' => false, 'extnValue' => new BigInteger(2)];
+            $caKey->sign($crl);
+            $this->assertFalse(CRL::load("$crl")->validateSignature());
+        } finally {
+            X509::clearCAStore();
+        }
+    }
+
+    public function testChangeEntryOfLoadedCRL(): void
+    {
+        $key = EC::createKey('Ed25519');
+        $ca = new X509($key->getPublicKey());
+        $ca->setDN('CN=Root');
+        $key->sign($ca);
+
+        $crl = new CRL();
+        $crl->setDN($ca->getDN());
+        foreach ([4, 5, 6] as $serial) {
+            $crl->revoke(new BigInteger($serial));
+        }
+        $key->sign($crl);
+
+        // looking an entry up mustn't throw away the changes to one
+        $crl = CRL::load("$crl");
+        $sn = new BigInteger(5);
+        $crl->setRevokedExtension($sn, 'id-ce-cRLReasons', 'keyCompromise');
+        $this->assertTrue($crl->isRevoked($sn));
+        $crl->setRevokedExtension($sn, 'id-ce-invalidityDate', '2026-01-01 00:00:00 UTC');
+        $key->sign($crl);
+
+        $crl = CRL::load("$crl");
+        $this->assertSame('keyCompromise', (string) $crl->getRevokedExtension($sn, 'id-ce-cRLReasons')['extnValue']);
+        $this->assertNotNull($crl->getRevokedExtension($sn, 'id-ce-invalidityDate'));
+    }
 }

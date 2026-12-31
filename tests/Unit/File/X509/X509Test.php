@@ -89,6 +89,7 @@ final class X509Test extends PhpseclibTestCase
         self::setVar(new X509(), 'urlFetchDeadline', null);
         X509::strictDNComparison();
         X509::checkNameConstraints();
+        X509::removeHandledCriticalExtension('1.3.6.1.4.1.99999.1');
         X509::clearCAStore();
         X509::setTargetValidationDate('now');
         parent::tearDown();
@@ -1443,6 +1444,96 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         }
         $issuerKey->sign($leaf);
         return X509::load("$leaf");
+    }
+
+    public function testCriticalExtensions(): void
+    {
+        [$caKey, $ca] = $this->createNameConstraintsCA(null, 'CN=Root');
+        X509::addCA($ca);
+
+        $leaf = static function (string $name, mixed $value, bool $critical) use ($caKey): X509 {
+            $leaf = new X509(EC::createKey('Ed25519')->getPublicKey());
+            $leaf->setSubjectDN('CN=www.example.com');
+            $leaf->setIssuerDN('CN=Root');
+            $leaf->setExtension($name, $value, $critical);
+            $caKey->sign($leaf);
+            return X509::load("$leaf");
+        };
+
+        // an extension that phpseclib doesn't know, with a UTF8String in it
+        $unknown = new Element("\x0c\x01x");
+        $this->assertTrue($leaf('1.3.6.1.4.1.99999.1', $unknown, false)->validateSignature());
+        $cert = $leaf('1.3.6.1.4.1.99999.1', $unknown, true);
+        $this->assertSame(['1.3.6.1.4.1.99999.1'], $cert->getUnhandledCriticalExtensions());
+        $this->assertFalse($cert->validateSignature());
+
+        // the application says it checks the extension itself
+        X509::addHandledCriticalExtension('1.3.6.1.4.1.99999.1');
+        $this->assertSame([], $cert->getUnhandledCriticalExtensions());
+        $this->assertTrue($cert->validateSignature());
+        X509::removeHandledCriticalExtension('1.3.6.1.4.1.99999.1');
+        $this->assertFalse($cert->validateSignature());
+
+        // phpseclib knows certificate policies but doesn't check them
+        $policies = [['policyIdentifier' => '2.23.140.1.2.1']];
+        $this->assertTrue($leaf('id-ce-certificatePolicies', $policies, false)->validateSignature());
+        $this->assertFalse($leaf('id-ce-certificatePolicies', $policies, true)->validateSignature());
+
+        // a critical extension that phpseclib does check is fine, unless it can't be decoded
+        $this->assertTrue($leaf('id-ce-keyUsage', ['digitalSignature'], true)->validateSignature());
+        $this->assertFalse($leaf('id-ce-subjectAltName', new Element("\x05\x00"), true)->validateSignature());
+    }
+
+    public function testDuplicateExtensions(): void
+    {
+        [$caKey, $ca] = $this->createNameConstraintsCA(null, 'CN=Root');
+        X509::addCA($ca);
+
+        $leaf = static function (bool $duplicate) use ($caKey): X509 {
+            $leaf = new X509(EC::createKey('Ed25519')->getPublicKey());
+            $leaf->setSubjectDN('CN=www.example.com');
+            $leaf->setIssuerDN('CN=Root');
+            $leaf->setExtension('id-ce-subjectAltName', [['dNSName' => 'www.example.com']]);
+            if ($duplicate) {
+                $leaf['tbsCertificate']['extensions'][] = [
+                    'extnId' => 'id-ce-subjectAltName',
+                    'critical' => false,
+                    'extnValue' => [['dNSName' => 'www.other.test']],
+                ];
+            }
+            $caKey->sign($leaf);
+            return X509::load("$leaf");
+        };
+
+        $this->assertTrue($leaf(false)->validateSignature());
+        // getExtension() only returns the first one, so the second one would go unchecked
+        $this->assertFalse($leaf(true)->validateSignature());
+    }
+
+    public function testCriticalExtensionsOfIntermediates(): void
+    {
+        [$rootKey, $root] = $this->createNameConstraintsCA(null, 'CN=Root');
+        X509::addCA($root);
+
+        $intermediateKey = EC::createKey('Ed25519');
+        $intermediate = new X509($intermediateKey->getPublicKey());
+        $intermediate->setSubjectDN('CN=Intermediate');
+        $intermediate->setIssuerDN('CN=Root');
+        $intermediate->makeCA();
+        $intermediate->setExtension('1.3.6.1.4.1.99999.1', new Element("\x0c\x01x"), true);
+        $intermediate->removeExtension('id-ce-authorityKeyIdentifier');
+        $rootKey->sign($intermediate);
+
+        // the intermediate isn't in the CA store so it's downloaded
+        $url = $this->startURLFetchServer('body', $intermediate->toString(['binary' => true]));
+        X509::setURLFetchCallback(static fn (): bool => true);
+        $leaf = $this->createLeaf($intermediateKey, 'CN=Intermediate', 'CN=www.example.com', null, $url);
+        X509::addHandledCriticalExtension('1.3.6.1.4.1.99999.1');
+        $this->assertTrue($leaf->validateSignature());
+
+        // a downloaded issuer is kept, but it's validated again each time it's used
+        X509::removeHandledCriticalExtension('1.3.6.1.4.1.99999.1');
+        $this->assertFalse($leaf->validateSignature());
     }
 
     public function testURLFetchTimesOut(): void

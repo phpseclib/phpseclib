@@ -164,6 +164,37 @@ class X509 extends NonExpandableStructure implements Signable
     private static bool $checkKeyUsage = true;
     private static bool $checkBasicConstraints = true;
     private static bool $checkNameConstraints = true;
+
+    /**
+     * The critical extensions that validateSignature() accepts
+     *
+     * "A certificate-using system MUST reject the certificate if it encounters a critical extension it does not
+     *  recognize or a critical extension that contains information that it cannot process."
+     *
+     *  -- https://www.rfc-editor.org/rfc/rfc5280#section-4.2
+     *
+     * validateSignature() enforces basic constraints, name constraints and the key usage of issuers and uses the key
+     * identifiers to find the issuer. validateURL() uses the subject alternative name. What the certificate itself
+     * may be used for (ie. its key usage and extended key usage) depends on what the application is using it for
+     * so checking that is up to the application.
+     */
+    private const HANDLED_CRITICAL_EXTENSIONS = [
+        'id-ce-authorityKeyIdentifier',
+        'id-ce-basicConstraints',
+        'id-ce-extKeyUsage',
+        'id-ce-keyUsage',
+        'id-ce-nameConstraints',
+        'id-ce-subjectAltName',
+        'id-ce-subjectKeyIdentifier',
+    ];
+
+    /**
+     * Critical extensions that the application handles itself, keyed by OID
+     *
+     * @var array<string, true>
+     */
+    private static array $handledCriticalExtensions = [];
+
     private int $caSeq;
     private bool $isCA = false;
 
@@ -401,6 +432,41 @@ class X509 extends NonExpandableStructure implements Signable
     public static function isCheckNameConstraintsEnabled(): bool
     {
         return self::$checkNameConstraints;
+    }
+
+    /**
+     * Makes validateSignature() accept certificates with this critical extension
+     *
+     * Use this for an extension that phpseclib doesn't process but that the application checks itself
+     *
+     * @param string $name an OID or the name of one, eg. id-ce-certificatePolicies
+     */
+    public static function addHandledCriticalExtension(string $name): void
+    {
+        self::$handledCriticalExtensions[ASN1::getOIDFromName($name)] = true;
+    }
+
+    public static function removeHandledCriticalExtension(string $name): void
+    {
+        unset(self::$handledCriticalExtensions[ASN1::getOIDFromName($name)]);
+    }
+
+    /**
+     * Returns the critical extensions of this certificate that validateSignature() rejects it for
+     *
+     * @return list<string> the names of the extensions, or their OIDs if they don't have names
+     */
+    public function getUnhandledCriticalExtensions(): array
+    {
+        $this->compile();
+        if (!isset($this->constructed['tbsCertificate']['extensions'])) {
+            return [];
+        }
+        return self::getUnhandledCriticalExtensionsHelper(
+            $this->constructed['tbsCertificate']['extensions'],
+            self::HANDLED_CRITICAL_EXTENSIONS,
+            self::$handledCriticalExtensions
+        );
     }
 
     /**
@@ -1702,6 +1768,13 @@ class X509 extends NonExpandableStructure implements Signable
     private function validateSignatureCountable(bool $caonly, int $count): bool
     {
         if ($count === self::$recur_limit) {
+            return false;
+        }
+
+        if (count($this->getUnhandledCriticalExtensions())) {
+            return false;
+        }
+        if (isset($this->constructed['tbsCertificate']['extensions']) && self::hasDuplicateExtensions($this->constructed['tbsCertificate']['extensions'])) {
             return false;
         }
 
