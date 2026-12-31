@@ -534,7 +534,7 @@ trait DN
             $value = $attr['value'];
             // RFC 4514 2.4: a value of a type with no string form is written as '#' and the hex
             // of its BER encoding (eg. a BOOLEAN, which can't be converted to a string)
-            if ($value instanceof BaseType && !$value instanceof \Stringable && $value->hasEncoded()) {
+            if ($value instanceof BaseType && !$value instanceof \Stringable) {
                 $value = new Element($value->getEncoded());
             }
 
