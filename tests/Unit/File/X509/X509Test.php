@@ -2753,6 +2753,24 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
             . '6R3fDXBbyFYCMo5r'
         ), ASN1::FORMAT_DER);
         $this->assertSame('CN = #0101FF', $x->getSubjectDN(ASN1::DN_STRING));
+
+        // a value that wasn't decoded is written the same way
+        $x['tbsCertificate']['subject']['rdnSequence'][0][0]['value'] = new Boolean(false);
+        $this->assertSame('CN = #010100', $x->getSubjectDN(ASN1::DN_STRING));
+    }
+
+    public function testLifetimeEndDate(): void
+    {
+        $key = RSA::createKey(1024);
+        $cert = new X509($key->getPublicKey());
+        $cert->setDN('CN=test');
+        $cert->setEndDate('lifetime');
+        $key->sign($cert);
+
+        // RFC 5280 4.1.2.5: the GeneralizedTime 99991231235959Z
+        $notAfter = X509::load("$cert")['tbsCertificate']['validity']['notAfter'];
+        $this->assertSame('generalTime', $notAfter->index);
+        $this->assertSame('180f' . bin2hex('99991231235959Z'), bin2hex($notAfter->getEncoded()));
     }
 
     public function testToArrayConvertsThePublicKey(): void

@@ -45,6 +45,7 @@ use phpseclib4\File\ASN1\Types\{
     BitString,
     Boolean,
     Choice,
+    GeneralizedTime,
     OID,
     OctetString
 };
@@ -708,14 +709,10 @@ class X509 extends NonExpandableStructure implements Signable
           -- http://tools.ietf.org/html/rfc5280#section-4.1.2.5
         */
         if (is_string($date) && strtolower($date) === 'lifetime') {
-            $temp = '99991231235959Z';
-            $temp = chr(ASN1::TYPE_GENERALIZED_TIME) . ASN1::encodeLength(strlen($temp)) . $temp;
-            $date = ['utcTime' => new Element($temp)];
-        } else {
-            $date = ASN1::formatTime($date);
+            $date = new GeneralizedTime('9999-12-31 23:59:59', new \DateTimeZone('UTC'));
         }
 
-        $this->constructed['tbsCertificate']['validity']['notAfter'] = $date;
+        $this->constructed['tbsCertificate']['validity']['notAfter'] = ASN1::formatTime($date);
     }
 
     public function setSerialNumber(string|BigInteger $serial, int $base = 256): void
