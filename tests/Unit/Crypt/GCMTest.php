@@ -12,10 +12,12 @@ namespace phpseclib4\Tests\Unit\Crypt;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\AES;
+use phpseclib4\Crypt\Twofish;
 use phpseclib4\Exception\BadDecryptionException;
 use phpseclib4\Tests\PhpseclibTestCase;
 
 use function array_unshift;
+use function bin2hex;
 use function count;
 use function pack;
 use function str_repeat;
@@ -278,5 +280,52 @@ final class GCMTest extends PhpseclibTestCase
 
         $this->assertSame($expected->encrypt('test'), $ciphertext);
         $this->assertSame($expected->getTag(), $aes->getTag());
+    }
+
+    /**
+     * @return list<array{class-string<AES|Twofish>, string}>
+     */
+    public static function ciphersAndEngines(): array
+    {
+        return [
+            [AES::class, 'PHP'],
+            [AES::class, 'Eval'],
+            [AES::class, 'OpenSSL'],
+            [AES::class, 'OpenSSL (AEAD)'],
+            [Twofish::class, 'Eval'],
+        ];
+    }
+
+    /**
+     * @param class-string<AES|Twofish> $class
+     */
+    #[DataProvider('ciphersAndEngines')]
+    public function testReusedCipher(string $class, string $engine): void
+    {
+        $reused = new $class('gcm');
+        $reused->setPreferredEngine($engine);
+
+        foreach (['k', 'k', 'l', 'k'] as $i => $key) {
+            $key = str_repeat($key, 16);
+            $nonce = str_repeat((string) $i, 12);
+            $plaintext = str_repeat('plaintext', $i);
+
+            $fresh = new $class('gcm');
+            $fresh->setPreferredEngine($engine);
+            foreach ([$fresh, $reused] as $cipher) {
+                $cipher->setKey($key);
+                $cipher->setNonce($nonce);
+            }
+            if ($fresh->getEngine() !== $engine) {
+                self::markTestSkipped("Unable to initialize $engine engine");
+            }
+
+            $ciphertext = $fresh->encrypt($plaintext);
+            $this->assertSame(bin2hex($ciphertext), bin2hex($reused->encrypt($plaintext)));
+            $this->assertSame(bin2hex($fresh->getTag()), bin2hex($reused->getTag()));
+
+            $reused->setTag($fresh->getTag());
+            $this->assertSame($plaintext, $reused->decrypt($ciphertext));
+        }
     }
 }

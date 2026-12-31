@@ -13,6 +13,7 @@ namespace phpseclib4\Tests\Unit\File\X509;
 use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\EC;
 use phpseclib4\Crypt\RSA;
+use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\File\CRL;
 use phpseclib4\File\X509;
 use phpseclib4\File\ASN1\Element;
@@ -271,8 +272,8 @@ xbyT0osik+w=
             $this->assertTrue($crl(null, null)->validateSignature());
             $this->assertTrue($crl('id-ce-cRLNumber', new BigInteger(1))->validateSignature());
 
-            // a CRL that's limited to some certificates
-            $limited = $crl('id-ce-issuingDistributionPoint', ['onlyContainsUserCerts' => true]);
+            // a CRL that's limited to some revocation reasons
+            $limited = $crl('id-ce-issuingDistributionPoint', ['onlySomeReasons' => ['keyCompromise']]);
             $this->assertSame(['id-ce-issuingDistributionPoint'], $limited->getUnhandledCriticalExtensions());
             $this->assertFalse($limited->validateSignature());
             CRL::addHandledCriticalExtension('id-ce-issuingDistributionPoint');
@@ -335,5 +336,108 @@ xbyT0osik+w=
         $crl = CRL::load("$crl");
         $this->assertSame('keyCompromise', (string) $crl->getRevokedExtension($sn, 'id-ce-cRLReasons')['extnValue']);
         $this->assertNotNull($crl->getRevokedExtension($sn, 'id-ce-invalidityDate'));
+    }
+
+    public function testIssuingDistributionPoint(): void
+    {
+        $caKey = EC::createKey('Ed25519');
+        $ca = new X509($caKey->getPublicKey());
+        $ca->setDN('CN=Root');
+        $ca->makeCA();
+        $caKey->sign($ca);
+        X509::addCA("$ca");
+
+        $cert = static function (?string $url, bool $isCA = false, string $issuer = 'CN=Root') use ($caKey): X509 {
+            $cert = new X509(EC::createKey('Ed25519')->getPublicKey());
+            $cert->setSubjectDN('CN=Subject');
+            $cert->setIssuerDN($issuer);
+            if ($isCA) {
+                $cert->setExtension('id-ce-basicConstraints', ['cA' => true], true);
+            }
+            if (isset($url)) {
+                $cert->setExtension('id-ce-cRLDistributionPoints', [
+                    ['distributionPoint' => ['fullName' => [['uniformResourceIdentifier' => $url]]]],
+                ]);
+            }
+            $caKey->sign($cert);
+            return X509::load("$cert");
+        };
+        $crl = static function (?array $idp) use ($ca, $caKey): CRL {
+            $crl = new CRL();
+            $crl->setDN($ca->getDN());
+            if (isset($idp)) {
+                $crl->setExtension('id-ce-issuingDistributionPoint', $idp, true);
+            }
+            $caKey->sign($crl);
+            return CRL::load("$crl");
+        };
+
+        try {
+            // a shard of the CRLs of a CA, as Let's Encrypt and other public CAs have
+            $shard = $crl([
+                'distributionPoint' => ['fullName' => [['uniformResourceIdentifier' => 'http://crl.example.com/1.crl']]],
+                'onlyContainsUserCerts' => true,
+            ]);
+            $this->assertSame([], $shard->getUnhandledCriticalExtensions());
+            $this->assertTrue($shard->validateSignature());
+            $this->assertTrue($shard->covers($cert('http://crl.example.com/1.crl')));
+            $this->assertFalse($shard->covers($cert('http://crl.example.com/2.crl')));
+            $this->assertFalse($shard->covers($cert(null)));
+            $this->assertFalse($shard->covers($cert('http://crl.example.com/1.crl', true)));
+            $this->assertFalse($shard->covers($cert('http://crl.example.com/1.crl', false, 'CN=Other')));
+
+            // a CRL without the extension covers everything that its issuer issued
+            $complete = $crl(null);
+            $this->assertTrue($complete->covers($cert(null)));
+            $this->assertTrue($complete->covers($cert('http://crl.example.com/1.crl', true)));
+            $this->assertFalse($complete->covers($cert(null, false, 'CN=Other')));
+
+            // ones that it can't process
+            foreach ([['onlySomeReasons' => ['keyCompromise']], ['indirectCRL' => true]] as $idp) {
+                $crl2 = $crl($idp);
+                $this->assertSame(['id-ce-issuingDistributionPoint'], $crl2->getUnhandledCriticalExtensions());
+                $this->assertFalse($crl2->validateSignature());
+                $this->assertFalse($crl2->covers($cert(null)));
+            }
+
+            // a CRL can't say that a certificate that it doesn't cover isn't revoked
+            $this->assertFalse($shard->isRevoked($cert('http://crl.example.com/1.crl')));
+            $this->expectException(InvalidArgumentException::class);
+            $shard->isRevoked($cert('http://crl.example.com/2.crl'));
+        } finally {
+            X509::clearCAStore();
+        }
+    }
+
+    public function testCRLLookupCallbackGetsTheCertificate(): void
+    {
+        $caKey = EC::createKey('Ed25519');
+        $ca = new X509($caKey->getPublicKey());
+        $ca->setDN('CN=Root');
+        $ca->makeCA();
+        $caKey->sign($ca);
+        X509::addCA("$ca");
+
+        $cert = new X509(EC::createKey('Ed25519')->getPublicKey());
+        $cert->setSubjectDN('CN=Subject');
+        $cert->setIssuerDN('CN=Root');
+        $cert->setExtension('id-ce-cRLDistributionPoints', [
+            ['distributionPoint' => ['fullName' => [['uniformResourceIdentifier' => 'http://crl.example.com/1.crl']]]],
+        ]);
+        $caKey->sign($cert);
+        $cert = X509::load("$cert");
+
+        $received = null;
+        X509::setCRLLookupCallback(static function (string $url, BigInteger $serial, X509 $x509) use (&$received): bool {
+            $received = $x509;
+            return false;
+        });
+        try {
+            $this->assertTrue($cert->validateSignature());
+            $this->assertSame($cert, $received);
+        } finally {
+            X509::setCRLLookupCallback(static fn (string $url, BigInteger $serial): bool => false);
+            X509::clearCAStore();
+        }
     }
 }

@@ -45,6 +45,22 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertNull($num->newInteger(new BigInteger(11))->squareRoot());
     }
 
+    public function testSquareRootWhenPMinusOneIsAlmostAPowerOfTwo(): void
+    {
+        // p - 1 is 1401 * 2**645. Tonelli-Shanks would take about 208000 multiplications for that
+        $one = new BigInteger(1);
+        $num = new PrimeField((new BigInteger(1401))->bitwise_leftShift(645)->add($one));
+        $a = $num->newInteger(new BigInteger('12345678901234567890'));
+        $square = $a->multiply($a);
+
+        $root = $square->squareRoot();
+        $this->assertNotNull($root);
+        $this->assertTrue($root->multiply($root)->equals($square));
+
+        // 5 isn't a square mod p
+        $this->assertNull($num->newInteger(new BigInteger(5))->squareRoot());
+    }
+
     public function testPrimeFieldWithPrimeNumbers(): void
     {
         $a = new BigInteger('65', 10);
