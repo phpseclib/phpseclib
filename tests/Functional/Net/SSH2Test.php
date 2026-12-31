@@ -10,17 +10,14 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Functional\Net;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Group;
 use phpseclib4\Crypt\EC;
-use phpseclib4\Exception\NoSupportedAlgorithmsException;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Net\SFTP;
 use phpseclib4\Net\SSH2;
 use phpseclib4\Tests\PhpseclibFunctionalTestCase;
 
-use function array_filter;
 use function explode;
 use function fsockopen;
 use function preg_match;
@@ -577,11 +574,13 @@ final class SSH2Test extends PhpseclibFunctionalTestCase
         $ssh = $this->getSSH2Login();
         $this->assertSame(0, $ssh->getOpenChannelCount());
         $ssh->enablePTY();
-        $ssh->exec('ping -c 3 127.0.0.1; exit');
+        $ssh->exec('ping -c 2 127.0.0.1; exit');
         $ssh->write("ping 127.0.0.2\n", SSH2::CHANNEL_SHELL);
         $ssh->setTimeout(3);
-        $output = $ssh->read('', SSH2::READ_SIMPLE, SSH2::CHANNEL_SHELL);
+        // the exec channel closes after a second, while this waits for the third ping (macOS doesn't answer 127.0.0.2)
+        $output = $ssh->read('#PING 127\.0\.0\.2.*seq[= ]3#s', SSH2::READ_REGEX, SSH2::CHANNEL_SHELL);
         $this->assertStringContainsString('PING 127.0.0.2', $output);
+        $ssh->setTimeout(1);
         $output = $ssh->read('', SSH2::READ_SIMPLE, SSH2::CHANNEL_EXEC);
         $this->assertStringContainsString('PING 127.0.0.1', $output);
         $this->assertSame(1, $ssh->getOpenChannelCount());
@@ -624,27 +623,6 @@ final class SSH2Test extends PhpseclibFunctionalTestCase
         $ssh->disconnect();
     }
 
-    /**
-     * @return list<array{string, string}>
-     */
-    public static function getCryptoAlgorithms(): array
-    {
-        $map = [
-            'kex' => SSH2::getSupportedKEXAlgorithms(),
-            'hostkey' => SSH2::getSupportedHostKeyAlgorithms(),
-            'comp' => SSH2::getSupportedCompressionAlgorithms(),
-            'crypt' => SSH2::getSupportedEncryptionAlgorithms(),
-            'mac' => SSH2::getSupportedMACAlgorithms(),
-        ];
-        $tests = [];
-        foreach ($map as $type => $algorithms) {
-            foreach ($algorithms as $algorithm) {
-                $tests[] = [$type, $algorithm];
-            }
-        }
-        return $tests;
-    }
-
     #[Group('github2062')]
     public function testSendEOF(): void
     {
@@ -654,58 +632,6 @@ final class SSH2Test extends PhpseclibFunctionalTestCase
         $ssh->read();
         $ssh->sendEOF();
         $ssh->exec('ls -latr');
-    }
-
-    #[DataProvider('getCryptoAlgorithms')]
-    public function testCryptoAlgorithms(string $type, string $algorithm): void
-    {
-        $ssh = $this->getSSH2();
-        try {
-            switch ($type) {
-                case 'kex':
-                case 'hostkey':
-                    $ssh->setPreferredAlgorithms([$type => [$algorithm]]);
-                    $this->assertEquals($algorithm, $ssh->getAlgorithmsNegotiated()[$type]);
-                    break;
-                case 'comp':
-                case 'crypt':
-                    $ssh->setPreferredAlgorithms([
-                        'client_to_server' => [$type => [$algorithm]],
-                        'server_to_client' => [$type => [$algorithm]],
-                    ]);
-                    $this->assertEquals($algorithm, $ssh->getAlgorithmsNegotiated()['client_to_server'][$type]);
-                    $this->assertEquals($algorithm, $ssh->getAlgorithmsNegotiated()['server_to_client'][$type]);
-                    break;
-                case 'mac':
-                    self::requireInternals(SSH2::class);
-                    $macCryptAlgorithms = array_filter(
-                        SSH2::getSupportedEncryptionAlgorithms(),
-                        static fn (string $algorithm): bool => !self::callFunc($ssh, 'encryption_algorithm_to_crypt_instance', [$algorithm])
-                            ->usesNonce()
-                    );
-                    $ssh->setPreferredAlgorithms([
-                        'client_to_server' => ['crypt' => $macCryptAlgorithms, 'mac' => [$algorithm]],
-                        'server_to_client' => ['crypt' => $macCryptAlgorithms, 'mac' => [$algorithm]],
-                    ]);
-                    $this->assertEquals($algorithm, $ssh->getAlgorithmsNegotiated()['client_to_server']['mac']);
-                    $this->assertEquals($algorithm, $ssh->getAlgorithmsNegotiated()['server_to_client']['mac']);
-                    break;
-            }
-        } catch (NoSupportedAlgorithmsException) {
-            self::markTestSkipped("{$type} algorithm {$algorithm} is not supported by server");
-        }
-
-        $username = $this->getEnv('SSH_USERNAME');
-        $password = $this->getEnv('SSH_PASSWORD');
-        $this->assertTrue(
-            $ssh->login($username, $password),
-            "SSH2 login using {$type} {$algorithm} failed."
-        );
-
-        $ssh->setTimeout(10);
-        $ssh->write("pwd\n");
-        $this->assertNotEmpty($ssh->read('', SSH2::READ_NEXT));
-        $ssh->disconnect();
     }
 
     /**

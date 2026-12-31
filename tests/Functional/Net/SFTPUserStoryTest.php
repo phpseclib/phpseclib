@@ -728,8 +728,9 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     public function testExecNlist(SFTP $sftp): SFTP
     {
         $sftp->enablePTY();
-        $sftp->exec('ping google.com -c 5');
-        sleep(5);
+        $sftp->exec('ping -c 1 127.0.0.1');
+        // the server has sent all of the exec channel's packets by then, so nlist() has to read past them
+        sleep(1);
         $this->assertContains('offset.txt', $sftp->nlist());
 
         return $sftp;
