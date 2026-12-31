@@ -395,7 +395,7 @@ final class SFTPUnitTest extends PhpseclibTestCase
         $sftp = self::createScriptedSFTP(3, [
             // a length of 4 leaves no room for the request id that follows the packet type
             pack('NC', 4, PacketType::ATTRS) . "\x01\x02\x03",
-            pack('NCNNJN', 21, PacketType::ATTRS, 1, Attribute::SIZE | Attribute::PERMISSIONS, 5, 0100644),
+            pack('NCN5', 21, PacketType::ATTRS, 1, Attribute::SIZE | Attribute::PERMISSIONS, 0, 5, 0100644),
         ]);
         $sftp->disableStatCache();
 
@@ -691,7 +691,7 @@ final class SFTPUnitTest extends PhpseclibTestCase
             pack('CN', MessageType::CHANNEL_EOF, SFTP::CHANNEL),
             pack('CN', MessageType::CHANNEL_CLOSE, SFTP::CHANNEL),
             ...$start,
-            pack('CN3CNNJN', MessageType::CHANNEL_DATA, SFTP::CHANNEL, 25, 21, PacketType::ATTRS, 1, Attribute::SIZE | Attribute::PERMISSIONS, 5, 0100644),
+            pack('CN3CN5', MessageType::CHANNEL_DATA, SFTP::CHANNEL, 25, 21, PacketType::ATTRS, 1, Attribute::SIZE | Attribute::PERMISSIONS, 0, 5, 0100644),
         ]);
         $sftp->disableStatCache();
 
@@ -806,7 +806,7 @@ final class SFTPUnitTest extends PhpseclibTestCase
         // the reply says it has 1 GiB of attributes. it's followed by a reply that stat() could use
         $sftp = self::createSFTPWithReplies([
             pack('NCN', 0x40000005, PacketType::ATTRS, 1),
-            pack('NCNNJN', 21, PacketType::ATTRS, 1, Attribute::SIZE | Attribute::PERMISSIONS, 5, 0100644),
+            pack('NCN5', 21, PacketType::ATTRS, 1, Attribute::SIZE | Attribute::PERMISSIONS, 0, 5, 0100644),
         ]);
         try {
             $sftp->stat('file.txt');

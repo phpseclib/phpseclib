@@ -151,7 +151,8 @@ jobs:
                     path: ${{ steps.composer-cache.outputs.dir }}
                     key: composer-${{ runner.os }}-${{ github.job }}-php${{ matrix.php-version }}-${{ hashFiles('composer.json') }}-${{ steps.composer-cache.outputs.week }}
                     restore-keys: composer-${{ runner.os }}-${{ github.job }}-php${{ matrix.php-version }}-
-            -   name: Override PHPUnit and ParaTest versions
+            -   &override-phpunit
+                name: Override PHPUnit and ParaTest versions
                 # PHP versions without overrides run the versions composer.json pins, so Dependabot's updates get tested
                 if: matrix.phpunit
                 shell: bash
@@ -159,7 +160,8 @@ jobs:
                     composer require --dev --no-update \
                       "phpunit/phpunit:${{ matrix.phpunit }}" \
                       "brianium/paratest:${{ matrix.paratest }}"
-            -   name: Adjust Settings for PHPUnit 10 and 11
+            -   &adjust-phpunit-settings
+                name: Adjust Settings for PHPUnit 10 and 11
                 # PHPUnit 10 and 11 don't know failOnPhpunitNotice, and their warning about it would fail the run. the
                 # ParaTest versions for them ignore displayDetailsOnAllIssues, so they get the settings it stands for
                 if: matrix.phpunit == '^10.5' || matrix.phpunit == '^11.5'
@@ -226,8 +228,56 @@ jobs:
                 php-version: ['8.1', '8.2', '8.3', '8.4', '8.5', '8.6', '8.7']
                 # each JIT mode has had bugs that the other didn't show
                 jit: [false, function, tracing]
-                include:
+                include: &phpunit-versions
                     -   { php-version: '8.1', phpunit: '^10.5', paratest: '^7.0' }
                     -   { php-version: '8.2', phpunit: '^11.5', paratest: '^7.8.5' }
                     -   { php-version: '8.3', phpunit: '^11.5', paratest: '^7.8.5' }
                     -   { php-version: '8.4', phpunit: '^12.5', paratest: '^7.16' }
+    tests_32_bit:
+        name: Tests (32-bit, ${{ matrix.php-version }})
+        timeout-minutes: 30
+        runs-on: ubuntu-latest
+        steps:
+            -   name: Checkout
+                uses: actions/checkout@v7
+            -   name: Setup PHP
+                uses: shivammathur/setup-php@v2
+                with:
+                    php-version: ${{ matrix.php-version }}
+                env:
+                    update: true
+            -   name: Get Composer Cache Directory and Week
+                id: composer-cache
+                run: |
+                    echo "dir=$(composer config cache-dir)" >> "$GITHUB_OUTPUT"
+                    echo "week=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+            -   name: Cache Composer Packages
+                # there's no composer.lock, so the key wouldn't change when new package versions come out. the week
+                # makes it change, so the cache is saved again (starting from last week's) once a week
+                uses: actions/cache@v6
+                with:
+                    path: ${{ steps.composer-cache.outputs.dir }}
+                    key: composer-${{ runner.os }}-${{ github.job }}-php${{ matrix.php-version }}-${{ hashFiles('composer.json') }}-${{ steps.composer-cache.outputs.week }}
+                    restore-keys: composer-${{ runner.os }}-${{ github.job }}-php${{ matrix.php-version }}-
+            -   *override-phpunit
+            -   *adjust-phpunit-settings
+            -   name: Composer Install
+                run: composer update --with-all-dependencies --no-interaction
+            -   name: PHPUnit
+                # Ubuntu has no 32-bit PHP, so this uses Docker's, which comes without GMP and BCMath. PHPUnit's random order
+                # doesn't work on 32-bit PHP, and the runners' Docker 29.4.2 blocks sockets in 32-bit containers with seccomp
+                run: |
+                    docker run --rm --platform linux/386 --security-opt seccomp=unconfined --volume "$PWD:/app" --workdir /app php:${{ matrix.php-version }}-cli sh -ec '
+                      # the PHP 8.6 image has no mbstring, and the tests take 5 times as long with its polyfill
+                      if ! php -m | grep -q mbstring; then
+                        docker-php-ext-configure mbstring --disable-mbregex
+                        docker-php-ext-install -j"$(nproc)" mbstring
+                      fi
+                      vendor/bin/paratest --configuration=tests/phpunit.xml --runner=WrapperRunner --no-progress --order-by=default tests/Unit
+                    '
+        strategy:
+            fail-fast: false
+            matrix:
+                # Docker has no PHP 8.7 image yet
+                php-version: ['8.1', '8.2', '8.3', '8.4', '8.5', '8.6']
+                include: *phpunit-versions
