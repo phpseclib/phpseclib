@@ -184,19 +184,19 @@ class EncryptedData extends Structure
             $rules = [];
             $rules['originatorInfo']['certs'] = CMS::mapInCerts(...);
             $rules['originatorInfo']['crls'] = CMS::mapInCRLs(...);
-            ASN1::disableCacheInvalidation();
-            try {
-                $content = ASN1::mapConstructed($decoded, Maps\EnvelopedData::MAP, $rules);
-                // the depth is set before anything is decoded because the depths of the children are based on it
-                $content->depth = $cms->depth + 1;
-                $cms['content'] = $content;
-            } finally {
-                ASN1::enableCacheInvalidation();
-            }
+            $content = ASN1::mapConstructed($decoded, Maps\EnvelopedData::MAP, $rules);
         } else {
             $content = ASN1::mapConstructed($decoded, Maps\EncryptedDataCMS::MAP);
-            $content->depth = $cms->depth + 1;
+        }
+        // the depth is set before anything is decoded because the depths of the children are based on it
+        $content->depth = $cms->depth + 1;
+        // the decoded content has the same encoding as the content it replaces so the cached encoding of the
+        // ContentInfo is kept
+        ASN1::disableCacheInvalidation();
+        try {
             $cms['content'] = $content;
+        } finally {
+            ASN1::enableCacheInvalidation();
         }
         $cms['content']->parent = $cms;
         $cms['content']->key = 'content';
@@ -282,6 +282,9 @@ class EncryptedData extends Structure
             }
             $content[$key] = $val;
         }
+        // copying the children over invalidated the cached encoding of the ContentInfo. encoding it again caches it
+        // and is quick since the children all have cached encodings
+        $this->toString(['binary' => true]);
     }
 
     private function calculateVersion(): void

@@ -834,4 +834,37 @@ ybcPA9iklr0wAwYBAAMBAA==
         ], Maps\SignedData::MAP);
         return ASN1::encodeDER(['contentType' => 'id-signedData', 'content' => new Element($signedData)], Maps\ContentInfo::MAP);
     }
+
+    public function testModifiedCertificateIsEncoded(): void
+    {
+        $cms = CMS::load(file_get_contents(__DIR__ . '/cms.pem'));
+        $cms['content']['certificates'][0]['certificate']['tbsCertificate']['serialNumber'] = new BigInteger(12345);
+
+        $cms = CMS::load($cms->getEncoded());
+        $this->assertSame('12345', (string) $cms['content']['certificates'][0]['certificate']['tbsCertificate']['serialNumber']);
+    }
+
+    public function testModifiedCRLIsEncoded(): void
+    {
+        $cms = CMS::load(file_get_contents(__DIR__ . '/cms.pem'));
+        $cms['content']['crls'] = [['crl' => CRL::load(file_get_contents(__DIR__ . '/../X509/crl.bin'))]];
+        $cms = CMS::load($cms->getEncoded());
+        $this->assertInstanceOf(CRL::class, $cms['content']['crls'][0]['crl']);
+        $cms['content']['crls'][0]['crl']['tbsCertList']['revokedCertificates'] = [];
+
+        $cms = CMS::load($cms->getEncoded());
+        $this->assertCount(0, $cms['content']['crls'][0]['crl']['tbsCertList']['revokedCertificates'] ?? []);
+    }
+
+    public function testModifiedCMSIsOnlyEncodedOnce(): void
+    {
+        $cms = CMS::load(file_get_contents(__DIR__ . '/cms.pem'));
+        $cms['content']['encapContentInfo']['eContent'] = 'hello';
+        $this->assertFalse($cms->hasEncoded());
+
+        // reading any part of the CMS encodes the changes. that encoding is what later reads and getEncoded() should use
+        $this->assertSame('v1', (string) $cms['content']['version']);
+        $this->assertTrue($cms->hasEncoded());
+        $this->assertSame('hello', (string) CMS::load($cms->getEncoded())['content']['encapContentInfo']['eContent']);
+    }
 }

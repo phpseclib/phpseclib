@@ -119,7 +119,9 @@ abstract class CMS
                 if ($certs[$i]->index != 'certificate') {
                     continue;
                 }
-                $certs[$i]['certificate'] = X509::load((string) $certs[$i]->getEncoded(), ASN1::FORMAT_DER);
+                $cert = X509::load((string) $certs[$i]->getEncoded(), ASN1::FORMAT_DER);
+                $cert->setParent($certs[$i]);
+                $certs[$i]['certificate'] = $cert;
             }
         } finally {
             ASN1::enableCacheInvalidation();
@@ -134,7 +136,9 @@ abstract class CMS
                 if (!isset($crls[$i]['crl'])) {
                     continue;
                 }
-                $crls[$i] = CRL::load((string) $crls[$i]->getEncoded(), ASN1::FORMAT_DER);
+                $crl = CRL::load((string) $crls[$i]->getEncoded(), ASN1::FORMAT_DER);
+                $crl->setParent($crls);
+                $crls[$i] = $crl;
             }
         } finally {
             ASN1::enableCacheInvalidation();
