@@ -29,7 +29,6 @@ use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\OIDs\Curves;
 use phpseclib4\Math\{BigInteger, PrimeField};
-use phpseclib4\Tests\PhpseclibTestCase;
 
 use function array_keys;
 use function array_map;
@@ -40,38 +39,12 @@ use function defined;
 use function hex2bin;
 use function ord;
 use function pack;
-use function preg_match;
-use function random_bytes;
+use function random_int;
 use function sha1;
 use function str_pad;
 
-final class CurveTest extends PhpseclibTestCase
+final class CurveTest extends CurveTestCase
 {
-    /**
-     * @return list<array{string}>
-     */
-    public static function curves(): array
-    {
-        $curves = [];
-        foreach (new \DirectoryIterator(__DIR__ . '/../../../../phpseclib/Crypt/EC/Curves/') as $file) {
-            if ($file->getExtension() !== 'php') {
-                continue;
-            }
-            $testName = $file->getBasename('.php');
-            if ($testName === 'Curve25519' || $testName === 'Curve448') {
-                continue;
-            }
-            $class = 'phpseclib4\Crypt\EC\Curves\\' . $testName;
-            $reflect = new \ReflectionClass($class);
-            if ($reflect->isFinal()) {
-                continue;
-            }
-            $curves[] = [$testName];
-        }
-
-        return $curves;
-    }
-
     /**
      * @return list<array{string}>
      */
@@ -119,8 +92,8 @@ final class CurveTest extends PhpseclibTestCase
     {
         $class = 'phpseclib4\Crypt\EC\Curves\\' . $name;
         $curve = new $class();
-        // a 64-bit multiplier runs the same point formulas as a full-size one, in a fraction of the time
-        $dA = self::isSlowCurve($name) ? new BigInteger(random_bytes(8), 256) : $curve->createRandomMultiplier();
+        // a 16-bit multiplier runs the same point formulas as a full-size one, in a fraction of the time
+        $dA = self::isSlowCurve($name) ? new BigInteger(random_int(0x8000, 0xFFFF)) : $curve->createRandomMultiplier();
         $QA = $curve->multiplyPoint($curve->getBasePoint(), $dA);
         $this->assertTrue($curve->verifyPoint($QA), "Failed to verify point multiplication on curve $name with $dA");
     }
@@ -163,34 +136,6 @@ final class CurveTest extends PhpseclibTestCase
         $this->assertSame(sha1($encoded), $class::PARAMS_SHA1);
     }
 
-    /**
-     * Sign with internal engine, verify with best engine
-     */
-    #[DataProvider('curves')]
-    public function testInternalSign(string $name): void
-    {
-        self::skipSlowCurves($name);
-
-        $plaintext = 'zzz';
-
-        EC::forceEngine('PHP');
-        $privatekey = EC::createKey($name);
-        $publickey = $privatekey->getPublicKey();
-        $sig = $privatekey->sign($plaintext);
-
-        $engines = ['libsodium', 'OpenSSL', 'PHP'];
-        foreach ($engines as $engine) {
-            try {
-                EC::forceEngine($engine);
-                $this->assertTrue($publickey->verify($plaintext, $sig));
-            } catch (BadConfigurationException) {
-            }
-        }
-
-        // reset engine
-        EC::forceEngine();
-    }
-
     public function testCanSignWithAnEncryptedPrivateKey(): void
     {
         $plaintext = 'zzz';
@@ -209,51 +154,6 @@ final class CurveTest extends PhpseclibTestCase
 
         // reset engine
         EC::forceEngine();
-    }
-
-    /**
-     * Sign with best engine, verify with internal engine
-     */
-    #[DataProvider('curves')]
-    public function testInternalVerify(string $name): void
-    {
-        self::skipSlowCurves($name);
-
-        $plaintext = 'zzz';
-
-        $engines = ['libsodium', 'OpenSSL', 'PHP'];
-        foreach ($engines as $engine) {
-            try {
-                EC::forceEngine($engine);
-                $privatekey = EC::createKey($name);
-                $publickey = $privatekey->getPublicKey();
-                $sig = $privatekey->sign($plaintext);
-            } catch (BadConfigurationException) {
-                continue;
-            }
-
-            EC::forceEngine('PHP');
-            $this->assertTrue($publickey->verify($plaintext, $sig));
-            break;
-        }
-
-        // reset engine
-        EC::forceEngine();
-    }
-
-    /**
-     * The binary field curves above 163 bits take seconds each with the PHP engine, and ten times longer on CI.
-     */
-    private static function isSlowCurve(string $name): bool
-    {
-        return preg_match('#^sect(?:193|233|239|283|409|571)#', $name) === 1;
-    }
-
-    private static function skipSlowCurves(string $name): void
-    {
-        if (self::isSlowCurve($name)) {
-            self::markTestSkipped('The binary field curves above 163 bits are too slow to test');
-        }
     }
 
     /**

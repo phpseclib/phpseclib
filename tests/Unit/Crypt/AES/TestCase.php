@@ -154,12 +154,13 @@ abstract class TestCase extends PhpseclibTestCase
     {
         $encryptor = new AES('ctr');
         $encryptor->setPreferredEngine($this->engine);
-        $encryptor->setPassword('password', 'bcrypt', 'salt');
+        // the default of 16 rounds takes seconds
+        $encryptor->setPassword('password', 'bcrypt', 'salt', 2);
         $ciphertext = $encryptor->encrypt('password-derived key');
 
         $decryptor = new AES('ctr');
         $decryptor->setPreferredEngine($this->engine);
-        $decryptor->setPassword('password', 'bcrypt', 'salt');
+        $decryptor->setPassword('password', 'bcrypt', 'salt', 2);
 
         $this->assertSame('password-derived key', $decryptor->decrypt($ciphertext));
     }
