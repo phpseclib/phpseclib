@@ -426,6 +426,16 @@ final class SFTPUnitTest extends PhpseclibTestCase
         $this->assertSame(substr($contents, 500, 50000), $sftp->get('file.txt', null, 500, 50000));
     }
 
+    public function testGetSendsRequestsTogether(): void
+    {
+        $contents = str_repeat('a', 100000);
+        $sftp = self::createFileSFTP($contents);
+
+        $this->assertSame($contents, $sftp->get('file.txt', null, 0, 100000));
+        // SSH_FXP_OPEN, four SSH_FXP_READs of up to 32 KB each and SSH_FXP_CLOSE
+        $this->assertSame([1, 4, 1], $sftp->batches); // @phpstan-ignore property.notFound (the class createFileSFTP() returns is anonymous)
+    }
+
     public function testGetWithFailedRead(): void
     {
         $contents = implode(',', range(1, 20000));
@@ -1040,6 +1050,13 @@ final class SFTPUnitTest extends PhpseclibTestCase
 
         return new class ($contents, $maxRead, $failAt) extends SFTP {
             /**
+             * Number of requests that each send_channel_packet() call sent
+             *
+             * @var list<int>
+             */
+            public array $batches = [];
+
+            /**
              * SFTP packets waiting to be read
              *
              * @var list<string>
@@ -1062,8 +1079,20 @@ final class SFTPUnitTest extends PhpseclibTestCase
 
             protected function send_channel_packet(int $client_channel, string $data): void
             {
-                // an SFTP packet is its length, its type, its request id and its payload
-                [, $type, $id] = Strings::unpackSSH2('NCN', $data);
+                $count = 0;
+                while ($data !== '') {
+                    // an SFTP packet is its length, its type, its request id and its payload
+                    [$length] = Strings::unpackSSH2('N', $data);
+                    $packet = Strings::shift($data, $length);
+                    [$type, $id] = Strings::unpackSSH2('CN', $packet);
+                    $this->handle($type, $id, $packet);
+                    $count++;
+                }
+                $this->batches[] = $count;
+            }
+
+            private function handle(int $type, int $id, string $data): void
+            {
                 switch ($type) {
                     case PacketType::OPEN:
                         $this->respond(PacketType::HANDLE, $id, Strings::packSSH2('s', 'handle'));

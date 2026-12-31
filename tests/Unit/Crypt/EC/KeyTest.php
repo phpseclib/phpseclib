@@ -26,6 +26,7 @@ use phpseclib4\Crypt\EC\Formats\Keys\XML;
 use phpseclib4\Crypt\EC\PrivateKey;
 use phpseclib4\Crypt\EC\PublicKey;
 use phpseclib4\Crypt\PublicKeyLoader;
+use phpseclib4\Exception\BadConfigurationException;
 use phpseclib4\Exception\ResourceLimitException;
 use phpseclib4\Exception\UnexpectedValueException;
 use phpseclib4\Exception\NoKeyLoadedException;
@@ -408,6 +409,68 @@ tWhtkn99WOjd1PsGMh9zz2Vhdg3MwasOMQ==
         $this->assertSameNL($expected, $key->toString('PKCS8'));
         $this->assertSameNL('Ed448', $key->getCurve());
         $this->assertSameNL('Ed448', $key->getPublicKey()->getCurve());
+    }
+
+    /**
+     * @return iterable<string, array{string, string, ?string}>
+     */
+    public static function edDSAKeysAndEngines(): iterable
+    {
+        // the keys are from testEd25519PrivateKey() and testEd448PrivateKey(). get the public keys with:
+        // openssl pkey -in private.pem -pubout
+        $ed25519 = ['-----BEGIN PRIVATE KEY-----
+MC4CAQAwBQYDK2VwBCIEINTuctv5E1hK1bbY8fdp+K06/nwoy/HU++CXqI9EdVhC
+-----END PRIVATE KEY-----', '-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAGb9ECWmEzf6FQbrBZ9w7lshQhqowtrbLDFw4rXAxZuE=
+-----END PUBLIC KEY-----'];
+        $ed448 = ['-----BEGIN PRIVATE KEY-----
+MEcCAQAwBQYDK2VxBDsEOettXaJYob4hJNKJNOD+FfMvdesLKNp0KwochI6AKmAb
+tWhtkn99WOjd1PsGMh9zz2Vhdg3MwasOMQ==
+-----END PRIVATE KEY-----', '-----BEGIN PUBLIC KEY-----
+MEMwBQYDK2VxAzoANz+HazUgsMILx5v2JO8iH14YjnRQfL8tIzHCyr7gkmAlsqcp
+4VVNlNNr7XY1i12uEW59l7clg9oA
+-----END PUBLIC KEY-----'];
+
+        yield 'Ed25519, no forced engine' => [...$ed25519, null];
+        yield 'Ed25519, PHP' => [...$ed25519, 'PHP'];
+        yield 'Ed25519, libsodium' => [...$ed25519, 'libsodium'];
+        yield 'Ed25519, OpenSSL' => [...$ed25519, 'OpenSSL'];
+        yield 'Ed448, no forced engine' => [...$ed448, null];
+        yield 'Ed448, PHP' => [...$ed448, 'PHP'];
+        yield 'Ed448, OpenSSL' => [...$ed448, 'OpenSSL'];
+    }
+
+    #[DataProvider('edDSAKeysAndEngines')]
+    public function testEdDSAPublicKeyIsDerived(string $private, string $public, ?string $engine): void
+    {
+        if ($engine === 'libsodium' && !function_exists('sodium_crypto_sign_seed_keypair')) {
+            self::markTestSkipped('libsodium is not available');
+        }
+        if ($engine === 'OpenSSL' && !function_exists('openssl_pkey_get_private')) {
+            self::markTestSkipped('OpenSSL is not available');
+        }
+
+        EC::forceEngine($engine);
+        try {
+            $key = EC::loadPrivateKeyFormat('PKCS8', $private);
+            $this->assertSameNL($public, $key->getPublicKey()->toString('PKCS8'));
+        } finally {
+            EC::forceEngine();
+        }
+    }
+
+    public function testEd448PublicKeyIsNotDerivedWithForcedLibsodium(): void
+    {
+        EC::forceEngine('libsodium');
+        $this->expectException(BadConfigurationException::class);
+        try {
+            EC::loadPrivateKeyFormat('PKCS8', '-----BEGIN PRIVATE KEY-----
+MEcCAQAwBQYDK2VxBDsEOettXaJYob4hJNKJNOD+FfMvdesLKNp0KwochI6AKmAb
+tWhtkn99WOjd1PsGMh9zz2Vhdg3MwasOMQ==
+-----END PRIVATE KEY-----');
+        } finally {
+            EC::forceEngine();
+        }
     }
 
     public function testPuTTYnistp256(): void

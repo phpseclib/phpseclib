@@ -33,7 +33,7 @@ class Curve448 extends Montgomery
             'FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFE' .
             'FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF',
             16
-        ));
+        ), knownPrime: true);
         $this->a24 = $this->factory->newInteger(new BigInteger('39081'));
         $this->p = [$this->factory->newInteger(new BigInteger(5))];
         // 2^446 - 0x8335dc163bb124b65129c96fde933d8d723a70aadc873d6d54a7bb0d

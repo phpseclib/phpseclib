@@ -89,10 +89,13 @@ class Prime extends Base
 
     protected BigInteger $modulo;
 
-    public function setModulo(BigInteger $modulo): void
+    /**
+     * @param bool $knownPrime Whether to skip the slow check that $modulo is prime
+     */
+    public function setModulo(BigInteger $modulo, bool $knownPrime = false): void
     {
         $this->modulo = $modulo;
-        $this->factory = new PrimeField($modulo);
+        $this->factory = new PrimeField($modulo, $knownPrime);
         $this->two = $this->factory->newInteger(new BigInteger(2));
         $this->three = $this->factory->newInteger(new BigInteger(3));
         // used by jacobian coordinates

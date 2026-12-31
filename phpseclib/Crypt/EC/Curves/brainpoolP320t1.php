@@ -25,7 +25,7 @@ class brainpoolP320t1 extends Prime
     public function __construct()
     {
         $this->setModulo(new BigInteger('D35E472036BC4FB7E13C785ED201E065F98FCFA6F6F40DEF4F9' .
-                                        '2B9EC7893EC28FCD412B1F1B32E27', 16));
+                                        '2B9EC7893EC28FCD412B1F1B32E27', 16), knownPrime: true);
         $this->setCoefficients(
             new BigInteger('D35E472036BC4FB7E13C785ED201E065F98FCFA6F6F40DEF4F92B9EC7893EC28' .
                            'FCD412B1F1B32E24', 16), // eg. -3
