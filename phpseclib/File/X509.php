@@ -1749,8 +1749,9 @@ class X509 extends NonExpandableStructure implements Signable
             $key = '*/distributionPoint/fullName/*/uniformResourceIdentifier';
             try {
                 $url = (string) Arrays::subArrayWithWildcards($crl['extnValue'], $key);
-                // self::$inCRLFunction should return true if the serial number IS in the CRL
-                if ((self::$inCRLFunction)($url, $this->constructed['tbsCertificate']['serialNumber'])) {
+                // self::$inCRLFunction should return true if the serial number IS in the CRL. the certificate is passed
+                // too, eg. for CRL::covers()
+                if ((self::$inCRLFunction)($url, $this->constructed['tbsCertificate']['serialNumber'], $this)) {
                     return false;
                 }
             } catch (UnexpectedValueException) {
@@ -2330,6 +2331,12 @@ class X509 extends NonExpandableStructure implements Signable
         return $data;
     }
 
+    /**
+     * Sets the function that's called to check whether or not a certificate is revoked
+     *
+     * It's called with the URL of the CRL, the serial number of the certificate and the certificate and should
+     * return true if the certificate is revoked
+     */
     public static function setCRLLookupCallback(\Closure $func): void
     {
         self::$inCRLFunction = $func;

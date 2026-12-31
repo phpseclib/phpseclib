@@ -22,10 +22,10 @@ namespace phpseclib4\File;
 
 use phpseclib4\Common\Functions\{Arrays, Strings};
 use phpseclib4\Crypt\Common\PrivateKey;
-use phpseclib4\Exception\{UnexpectedValueException, UnsupportedAlgorithmException};
+use phpseclib4\Exception\{InvalidArgumentException, UnexpectedValueException, UnsupportedAlgorithmException};
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\ASN1\Maps\CRLReason;
-use phpseclib4\File\ASN1\Types\{BaseType, BitString, Choice, OctetString, OID};
+use phpseclib4\File\ASN1\Types\{BaseType, BitString, Boolean, Choice, OctetString, OID};
 use phpseclib4\File\Common\{NonExpandableStructure, Signable};
 use phpseclib4\File\Common\Traits\{ASN1Signature, DN, Extension};
 use phpseclib4\Math\BigInteger;
@@ -103,10 +103,11 @@ class CRL extends NonExpandableStructure implements Signable
      *
      * The same goes for CRL entry extensions, per https://www.rfc-editor.org/rfc/rfc5280#section-5.3
      *
-     * What's missing are the extensions that change what the CRL covers: id-ce-deltaCRLIndicator (a delta CRL only
-     * lists what's changed since a complete CRL), id-ce-issuingDistributionPoint (a CRL can be limited to some
-     * certificates or revocation reasons) and id-ce-certificateIssuer (an entry can be for a certificate issued
-     * by another CA)
+     * What's missing are the extensions that change what the CRL covers in ways that phpseclib doesn't support:
+     * id-ce-deltaCRLIndicator (a delta CRL only lists what's changed since a complete CRL) and id-ce-certificateIssuer
+     * (an entry can be for a certificate issued by another CA). id-ce-issuingDistributionPoint is processed, by
+     * covers(), unless it limits the CRL to some revocation reasons, makes it an indirect CRL or limits it to
+     * attribute certificates. See isSupportedIssuingDistributionPoint()
      */
     private const HANDLED_CRITICAL_EXTENSIONS = [
         'id-ce-authorityKeyIdentifier',
@@ -148,10 +149,10 @@ class CRL extends NonExpandableStructure implements Signable
     public function getUnhandledCriticalExtensions(): array
     {
         $unhandled = [];
-        foreach ($this->getExtensionLists() as $extensions) {
+        foreach ($this->getExtensionLists() as $key => $extensions) {
             $names = self::getUnhandledCriticalExtensionsHelper(
                 $extensions,
-                self::HANDLED_CRITICAL_EXTENSIONS,
+                $this->getProcessedExtensions($key),
                 self::$handledCriticalExtensions
             );
             foreach ($names as $name) {
@@ -159,6 +160,130 @@ class CRL extends NonExpandableStructure implements Signable
             }
         }
         return array_keys($unhandled);
+    }
+
+    /**
+     * Returns the names of the extensions that phpseclib processes
+     *
+     * @param int|string $key 'crl' for the extensions of the CRL or the index of an entry
+     * @return list<string>
+     */
+    private function getProcessedExtensions(int|string $key): array
+    {
+        $processed = self::HANDLED_CRITICAL_EXTENSIONS;
+        if ($key === 'crl') {
+            $idp = $this->getExtension('id-ce-issuingDistributionPoint');
+            if (isset($idp) && self::isSupportedIssuingDistributionPoint($idp['extnValue'])) {
+                $processed[] = 'id-ce-issuingDistributionPoint';
+            }
+        }
+        return $processed;
+    }
+
+    /**
+     * Tests whether or not covers() can process an issuing distribution point extension
+     *
+     * A CRL that only lists some revocation reasons doesn't say whether a certificate was revoked for another
+     * reason, an indirect CRL can have entries for certificates that other CAs issued and CRLs for attribute
+     * certificates don't apply to X.509 certificates. A distribution point that's named relative to the CRL issuer
+     * isn't supported either
+     */
+    private static function isSupportedIssuingDistributionPoint(mixed $idp): bool
+    {
+        if (!$idp instanceof Constructed) {
+            return false;
+        }
+        return match (true) {
+            isset($idp['onlySomeReasons']),
+            self::isTrue($idp['indirectCRL'] ?? false),
+            self::isTrue($idp['onlyContainsAttributeCerts'] ?? false),
+            isset($idp['distributionPoint']) && !isset($idp['distributionPoint']['fullName']) => false,
+            default => true,
+        };
+    }
+
+    private static function isTrue(mixed $value): bool
+    {
+        return $value instanceof Boolean ? $value->value : $value === true;
+    }
+
+    /**
+     * Tests whether or not this CRL covers a certificate, ie. whether or not it can say if the certificate is revoked
+     *
+     * The CRL and the certificate have to have the same issuer. If the CRL has an issuing distribution point
+     * extension (https://www.rfc-editor.org/rfc/rfc5280#section-5.2.5) the certificate has to be the kind of
+     * certificate that the CRL is limited to (end entity or CA) and, if the extension names a distribution point,
+     * one of the distribution points in the certificate's CRL distribution points extension has to have one of the
+     * same names (https://www.rfc-editor.org/rfc/rfc5280#section-6.3.3)
+     *
+     * Neither the CRL's signature nor its dates are checked. validateSignature() does the former
+     */
+    public function covers(X509 $cert): bool
+    {
+        $format = X509::isStrictDNComparisonEnabled() ? self::DN_ASN1 : self::DN_CANON;
+        if ($this->getIssuerDN($format) !== $cert->getIssuerDN($format)) {
+            return false;
+        }
+        $idp = $this->getExtension('id-ce-issuingDistributionPoint');
+        if (!isset($idp)) {
+            return true;
+        }
+        $idp = $idp['extnValue'];
+        if (!self::isSupportedIssuingDistributionPoint($idp)) {
+            return false;
+        }
+
+        $basicConstraints = $cert->getExtension('id-ce-basicConstraints');
+        $isCA = isset($basicConstraints) && $basicConstraints['extnValue'] instanceof Constructed && self::isTrue($basicConstraints['extnValue']['cA'] ?? false);
+        switch (true) {
+            case self::isTrue($idp['onlyContainsUserCerts'] ?? false) && $isCA:
+            case self::isTrue($idp['onlyContainsCACerts'] ?? false) && !$isCA:
+                return false;
+        }
+
+        if (!isset($idp['distributionPoint'])) {
+            return true;
+        }
+        $names = [];
+        foreach ($idp['distributionPoint']['fullName'] as $name) {
+            $key = self::getGeneralNameKey($name);
+            if (isset($key)) {
+                $names[$key] = true;
+            }
+        }
+        $points = $cert->getExtension('id-ce-cRLDistributionPoints');
+        if (!isset($points) || !$points['extnValue'] instanceof Constructed) {
+            return false;
+        }
+        foreach ($points['extnValue'] as $point) {
+            // a distribution point with a cRLIssuer is for an indirect CRL
+            if (isset($point['cRLIssuer']) || !isset($point['distributionPoint']['fullName'])) {
+                continue;
+            }
+            foreach ($point['distributionPoint']['fullName'] as $name) {
+                $key = self::getGeneralNameKey($name);
+                if (isset($key, $names[$key])) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns a string that two GeneralNames have in common if they're the same name
+     *
+     * Returns null for a name that couldn't be decoded, so that it doesn't match anything
+     */
+    private static function getGeneralNameKey(mixed $name): ?string
+    {
+        if (!$name instanceof Choice) {
+            return null;
+        }
+        if ($name->index === 'directoryName') {
+            return 'directoryName:' . self::formatDN($name->value, X509::isStrictDNComparisonEnabled() ? self::DN_ASN1 : self::DN_CANON);
+        }
+        return $name->value instanceof BaseType ? $name->index . ':' . $name->value->getEncoded() : null;
     }
 
     /**
@@ -179,13 +304,13 @@ class CRL extends NonExpandableStructure implements Signable
      * Like getRevokedIndex(), each entry's decoded contents are dropped once it's been looked at, so that the
      * entries of a large CRL don't all stay decoded
      *
-     * @return \Generator<int, mixed>
+     * @return \Generator<int|string, mixed> the extensions of the CRL are keyed by 'crl' and those of an entry by its index
      */
     private function getExtensionLists(): \Generator
     {
         $this->compile();
         if (isset($this->constructed['tbsCertList']['crlExtensions'])) {
-            yield $this->constructed['tbsCertList']['crlExtensions'];
+            yield 'crl' => $this->constructed['tbsCertList']['crlExtensions'];
         }
         if (!isset($this->constructed['tbsCertList']['revokedCertificates'])) {
             return;
@@ -194,7 +319,7 @@ class CRL extends NonExpandableStructure implements Signable
         $total = count($list);
         for ($i = 0; $i < $total; $i++) {
             if (isset($list[$i]['crlEntryExtensions'])) {
-                yield $list[$i]['crlEntryExtensions'];
+                yield $i => $list[$i]['crlEntryExtensions'];
             }
             self::releaseEntry($list[$i]);
         }
@@ -335,8 +460,20 @@ class CRL extends NonExpandableStructure implements Signable
         }
     }
 
+    /**
+     * Tests whether or not a certificate is revoked
+     *
+     * When given a certificate, the CRL has to cover it (see covers()), since a CRL that doesn't, eg. one CRL of
+     * several that a CA splits its revoked certificates between, can't say that the certificate isn't revoked.
+     * When given a serial number that's up to you
+     *
+     * @throws InvalidArgumentException if the CRL doesn't cover the certificate
+     */
     public function isRevoked(BigInteger|X509 $sn): bool
     {
+        if ($sn instanceof X509 && !$this->covers($sn)) {
+            throw new InvalidArgumentException("The CRL doesn't cover the certificate");
+        }
         $idx = $this->getRevokedIndex($sn);
         return isset($idx);
     }
@@ -921,13 +1058,13 @@ class CRL extends NonExpandableStructure implements Signable
         if (!$signatureResult) {
             return false;
         }
-        foreach ($this->getExtensionLists() as $extensions) {
+        foreach ($this->getExtensionLists() as $key => $extensions) {
             if (self::hasDuplicateExtensions($extensions)) {
                 return false;
             }
             $unhandled = self::getUnhandledCriticalExtensionsHelper(
                 $extensions,
-                self::HANDLED_CRITICAL_EXTENSIONS,
+                $this->getProcessedExtensions($key),
                 self::$handledCriticalExtensions
             );
             if (count($unhandled)) {
