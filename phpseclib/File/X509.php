@@ -1579,6 +1579,11 @@ class X509 extends NonExpandableStructure implements Signable
      */
     private function matchesWildcard(string $name, string $host): bool
     {
+        // example.com. and example.com are the same host. without this the trailing dot in *.com. would get it past
+        // the check for wildcards for whole top-level domains
+        $name = rtrim($name, '.');
+        $host = rtrim($host, '.');
+
         if (!str_contains($name, '*')) {
             return strcasecmp($name, $host) === 0;
         }
@@ -2052,6 +2057,12 @@ class X509 extends NonExpandableStructure implements Signable
                 foreach ($names[$type] as $name) {
                     $matched = false;
                     foreach ($typeBases as $base) {
+                        // a wildcard isn't within an excluded subtree like vault.example.com but validateURL() lets
+                        // *.example.com stand for vault.example.com, so it's excluded if it matches the excluded host.
+                        // see CVE-2025-61727 for the same issue in Go
+                        if ($kind === 'excludedSubtrees' && $type === 'dNSName' && $this->wildcardMatchesHost($name, $base)) {
+                            return false;
+                        }
                         $result = self::nameMatchesConstraint($type, $name, $base);
                         if (!isset($result)) {
                             return false;
@@ -2165,6 +2176,18 @@ class X509 extends NonExpandableStructure implements Signable
             return null;
         }
         return strtolower($matches[1]);
+    }
+
+    /**
+     * Tests whether or not a wildcard DNS name matches a host, the same way validateURL() does
+     *
+     * A constraint with a leading period is for the hosts in a domain and not a host itself. A wildcard only
+     * stands for one label so the ones in a domain that it can match are within the subtree anyway
+     */
+    private function wildcardMatchesHost(string $name, string $host): bool
+    {
+        $host = rtrim($host, '.');
+        return str_contains($name, '*') && $host !== '' && $host[0] !== '.' && $this->matchesWildcard($name, $host);
     }
 
     private static function nameMatchesConstraint(string $type, string $name, string $base): ?bool

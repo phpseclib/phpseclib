@@ -1196,6 +1196,18 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         $this->assertFalse($validate('notallowed.example'));
         $this->assertFalse($validate('admin.allowed.example'));
         $this->assertFalse($validate('x.admin.allowed.example'));
+
+        // validateURL() would accept *.allowed.example for https://admin.allowed.example/
+        $this->assertFalse($validate('*.allowed.example'));
+        $this->assertFalse($validate('*.ALLOWED.EXAMPLE.'));
+        $this->assertFalse($validate('*.admin.allowed.example'));
+        $this->assertTrue($validate('*.svc.allowed.example'));
+
+        // the same goes for the common name, which validateURL() falls back to when there's no subjectAltName
+        $leaf = $this->createLeaf($caKey, 'O=Tenant A, CN=Tenant CA', 'O=Tenant A, CN=*.allowed.example');
+        $this->assertFalse($leaf->validateSignature());
+        $leaf = $this->createLeaf($caKey, 'O=Tenant A, CN=Tenant CA', 'O=Tenant A, CN=*.svc.allowed.example');
+        $this->assertTrue($leaf->validateSignature());
     }
 
     public function testNameConstraintsRFC822Name(): void
@@ -2925,6 +2937,9 @@ OxVSACNozMMrZrPHjqK0MHq/oHgwCcXOsA==
             ['*', 'localhost', false],
             ['*.', 'a.', false],
             ['*.com', 'example.com', false],
+            ['*.com.', 'example.com.', false],
+            ['*.example.com.', 'www.example.com', true],
+            ['www.example.com', 'www.example.com.', true],
             ['*.example', 'www.example', false],
             ['*.0.0.1', '127.0.0.1', false],
             ['127.0.0.1', '127.0.0.1', false],
