@@ -1444,4 +1444,12 @@ RVJUSU5PTUlTX1VOSVRFX0hPUk9EQVRBR0VfODE2MTBfMDA1MDAwMDQyMA==');
         $this->assertInstanceOf(OctetString::class, $value);
         $this->assertSame('048105' . bin2hex('hello'), bin2hex($value->getEncoded()));
     }
+
+    public function testBooleanSetToItsDefaultIsOmitted(): void
+    {
+        // X.690 11.5: DER doesn't encode a value that's the same as the DEFAULT
+        $this->assertSame('3000', bin2hex(ASN1::encodeDER(['cA' => new Boolean(false)], Maps\BasicConstraints::MAP)));
+        $this->assertSame('3000', bin2hex(ASN1::encodeDER(['cA' => false], Maps\BasicConstraints::MAP)));
+        $this->assertSame('30030101ff', bin2hex(ASN1::encodeDER(['cA' => new Boolean(true)], Maps\BasicConstraints::MAP)));
+    }
 }
