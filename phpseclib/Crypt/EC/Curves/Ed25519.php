@@ -47,7 +47,7 @@ class Ed25519 extends TwistedEdwards
     {
         // 2^255 - 19
         $modulo = new BigInteger('7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFED', 16);
-        $this->setModulo($modulo);
+        $this->setModulo($modulo, knownPrime: true);
         $this->setCoefficients(
             // -1
             new BigInteger('7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEC', 16), // a

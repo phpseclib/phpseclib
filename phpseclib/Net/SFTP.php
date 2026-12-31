@@ -2066,23 +2066,14 @@ class SFTP extends SSH2
         $sizes = [];
         while (true) {
             $i = 0;
+            $requests = [];
 
             while ($i < $this->queueSize && ($length < 0 || $read < $length)) {
                 $tempoffset = $start + $read;
 
                 $packet_size = $length > 0 ? min($this->max_sftp_packet, $length - $read) : $this->max_sftp_packet;
 
-                $packet = Strings::packSSH2('sN3', $handle, $tempoffset / 4294967296, $tempoffset, $packet_size);
-                try {
-                    $this->send_sftp_packet(SFTPPacketType::READ, $packet, $i);
-                } catch (\Exception $e) {
-                    if ($fclose_check) {
-                        // @phpstan-ignore variable.undefined ($fclose_check is only true for a string $local_file, whose setup branch assigns $fp via Files::open, which throws on failure.)
-                        fclose($fp);
-                    }
-                    throw $e;
-                }
-                unset($packet);
+                $requests[] = Strings::packSSH2('sN3', $handle, $tempoffset / 4294967296, $tempoffset, $packet_size);
                 $sizes[$i] = $packet_size;
                 $read += $packet_size;
                 $i++;
@@ -2090,6 +2081,16 @@ class SFTP extends SSH2
 
             if (!$i) {
                 break;
+            }
+
+            try {
+                $this->send_sftp_packets(SFTPPacketType::READ, $requests);
+            } catch (\Exception $e) {
+                if ($fclose_check) {
+                    // @phpstan-ignore variable.undefined ($fclose_check is only true for a string $local_file, whose setup branch assigns $fp via Files::open, which throws on failure.)
+                    fclose($fp);
+                }
+                throw $e;
             }
 
             $packets_sent = $i - 1;
@@ -2852,23 +2853,38 @@ class SFTP extends SSH2
      */
     private function send_sftp_packet(int $type, #[\SensitiveParameter] string $data, int $request_id = 1): void
     {
+        $this->send_sftp_packets($type, [$request_id => $data]);
+    }
+
+    /**
+     * Sends several SFTP packets of the same type in as few SSH packets as possible
+     *
+     * @param array<int, string> $requests The data of each packet, by request id
+     */
+    private function send_sftp_packets(int $type, #[\SensitiveParameter] array $requests): void
+    {
         // in SSH2.php the timeout is cumulative per function call. eg. exec() will
         // timeout after 10s. but for SFTP.php it's cumulative per packet
         $this->curTimeout = $this->timeout ?: false;
         $this->is_timeout = false;
 
-        $packet = $this->use_request_id ?
-            pack('NCNa*', strlen($data) + 5, $type, $request_id, $data) :
-            pack('NCa*', strlen($data) + 1, $type, $data);
+        $packets = '';
+        foreach ($requests as $request_id => $data) {
+            $packets .= $this->use_request_id ?
+                pack('NCNa*', strlen($data) + 5, $type, $request_id, $data) :
+                pack('NCa*', strlen($data) + 1, $type, $data);
+        }
 
         $start = hrtime(true);
-        $this->send_channel_packet(self::CHANNEL, $packet);
+        $this->send_channel_packet(self::CHANNEL, $packets);
         $stop = hrtime(true);
-        $this->pending_replies++;
+        $this->pending_replies += count($requests);
         if (defined('NET_SFTP_LOGGING')) {
             $packet_type = '-> SSH_FXP_' . SFTPPacketType::getConstantNameByValue($type) .
                 ' (' . round(($stop - $start) / 1e9, 4) . 's)';
-            $this->append_log($packet_type, $data);
+            foreach ($requests as $data) {
+                $this->append_log($packet_type, $data);
+            }
         }
     }
 

@@ -91,10 +91,13 @@ class Montgomery extends Base
         return $this->factory->randomInteger();
     }
 
-    public function setModulo(BigInteger $modulo): void
+    /**
+     * @param bool $knownPrime Whether to skip the slow check that $modulo is prime
+     */
+    public function setModulo(BigInteger $modulo, bool $knownPrime = false): void
     {
         $this->modulo = $modulo;
-        $this->factory = new PrimeField($modulo);
+        $this->factory = new PrimeField($modulo, $knownPrime);
         $this->zero = $this->factory->newInteger(new BigInteger());
         $this->one = $this->factory->newInteger(new BigInteger(1));
     }
