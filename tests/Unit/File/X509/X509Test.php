@@ -89,6 +89,7 @@ final class X509Test extends PhpseclibTestCase
         self::setVar(new X509(), 'urlFetchDeadline', null);
         X509::strictDNComparison();
         X509::checkNameConstraints();
+        X509::removeHandledCriticalExtension('1.3.6.1.4.1.99999.1');
         X509::clearCAStore();
         X509::setTargetValidationDate('now');
         parent::tearDown();
@@ -975,7 +976,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
     public function testUndecodableExtensions(): void
     {
         // an extension that can't be decoded is an Element
-        $undecodable = new Element("\x04\x02\x05\x00");
+        $undecodable = new Element("\x05\x00");
         $caKey = EC::createKey('Ed25519');
         $ca = new X509($caKey->getPublicKey());
         $ca->setDN('O=phpseclib CA');
@@ -1443,6 +1444,96 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         }
         $issuerKey->sign($leaf);
         return X509::load("$leaf");
+    }
+
+    public function testCriticalExtensions(): void
+    {
+        [$caKey, $ca] = $this->createNameConstraintsCA(null, 'CN=Root');
+        X509::addCA($ca);
+
+        $leaf = static function (string $name, mixed $value, bool $critical) use ($caKey): X509 {
+            $leaf = new X509(EC::createKey('Ed25519')->getPublicKey());
+            $leaf->setSubjectDN('CN=www.example.com');
+            $leaf->setIssuerDN('CN=Root');
+            $leaf->setExtension($name, $value, $critical);
+            $caKey->sign($leaf);
+            return X509::load("$leaf");
+        };
+
+        // an extension that phpseclib doesn't know, with a UTF8String in it
+        $unknown = new Element("\x0c\x01x");
+        $this->assertTrue($leaf('1.3.6.1.4.1.99999.1', $unknown, false)->validateSignature());
+        $cert = $leaf('1.3.6.1.4.1.99999.1', $unknown, true);
+        $this->assertSame(['1.3.6.1.4.1.99999.1'], $cert->getUnhandledCriticalExtensions());
+        $this->assertFalse($cert->validateSignature());
+
+        // the application says it checks the extension itself
+        X509::addHandledCriticalExtension('1.3.6.1.4.1.99999.1');
+        $this->assertSame([], $cert->getUnhandledCriticalExtensions());
+        $this->assertTrue($cert->validateSignature());
+        X509::removeHandledCriticalExtension('1.3.6.1.4.1.99999.1');
+        $this->assertFalse($cert->validateSignature());
+
+        // phpseclib knows certificate policies but doesn't check them
+        $policies = [['policyIdentifier' => '2.23.140.1.2.1']];
+        $this->assertTrue($leaf('id-ce-certificatePolicies', $policies, false)->validateSignature());
+        $this->assertFalse($leaf('id-ce-certificatePolicies', $policies, true)->validateSignature());
+
+        // a critical extension that phpseclib does check is fine, unless it can't be decoded
+        $this->assertTrue($leaf('id-ce-keyUsage', ['digitalSignature'], true)->validateSignature());
+        $this->assertFalse($leaf('id-ce-subjectAltName', new Element("\x05\x00"), true)->validateSignature());
+    }
+
+    public function testDuplicateExtensions(): void
+    {
+        [$caKey, $ca] = $this->createNameConstraintsCA(null, 'CN=Root');
+        X509::addCA($ca);
+
+        $leaf = static function (bool $duplicate) use ($caKey): X509 {
+            $leaf = new X509(EC::createKey('Ed25519')->getPublicKey());
+            $leaf->setSubjectDN('CN=www.example.com');
+            $leaf->setIssuerDN('CN=Root');
+            $leaf->setExtension('id-ce-subjectAltName', [['dNSName' => 'www.example.com']]);
+            if ($duplicate) {
+                $leaf['tbsCertificate']['extensions'][] = [
+                    'extnId' => 'id-ce-subjectAltName',
+                    'critical' => false,
+                    'extnValue' => [['dNSName' => 'www.other.test']],
+                ];
+            }
+            $caKey->sign($leaf);
+            return X509::load("$leaf");
+        };
+
+        $this->assertTrue($leaf(false)->validateSignature());
+        // getExtension() only returns the first one, so the second one would go unchecked
+        $this->assertFalse($leaf(true)->validateSignature());
+    }
+
+    public function testCriticalExtensionsOfIntermediates(): void
+    {
+        [$rootKey, $root] = $this->createNameConstraintsCA(null, 'CN=Root');
+        X509::addCA($root);
+
+        $intermediateKey = EC::createKey('Ed25519');
+        $intermediate = new X509($intermediateKey->getPublicKey());
+        $intermediate->setSubjectDN('CN=Intermediate');
+        $intermediate->setIssuerDN('CN=Root');
+        $intermediate->makeCA();
+        $intermediate->setExtension('1.3.6.1.4.1.99999.1', new Element("\x0c\x01x"), true);
+        $intermediate->removeExtension('id-ce-authorityKeyIdentifier');
+        $rootKey->sign($intermediate);
+
+        // the intermediate isn't in the CA store so it's downloaded
+        $url = $this->startURLFetchServer('body', $intermediate->toString(['binary' => true]));
+        X509::setURLFetchCallback(static fn (): bool => true);
+        $leaf = $this->createLeaf($intermediateKey, 'CN=Intermediate', 'CN=www.example.com', null, $url);
+        X509::addHandledCriticalExtension('1.3.6.1.4.1.99999.1');
+        $this->assertTrue($leaf->validateSignature());
+
+        // a downloaded issuer is kept, but it's validated again each time it's used
+        X509::removeHandledCriticalExtension('1.3.6.1.4.1.99999.1');
+        $this->assertFalse($leaf->validateSignature());
     }
 
     public function testURLFetchTimesOut(): void
@@ -3010,5 +3101,34 @@ cKVMm1WnOQd4aQgCvzv2r7/gsdX++496vRpBMTfwa1qLBjG6
         $x509 = new X509();
         $x509->setSubjectDN(['O' => 'a+b']);
         $this->assertSame('O = "a+b"', $x509->getSubjectDN(X509::DN_STRING));
+    }
+
+    public function testExtnValueReplacement(): void
+    {
+        $x509 = X509::load(file_get_contents(__DIR__ . '/vmc-ebay.pem'));
+        $original = $x509->toString(['binary' => true]);
+        $extnValue = $x509['tbsCertificate']['extensions'][8]['extnValue'];
+
+        // extnValue is an OCTET STRING with the DER encoding of id-pe-logotype's value in it
+        $x509['tbsCertificate']['extensions'][8]['extnValue'] = new OctetString($extnValue->getEncoded());
+        $this->assertSame($original, $x509->toString(['binary' => true]));
+
+        // an Element is that DER encoding, the same as what load() gives for an extension that it can't decode
+        $x509['tbsCertificate']['extensions'][8]['extnValue'] = new Element($extnValue->getEncoded());
+        $this->assertSame($original, $x509->toString(['binary' => true]));
+    }
+
+    public function testUnmappedExtensionIsReencoded(): void
+    {
+        // the CT Precertificate SCTs extension of vmc-ebay.pem with an OID that phpseclib has no mapping for
+        $der = X509::load(file_get_contents(__DIR__ . '/vmc-ebay.pem'))->toString(['binary' => true]);
+        $der = str_replace(ASN1::encodeOID('1.3.6.1.4.1.11129.2.4.2'), ASN1::encodeOID('1.3.6.1.4.1.11129.2.4.25'), $der);
+        $x509 = X509::load($der);
+        $extnValue = $x509['tbsCertificate']['extensions'][9]['extnValue'];
+        $this->assertInstanceOf(Element::class, $extnValue);
+
+        $x509['tbsCertificate']['extensions'][9]['critical'] = true;
+        $x509 = X509::load($x509->toString(['binary' => true]));
+        $this->assertSame($extnValue->value, $x509['tbsCertificate']['extensions'][9]['extnValue']->value);
     }
 }

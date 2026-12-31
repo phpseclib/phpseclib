@@ -93,6 +93,113 @@ class CRL extends NonExpandableStructure implements Signable
      */
     private static bool $binary = false;
 
+    /**
+     * The critical extensions that validateSignature() accepts
+     *
+     * "If a CRL contains a critical extension that the application cannot process, then the application MUST NOT
+     *  use that CRL to determine the status of certificates."
+     *
+     *  -- https://www.rfc-editor.org/rfc/rfc5280#section-5.2
+     *
+     * The same goes for CRL entry extensions, per https://www.rfc-editor.org/rfc/rfc5280#section-5.3
+     *
+     * What's missing are the extensions that change what the CRL covers: id-ce-deltaCRLIndicator (a delta CRL only
+     * lists what's changed since a complete CRL), id-ce-issuingDistributionPoint (a CRL can be limited to some
+     * certificates or revocation reasons) and id-ce-certificateIssuer (an entry can be for a certificate issued
+     * by another CA)
+     */
+    private const HANDLED_CRITICAL_EXTENSIONS = [
+        'id-ce-authorityKeyIdentifier',
+        'id-ce-cRLNumber',
+        'id-ce-cRLReasons',
+        'id-ce-invalidityDate',
+        'id-ce-issuerAltName',
+    ];
+
+    /**
+     * Critical extensions that the application handles itself, keyed by OID
+     *
+     * @var array<string, true>
+     */
+    private static array $handledCriticalExtensions = [];
+
+    /**
+     * Makes validateSignature() accept CRLs with this critical extension, or with entries that have it
+     *
+     * Use this for an extension that phpseclib doesn't process but that the application checks itself
+     *
+     * @param string $name an OID or the name of one, eg. id-ce-issuingDistributionPoint
+     */
+    public static function addHandledCriticalExtension(string $name): void
+    {
+        self::$handledCriticalExtensions[ASN1::getOIDFromName($name)] = true;
+    }
+
+    public static function removeHandledCriticalExtension(string $name): void
+    {
+        unset(self::$handledCriticalExtensions[ASN1::getOIDFromName($name)]);
+    }
+
+    /**
+     * Returns the critical extensions of this CRL and of its entries that validateSignature() rejects it for
+     *
+     * @return list<string> the names of the extensions, or their OIDs if they don't have names
+     */
+    public function getUnhandledCriticalExtensions(): array
+    {
+        $unhandled = [];
+        foreach ($this->getExtensionLists() as $extensions) {
+            $names = self::getUnhandledCriticalExtensionsHelper(
+                $extensions,
+                self::HANDLED_CRITICAL_EXTENSIONS,
+                self::$handledCriticalExtensions
+            );
+            foreach ($names as $name) {
+                $unhandled[$name] = true;
+            }
+        }
+        return array_keys($unhandled);
+    }
+
+    /**
+     * Drops the decoded contents of an entry, so that the entries of a large CRL don't all stay decoded
+     *
+     * An entry that's been changed has no encoding to be decoded from again, so it's kept as it is
+     */
+    private static function releaseEntry(mixed $entry): void
+    {
+        if ($entry instanceof Constructed && $entry->hasEncoded()) {
+            unset($entry->decoded);
+        }
+    }
+
+    /**
+     * Yields the extensions of the CRL and then those of each of its entries
+     *
+     * Like getRevokedIndex(), each entry's decoded contents are dropped once it's been looked at, so that the
+     * entries of a large CRL don't all stay decoded
+     *
+     * @return \Generator<int, mixed>
+     */
+    private function getExtensionLists(): \Generator
+    {
+        $this->compile();
+        if (isset($this->constructed['tbsCertList']['crlExtensions'])) {
+            yield $this->constructed['tbsCertList']['crlExtensions'];
+        }
+        if (!isset($this->constructed['tbsCertList']['revokedCertificates'])) {
+            return;
+        }
+        $list = &$this->constructed['tbsCertList']['revokedCertificates'];
+        $total = count($list);
+        for ($i = 0; $i < $total; $i++) {
+            if (isset($list[$i]['crlEntryExtensions'])) {
+                yield $list[$i]['crlEntryExtensions'];
+            }
+            self::releaseEntry($list[$i]);
+        }
+    }
+
     public function __construct()
     {
         ASN1::loadOIDs('X509');
@@ -256,10 +363,10 @@ class CRL extends NonExpandableStructure implements Signable
         $total = count($list);
         for ($i = 0; $i < $total; $i++) {
             if ($list[$i]['userCertificate']->equals($sn)) {
-                unset($list[$i]->decoded);
+                self::releaseEntry($list[$i]);
                 return $i;
             }
-            unset($list[$i]->decoded);
+            self::releaseEntry($list[$i]);
         }
         return null;
     }
@@ -298,7 +405,7 @@ class CRL extends NonExpandableStructure implements Signable
                 }
                 $result[$hex][] = $temp;
             }
-            unset($list[$i]->decoded);
+            self::releaseEntry($list[$i]);
         }
         return $result;
     }
@@ -804,11 +911,29 @@ class CRL extends NonExpandableStructure implements Signable
             return false;
         }
         $this->compile();
-        return self::validateSignatureHelper(
+        // the signature is checked first so that the entries of a CRL that the CA didn't sign aren't decoded
+        $signatureResult = self::validateSignatureHelper(
             $signingCert->getPublicKey(),
             $this->constructed['signatureAlgorithm']['algorithm'],
             $this->constructed['signature'],
             $this->constructed['tbsCertList']->getEncoded()
         );
+        if (!$signatureResult) {
+            return false;
+        }
+        foreach ($this->getExtensionLists() as $extensions) {
+            if (self::hasDuplicateExtensions($extensions)) {
+                return false;
+            }
+            $unhandled = self::getUnhandledCriticalExtensionsHelper(
+                $extensions,
+                self::HANDLED_CRITICAL_EXTENSIONS,
+                self::$handledCriticalExtensions
+            );
+            if (count($unhandled)) {
+                return false;
+            }
+        }
+        return true;
     }
 }

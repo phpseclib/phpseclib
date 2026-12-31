@@ -1037,7 +1037,7 @@ abstract class ASN1
         if (isset($mapping['default'])) {
             switch (true) {
                 case $source === $mapping['default']:
-                case $mapping['type'] === ASN1::TYPE_BOOLEAN && $source === (new Boolean($mapping['default'])):
+                case $mapping['type'] === ASN1::TYPE_BOOLEAN && $source instanceof Boolean && $source->value === $mapping['default']:
                     return '';
                 case $mapping['type'] === ASN1::TYPE_INTEGER && $source instanceof Integer:
                     switch (true) {
