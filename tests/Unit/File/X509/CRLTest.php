@@ -81,7 +81,7 @@ final class CRLTest extends PhpseclibTestCase
         $key = EC::createKey('Ed25519');
         $ca = new X509($key->getPublicKey());
         $ca->setDN('O=phpseclib CA');
-        $ca->setExtension('id-ce-subjectKeyIdentifier', new Element("\x04\x02\x05\x00"));
+        $ca->setExtension('id-ce-subjectKeyIdentifier', new Element("\x05\x00"));
         $key->sign($ca);
 
         $crl = new CRL();

@@ -975,7 +975,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
     public function testUndecodableExtensions(): void
     {
         // an extension that can't be decoded is an Element
-        $undecodable = new Element("\x04\x02\x05\x00");
+        $undecodable = new Element("\x05\x00");
         $caKey = EC::createKey('Ed25519');
         $ca = new X509($caKey->getPublicKey());
         $ca->setDN('O=phpseclib CA');
@@ -3010,5 +3010,34 @@ cKVMm1WnOQd4aQgCvzv2r7/gsdX++496vRpBMTfwa1qLBjG6
         $x509 = new X509();
         $x509->setSubjectDN(['O' => 'a+b']);
         $this->assertSame('O = "a+b"', $x509->getSubjectDN(X509::DN_STRING));
+    }
+
+    public function testExtnValueReplacement(): void
+    {
+        $x509 = X509::load(file_get_contents(__DIR__ . '/vmc-ebay.pem'));
+        $original = $x509->toString(['binary' => true]);
+        $extnValue = $x509['tbsCertificate']['extensions'][8]['extnValue'];
+
+        // extnValue is an OCTET STRING with the DER encoding of id-pe-logotype's value in it
+        $x509['tbsCertificate']['extensions'][8]['extnValue'] = new OctetString($extnValue->getEncoded());
+        $this->assertSame($original, $x509->toString(['binary' => true]));
+
+        // an Element is that DER encoding, the same as what load() gives for an extension that it can't decode
+        $x509['tbsCertificate']['extensions'][8]['extnValue'] = new Element($extnValue->getEncoded());
+        $this->assertSame($original, $x509->toString(['binary' => true]));
+    }
+
+    public function testUnmappedExtensionIsReencoded(): void
+    {
+        // the CT Precertificate SCTs extension of vmc-ebay.pem with an OID that phpseclib has no mapping for
+        $der = X509::load(file_get_contents(__DIR__ . '/vmc-ebay.pem'))->toString(['binary' => true]);
+        $der = str_replace(ASN1::encodeOID('1.3.6.1.4.1.11129.2.4.2'), ASN1::encodeOID('1.3.6.1.4.1.11129.2.4.25'), $der);
+        $x509 = X509::load($der);
+        $extnValue = $x509['tbsCertificate']['extensions'][9]['extnValue'];
+        $this->assertInstanceOf(Element::class, $extnValue);
+
+        $x509['tbsCertificate']['extensions'][9]['critical'] = true;
+        $x509 = X509::load($x509->toString(['binary' => true]));
+        $this->assertSame($extnValue->value, $x509['tbsCertificate']['extensions'][9]['extnValue']->value);
     }
 }

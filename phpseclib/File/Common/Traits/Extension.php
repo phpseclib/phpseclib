@@ -233,8 +233,13 @@ trait Extension
         foreach ($keys as $i) {
             switch (true) {
                 case $extensions[$i] instanceof Element:
-                case $extensions[$i]['extnValue'] instanceof Element:
                 case $extensions[$i] instanceof Constructed && $extensions[$i]->hasEncoded():
+                    continue 2;
+                // an Element is the DER encoding of the extension's value, the same as what mapInExtensionsHelper()
+                // gives for an extension that it can't decode, so it goes in the OCTET STRING that extnValue is
+                case $extensions[$i]['extnValue'] instanceof Element:
+                    $value = &$extensions[$i]['extnValue'];
+                    $value = new OctetString($value->value);
                     continue 2;
             }
 
@@ -249,6 +254,17 @@ trait Extension
 
             $id = (string) $extensions[$i]['extnId'];
             $value = &$extensions[$i]['extnValue'];
+
+            /* [extnValue] contains the DER encoding of an ASN.1 value
+               corresponding to the extension type identified by extnID */
+            $map = self::getMapping($id);
+            // extnValue is an OCTET STRING with the DER encoding of the extension's value in it, so an OctetString
+            // for an extension whose value isn't an OCTET STRING is the extnValue itself. one whose value is an
+            // OCTET STRING (eg. id-ce-subjectKeyIdentifier) or ANY is that value, as it is when it's decoded
+            if ($value instanceof OctetString && is_array($map) && !in_array($map['type'], [ASN1::TYPE_OCTET_STRING, ASN1::TYPE_ANY], true)) {
+                continue;
+            }
+
             switch ($id) {
                 case 'id-ce-subjectAltName':
                 case 'id-ce-issuerAltName':
@@ -313,9 +329,6 @@ trait Extension
                     });
             }
 
-            /* [extnValue] contains the DER encoding of an ASN.1 value
-               corresponding to the extension type identified by extnID */
-            $map = self::getMapping("$id");
             if ($map === true) {
                 $map = ['type' => ASN1::TYPE_ANY];
             }
