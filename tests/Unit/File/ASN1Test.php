@@ -37,6 +37,7 @@ use phpseclib4\File\ASN1\Types\UTCTime;
 use phpseclib4\File\ASN1\Types\Choice;
 use phpseclib4\Exception\ExcessivelyDeepDataException;
 use phpseclib4\File\ASN1\Types\OctetString;
+use phpseclib4\File\ASN1\Types\Boolean;
 use phpseclib4\File\CMS\{CompressedData, DigestedData, EncryptedData, SignedData};
 use phpseclib4\File\CMS\EnvelopedData\{KEKRecipient, KeyAgreeRecipient, KeyTransRecipient, PasswordRecipient};
 use phpseclib4\File\CMS\EnvelopedData\KeyAgreeRecipient\EncryptedKey;
@@ -1427,5 +1428,20 @@ RVJUSU5PTUlTX1VOSVRFX0hPUk9EQVRBR0VfODE2MTBfMDA1MDAwMDQyMA==');
             ['a' => 5],
             ['type' => ASN1::TYPE_SEQUENCE, 'children' => ['a' => ['type' => ASN1::TYPE_INTEGER]]] + $map
         )));
+    }
+
+    public function testGetEncodedOfAValueThatWasNotEncoded(): void
+    {
+        $value = new OctetString('hello');
+        $this->assertSame('0405' . bin2hex('hello'), bin2hex($value->getEncoded()));
+        $this->assertSame(7, $value->getEncodedLength());
+        $this->assertFalse($value->hasEncoded());
+
+        $this->assertSame('0101ff', bin2hex((new Boolean(true))->getEncoded()));
+
+        // a decoded value keeps the encoding it was decoded from, even when that's not DER
+        $value = ASN1::map(ASN1::decodeBER("\x04\x81\x05hello"), ['type' => ASN1::TYPE_OCTET_STRING]);
+        $this->assertInstanceOf(OctetString::class, $value);
+        $this->assertSame('048105' . bin2hex('hello'), bin2hex($value->getEncoded()));
     }
 }

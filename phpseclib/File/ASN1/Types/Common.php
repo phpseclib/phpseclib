@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace phpseclib4\File\ASN1\Types;
 
 use phpseclib4\Exception\BadMethodCallException;
+use phpseclib4\File\ASN1;
 
 use function get_object_vars;
 use function strlen;
@@ -91,10 +92,17 @@ trait Common
         return isset($this->metadata['content'], $this->metadata['rawheader']);
     }
 
+    /**
+     * Returns the encoding, eg. so that it can be put in an Element
+     *
+     * A value that was neither decoded nor encoded is encoded here
+     */
     public function getEncoded(): string
     {
         if (!isset($this->metadata['content'], $this->metadata['rawheader'])) {
-            throw new BadMethodCallException('Encoded data is not available');
+            // a copy is encoded since encodeDER() caches the encoding and hasEncoded() should keep saying
+            // whether this value itself has one
+            return ASN1::encodeDER(clone $this, ['type' => ASN1::TYPE_ANY]);
         }
         return $this->metadata['rawheader'] . $this->metadata['content'];
     }
@@ -109,10 +117,7 @@ trait Common
 
     public function getEncodedLength(): int
     {
-        if (!isset($this->metadata['content'], $this->metadata['rawheader'])) {
-            throw new BadMethodCallException('Encoded data is not available');
-        }
-        return strlen($this->metadata['rawheader']) + strlen($this->metadata['content']);
+        return strlen($this->getEncoded());
     }
 
     public function setEncoded(string $header, string $encoded): void
