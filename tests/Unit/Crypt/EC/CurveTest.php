@@ -12,7 +12,9 @@ namespace phpseclib4\Tests\Unit\Crypt\EC;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\EC;
+use phpseclib4\Crypt\EC\BaseCurves\Binary;
 use phpseclib4\Crypt\EC\BaseCurves\Montgomery;
+use phpseclib4\Crypt\EC\BaseCurves\Prime;
 use phpseclib4\Crypt\EC\BaseCurves\TwistedEdwards;
 use phpseclib4\Crypt\EC\Curves\Curve25519;
 use phpseclib4\Crypt\EC\Curves\Curve448;
@@ -25,6 +27,7 @@ use phpseclib4\Crypt\DH;
 use phpseclib4\Crypt\PublicKeyLoader;
 use phpseclib4\Exception\BadConfigurationException;
 use phpseclib4\Exception\BadMethodCallException;
+use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Exception\NoKeyLoadedException;
 use phpseclib4\File\ASN1;
 use phpseclib4\File\ASN1\OIDs\Curves;
@@ -82,6 +85,35 @@ final class CurveTest extends CurveTestCase
         $class = 'phpseclib4\Crypt\EC\Curves\\' . $name;
         $curve = new $class();
         $this->assertTrue($curve->verifyPoint($curve->getBasePoint()), "Failed to verify basepoint of curve $name");
+    }
+
+    /**
+     * PrimeField doesn't check the modulos of named curves
+     */
+    public function testModulosArePrime(): void
+    {
+        foreach (self::curves() as [$name]) {
+            $class = 'phpseclib4\Crypt\EC\Curves\\' . $name;
+            $curve = new $class();
+            if (!$curve instanceof Binary) {
+                $this->assertTrue($curve->getModulo()->isPrime(), "Failed asserting that the modulo of $name is prime");
+            }
+        }
+    }
+
+    public function testCompositeModuloIsRejected(): void
+    {
+        $curve = new Prime();
+        $this->expectException(InvalidArgumentException::class);
+        $curve->setModulo(new BigInteger(255));
+    }
+
+    public function testCompositeModuloOfSubclassIsRejected(): void
+    {
+        $curve = new class () extends Prime {
+        };
+        $this->expectException(InvalidArgumentException::class);
+        $curve->setModulo(new BigInteger(255));
     }
 
     /**

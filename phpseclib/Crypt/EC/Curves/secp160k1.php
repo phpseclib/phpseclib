@@ -25,7 +25,7 @@ class secp160k1 extends KoblitzPrime
     public function __construct()
     {
         // same as secp160r2
-        $this->setModulo(new BigInteger('FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFAC73', 16));
+        $this->setModulo(new BigInteger('FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFAC73', 16), knownPrime: true);
         $this->setCoefficients(
             new BigInteger('0000000000000000000000000000000000000000', 16),
             new BigInteger('0000000000000000000000000000000000000007', 16)

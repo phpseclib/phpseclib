@@ -35,9 +35,12 @@ class PrimeField extends FiniteField
      */
     protected int $instanceID;
 
-    public function __construct(BigInteger $modulo)
+    /**
+     * @param bool $knownPrime Whether to skip the slow check that $modulo is prime
+     */
+    public function __construct(BigInteger $modulo, bool $knownPrime = false)
     {
-        if (!$modulo->isPrime()) {
+        if (!$knownPrime && !$modulo->isPrime()) {
             throw new InvalidArgumentException('PrimeField requires a prime number be passed to the constructor');
         }
 

@@ -1373,7 +1373,7 @@ abstract class ASN1
      */
     public static function decodeOID(string $content): OID
     {
-        // BigInteger's are used because of OIDs like 2.25.329800735698586629295641978511506172918
+        // BigInteger's are slow, so they're only used for OIDs like 2.25.329800735698586629295641978511506172918
         // https://healthcaresecprivacy.blogspot.com/2011/02/creating-and-using-unique-id-uuid-oid.html elaborates.
         static $eighty;
         if (!$eighty) {
@@ -1394,6 +1394,15 @@ abstract class ASN1
             */
             if ($arc[0] === "\x80") {
                 throw new UnexpectedValueException('OID subidentifier has a leading 0x80 octet');
+            }
+            $length = strlen($arc);
+            if ($length <= PHP_INT_SIZE) {
+                $value = 0;
+                for ($i = 0; $i < $length; $i++) {
+                    $value = ($value << 7) | (ord($arc[$i]) & 0x7F);
+                }
+                $oid[] = $value;
+                continue;
             }
             $arc = str_pad($arc, (strlen($arc) + 7) & ~7, "\0", STR_PAD_LEFT);
             $arr = str_split($arc, 8);
@@ -1424,7 +1433,7 @@ abstract class ASN1
             array_unshift($oid, ord($content[0]) % 40);
             array_unshift($oid, $first);
         } else {
-            array_unshift($oid, $part1->subtract($eighty));
+            array_unshift($oid, is_int($part1) ? $part1 - 80 : $part1->subtract($eighty));
             array_unshift($oid, 2);
         }
 
@@ -1490,16 +1499,26 @@ abstract class ASN1
             throw new UnexpectedValueException('The second OID subidentifier should not be larger than 39 unless the first subidentifier is 2');
         }
 
-        $first = new BigInteger($part1);
-        $first = $first->multiply($forty);
-        $first = $first->add(new BigInteger($part2));
+        // these lengths are the longest that always fit in an integer
+        $maxLength = PHP_INT_SIZE === 8 ? 18 : 9;
+        if (strlen($part2) < $maxLength) {
+            $first = (string) (40 * (int) $part1 + (int) $part2);
+        } else {
+            $first = new BigInteger($part1);
+            $first = $first->multiply($forty);
+            $first = $first->add(new BigInteger($part2))->toString();
+        }
 
-        array_unshift($parts, $first->toString());
+        array_unshift($parts, $first);
 
         $value = '';
         foreach ($parts as $part) {
-            if (!$part) {
-                $temp = "\0";
+            if (strlen($part) <= $maxLength) {
+                $part = (int) $part;
+                $temp = chr($part & 0x7F);
+                while ($part >>= 7) {
+                    $temp = chr(0x80 | ($part & 0x7F)) . $temp;
+                }
             } else {
                 $temp = '';
                 $part = new BigInteger($part);

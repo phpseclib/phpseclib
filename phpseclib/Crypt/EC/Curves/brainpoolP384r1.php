@@ -28,7 +28,7 @@ class brainpoolP384r1 extends Prime
             '8CB91E82A3386D280F5D6F7E50E641DF152F7109ED5456B412B1DA197FB71123ACD3A729901D1A7' .
             '1874700133107EC53',
             16
-        ));
+        ), knownPrime: true);
         $this->setCoefficients(
             new BigInteger(
                 '7BC382C63D8C150C3C72080ACE05AFA0C2BEA28E4FB22787139165EFBA91F90F8AA5814A503' .

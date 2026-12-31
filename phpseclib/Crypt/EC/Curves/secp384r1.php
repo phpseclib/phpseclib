@@ -27,7 +27,7 @@ class secp384r1 extends Prime
         $this->setModulo(new BigInteger(
             'FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFFFF0000000000000000FFFFFFFF',
             16
-        ));
+        ), knownPrime: true);
         $this->setCoefficients(
             new BigInteger(
                 'FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFFFF0000000000000000FFFFFFFC',

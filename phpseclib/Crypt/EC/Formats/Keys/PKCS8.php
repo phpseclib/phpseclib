@@ -188,7 +188,7 @@ abstract class PKCS8 extends Progenitor
         }
 
         if (isset($key['privateKey']) && !isset($components['QA'])) {
-            $components['QA'] = $components['curve']->multiplyPoint($components['curve']->getBasePoint(), $components['dA']);
+            $components['QA'] = self::deriveTwistedEdwardsPublicKey($components);
         }
 
         return $components;

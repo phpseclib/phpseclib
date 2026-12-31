@@ -118,7 +118,6 @@ use function flush;
 use function fopen;
 use function fread;
 use function fseek;
-use function fsockopen;
 use function ftell;
 use function function_exists;
 use function fwrite;
@@ -152,10 +151,12 @@ use function str_pad;
 use function str_repeat;
 use function str_replace;
 use function str_starts_with;
+use function stream_context_create;
 use function stream_get_contents;
 use function stream_select;
 use function stream_set_blocking;
 use function stream_set_timeout;
+use function stream_socket_client;
 use function strlen;
 use function strpos;
 use function substr;
@@ -1223,9 +1224,21 @@ class SSH2 implements \Stringable
         if (!is_resource($this->fsock)) {
             $start = hrtime(true);
             // with stream_select a timeout of 0 means that no timeout takes place;
-            // with fsockopen a timeout of 0 means that you instantly timeout
-            // to resolve this incompatibility a timeout of 3,600 (an hour) will be used for fsockopen if timeout is 0
-            $this->fsock = @fsockopen($this->host, $this->port, $errno, $errstr, $this->curTimeout === false ? 3600 : $this->curTimeout);
+            // with stream_socket_client a timeout of 0 means that you instantly timeout
+            // to resolve this incompatibility a timeout of 3,600 (an hour) will be used for stream_socket_client if timeout is 0
+            $this->fsock = @stream_socket_client(
+                // unix sockets don't have a port
+                $this->port > 0 ? "$this->host:$this->port" : $this->host,
+                $errno,
+                $errstr,
+                $this->curTimeout === false ? 3600 : $this->curTimeout,
+                STREAM_CLIENT_CONNECT,
+                // this turns off Nagle's algorithm, which can hold a small packet back for 40ms, until the server acknowledges the previous one
+                // https://www.php.net/manual/en/context.socket.php#context.socket.tcp_nodelay
+                // https://en.wikipedia.org/wiki/Nagle%27s_algorithm
+                // https://the.earth.li/~sgtatham/putty/0.61/htmldoc/Chapter4.html#config-nodelay
+                stream_context_create(['socket' => ['tcp_nodelay' => true]])
+            );
             if (!$this->fsock) {
                 $host = $this->host . ':' . $this->port;
                 throw new ServiceUnavailableException(rtrim("Cannot connect to $host. Error $errno. $errstr"));
@@ -1240,7 +1253,7 @@ class SSH2 implements \Stringable
             }
 
             if (defined('NET_SSH2_LOGGING')) {
-                $this->append_log('(fsockopen took ' . round($elapsed, 4) . 's)', '');
+                $this->append_log('(stream_socket_client took ' . round($elapsed, 4) . 's)', '');
             }
         }
 
