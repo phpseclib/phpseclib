@@ -46,6 +46,13 @@ abstract class TestCase extends PhpseclibTestCase
      */
     abstract public static function getStaticClass(): string;
 
+    public static function tearDownAfterClass(): void
+    {
+        // setUpBeforeClass() changes the modexp engine for the whole process, which can make later tests very slow
+        [$main, $modexp] = BigInteger::getEngine();
+        BigInteger::setEngine($main, [$modexp]);
+    }
+
     public function testConstructorBase2(): void
     {
         // 2**65 = 36893488147419103232
