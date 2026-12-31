@@ -728,10 +728,11 @@ abstract class PHP extends Engine
      * have the precision of int64 this is a problem so, when int64 is being used,
      * we'll guarantee that the dividend is divisible by first subtracting the remainder.
      */
-    private static function safe_divide(int $x, int $y): int
+    private static function safe_divide(int|float $x, int $y): int
     {
         if (static::BASE === 26) {
-            return intdiv($x, $y);
+            // $x can be a float on 32-bit PHP, and intdiv() only takes integers
+            return (int) ($x / $y);
         }
 
         // static::BASE === 31
