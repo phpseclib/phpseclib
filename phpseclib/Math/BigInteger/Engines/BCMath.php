@@ -682,11 +682,11 @@ class BCMath extends Engine
     public function testBit($x)
     {
         $divisor = bcpow('2', $x + 1, 0);
-        return bccomp(
-            self::BCMOD_THREE_PARAMS ? bcmod($this->value, $divisor, 0) : bcmod($this->value, $divisor),
-            bcpow('2', $x, 0),
-            0
-        ) >= 0;
+        $remainder = self::BCMOD_THREE_PARAMS ? bcmod($this->value, $divisor, 0) : bcmod($this->value, $divisor);
+        if ($remainder[0] === '-') {
+            $remainder = bcadd($remainder, $divisor, 0);
+        }
+        return bccomp($remainder, bcpow('2', $x, 0), 0) >= 0;
     }
 
     /**
