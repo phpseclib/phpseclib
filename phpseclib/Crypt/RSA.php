@@ -996,8 +996,11 @@ abstract class RSA extends AsymmetricKey
         }
 
         if (self::$forcedEngine !== 'PHP') {
-            if (self::$forcedEngine === 'OpenSSL' && !function_exists($func)) {
-                throw new BadConfigurationException('Engine OpenSSL is forced but unavailable for RSA');
+            if (!function_exists($func)) {
+                if (self::$forcedEngine === 'OpenSSL') {
+                    throw new BadConfigurationException('Engine OpenSSL is forced but unavailable for RSA');
+                }
+                return null;
             }
             if ($this->$paddingType === self::SIGNATURE_PSS) {
                 $create = $func === 'openssl_sign';
@@ -1101,7 +1104,7 @@ abstract class RSA extends AsymmetricKey
             } elseif ($paddingType === 'signaturePadding') {
                 switch (true) {
                     case $this->signaturePadding === self::SIGNATURE_PSS && defined('OPENSSL_PKCS1_PSS_PADDING'):
-                    case $this->signaturePadding !== self::SIGNATURE_PSS && function_exists($func):
+                    case $this->signaturePadding !== self::SIGNATURE_PSS:
                         $key = $this instanceof PrivateKey ?
                             $this->withPassword()->toString('PKCS8') :
                             $this->toString('PKCS8');
@@ -1136,10 +1139,13 @@ abstract class RSA extends AsymmetricKey
                         }
 
                         if ($func === 'openssl_verify') {
-                            if ($result === -1 || $result === false) {
+                            if ($result !== -1 && $result !== false) {
+                                return (bool) $result;
+                            }
+                            if (self::$forcedEngine === 'OpenSSL') {
                                 throw new BadConfigurationException('Engine OpenSSL is forced but was unable to verify signature because of ' . openssl_error_string());
                             }
-                            return (bool) $result;
+                            break;
                         }
                         if ($result) {
                             return $signature;

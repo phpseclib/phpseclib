@@ -164,6 +164,21 @@ p0GbMJDyR4e9T04ZZwIDAQAB
         }
     }
 
+    public function testPSSVerifyWithHashOpenSSLDoesNotSupport()
+    {
+        // OpenSSL 3.0+ doesn't support MD2, so openssl_verify() returns false instead of 0 or 1, and verification
+        // should fall back to PHP
+        $privatekey = RSA::createKey(1024)
+            ->withHash('md2')
+            ->withMGFHash('md2')
+            ->withPadding(RSA::SIGNATURE_PSS);
+        $publickey = $privatekey->getPublicKey();
+
+        $signature = $privatekey->sign('zzzz');
+        $this->assertTrue($publickey->verify('zzzz', $signature));
+        $this->assertFalse($publickey->verify('zzzy', $signature));
+    }
+
     public function testPSSSignWithForcedOpenSSLEngineFailsOnSmallKey()
     {
         if (!defined('OPENSSL_PKCS1_PSS_PADDING')) {

@@ -211,14 +211,12 @@ final class PrivateKey extends EC implements Common\PrivateKey
             return $shortFormat == 'SSH2' ? Strings::packSSH2('ss', 'ssh-' . strtolower($this->getCurve()), $R . $S) : $R . $S;
         }
 
-        if (self::$forcedEngine === 'OpenSSL' && !function_exists('openssl_get_md_methods')) {
-            throw new BadConfigurationException('Engine OpenSSL is forced but unsupported for ECDSA');
-        }
-
-        // at this point $forcedEngine is either PHP or null. either that OR openssl_get_md_methods() exists
-
         if (self::$forcedEngine !== 'PHP') {
-            if (in_array($this->hash->getHash(), openssl_get_md_methods())) {
+            if (!function_exists('openssl_get_md_methods')) {
+                if (self::$forcedEngine === 'OpenSSL') {
+                    throw new BadConfigurationException('Engine OpenSSL is forced but unsupported for ECDSA');
+                }
+            } elseif (in_array($this->hash->getHash(), openssl_get_md_methods())) {
                 $signature = '';
                 // altho PHP's OpenSSL bindings only supported EC key creation in PHP 7.1 they've long
                 // supported signing / verification

@@ -164,14 +164,12 @@ final class PublicKey extends EC implements Common\PublicKey
         $r = $params['r'];
         $s = $params['s'];
 
-        if (self::$forcedEngine === 'OpenSSL' && !function_exists('openssl_get_md_methods')) {
-            throw new BadConfigurationException('Engine OpenSSL is forced but unsupported for ECDSA');
-        }
-
-        // at this point $forcedEngine is either PHP or null. either that OR openssl_get_md_methods() exists
-
         if (self::$forcedEngine !== 'PHP') {
-            if (in_array($this->hash->getHash(), openssl_get_md_methods())) {
+            if (!function_exists('openssl_get_md_methods')) {
+                if (self::$forcedEngine === 'OpenSSL') {
+                    throw new BadConfigurationException('Engine OpenSSL is forced but unsupported for ECDSA');
+                }
+            } elseif (in_array($this->hash->getHash(), openssl_get_md_methods())) {
                 $sig = $format != 'ASN1' ? ASN1Signature::save($r, $s) : $signature;
 
                 $result = openssl_verify($message, $sig, $this->toString('PKCS8', ['namedCurve' => false]), $this->hash->getHash());
