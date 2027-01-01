@@ -106,6 +106,93 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
         $this->assertFalse($ssh->isQuietModeEnabled());
     }
 
+    /**
+     * @param Net_SSH2 $ssh
+     * @param array $payloads the packets the server sends once the client has asked for the ssh-userauth service
+     * @return resource the server's end of the connection
+     */
+    private function connectForLogin($ssh, array $payloads)
+    {
+        $ssh->bitmap = NET_SSH2_MASK_CONSTRUCTOR | NET_SSH2_MASK_CONNECTED;
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        list($ssh->fsock, $server) = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        // SSH_MSG_SERVICE_ACCEPT
+        array_unshift($payloads, pack('CNa*', 6, strlen('ssh-userauth'), 'ssh-userauth'));
+        foreach ($payloads as $payload) {
+            $padding = 8 - ((strlen($payload) + 5) % 8);
+            $padding+= $padding < 4 ? 8 : 0;
+            fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
+        }
+        $ssh->curTimeout = 5;
+
+        return $server;
+    }
+
+    public function testKeyboardInteractiveRequestsDontGrowCallStack()
+    {
+        self::requireInternals('Net_SSH2');
+
+        // the NET_SSH2_MSG_* constants are defined by the constructor
+        new Net_SSH2('localhost');
+
+        $failure = pack('CNa*C', NET_SSH2_MSG_USERAUTH_FAILURE, strlen('keyboard-interactive'), 'keyboard-interactive', 0);
+        // a request that has no prompts is answered without anything being needed from the caller
+        $request = pack('CN4', NET_SSH2_MSG_USERAUTH_INFO_REQUEST, 0, 0, 0, 0);
+        $success = pack('C', NET_SSH2_MSG_USERAUTH_SUCCESS);
+
+        $ssh = $this->getMockBuilder('Net_SSH2')
+            ->disableOriginalConstructor()
+            ->setMethods(array('__destruct', '_send_binary_packet'))
+            ->getMock();
+        $depths = array();
+        $ssh->expects($this->atLeastOnce())
+            ->method('_send_binary_packet')
+            ->will($this->returnCallback(function ($data) use (&$depths) {
+                if (ord($data[0]) == NET_SSH2_MSG_USERAUTH_INFO_RESPONSE) {
+                    $depths[] = count(debug_backtrace());
+                }
+                return true;
+            }));
+        $server = $this->connectForLogin($ssh, array_merge(array($failure), array_fill(0, 20, $request), array($success)));
+
+        $this->assertTrue($ssh->login('user', array('Password' => 'password')));
+        $this->assertCount(20, $depths);
+        // if every request that's answered added to the call stack each response would be sent from one call deeper
+        $this->assertSame(min($depths), max($depths));
+    }
+
+    public function testTooManyKeyboardInteractiveRequests()
+    {
+        self::requireInternals('Net_SSH2');
+
+        // the NET_SSH2_MSG_* constants are defined by the constructor
+        new Net_SSH2('localhost');
+
+        // the server refuses the password and has the client use keyboard-interactive authentication instead
+        $failure = pack('CNa*C', NET_SSH2_MSG_USERAUTH_FAILURE, strlen('keyboard-interactive'), 'keyboard-interactive', 0);
+        $request = pack('CN4', NET_SSH2_MSG_USERAUTH_INFO_REQUEST, 0, 0, 0, 0);
+        $success = pack('C', NET_SSH2_MSG_USERAUTH_SUCCESS);
+
+        foreach (array(32 => true, 33 => false) as $requests => $expected) {
+            $ssh = new Net_SSH2('localhost');
+            $server = $this->connectForLogin($ssh, array_merge(array($failure, $failure), array_fill(0, $requests, $request), array($success)));
+
+            $this->userErrors = array();
+            set_error_handler(array($this, 'recordUserError'));
+            $result = $ssh->login('user', 'password');
+            restore_error_handler();
+
+            if ($expected) {
+                $this->assertTrue($result);
+                $this->assertSame(array(), $this->userErrors);
+            } else {
+                $this->assertFalse($result);
+                $this->assertSame(array('Too many keyboard-interactive requests'), $this->userErrors);
+                $this->assertFalse($ssh->isConnected());
+            }
+        }
+    }
+
     public function testGetTimeout()
     {
         $ssh = new Net_SSH2('localhost');
@@ -156,6 +243,92 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
 
         $this->assertFalse(@$ssh->exec('id'));
         $this->assertTrue($ssh->isTimeout());
+    }
+
+    public function testChannelDataBeforeRequestReply()
+    {
+        self::requireInternals('Net_SSH2');
+
+        // the NET_SSH2_MSG_* constants are defined by the constructor
+        new Net_SSH2('localhost');
+
+        $confirmation = pack('CN4', NET_SSH2_MSG_CHANNEL_OPEN_CONFIRMATION, NET_SSH2_CHANNEL_EXEC, 0, 0x7FFFFFFF, 0x4000);
+        $success = pack('CN', NET_SSH2_MSG_CHANNEL_SUCCESS, NET_SSH2_CHANNEL_EXEC);
+        $eof = pack('CN', NET_SSH2_MSG_CHANNEL_EOF, NET_SSH2_CHANNEL_EXEC);
+        $close = pack('CN', NET_SSH2_MSG_CHANNEL_CLOSE, NET_SSH2_CHANNEL_EXEC);
+        // for a channel that was never opened, which makes phpseclib raise a user error
+        $unopened = pack('CN', NET_SSH2_MSG_CHANNEL_EOF, NET_SSH2_CHANNEL_SHELL);
+        $data = array();
+        foreach (array('a', 'b', 'c') as $output) {
+            $data[] = pack('CN2a*', NET_SSH2_MSG_CHANNEL_DATA, NET_SSH2_CHANNEL_EXEC, strlen($output), $output);
+        }
+
+        // output that the server sends before it replies to the exec request is returned ahead of what it sends after.
+        // packets in the buffer are processed the same way that packets read from the socket are
+        list($ssh, $server) = $this->createLoggedInSSH();
+        $ssh->kex_buffer = array($confirmation, $data[0], $data[1], $success, $data[2], $eof, $close);
+        $this->assertSame('abc', $ssh->exec('id'));
+
+        // the server can send as much as it likes before its reply. if every packet added to the call stack it'd be
+        // over 1000 calls deep by the time that the user error is raised
+        $ssh->kex_buffer = array_merge(array($confirmation), array_fill(0, 1000, $data[0]), array($unopened));
+        $depth = 0;
+        set_error_handler(function () use (&$depth) {
+            $depth = max($depth, count(debug_backtrace()));
+            return true;
+        });
+        $result = $ssh->exec('id');
+        restore_error_handler();
+
+        $this->assertFalse($result);
+        $this->assertFalse($ssh->isConnected());
+        $this->assertLessThan(1000, $depth);
+    }
+
+    public function testPacketsForClosingChannelDontGrowCallStack()
+    {
+        self::requireInternals('Net_SSH2');
+
+        // the NET_SSH2_MSG_* constants are defined by the constructor
+        new Net_SSH2('localhost');
+
+        $confirmation = pack('CN4', NET_SSH2_MSG_CHANNEL_OPEN_CONFIRMATION, NET_SSH2_CHANNEL_EXEC, 0, 0x7FFFFFFF, 0x4000);
+        $success = pack('CN', NET_SSH2_MSG_CHANNEL_SUCCESS, NET_SSH2_CHANNEL_EXEC);
+        $data = pack('CN2a*', NET_SSH2_MSG_CHANNEL_DATA, NET_SSH2_CHANNEL_EXEC, 1, 'a');
+        // for a channel that was never opened, which makes phpseclib raise a user error
+        $unopened = pack('CN', NET_SSH2_MSG_CHANNEL_EOF, NET_SSH2_CHANNEL_SHELL);
+
+        // the callback stops exec() at the first packet, so phpseclib closes the channel and waits for the server to do
+        // the same, discarding what the server sends for the channel until then. if every packet added to the call
+        // stack it'd be over 1000 calls deep by the time that the user error is raised
+        list($ssh, $server) = $this->createLoggedInSSH();
+        $ssh->kex_buffer = array_merge(array($confirmation, $success), array_fill(0, 1001, $data), array($unopened));
+        $depth = 0;
+        set_error_handler(function () use (&$depth) {
+            $depth = max($depth, count(debug_backtrace()));
+            return true;
+        });
+        $result = $ssh->exec('id', function () {
+            return true;
+        });
+        restore_error_handler();
+
+        $this->assertTrue($result);
+        $this->assertFalse($ssh->isConnected());
+        $this->assertLessThan(1000, $depth);
+    }
+
+    /**
+     * @return array a Net_SSH2 object as it is after login(), and the server's end of its connection
+     */
+    private function createLoggedInSSH()
+    {
+        $ssh = new Net_SSH2('localhost');
+        $ssh->bitmap = NET_SSH2_MASK_CONNECTED | NET_SSH2_MASK_LOGIN;
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        list($ssh->fsock, $server) = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+
+        return array($ssh, $server);
     }
 
     public function testDecompressedPacketSize()
@@ -272,6 +445,51 @@ class Unit_Net_SSH2UnitTest extends PhpseclibTestCase
 
             $this->assertSame(array($error), $this->failedKeyExchangeErrors($ssh));
             $this->assertSame(array(), $ssh->kex_buffer);
+        }
+    }
+
+    public function testHostKeySignatureWithAnAlgorithmThatWasNotOffered()
+    {
+        // the NET_SSH2_MSG_* constants are defined by the constructor
+        new Net_SSH2('localhost');
+
+        $kexinit = pack('Ca*', NET_SSH2_MSG_KEXINIT, str_repeat("\0", 16));
+        $lists = array('diffie-hellman-group14-sha1', 'rsa-sha2-256', 'aes128-ctr', 'aes128-ctr', 'hmac-sha2-256', 'hmac-sha2-256', 'none', 'none', '', '');
+        foreach ($lists as $list) {
+            $kexinit.= pack('Na*', strlen($list), $list);
+        }
+        $kexinit.= "\0\0\0\0\0";
+
+        $hostkey = pack('Na*', strlen('ssh-rsa'), 'ssh-rsa');
+        $signature = pack('Na*Na*', strlen('ssh-rsa'), 'ssh-rsa', 0, '');
+        $reply = pack('CNa*Na*Na*', NET_SSH2_MSG_KEXDH_REPLY, strlen($hostkey), $hostkey, 1, "\2", strlen($signature), $signature);
+
+        $tests = array(
+            array(array('rsa-sha2-256'), false),
+            // some servers sign with ssh-rsa even though rsa-sha2-256 was agreed on
+            array(array('rsa-sha2-256', 'ssh-rsa'), true),
+            array(null, true)
+        );
+
+        foreach ($tests as $test) {
+            list($preferred, $valid) = $test;
+            $ssh = new Net_SSH2('localhost');
+            if (isset($preferred)) {
+                $ssh->setPreferredAlgorithms(array('hostkey' => $preferred));
+            }
+            $ssh->bitmap = NET_SSH2_MASK_CONNECTED;
+            $domain = strtoupper(substr(PHP_OS, 0, 3)) == 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+            list($ssh->fsock, $server) = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+            // the second KEXINIT arrives instead of NEWKEYS, so a valid reply doesn't leave the client waiting for a timeout
+            foreach (array($kexinit, $reply, $kexinit) as $payload) {
+                $padding = 8 - ((strlen($payload) + 5) % 8);
+                $padding+= $padding < 4 ? 8 : 0;
+                fwrite($server, pack('NCa*', strlen($payload) + $padding + 1, $padding, $payload) . str_repeat("\0", $padding));
+            }
+            $ssh->curTimeout = 1;
+
+            $errors = $this->failedKeyExchangeErrors($ssh);
+            $this->assertSame(array($valid ? 'Expected SSH_MSG_NEWKEYS' : 'Server Host Key Algorithm Mismatch'), $errors);
         }
     }
 

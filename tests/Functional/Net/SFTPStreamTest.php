@@ -49,6 +49,19 @@ class Functional_Net_SFTPStreamTest extends Functional_Net_SFTPTestCase
         $this->assertSame(str_repeat('a', 8192) . '0', file_get_contents($this->buildUrl('zero-tail.txt'), false, $context));
     }
 
+    public function testPutEmptyStream()
+    {
+        $context = stream_context_create(array(
+            'sftp' => array('session' => $this->sftp),
+        ));
+        $this->sftp->put('empty.txt', '');
+        $fp = fopen($this->buildUrl('empty.txt'), 'rb', false, $context);
+        $this->assertTrue(is_resource($fp));
+        $this->assertTrue($this->sftp->put('empty-copy.txt', $fp));
+        fclose($fp);
+        $this->assertSame(0, $this->sftp->size('empty-copy.txt'));
+    }
+
     public function testSessionFromGlobalVariable()
     {
         $this->sftp->put('global.txt', 'zzzz');

@@ -1557,6 +1557,29 @@ class Crypt_RSA
                                 $parallelism = trim(preg_replace('#Argon2-Parallelism: (\d+)#', '$1', $key[$offset++]));
                                 $salt = pack('H*', trim(preg_replace('#Argon2-Salt: ([0-9a-f]+)#', '$1', $key[$offset++])));
 
+                                // libsodium aims to be secure by default. avoiding resource exhaustion isn't one of its aims:
+                                // the parameters that control how much memory and time Argon2 uses have to be set explicitly
+                                // and libsodium accepts whatever's asked for, so long as it's valid. with PuTTY keys, however,
+                                // those parameters are read from the key, so whoever made the key decides how much work
+                                // loading it takes. libsodium also allocates the memory outside of PHP's memory_limit.
+                                //
+                                // PuTTY defaults to 8MiB of memory and however many passes it can do in 100ms. 256MiB is
+                                // libsodium's own "moderate" memory limit and limiting memory (in KiB) * passes to 16GiB
+                                // allows up to 2048 passes at 8MiB.
+                                //
+                                // the lower limits are libsodium's own: at least 8KiB of memory and at least one pass (three
+                                // for Argon2i). libsodium would reject them anyway but only with "internal error".
+                                if (!preg_match('#^\d{1,10}$#', $memory) || !preg_match('#^\d{1,10}$#', $passes)) {
+                                    return false;
+                                }
+                                $minPasses = $flavour == SODIUM_CRYPTO_PWHASH_ALG_ARGON2I13 ? 3 : 1;
+                                if ($memory < 8 || $passes < $minPasses) {
+                                    return false;
+                                }
+                                if ($memory > 262144 || $memory * $passes > 16777216) {
+                                    return false;
+                                }
+
                                 $length = 80; // keylen + ivlen + mac_keylen
                                 $temp = sodium_crypto_pwhash($length, $this->password, $salt, $passes, $memory << 10, $flavour);
 
@@ -2957,7 +2980,7 @@ class Crypt_RSA
         // if $m is larger than two million terrabytes and you're using sha1, PKCS#1 suggests a "Label too long" error
         // be output.
 
-        $emLen = ($emBits + 1) >> 3; // ie. ceil($emBits / 8)
+        $emLen = ($emBits + 7) >> 3; // ie. ceil($emBits / 8)
         $sLen = $this->sLen !== null ? $this->sLen : $this->hLen;
 
         $mHash = $this->hash->hash($m);
@@ -2973,7 +2996,7 @@ class Crypt_RSA
         $db = $ps . chr(1) . $salt;
         $dbMask = $this->_mgf1($h, $emLen - $this->hLen - 1);
         $maskedDB = $db ^ $dbMask;
-        $maskedDB[0] = ~chr(256 - (1 << ($emBits & 7))) & $maskedDB[0];
+        $maskedDB[0] = chr(0xFF >> (8 * $emLen - $emBits)) & $maskedDB[0];
         $em = $maskedDB . $h . chr(0xBC);
 
         return $em;
@@ -3009,13 +3032,13 @@ class Crypt_RSA
 
         $maskedDB = substr($em, 0, -$this->hLen - 1);
         $h = substr($em, -$this->hLen - 1, $this->hLen);
-        $temp = chr(256 - (1 << ($emBits & 7)));
+        $temp = ~chr(0xFF >> (8 * $emLen - $emBits));
         if ((~$maskedDB[0] & $temp) != $temp) {
             return false;
         }
         $dbMask = $this->_mgf1($h, $emLen - $this->hLen - 1);
         $db = $maskedDB ^ $dbMask;
-        $db[0] = ~chr(256 - (1 << ($emBits & 7))) & $db[0];
+        $db[0] = ~$temp & $db[0];
         $temp = $emLen - $this->hLen - $sLen - 2;
         if (substr($db, 0, $temp) != str_repeat(chr(0), $temp) || ord($db[$temp]) != 1) {
             return false;
@@ -3039,7 +3062,7 @@ class Crypt_RSA
     {
         // EMSA-PSS encoding
 
-        $em = $this->_emsa_pss_encode($m, 8 * $this->k - 1);
+        $em = $this->_emsa_pss_encode($m, strlen($this->modulus->toBits()) - 1);
 
         // RSA signature
 
@@ -3085,6 +3108,13 @@ class Crypt_RSA
         if ($em === false) {
             user_error('Invalid signature');
             return false;
+        }
+        // EM is one byte shorter than the modulus when $modBits - 1 is a multiple of 8
+        if (($modBits & 7) == 1) {
+            if ($em[0] != chr(0)) {
+                return false;
+            }
+            $em = substr($em, 1);
         }
 
         // EMSA-PSS verification

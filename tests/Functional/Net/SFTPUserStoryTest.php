@@ -730,8 +730,9 @@ class Functional_Net_SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     public function testExecNlist($sftp)
     {
         $sftp->enablePTY();
-        $sftp->exec('ping google.com -c 5');
-        sleep(5);
+        $sftp->exec('ping -c 1 127.0.0.1');
+        // the server has sent all of the exec channel's packets by then, so nlist() has to read past them
+        sleep(1);
         $sftp->nlist();
 
         $this->assertTrue(true);
