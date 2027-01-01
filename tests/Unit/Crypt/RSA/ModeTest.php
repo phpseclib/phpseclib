@@ -179,6 +179,18 @@ p0GbMJDyR4e9T04ZZwIDAQAB
         $this->assertFalse($publickey->verify('zzzy', $signature));
     }
 
+    public function testOAEPWithHashOpenSSLDoesNotSupport()
+    {
+        // OpenSSL 3.0+ doesn't support MD2, so phpseclib should use PHP instead
+        $privatekey = RSA::createKey(1024)
+            ->withHash('md2')
+            ->withMGFHash('md2')
+            ->withPadding(RSA::ENCRYPTION_OAEP);
+        $publickey = $privatekey->getPublicKey();
+
+        $this->assertSame('zzzz', $privatekey->decrypt($publickey->encrypt('zzzz')));
+    }
+
     public function testPSSSignWithForcedOpenSSLEngineFailsOnSmallKey()
     {
         if (!defined('OPENSSL_PKCS1_PSS_PADDING')) {
