@@ -651,7 +651,7 @@ class EncryptedData extends Structure
         for ($j = 0; $j <= 5; $j++) {
             for ($i = 0; $i < $n; $i++) {
                 $b = $aes->encrypt($a . $r[$i]);
-                $t = pack('J', $n * $j + $i + 1);
+                $t = pack('N2', 0, $n * $j + $i + 1);
                 $a = substr($b, 0, 8) ^ $t;
                 $r[$i] = substr($b, 8);
             }

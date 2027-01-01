@@ -414,12 +414,13 @@ class Blowfish extends BlockCipher
 
     protected static function initialize_static_variables(): void
     {
+        // this sets the property that safe_intval() reads
+        parent::initialize_static_variables();
+
         if (is_float(self::$sbox[0x200])) {
             self::$sbox = array_map(self::safe_intval(...), self::$sbox);
             self::$parray = array_map(self::safe_intval(...), self::$parray);
         }
-
-        parent::initialize_static_variables();
     }
 
     /**
