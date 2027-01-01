@@ -30,7 +30,7 @@ use function trait_exists;
  * AsymmetricKey only loads the formats that it lists. These tests make sure that those lists match the Formats
  * directories
  */
-class AsymmetricKeyFormatsTest extends PhpseclibTestCase
+final class AsymmetricKeyFormatsTest extends PhpseclibTestCase
 {
     /**
      * Returns the classes in a Formats directory, skipping traits like EC\Formats\Keys\Common

@@ -241,6 +241,13 @@ abstract class ASN1
     private static bool $allOIDsLoaded = false;
 
     /**
+     * The classes in ASN1\OIDs
+     *
+     * Only these are loaded by loadAllOIDs(), so other PHP files in that directory are ignored
+     */
+    private const OID_CLASSES = ['CMS', 'Curves', 'EC', 'Hashes', 'PFX', 'PKCS8', 'X509'];
+
+    /**
      * Current Location of most recent ASN.1 encode process
      *
      * Useful for debug purposes
@@ -1609,7 +1616,7 @@ abstract class ASN1
             self::$oids = array_flip(self::$reverseOIDs);
             return;
         }
-        $class = 'phpseclib4\File\ASN1\OIDs\\' . $oids;
+        $class = self::class . '\OIDs\\' . $oids;
         if (!class_exists($class)) {
             return;
         }
@@ -1622,16 +1629,10 @@ abstract class ASN1
         if (self::$allOIDsLoaded) {
             return;
         }
-        foreach (new \DirectoryIterator(__DIR__ . '/ASN1/OIDs/') as $file) {
-            if ($file->getExtension() !== 'php') {
-                continue;
-            }
-            $name = $file->getBasename('.php');
-            if ($name[0] === '.') {
-                continue;
-            }
+        foreach (self::OID_CLASSES as $name) {
             self::loadOIDs($name);
         }
+        self::$allOIDsLoaded = true;
     }
 
     /**
