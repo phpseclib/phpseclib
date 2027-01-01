@@ -5,6 +5,7 @@ phpseclib ongoing development is made possible by contributions by users like yo
 ## Backers
 
 - [HeroDevs](https://www.herodevs.com/sustainability-fund)
+- Tidelift
 - Allan Simon
 - [ChargeOver](https://chargeover.com/)
 - Raghu Veer Dendukuri
