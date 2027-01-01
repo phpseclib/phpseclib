@@ -3297,4 +3297,38 @@ cKVMm1WnOQd4aQgCvzv2r7/gsdX++496vRpBMTfwa1qLBjG6
         $x509 = X509::load($x509->toString(['binary' => true]));
         $this->assertSame($extnValue->value, $x509['tbsCertificate']['extensions'][9]['extnValue']->value);
     }
+
+    public function testElementExtnValueCanBeEncodedMoreThanOnce(): void
+    {
+        // one that phpseclib has no mapping for and one that it maps to ANY
+        foreach (['1.3.6.1.4.1.99999.1', '1.3.6.1.4.1.311.21.1'] as $oid) {
+            $key = EC::createKey('Ed25519');
+            $cert = new X509($key->getPublicKey());
+            $cert->setDN('CN=Root');
+            $cert->setExtension($oid, new Element("\x02\x01\x05"));
+            $a = "$cert";
+            $this->assertSame($a, "$cert");
+
+            $key->sign($cert);
+            $cert = X509::load("$cert");
+            $extnValue = $cert->getExtension($oid)['extnValue'];
+            $this->assertSame("\x02\x01\x05", $extnValue instanceof Element ? $extnValue->value : $extnValue->getEncoded());
+        }
+    }
+
+    public function testOctetStringExtnValueOfUnmappedExtension(): void
+    {
+        $key = EC::createKey('Ed25519');
+        $cert = new X509($key->getPublicKey());
+        $cert->setDN('CN=Root');
+        $cert->setExtension('1.3.6.1.4.1.99999.1', new OctetString("\x02\x01\x05"), true);
+        $key->sign($cert);
+        $cert = X509::load("$cert");
+
+        $ext = $cert->getExtension('1.3.6.1.4.1.99999.1');
+        $this->assertNotNull($ext);
+        $this->assertInstanceOf(Element::class, $ext['extnValue']);
+        $this->assertSame("\x02\x01\x05", $ext['extnValue']->value);
+        $this->assertTrue($ext['critical']);
+    }
 }
