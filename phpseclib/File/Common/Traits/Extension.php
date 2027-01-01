@@ -419,7 +419,7 @@ trait Extension
         $unhandled = [];
         foreach ($extensions as $ext) {
             $critical = $ext['critical'] ?? false;
-            if (!($critical instanceof Boolean ? $critical->value : $critical === true)) {
+            if (!($critical instanceof Boolean ? $critical->value : $critical)) {
                 continue;
             }
             $name = (string) $ext['extnId'];
@@ -434,7 +434,7 @@ trait Extension
     }
 
     /**
-     * Tests whether or not an extension is present more than once
+     * Returns the name of an extension that's present more than once, or null if there isn't one
      *
      * "A certificate MUST NOT include more than one instance of a particular extension."
      *
@@ -444,17 +444,18 @@ trait Extension
      *
      * @param iterable<mixed> $extensions
      */
-    private static function hasDuplicateExtensions(iterable $extensions): bool
+    private static function getDuplicateExtension(iterable $extensions): ?string
     {
         $seen = [];
         foreach ($extensions as $ext) {
-            $oid = ASN1::getOIDFromName((string) $ext['extnId']);
+            $name = (string) $ext['extnId'];
+            $oid = ASN1::getOIDFromName($name);
             if (isset($seen[$oid])) {
-                return true;
+                return $name;
             }
             $seen[$oid] = true;
         }
-        return false;
+        return null;
     }
 
     private static function extensionMatch(string $search, OID|string $candidate): bool

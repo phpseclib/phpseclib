@@ -14,6 +14,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Crypt\EC;
 use phpseclib4\Crypt\RSA;
 use phpseclib4\Exception\InvalidArgumentException;
+use phpseclib4\File\Common\ValidationErrorReason;
 use phpseclib4\File\CRL;
 use phpseclib4\File\X509;
 use phpseclib4\File\ASN1\Element;
@@ -269,13 +270,19 @@ xbyT0osik+w=
                 return CRL::load("$crl");
             };
 
-            $this->assertTrue($crl(null, null)->validateSignature());
+            $valid = $crl(null, null);
+            $this->assertTrue($valid->validateSignature());
+            $this->assertNull($valid->getValidationError());
             $this->assertTrue($crl('id-ce-cRLNumber', new BigInteger(1))->validateSignature());
 
             // a CRL that's limited to some revocation reasons
             $limited = $crl('id-ce-issuingDistributionPoint', ['onlySomeReasons' => ['keyCompromise']]);
             $this->assertSame(['id-ce-issuingDistributionPoint'], $limited->getUnhandledCriticalExtensions());
             $this->assertFalse($limited->validateSignature());
+            $error = $limited->getValidationError();
+            $this->assertNotNull($error);
+            $this->assertSame(ValidationErrorReason::UnhandledCriticalExtension, $error->reason);
+            $this->assertSame('Unhandled critical extension: id-ce-issuingDistributionPoint', $error->getMessage());
             CRL::addHandledCriticalExtension('id-ce-issuingDistributionPoint');
             $this->assertTrue($limited->validateSignature());
             CRL::removeHandledCriticalExtension('id-ce-issuingDistributionPoint');
@@ -284,6 +291,22 @@ xbyT0osik+w=
             $indirect = $crl('id-ce-certificateIssuer', [['dNSName' => 'example.com']], true);
             $this->assertSame(['id-ce-certificateIssuer'], $indirect->getUnhandledCriticalExtensions());
             $this->assertFalse($indirect->validateSignature());
+            $error = $indirect->getValidationError();
+            $this->assertNotNull($error);
+            $this->assertSame(ValidationErrorReason::UnhandledCriticalExtension, $error->reason);
+            $this->assertSame('Unhandled critical extension: id-ce-certificateIssuer (in revokedCertificates entry 0)', $error->getMessage());
+
+            // signed by a different key than the CA's
+            $forged = new CRL();
+            $forged->setDN($ca->getDN());
+            EC::createKey('Ed25519')->sign($forged);
+            $forged = CRL::load("$forged");
+            $this->assertFalse($forged->validateSignature());
+            $this->assertSame(ValidationErrorReason::InvalidSignature, $forged->getValidationError()?->reason);
+
+            X509::clearCAStore();
+            $this->assertFalse($valid->validateSignature());
+            $this->assertSame(ValidationErrorReason::IssuerNotFound, $valid->getValidationError()?->reason);
         } finally {
             CRL::removeHandledCriticalExtension('id-ce-issuingDistributionPoint');
             X509::clearCAStore();
@@ -305,7 +328,12 @@ xbyT0osik+w=
             $crl->setExtension('id-ce-cRLNumber', new BigInteger(1));
             $crl['tbsCertList']['crlExtensions'][] = ['extnId' => 'id-ce-cRLNumber', 'critical' => false, 'extnValue' => new BigInteger(2)];
             $caKey->sign($crl);
-            $this->assertFalse(CRL::load("$crl")->validateSignature());
+            $crl = CRL::load("$crl");
+            $this->assertFalse($crl->validateSignature());
+            $error = $crl->getValidationError();
+            $this->assertNotNull($error);
+            $this->assertSame(ValidationErrorReason::DuplicateExtension, $error->reason);
+            $this->assertSame('Duplicate extension: id-ce-cRLNumber', $error->getMessage());
         } finally {
             X509::clearCAStore();
         }

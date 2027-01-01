@@ -30,6 +30,7 @@ use phpseclib4\File\ASN1\Types\OctetString;
 use phpseclib4\File\ASN1\Types\PrintableString;
 use phpseclib4\File\ASN1\Types\UTF8String;
 use phpseclib4\File\CMS;
+use phpseclib4\File\Common\ValidationErrorReason;
 use phpseclib4\File\CRL;
 use phpseclib4\File\X509;
 use phpseclib4\Math\BigInteger;
@@ -893,9 +894,11 @@ lA0hIrEDiB6ihpC3f2lHgwEaRLh9D6whampzKI8LcPkZFXgjecw7iA==
 
         X509::setRecurLimit(0);
         $this->assertFalse($x509->validateSignature());
+        $this->assertValidationError($x509, ValidationErrorReason::RecursionLimitReached);
 
         X509::setRecurLimit(5);
         $this->assertTrue($x509->validateSignature());
+        $this->assertNull($x509->getValidationError());
     }
 
     // the cert at a leaf's AIA URL can be a CA the store trusts without being the leaf's issuer. it
@@ -937,6 +940,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         });
 
         $this->assertFalse($x509->validateSignature());
+        $this->assertValidationError($x509, ValidationErrorReason::IssuerNotFound, 0, "isn't the issuer");
         $this->assertCount(1, $this->urlFetches);
         // the root was already in the CA store so it isn't added again
         self::requireInternals(X509::class);
@@ -992,10 +996,15 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         $this->assertTrue($cert->validateSignature());
         $this->assertFalse($cert->validateURL('https://example.com'));
 
-        foreach (['id-ce-cRLDistributionPoints', 'id-ce-authorityKeyIdentifier'] as $name) {
+        $reasons = [
+            'id-ce-cRLDistributionPoints' => ValidationErrorReason::RevocationStatusUnknown,
+            'id-ce-authorityKeyIdentifier' => ValidationErrorReason::IssuerNotFound,
+        ];
+        foreach ($reasons as $name => $reason) {
             $cert->setExtension($name, $undecodable);
             $caKey->sign($cert);
             $this->assertFalse($cert->validateSignature());
+            $this->assertValidationError($cert, $reason);
             $cert->removeExtension($name);
         }
 
@@ -1012,6 +1021,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         $cert->setExtension('id-pe-authorityInfoAccess', $undecodable);
         $caKey->sign($cert);
         $this->assertFalse($cert->validateSignature());
+        $this->assertValidationError($cert, ValidationErrorReason::IssuerNotFound, 0, 'id-pe-authorityInfoAccess');
 
         $ca->setExtension('id-ce-subjectKeyIdentifier', $undecodable);
         $caKey->sign($ca);
@@ -1146,6 +1156,8 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
 
         X509::setTargetValidationDate('now');
         $this->assertFalse($new->validateSignature());
+        // the issuer that was downloaded earlier has expired and the server is gone so it can't be downloaded again
+        $this->assertValidationError($new, ValidationErrorReason::Expired, 1);
     }
 
     public function testCanonicalDNLeavesCertUnchanged(): void
@@ -1193,6 +1205,9 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         $this->assertTrue($validate('svc.allowed.example'));
         $this->assertTrue($validate('SVC.Allowed.Example'));
         $this->assertFalse($validate('svc.forbidden.example'));
+        $leaf = $this->createLeaf($caKey, 'O=Tenant A, CN=Tenant CA', 'O=Tenant A, CN=svc', [['dNSName' => 'svc.forbidden.example']]);
+        $this->assertFalse($leaf->validateSignature());
+        $this->assertValidationError($leaf, ValidationErrorReason::NameConstraintViolation, 0, 'dNSName svc.forbidden.example');
         $this->assertFalse($validate('notallowed.example'));
         $this->assertFalse($validate('admin.allowed.example'));
         $this->assertFalse($validate('x.admin.allowed.example'));
@@ -1366,6 +1381,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         $this->assertTrue($leaf->validateSignature());
         X509::checkNameConstraints();
         $this->assertFalse($leaf->validateSignature());
+        $this->assertValidationError($leaf, ValidationErrorReason::UndecodableExtension, 1, 'id-ce-nameConstraints');
     }
 
     public function testNameConstraintsCanBeIgnored(): void
@@ -1478,6 +1494,7 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         $cert = $leaf('1.3.6.1.4.1.99999.1', $unknown, true);
         $this->assertSame(['1.3.6.1.4.1.99999.1'], $cert->getUnhandledCriticalExtensions());
         $this->assertFalse($cert->validateSignature());
+        $this->assertValidationError($cert, ValidationErrorReason::UnhandledCriticalExtension, 0, '1.3.6.1.4.1.99999.1');
 
         // the application says it checks the extension itself
         X509::addHandledCriticalExtension('1.3.6.1.4.1.99999.1');
@@ -1519,7 +1536,9 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
 
         $this->assertTrue($leaf(false)->validateSignature());
         // getExtension() only returns the first one, so the second one would go unchecked
-        $this->assertFalse($leaf(true)->validateSignature());
+        $cert = $leaf(true);
+        $this->assertFalse($cert->validateSignature());
+        $this->assertValidationError($cert, ValidationErrorReason::DuplicateExtension, 0, 'id-ce-subjectAltName');
     }
 
     public function testCriticalExtensionsOfIntermediates(): void
@@ -1546,6 +1565,136 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         // a downloaded issuer is kept, but it's validated again each time it's used
         X509::removeHandledCriticalExtension('1.3.6.1.4.1.99999.1');
         $this->assertFalse($leaf->validateSignature());
+        $this->assertValidationError($leaf, ValidationErrorReason::UnhandledCriticalExtension, 1, '1.3.6.1.4.1.99999.1');
+    }
+
+    public function testValidationErrors(): void
+    {
+        [$rootKey, $root] = $this->createNameConstraintsCA(null, 'CN=Root');
+
+        $leaf = $this->createLeaf($rootKey, 'CN=Root', 'CN=www.example.com');
+        $this->assertNull($leaf->getValidationError());
+        $this->assertFalse($leaf->validateSignature());
+        $error = $leaf->getValidationError();
+        $this->assertNotNull($error);
+        $this->assertSame(ValidationErrorReason::IssuerNotFound, $error->reason);
+        $this->assertSame(0, $error->depth);
+        $this->assertSame('Unable to find the issuer', $error->getMessage());
+
+        X509::addCA($root);
+        $this->assertTrue($leaf->validateSignature());
+        $this->assertNull($leaf->getValidationError());
+
+        // signed by a different key than the CA's
+        $forged = $this->createLeaf(EC::createKey('Ed25519'), 'CN=Root', 'CN=www.example.com');
+        $this->assertFalse($forged->validateSignature());
+        $this->assertValidationError($forged, ValidationErrorReason::InvalidSignature);
+
+        $dated = static function (string $start, string $end) use ($rootKey): X509 {
+            $leaf = new X509(EC::createKey('Ed25519')->getPublicKey());
+            $leaf->setSubjectDN('CN=www.example.com');
+            $leaf->setIssuerDN('CN=Root');
+            $leaf->setStartDate($start);
+            $leaf->setEndDate($end);
+            $rootKey->sign($leaf);
+            return X509::load("$leaf");
+        };
+        X509::setTargetValidationDate('2026-06-01');
+        $cert = $dated('2027-01-01 00:00:00', '2028-01-01 00:00:00');
+        $this->assertFalse($cert->validateSignature());
+        $this->assertValidationError($cert, ValidationErrorReason::NotYetValid);
+        $cert = $dated('2024-01-01 00:00:00', '2025-01-01 00:00:00');
+        $this->assertFalse($cert->validateSignature());
+        $this->assertValidationError($cert, ValidationErrorReason::Expired);
+        X509::setTargetValidationDate('now');
+    }
+
+    public function testValidationErrorOfSelfSignedCert(): void
+    {
+        $key = EC::createKey('Ed25519');
+        $cert = new X509($key->getPublicKey());
+        $cert->setDN('CN=www.example.com');
+        $key->sign($cert);
+        $cert = X509::load("$cert");
+
+        $this->assertFalse($cert->validateSignature());
+        $this->assertValidationError($cert, ValidationErrorReason::SelfSigned);
+        $this->assertTrue($cert->validateSignature(false));
+        $this->assertNull($cert->getValidationError());
+
+        // the root at the end of a chain of downloaded issuers isn't trusted either
+        $root = new X509($key->getPublicKey());
+        $root->setDN('CN=Root');
+        $root->makeCA();
+        $key->sign($root);
+        X509::setURLFetchCallback(static fn (): bool => true);
+        $url = $this->startURLFetchServer('body', $root->toString(['binary' => true]));
+        $leaf = $this->createLeaf($key, 'CN=Root', 'CN=www.example.com', null, $url);
+        $this->assertFalse($leaf->validateSignature());
+        $this->assertValidationError($leaf, ValidationErrorReason::SelfSigned, 1);
+    }
+
+    public function testValidationErrorOfPathLength(): void
+    {
+        $rootKey = EC::createKey('Ed25519');
+        $root = new X509($rootKey->getPublicKey());
+        $root->setDN('CN=Root');
+        $root->makeCA();
+        $root->setExtension('id-ce-basicConstraints', ['cA' => true, 'pathLenConstraint' => 0], true);
+        $rootKey->sign($root);
+        X509::addCA("$root");
+
+        $intermediateKey = EC::createKey('Ed25519');
+        $intermediate = new X509($intermediateKey->getPublicKey());
+        $intermediate->setSubjectDN('CN=Intermediate');
+        $intermediate->setIssuerDN('CN=Root');
+        $intermediate->makeCA();
+        $intermediate->removeExtension('id-ce-authorityKeyIdentifier');
+        $rootKey->sign($intermediate);
+
+        // the root's path length constraint of 0 means it can't issue intermediates
+        $url = $this->startURLFetchServer('body', $intermediate->toString(['binary' => true]));
+        X509::setURLFetchCallback(static fn (): bool => true);
+        $leaf = $this->createLeaf($intermediateKey, 'CN=Intermediate', 'CN=www.example.com', null, $url);
+        $this->assertFalse($leaf->validateSignature());
+        $this->assertValidationError($leaf, ValidationErrorReason::PathLengthExceeded, 2, '0');
+    }
+
+    public function testValidationErrorOfDownloadedIssuer(): void
+    {
+        [$rootKey, $root] = $this->createNameConstraintsCA(null, 'CN=Root');
+        X509::addCA($root);
+        X509::setURLFetchCallback(static fn (): bool => true);
+
+        // the intermediate isn't signed by the root
+        $intermediateKey = EC::createKey('Ed25519');
+        $intermediate = new X509($intermediateKey->getPublicKey());
+        $intermediate->setSubjectDN('CN=Intermediate');
+        $intermediate->setIssuerDN('CN=Root');
+        $intermediate->makeCA();
+        $intermediate->removeExtension('id-ce-authorityKeyIdentifier');
+        EC::createKey('Ed25519')->sign($intermediate);
+
+        $url = $this->startURLFetchServer('body', $intermediate->toString(['binary' => true]));
+        $leaf = $this->createLeaf($intermediateKey, 'CN=Intermediate', 'CN=www.example.com', null, $url);
+        $this->assertFalse($leaf->validateSignature());
+        $this->assertValidationError($leaf, ValidationErrorReason::InvalidSignature, 1);
+
+        // the server only answers one request
+        $leaf = $this->createLeaf($intermediateKey, 'CN=Intermediate', 'CN=www.example.com', null, $url);
+        $this->assertFalse($leaf->validateSignature());
+        $this->assertValidationError($leaf, ValidationErrorReason::IssuerNotFound, 0, "$url couldn't be downloaded");
+    }
+
+    private function assertValidationError(X509|CRL $subject, ValidationErrorReason $reason, int $depth = 0, ?string $detail = null): void
+    {
+        $error = $subject->getValidationError();
+        $this->assertNotNull($error);
+        $this->assertSame($reason, $error->reason, $error->getMessage());
+        $this->assertSame($depth, $error->depth, $error->getMessage());
+        if (isset($detail)) {
+            $this->assertStringContainsString($detail, $error->getMessage());
+        }
     }
 
     public function testURLFetchTimesOut(): void
@@ -1755,10 +1904,11 @@ ulvKGQSy068Bsn5fFNum21K5mvMSf3yinDtvmX3qUA12IxL/92ZzKbeVCq3Yi7Le
 IOkKcGQRCMha8X2e7GmlpdWC1ycenlbN0nbVeSv3JUMcafC4+Q==
 -----END CERTIFICATE-----');
 
-        $validateDate = new \ReflectionMethod($x509, 'validateDate');
+        $getValidityPeriodError = new \ReflectionMethod($x509, 'getValidityPeriodError');
 
-        $this->assertFalse($validateDate->invoke($x509, 'Nov 22, 2018'));
-        $this->assertTrue($validateDate->invoke($x509, 'Nov 22, 2012'));
+        $this->assertSame(ValidationErrorReason::Expired, $getValidityPeriodError->invoke($x509, 'Nov 22, 2018'));
+        $this->assertNull($getValidityPeriodError->invoke($x509, 'Nov 22, 2012'));
+        $this->assertSame(ValidationErrorReason::NotYetValid, $getValidityPeriodError->invoke($x509, 'Nov 22, 2010'));
     }
 
     public function testDSALoad(): void
@@ -2685,6 +2835,7 @@ JYhGgW6KsKViE0hzQB8dSAcNcfwQPSKzOd02crXdJ7uYvZZK9prN83Oe1iDaizeA
         $crl = CRL::load(file_get_contents(__DIR__ . '/crl.bin'));
         $x509->setSerialNumber($crl->getRevokedByIndex(0)['userCertificate']);
         $this->assertFalse($validateNonRevokedStatus->invoke($x509));
+        $this->assertValidationError($x509, ValidationErrorReason::Revoked, 0, 'http://crl.thawte.com/ThawteSGCCA.crl');
         $this->assertSame(['hits' => 1, 'misses' => 1], ['hits' => $cacheHits, 'misses' => $cacheMisses]);
     }
 

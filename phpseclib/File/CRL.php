@@ -26,7 +26,7 @@ use phpseclib4\Exception\{InvalidArgumentException, UnexpectedValueException, Un
 use phpseclib4\File\ASN1\{Constructed, Element, Maps};
 use phpseclib4\File\ASN1\Maps\CRLReason;
 use phpseclib4\File\ASN1\Types\{BaseType, BitString, Boolean, Choice, OctetString, OID};
-use phpseclib4\File\Common\{NonExpandableStructure, Signable};
+use phpseclib4\File\Common\{NonExpandableStructure, Signable, ValidationError, ValidationErrorReason};
 use phpseclib4\File\Common\Traits\{ASN1Signature, DN, Extension};
 use phpseclib4\Math\BigInteger;
 
@@ -35,6 +35,7 @@ use function array_keys;
 use function array_values;
 use function chunk_split;
 use function count;
+use function implode;
 use function date_default_timezone_get;
 use function is_bool;
 use function is_string;
@@ -92,6 +93,11 @@ class CRL extends NonExpandableStructure implements Signable
      * Binary key flag
      */
     private static bool $binary = false;
+
+    /**
+     * Why the last validateSignature() call returned false
+     */
+    private ?ValidationError $validationError = null;
 
     /**
      * The critical extensions that validateSignature() accepts
@@ -204,7 +210,7 @@ class CRL extends NonExpandableStructure implements Signable
 
     private static function isTrue(mixed $value): bool
     {
-        return $value instanceof Boolean ? $value->value : $value === true;
+        return $value instanceof Boolean ? $value->value : (bool) $value;
     }
 
     /**
@@ -1037,6 +1043,7 @@ class CRL extends NonExpandableStructure implements Signable
      */
     public function validateSignature(): bool
     {
+        $this->validationError = null;
         $CAs = X509::getCAs();
         foreach ($CAs as $ca) {
             if ($ca->isIssuerOf($this)) {
@@ -1045,7 +1052,7 @@ class CRL extends NonExpandableStructure implements Signable
             }
         }
         if (!isset($signingCert)) {
-            return false;
+            return $this->fail(ValidationErrorReason::IssuerNotFound);
         }
         $this->compile();
         // the signature is checked first so that the entries of a CRL that the CA didn't sign aren't decoded
@@ -1056,11 +1063,13 @@ class CRL extends NonExpandableStructure implements Signable
             $this->constructed['tbsCertList']->getEncoded()
         );
         if (!$signatureResult) {
-            return false;
+            return $this->fail(ValidationErrorReason::InvalidSignature);
         }
         foreach ($this->getExtensionLists() as $key => $extensions) {
-            if (self::hasDuplicateExtensions($extensions)) {
-                return false;
+            $where = $key === 'crl' ? '' : " (in revokedCertificates entry $key)";
+            $duplicate = self::getDuplicateExtension($extensions);
+            if (isset($duplicate)) {
+                return $this->fail(ValidationErrorReason::DuplicateExtension, $duplicate . $where);
             }
             $unhandled = self::getUnhandledCriticalExtensionsHelper(
                 $extensions,
@@ -1068,9 +1077,33 @@ class CRL extends NonExpandableStructure implements Signable
                 self::$handledCriticalExtensions
             );
             if (count($unhandled)) {
-                return false;
+                return $this->fail(ValidationErrorReason::UnhandledCriticalExtension, implode(', ', $unhandled) . $where);
             }
         }
         return true;
+    }
+
+    /**
+     * Returns why the last validateSignature() call returned false
+     *
+     * Returns null if it returned true, if it threw an exception (eg. because of an unsupported signature
+     * algorithm) or if it hasn't been called. The depth is always 0
+     *
+     * validateSignature() changes what this returns
+     *
+     * @phpstan-impure
+     */
+    public function getValidationError(): ?ValidationError
+    {
+        return $this->validationError;
+    }
+
+    /**
+     * Records why validation failed and returns false
+     */
+    private function fail(ValidationErrorReason $reason, ?string $detail = null): bool
+    {
+        $this->validationError = new ValidationError($reason, 0, $detail);
+        return false;
     }
 }
