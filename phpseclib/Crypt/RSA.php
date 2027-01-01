@@ -79,6 +79,7 @@ use function floor;
 use function function_exists;
 use function in_array;
 use function openssl_error_string;
+use function openssl_get_md_methods;
 use function openssl_pkey_export;
 use function openssl_pkey_new;
 use function pack;
@@ -880,8 +881,11 @@ abstract class RSA extends AsymmetricKey
         }
 
         if (self::$forcedEngine !== 'PHP') {
-            if (self::$forcedEngine === 'OpenSSL' && !function_exists($func)) {
-                throw new BadConfigurationException('Engine OpenSSL is forced but unavailable for RSA');
+            if (!function_exists($func)) {
+                if (self::$forcedEngine === 'OpenSSL') {
+                    throw new BadConfigurationException('Engine OpenSSL is forced but unavailable for RSA');
+                }
+                return null;
             }
             if ($this->{$paddingType} === self::SIGNATURE_PSS) {
                 $create = $func === 'openssl_sign';
@@ -967,6 +971,10 @@ abstract class RSA extends AsymmetricKey
                         "Engine OpenSSL is forced but can't be used because the Hash and MGF Hash do not match",
                     $this->hash->getHash() !== 'sha1' && PHP_VERSION_ID < 80500 =>
                         'Engine OpenSSL is forced but non-sha1 hashes are only supported on PHP 8.5.0+',
+                    // openssl_public_encrypt() and openssl_private_decrypt() emit a warning for hashes that OpenSSL
+                    // doesn't support, like MD2 in OpenSSL 3.0+
+                    !in_array($this->hash->getHash(), openssl_get_md_methods(), true) =>
+                        'Engine OpenSSL is forced but unsupported for RSA / ' . $this->hash->getHash(),
                     $this->label !== '' =>
                         "Engine OpenSSL is forced but can't be used because the label is not the empty string",
                     default => null
@@ -979,7 +987,7 @@ abstract class RSA extends AsymmetricKey
             } elseif ($paddingType === 'signaturePadding') {
                 switch (true) {
                     case $this->signaturePadding === self::SIGNATURE_PSS && defined('OPENSSL_PKCS1_PSS_PADDING'):
-                    case $this->signaturePadding !== self::SIGNATURE_PSS && function_exists($func):
+                    case $this->signaturePadding !== self::SIGNATURE_PSS:
                         $key = $this instanceof PrivateKey ?
                             $this->withPassword()->toString('PKCS8') :
                             $this->toString('PKCS8');
@@ -994,16 +1002,27 @@ abstract class RSA extends AsymmetricKey
                             return false;
                         }
                         $hash = $this->hash->getHash();
+                        // openssl_sign() and openssl_verify() emit a warning for hashes that OpenSSL doesn't support,
+                        // like MD2 in OpenSSL 3.0+
+                        if (!in_array($hash, openssl_get_md_methods(), true)) {
+                            if (self::$forcedEngine === 'OpenSSL') {
+                                throw new BadConfigurationException('Engine OpenSSL is forced but unsupported for RSA / ' . $this->hash->getHash());
+                            }
+                            break;
+                        }
 
                         $result = $this->signaturePadding === self::SIGNATURE_PSS ?
                             $func($message, $signature, $key, $hash, OPENSSL_PKCS1_PSS_PADDING) : // @phpstan-ignore arguments.count (PHPStan targets PHP 8.1; the PHP 8.5-only PSS constant gates the added padding argument.)
                             $func($message, $signature, $key, $hash);
 
                         if ($func === 'openssl_verify') {
-                            if ($result === -1 || $result === false) {
+                            if ($result !== -1 && $result !== false) {
+                                return (bool) $result;
+                            }
+                            if (self::$forcedEngine === 'OpenSSL') {
                                 throw new BadConfigurationException('Engine OpenSSL is forced but was unable to verify signature because of ' . openssl_error_string());
                             }
-                            return (bool) $result;
+                            break;
                         }
                         if ($result) {
                             return $signature;
@@ -1035,7 +1054,7 @@ abstract class RSA extends AsymmetricKey
                             $result = $func($message, $output, $key, $padding);
                             break;
                         default:
-                            $result = $func($message, $output, $key, OPENSSL_PKCS1_OAEP_PADDING, $hash); // @phpstan-ignore arguments.count (PHPStan targets PHP 8.1; this call is gated to PHP 8.5+, when digest_algo was added to public_encrypt/private_decrypt.)
+                            $result = $func($message, $output, $key, OPENSSL_PKCS1_OAEP_PADDING, $hash);
                     }
                     if ($result) {
                         return $output;
