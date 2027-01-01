@@ -190,8 +190,7 @@ p0GbMJDyR4e9T04ZZwIDAQAB
 
     public function testPSSVerifyWithHashOpenSSLDoesNotSupport(): void
     {
-        // OpenSSL 3.0+ doesn't support MD2, so openssl_verify() returns false instead of 0 or 1, and verification
-        // should fall back to PHP
+        // OpenSSL 3.0+ doesn't support MD2, so phpseclib should use PHP instead
         $privatekey = RSA::createKey(1024)
             ->withHash('md2')
             ->withMGFHash('md2')

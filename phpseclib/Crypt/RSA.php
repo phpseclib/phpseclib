@@ -997,8 +997,7 @@ abstract class RSA extends AsymmetricKey
                         if ($func === 'openssl_verify' && strlen($signature) !== $this->k) {
                             return false;
                         }
-                        // OpenSSL calls the SHA-512/t hashes sha512-224 and sha512-256
-                        $hash = str_replace('/', '-', $this->hash->getHash());
+                        $hash = $this->hash->getHash();
                         // openssl_sign() and openssl_verify() emit a warning for hashes that OpenSSL doesn't support,
                         // like MD2 in OpenSSL 3.0+
                         if (!in_array($hash, openssl_get_md_methods(), true)) {
