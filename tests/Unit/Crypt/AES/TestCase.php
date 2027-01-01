@@ -23,6 +23,7 @@ use phpseclib4\Tests\PhpseclibTestCase;
 use function array_filter;
 use function bin2hex;
 use function count;
+use function implode;
 use function pack;
 use function str_pad;
 use function str_repeat;
@@ -224,6 +225,7 @@ abstract class TestCase extends PhpseclibTestCase
             [3, 6, 7, 16], // partial block + full size block
             [16, 3, 6, 7],
             [8, 24], // a partial block, then the rest of that block and a full block in one call
+            [3, 0, 29], // an empty message with a partial block pending, then the rest of that block and a full one
             // a few others just for fun
             [32,32],
             [31,31],
@@ -766,6 +768,68 @@ abstract class TestCase extends PhpseclibTestCase
             $decryptor->setTag($tag);
             $this->assertSame($plaintext, $decryptor->decrypt($ciphertext));
         }
+    }
+
+    public function testPoly1305WithContinuousBuffer(): void
+    {
+        $plaintexts = ['first message', 'second message', 'third message'];
+        $aes = new AES('ctr');
+        $aes->setKey(str_repeat('k', 16));
+        $aes->setIV(str_repeat('i', 16));
+        $expected = $aes->encrypt(implode('', $plaintexts));
+
+        $key = str_repeat('p', 32);
+        $encryptor = $this->poly1305AES($key);
+        $encryptor->enableContinuousBuffer();
+        $decryptor = $this->poly1305AES($key);
+        $decryptor->enableContinuousBuffer();
+
+        $actual = '';
+        foreach ($plaintexts as $plaintext) {
+            $ciphertext = $encryptor->encrypt($plaintext);
+            $decryptor->setTag($encryptor->getTag());
+            $this->assertSame($plaintext, $decryptor->decrypt($ciphertext));
+            $actual .= $ciphertext;
+        }
+        $this->assertSame(bin2hex($expected), bin2hex($actual));
+    }
+
+    public function testCloneHasItsOwnState(): void
+    {
+        $aes = new AES('ctr');
+        $aes->setPreferredEngine($this->engine);
+        $aes->setKey(str_repeat('k', 16));
+        $aes->setIV(str_repeat('i', 16));
+        $this->_checkEngine($aes);
+        $expected = $aes->encrypt('first message, second message');
+
+        $aes->enableContinuousBuffer();
+        $first = $aes->encrypt('first message, ');
+        $clone = clone $aes;
+        $rekeyed = clone $aes;
+        $rekeyed->setKey(str_repeat('r', 16));
+        $rekeyed->encrypt('second message');
+
+        foreach ([$aes, $clone] as $cipher) {
+            $this->assertSame(bin2hex($expected), bin2hex($first . $cipher->encrypt('second message')));
+        }
+
+        $clone->setIV(str_repeat('i', 16));
+        $this->assertSame(bin2hex($expected), bin2hex($clone->encrypt('first message, second message')));
+    }
+
+    public function testCipherIsFreedWithoutTheGarbageCollector(): void
+    {
+        $aes = new AES('ctr');
+        $aes->setPreferredEngine($this->engine);
+        $aes->setKey(str_repeat('k', 16));
+        $aes->setIV(str_repeat('i', 16));
+        $this->_checkEngine($aes);
+        $aes->decrypt($aes->encrypt('plaintext'));
+
+        $reference = \WeakReference::create($aes);
+        unset($aes);
+        $this->assertNull($reference->get());
     }
 
     public function testGCMTruncatedTag(): void

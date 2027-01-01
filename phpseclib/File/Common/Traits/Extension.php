@@ -202,6 +202,9 @@ trait Extension
                 $map = ['type' => ASN1::TYPE_ANY];
             }
 
+            // the catch can't get this from $ext['extnValue'] since, by then, $ext['extnValue'] may be what couldn't
+            // be decoded. Constructed is decoded lazily so the exception can be thrown when it's read back
+            $raw = $ext['extnValue']->value;
             try {
                 if (isset($map)) {
                     $ext['extnValue'] = ASN1::map(ASN1::decodeBER((string) $ext['extnValue']), $map, $rules);
@@ -211,10 +214,10 @@ trait Extension
                         $ext['extnValue']->key = 'extnValue';
                     }
                 } else {
-                    $ext['extnValue'] = new Element($ext['extnValue']->value);
+                    $ext['extnValue'] = new Element($raw);
                 }
             } catch (\Exception) {
-                $ext['extnValue'] = new Element($ext['extnValue']->value);
+                $ext['extnValue'] = new Element($raw);
             }
         } finally {
             ASN1::enableCacheInvalidation();
@@ -234,12 +237,16 @@ trait Extension
             switch (true) {
                 case $extensions[$i] instanceof Element:
                 case $extensions[$i] instanceof Constructed && $extensions[$i]->hasEncoded():
+                // an Element that an earlier call put in the OCTET STRING. the forced cache sets it apart from an
+                // OctetString that's the extension's value, as the latter has a wrapping after it's been mapped out
+                case $extensions[$i]['extnValue'] instanceof OctetString && $extensions[$i]['extnValue']->isCacheForced() && !$extensions[$i]['extnValue']->hasWrapping():
                     continue 2;
                 // an Element is the DER encoding of the extension's value, the same as what mapInExtensionsHelper()
                 // gives for an extension that it can't decode, so it goes in the OCTET STRING that extnValue is
                 case $extensions[$i]['extnValue'] instanceof Element:
                     $value = &$extensions[$i]['extnValue'];
                     $value = new OctetString($value->value);
+                    $value->enableForcedCache();
                     continue 2;
             }
 
@@ -259,9 +266,11 @@ trait Extension
                corresponding to the extension type identified by extnID */
             $map = self::getMapping($id);
             // extnValue is an OCTET STRING with the DER encoding of the extension's value in it, so an OctetString
-            // for an extension whose value isn't an OCTET STRING is the extnValue itself. one whose value is an
-            // OCTET STRING (eg. id-ce-subjectKeyIdentifier) or ANY is that value, as it is when it's decoded
-            if ($value instanceof OctetString && is_array($map) && !in_array($map['type'], [ASN1::TYPE_OCTET_STRING, ASN1::TYPE_ANY], true)) {
+            // for an extension whose value isn't an OCTET STRING, or that there's no mapping for, is the extnValue
+            // itself. one whose value is an OCTET STRING (eg. id-ce-subjectKeyIdentifier) or ANY is that value, as it
+            // is when it's decoded
+            $isExtnValue = !isset($map) || is_array($map) && !in_array($map['type'], [ASN1::TYPE_OCTET_STRING, ASN1::TYPE_ANY], true);
+            if ($value instanceof OctetString && $isExtnValue) {
                 continue;
             }
 
@@ -419,7 +428,7 @@ trait Extension
         $unhandled = [];
         foreach ($extensions as $ext) {
             $critical = $ext['critical'] ?? false;
-            if (!($critical instanceof Boolean ? $critical->value : $critical === true)) {
+            if (!($critical instanceof Boolean ? $critical->value : $critical)) {
                 continue;
             }
             $name = (string) $ext['extnId'];
@@ -434,7 +443,7 @@ trait Extension
     }
 
     /**
-     * Tests whether or not an extension is present more than once
+     * Returns the name of an extension that's present more than once, or null if there isn't one
      *
      * "A certificate MUST NOT include more than one instance of a particular extension."
      *
@@ -444,17 +453,18 @@ trait Extension
      *
      * @param iterable<mixed> $extensions
      */
-    private static function hasDuplicateExtensions(iterable $extensions): bool
+    private static function getDuplicateExtension(iterable $extensions): ?string
     {
         $seen = [];
         foreach ($extensions as $ext) {
-            $oid = ASN1::getOIDFromName((string) $ext['extnId']);
+            $name = (string) $ext['extnId'];
+            $oid = ASN1::getOIDFromName($name);
             if (isset($seen[$oid])) {
-                return true;
+                return $name;
             }
             $seen[$oid] = true;
         }
-        return false;
+        return null;
     }
 
     private static function extensionMatch(string $search, OID|string $candidate): bool

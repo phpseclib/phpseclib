@@ -49,7 +49,7 @@ use phpseclib4\File\ASN1\Types\{
     OID,
     OctetString
 };
-use phpseclib4\File\Common\{NonExpandableStructure, Signable};
+use phpseclib4\File\Common\{NonExpandableStructure, Signable, ValidationError, ValidationErrorReason};
 use phpseclib4\File\Common\Traits\{ASN1Signature, DN, Extension};
 use phpseclib4\Math\BigInteger;
 
@@ -59,6 +59,7 @@ use function array_unique;
 use function array_unshift;
 use function array_values;
 use function base64_decode;
+use function bin2hex;
 use function base64_encode;
 use function chr;
 use function chunk_split;
@@ -74,6 +75,7 @@ use function function_exists;
 use function fwrite;
 use function gzencode;
 use function hrtime;
+use function implode;
 use function in_array;
 use function inet_ntop;
 use function inet_pton;
@@ -197,6 +199,11 @@ class X509 extends NonExpandableStructure implements Signable
 
     private int $caSeq;
     private bool $isCA = false;
+
+    /**
+     * Why the last validateSignature() call returned false
+     */
+    private ?ValidationError $validationError = null;
 
     /**
      * Recursion Limit
@@ -1005,13 +1012,27 @@ class X509 extends NonExpandableStructure implements Signable
         $oldBasicConstraints = self::$checkBasicConstraints;
         self::$checkKeyUsage = false;
         self::$checkBasicConstraints = false;
-        if (!$this->isIssuerOf($this)) {
+        // isIssuerOf() can throw, eg. on a malformed authority key identifier, and the checks mustn't stay off if it
+        // does
+        try {
+            $selfSigned = $this->isIssuerOf($this);
+        } finally {
             self::$checkBasicConstraints = $oldBasicConstraints;
             self::$checkKeyUsage = $oldKeyUsage;
+        }
+        if (!$selfSigned) {
             throw new BadMethodCallException('This method is only available for self signed certificates');
         }
-        self::$checkBasicConstraints = $oldBasicConstraints;
-        self::$checkKeyUsage = $oldKeyUsage;
+    }
+
+    private function isSelfSigned(): bool
+    {
+        try {
+            $this->testForSelfSigned();
+            return true;
+        } catch (BadMethodCallException) {
+            return false;
+        }
     }
 
     /**
@@ -1448,7 +1469,7 @@ class X509 extends NonExpandableStructure implements Signable
 
     /**
      * Setting $date to null for this function will mean that no date validation takes place.
-     * This is in contrast to what null means in the validateDate() function
+     * This is in contrast to what null means in the getValidityPeriodError() function
      */
     public static function setTargetValidationDate(\DateTimeInterface|string|null $date = null): void
     {
@@ -1608,9 +1629,11 @@ class X509 extends NonExpandableStructure implements Signable
     }
 
     /**
+     * Returns why the certificate isn't valid on a date, or null if it is
+     *
      * If $date isn't defined it is assumed to be the current date.
      */
-    private function validateDate(\DateTimeInterface|string|null $date = null): bool
+    private function getValidityPeriodError(\DateTimeInterface|string|null $date = null): ?ValidationErrorReason
     {
         if (!$date instanceof \DateTimeInterface) {
             $date = new \DateTimeImmutable($date ?? 'now', new \DateTimeZone(@date_default_timezone_get()));
@@ -1625,7 +1648,11 @@ class X509 extends NonExpandableStructure implements Signable
         $notBefore = new \DateTimeImmutable("$notBefore", new \DateTimeZone(@date_default_timezone_get()));
         $notAfter = new \DateTimeImmutable("$notAfter", new \DateTimeZone(@date_default_timezone_get()));
 
-        return $date >= $notBefore && $date <= $notAfter;
+        return match (true) {
+            $date < $notBefore => ValidationErrorReason::NotYetValid,
+            $date > $notAfter => ValidationErrorReason::Expired,
+            default => null,
+        };
     }
 
     /**
@@ -1651,6 +1678,30 @@ class X509 extends NonExpandableStructure implements Signable
     public function validateSignature(bool $caonly = true): bool
     {
         return $this->validateSignatureCountable($caonly, 0) && $this->testPathLen() && $this->testNameConstraints();
+    }
+
+    /**
+     * Returns why the last validateSignature() call returned false
+     *
+     * Returns null if it returned true, if it threw an exception (eg. because of an unsupported signature
+     * algorithm) or if it hasn't been called
+     *
+     * validateSignature() changes what this returns
+     *
+     * @phpstan-impure
+     */
+    public function getValidationError(): ?ValidationError
+    {
+        return $this->validationError;
+    }
+
+    /**
+     * Records why validation failed and returns false
+     */
+    private function fail(ValidationErrorReason $reason, int $depth, ?string $detail = null): bool
+    {
+        $this->validationError = new ValidationError($reason, $depth, $detail);
+        return false;
     }
 
     /**
@@ -1743,13 +1794,13 @@ class X509 extends NonExpandableStructure implements Signable
     }
 
     // returns true if the X509 is NOT revoked and false if it is
-    private function validateNonRevokedStatus(): bool
+    private function validateNonRevokedStatus(int $depth = 0): bool
     {
         $crl = $this->getExtension('id-ce-cRLDistributionPoints');
         if ($crl) {
             // the CRL can't be checked if the extension that says where it is can't be decoded
             if (!$crl['extnValue'] instanceof Constructed) {
-                return false;
+                return $this->fail(ValidationErrorReason::RevocationStatusUnknown, $depth, "id-ce-cRLDistributionPoints couldn't be decoded");
             }
             $key = '*/distributionPoint/fullName/*/uniformResourceIdentifier';
             try {
@@ -1757,7 +1808,7 @@ class X509 extends NonExpandableStructure implements Signable
                 // self::$inCRLFunction should return true if the serial number IS in the CRL. the certificate is passed
                 // too, eg. for CRL::covers()
                 if ((self::$inCRLFunction)($url, $this->constructed['tbsCertificate']['serialNumber'], $this)) {
-                    return false;
+                    return $this->fail(ValidationErrorReason::Revoked, $depth, $url);
                 }
             } catch (UnexpectedValueException) {
                 // there's not a URI for us to get the CRL from so we just won't check it
@@ -1773,15 +1824,21 @@ class X509 extends NonExpandableStructure implements Signable
      */
     private function validateSignatureCountable(bool $caonly, int $count): bool
     {
+        $this->validationError = null;
+
         if ($count === self::$recur_limit) {
-            return false;
+            return $this->fail(ValidationErrorReason::RecursionLimitReached, $count);
         }
 
-        if (count($this->getUnhandledCriticalExtensions())) {
-            return false;
+        $unhandled = $this->getUnhandledCriticalExtensions();
+        if (count($unhandled)) {
+            return $this->fail(ValidationErrorReason::UnhandledCriticalExtension, $count, implode(', ', $unhandled));
         }
-        if (isset($this->constructed['tbsCertificate']['extensions']) && self::hasDuplicateExtensions($this->constructed['tbsCertificate']['extensions'])) {
-            return false;
+        if (isset($this->constructed['tbsCertificate']['extensions'])) {
+            $duplicate = self::getDuplicateExtension($this->constructed['tbsCertificate']['extensions']);
+            if (isset($duplicate)) {
+                return $this->fail(ValidationErrorReason::DuplicateExtension, $count, $duplicate);
+            }
         }
 
         foreach (self::$CAs as $ca) {
@@ -1793,22 +1850,22 @@ class X509 extends NonExpandableStructure implements Signable
             }
         }
 
-        if (!isset($signingCert) && !$caonly) {
-            try {
-                $this->testForSelfSigned();
-                $signingCert = $this;
-            } catch (BadMethodCallException) {
-            }
+        if (!isset($signingCert) && !$caonly && $this->isSelfSigned()) {
+            $signingCert = $this;
         }
 
         if (!isset($signingCert)) {
             $signingCert = $this->testForIntermediate($count);
             if (!isset($signingCert)) {
+                // testForIntermediate() leaves a more specific error behind when it can
+                if (!isset($this->validationError)) {
+                    $this->fail($this->isSelfSigned() ? ValidationErrorReason::SelfSigned : ValidationErrorReason::IssuerNotFound, $count);
+                }
                 return false;
             }
         }
 
-        if (!$this->validateNonRevokedStatus()) {
+        if (!$this->validateNonRevokedStatus($count)) {
             return false;
         }
 
@@ -1818,14 +1875,22 @@ class X509 extends NonExpandableStructure implements Signable
             $this->constructed['signature'],
             $this->constructed['tbsCertificate']->getEncoded()
         );
-        $dateResult = isset(self::$targetValidationDate) ? $this->validateDate(self::$targetValidationDate) : true;
-        $result = $signatureResult && $dateResult;
-        if ($result) {
-            $this->issuer = $signingCert;
-            $this->issuer->caSeq ??= 0;
-            $this->caSeq = $this->issuer->caSeq + 1;
+        if (!$signatureResult) {
+            return $this->fail(ValidationErrorReason::InvalidSignature, $count);
         }
-        return $result;
+        if (isset(self::$targetValidationDate)) {
+            $dateError = $this->getValidityPeriodError(self::$targetValidationDate);
+            if (isset($dateError)) {
+                return $this->fail($dateError, $count);
+            }
+        }
+        $this->issuer = $signingCert;
+        $this->issuer->caSeq ??= 0;
+        $this->caSeq = $this->issuer->caSeq + 1;
+        // an issuer that was downloaded earlier but that no longer validates leaves an error behind even if the one
+        // that's downloaded in its place validates
+        $this->validationError = null;
+        return true;
     }
 
     /**
@@ -1838,7 +1903,11 @@ class X509 extends NonExpandableStructure implements Signable
     private function testForIntermediate(int $count): ?self
     {
         $opts = $this->getExtension('id-pe-authorityInfoAccess');
-        if (!isset($opts) || !$opts['extnValue'] instanceof Constructed) {
+        if (!isset($opts)) {
+            return null;
+        }
+        if (!$opts['extnValue'] instanceof Constructed) {
+            $this->fail(ValidationErrorReason::IssuerNotFound, $count, "id-pe-authorityInfoAccess couldn't be decoded");
             return null;
         }
         foreach ($opts['extnValue'] as $opt) {
@@ -1861,7 +1930,7 @@ class X509 extends NonExpandableStructure implements Signable
         // downloaded again, in case the server now has a different one
         if (isset(self::$fetchedIssuers[$url])) {
             $parent = self::$fetchedIssuers[$url];
-            if ($this->validateFetchedIssuer($parent, $count)) {
+            if ($this->validateFetchedIssuer($parent, $count, $url)) {
                 return $parent;
             }
             unset(self::$fetchedIssuers[$url]);
@@ -1873,6 +1942,10 @@ class X509 extends NonExpandableStructure implements Signable
         }
         $cert = self::fetchURL($url, self::$urlFetchDeadline);
         if (!isset($cert)) {
+            // if a previously downloaded issuer no longer validates then why it doesn't is more useful
+            if (!isset($this->validationError)) {
+                $this->fail(ValidationErrorReason::IssuerNotFound, $count, "$url couldn't be downloaded");
+            }
             return null;
         }
 
@@ -1887,7 +1960,7 @@ class X509 extends NonExpandableStructure implements Signable
         */
         $parent = self::load($cert);
 
-        if (!$this->validateFetchedIssuer($parent, $count)) {
+        if (!$this->validateFetchedIssuer($parent, $count, $url)) {
             return null;
         }
 
@@ -1902,22 +1975,26 @@ class X509 extends NonExpandableStructure implements Signable
     /**
      * Tests whether or not a downloaded issuer issued this cert and validates against the CA store
      */
-    private function validateFetchedIssuer(self $parent, int $count): bool
+    private function validateFetchedIssuer(self $parent, int $count, string $url): bool
     {
         // the downloaded certificate is going to be used as an issuer so it has to be a CA. isIssuerOf() only
         // checks basic constraints when it checks key usage
         if (self::$checkBasicConstraints) {
             $basicConstraints = $parent->getExtension('id-ce-basicConstraints')['extnValue'] ?? null;
             $cA = $basicConstraints instanceof Constructed ? $basicConstraints['cA'] : false;
-            if (!($cA instanceof Boolean ? $cA->value : $cA === true)) {
-                return false;
+            if (!($cA instanceof Boolean ? $cA->value : $cA)) {
+                return $this->fail(ValidationErrorReason::IssuerNotFound, $count, "the certificate from $url isn't a CA");
             }
         }
         if (!$parent->isIssuerOf($this)) {
-            return false;
+            return $this->fail(ValidationErrorReason::IssuerNotFound, $count, "the certificate from $url isn't the issuer");
         }
         $parent->issuer = null;
-        return $parent->validateSignatureCountable(true, $count + 1);
+        if (!$parent->validateSignatureCountable(true, $count + 1)) {
+            $this->validationError = $parent->validationError;
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -1960,17 +2037,20 @@ class X509 extends NonExpandableStructure implements Signable
             return true;
         }
         $certs = $this->getValidationChain();
-        for ($i = count($certs) - 1; $i > 0; $i--) {
+        $last = count($certs) - 1;
+        for ($i = $last; $i > 0; $i--) {
             $cert = $certs[$i];
             $issuer = $cert->issuer;
+            // the depth of the issuer, which is $certs[$i - 1]
+            $depth = $last - $i + 1;
             $ext = $issuer->getExtension('id-ce-basicConstraints');
             if (isset($ext) && !$ext['extnValue'] instanceof Constructed) {
-                return false;
+                return $this->fail(ValidationErrorReason::UndecodableExtension, $depth, 'id-ce-basicConstraints');
             }
             if (isset($ext['extnValue']['pathLenConstraint'])) {
                 $pathLenConstraint = (int) ((string) $ext['extnValue']['pathLenConstraint']);
                 if ($this->caSeq - $issuer->caSeq - 1 > $pathLenConstraint) {
-                    return false;
+                    return $this->fail(ValidationErrorReason::PathLengthExceeded, $depth, "the path length constraint is $pathLenConstraint");
                 }
             }
         }
@@ -1989,8 +2069,9 @@ class X509 extends NonExpandableStructure implements Signable
             if (!isset($ext)) {
                 continue;
             }
-            if (!$ext['extnValue'] instanceof Constructed) {
-                return false;
+            $bases = $ext['extnValue'] instanceof Constructed ? self::getConstraintBases($ext['extnValue']) : null;
+            if (!isset($bases)) {
+                return $this->fail(ValidationErrorReason::UndecodableExtension, $count - 1 - $i, 'id-ce-nameConstraints');
             }
             for ($j = $i + 1; $j < $count; $j++) {
                 $cert = $certs[$j];
@@ -2002,26 +2083,35 @@ class X509 extends NonExpandableStructure implements Signable
                 if ($j < $count - 1 && $cert->getIssuerDN($format) === $cert->getSubjectDN($format)) {
                     continue;
                 }
-                if (!$cert->satisfiesNameConstraints($ext['extnValue'])) {
-                    return false;
+                $names = $cert->getConstrainableNames();
+                if (!isset($names)) {
+                    return $this->fail(ValidationErrorReason::UndecodableExtension, $count - 1 - $j, 'id-ce-subjectAltName');
+                }
+                $violation = $cert->getNameConstraintViolation($bases, $names);
+                if (isset($violation)) {
+                    return $this->fail(ValidationErrorReason::NameConstraintViolation, $count - 1 - $j, $violation);
                 }
             }
         }
         return true;
     }
 
-    private function satisfiesNameConstraints(Constructed $constraints): bool
+    /**
+     * Returns the bases of name constraints, as strings, grouped by subtree and by GeneralName type
+     *
+     * They're in the same form as the names from getConstrainableNames(). Returns null if an iPAddress
+     * constraint couldn't be decoded.
+     *
+     * @return array<string, array<string, list<string>>>|null
+     */
+    private static function getConstraintBases(Constructed $constraints): ?array
     {
-        $names = $this->getConstrainableNames();
-        if (!isset($names)) {
-            return false;
-        }
-
+        $bases = [];
         foreach (['permittedSubtrees', 'excludedSubtrees'] as $kind) {
+            $bases[$kind] = [];
             if (!isset($constraints[$kind])) {
                 continue;
             }
-            $bases = [];
             foreach ($constraints[$kind] as $subtree) {
                 $type = $subtree['base']->index;
                 $base = $subtree['base']->value;
@@ -2037,7 +2127,7 @@ class X509 extends NonExpandableStructure implements Signable
                         // an address and a mask, from the decoding rule in mapInExtensions(). anything
                         // else stays an OCTET STRING
                         if (!is_array($base)) {
-                            return false;
+                            return null;
                         }
                         $base = inet_pton($base[0]) . inet_pton($base[1]);
                         break;
@@ -2045,14 +2135,27 @@ class X509 extends NonExpandableStructure implements Signable
                         // a constraint that can't be checked only matters if there are names of that type
                         $base = '';
                 }
-                $bases[$type][] = $base;
+                $bases[$kind][$type][] = $base;
             }
-            foreach ($bases as $type => $typeBases) {
+        }
+        return $bases;
+    }
+
+    /**
+     * Returns the name that violates the name constraints, or null if none does
+     *
+     * @param array<string, array<string, list<string>>> $bases the bases from getConstraintBases()
+     * @param array<string, list<string>> $names the names from getConstrainableNames()
+     */
+    private function getNameConstraintViolation(array $bases, array $names): ?string
+    {
+        foreach ($bases as $kind => $kindBases) {
+            foreach ($kindBases as $type => $typeBases) {
                 if (!isset($names[$type])) {
                     continue;
                 }
                 if (!in_array($type, ['dNSName', 'rfc822Name', 'directoryName', 'iPAddress'], true)) {
-                    return false;
+                    return "$type names can't be checked";
                 }
                 foreach ($names[$type] as $name) {
                     $matched = false;
@@ -2061,11 +2164,11 @@ class X509 extends NonExpandableStructure implements Signable
                         // *.example.com stand for vault.example.com, so it's excluded if it matches the excluded host.
                         // see CVE-2025-61727 for the same issue in Go
                         if ($kind === 'excludedSubtrees' && $type === 'dNSName' && $this->wildcardMatchesHost($name, $base)) {
-                            return false;
+                            return self::formatConstrainableName($type, $name);
                         }
                         $result = self::nameMatchesConstraint($type, $name, $base);
                         if (!isset($result)) {
-                            return false;
+                            return self::formatConstrainableName($type, $name) . " couldn't be checked";
                         }
                         if ($result) {
                             $matched = true;
@@ -2073,13 +2176,24 @@ class X509 extends NonExpandableStructure implements Signable
                         }
                     }
                     if ($matched === ($kind === 'excludedSubtrees')) {
-                        return false;
+                        return self::formatConstrainableName($type, $name);
                     }
                 }
             }
         }
 
-        return true;
+        return null;
+    }
+
+    /**
+     * Formats a name from getConstrainableNames() for an error message
+     */
+    private static function formatConstrainableName(string $type, string $name): string
+    {
+        if ($type === 'iPAddress') {
+            $name = @inet_ntop($name) ?: bin2hex($name);
+        }
+        return "$type $name";
     }
 
     /**

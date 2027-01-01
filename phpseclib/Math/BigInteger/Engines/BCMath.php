@@ -632,11 +632,11 @@ class BCMath extends Engine
     public function testBit(int $x): bool
     {
         $divisor = bcpow('2', (string) ($x + 1), 0);
-        return bccomp(
-            bcmod($this->value, $divisor, 0),
-            bcpow('2', "$x", 0),
-            0
-        ) >= 0;
+        $remainder = bcmod($this->value, $divisor, 0);
+        if ($remainder[0] === '-') {
+            $remainder = bcadd($remainder, $divisor, 0);
+        }
+        return bccomp($remainder, bcpow('2', "$x", 0), 0) >= 0;
     }
 
     public function isNegative(): bool
