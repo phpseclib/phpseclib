@@ -257,6 +257,25 @@ abstract class TestCase extends PhpseclibTestCase
         $this->assertSame('10', (string) $d);
     }
 
+    public function testModPowWithOddAndEvenModuli(): void
+    {
+        $tests = [
+            // base, exponent, modulus, expected
+            ['3', '0', '7', '1'],
+            ['0', '5', '7', '0'],
+            ['5', '117', '1000', '125'],
+            ['5', '117', '1001', '993'],
+            ['12', '3', '7', '6'],
+            ['-3', '3', '7', '1'],
+            ['3', '3', '-7', '6'],
+            ['65537', '16045690984503098046', '170141183460469231731687303715884105727', '68643028301142573241986646901109965498'],
+        ];
+        foreach ($tests as [$base, $exponent, $modulus, $expected]) {
+            $result = $this->getInstance($base)->modPow($this->getInstance($exponent), $this->getInstance($modulus));
+            $this->assertSame($expected, (string) $result, "$base ^ $exponent mod $modulus");
+        }
+    }
+
     public function testModInverse(): void
     {
         $a = $this->getInstance(30);

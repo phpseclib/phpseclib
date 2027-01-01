@@ -256,14 +256,12 @@ final class PrivateKey extends EC implements Common\PrivateKey
             return $signature;
         }
 
-        if (self::$forcedEngine === 'OpenSSL' && !function_exists('openssl_get_md_methods')) {
-            throw new BadConfigurationException('Engine OpenSSL is forced but unsupported for ECDSA');
-        }
-
-        // at this point $forcedEngine is either PHP or null. either that OR openssl_get_md_methods() exists
-
         if (self::$forcedEngine !== 'PHP') {
-            if (in_array($this->hash->getHash(), openssl_get_md_methods(), true)) {
+            if (!function_exists('openssl_get_md_methods')) {
+                if (self::$forcedEngine === 'OpenSSL') {
+                    throw new BadConfigurationException('Engine OpenSSL is forced but unsupported for ECDSA');
+                }
+            } elseif (in_array($this->hash->getHash(), openssl_get_md_methods(), true)) {
                 $signature = '';
                 // we use specified curves to avoid issues with OpenSSL possibly not supporting a given named curve;
                 // doing this may mean some curve-specific optimizations can't be used but idk if OpenSSL even
