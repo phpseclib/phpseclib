@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace phpseclib4\Crypt\EC\Formats\Keys;
 
 use phpseclib4\Common\Functions\Strings;
+use phpseclib4\Crypt\EC;
 use phpseclib4\Crypt\EC\BaseCurves\{
     Base as BaseCurve,
     Binary as BinaryCurve,
@@ -249,7 +250,7 @@ abstract class XML
                 throw new UnsupportedCurveException('Curve with OID of ' . $oid . ' is not supported');
             }
 
-            $curve = '\phpseclib4\Crypt\EC\Curves\\' . $name;
+            $curve = EC::class . '\Curves\\' . $name;
             if (!class_exists($curve)) {
                 throw new UnsupportedCurveException('Named Curve of ' . $name . ' is not supported');
             }

@@ -254,7 +254,7 @@ abstract class Engine implements \JsonSerializable, \Stringable
      */
     public static function setModExpEngine(string $engine): void
     {
-        $fqengine = '\\phpseclib4\\Math\\BigInteger\\Engines\\' . static::ENGINE_DIR . '\\' . $engine;
+        $fqengine = __NAMESPACE__ . '\\' . static::ENGINE_DIR . '\\' . $engine;
         if (!class_exists($fqengine) || !method_exists($fqengine, 'isValidEngine')) {
             throw new BadConfigurationException("$engine is not a valid engine");
         }
@@ -1066,7 +1066,7 @@ abstract class Engine implements \JsonSerializable, \Stringable
         $class = static::class;
 
         $fqengine = !method_exists(static::$modexpEngine[static::class], 'reduce') ?
-            '\\phpseclib4\\Math\\BigInteger\\Engines\\' . static::ENGINE_DIR . '\\DefaultEngine' :
+            __NAMESPACE__ . '\\' . static::ENGINE_DIR . '\\DefaultEngine' :
             static::$modexpEngine[static::class];
         if (method_exists($fqengine, 'generateCustomReduction')) {
             $reduce = $fqengine::generateCustomReduction($this, $class);

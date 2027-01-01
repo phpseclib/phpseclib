@@ -73,7 +73,7 @@ class BigInteger implements \JsonSerializable, \Stringable
     {
         self::$engines = [];
 
-        $fqmain = 'phpseclib4\\Math\\BigInteger\\Engines\\' . $main;
+        $fqmain = BigInteger::class . '\\Engines\\' . $main;
         if (!class_exists($fqmain) || !method_exists($fqmain, 'isValidEngine')) {
             throw new BadConfigurationException("$main is not a valid engine");
         }

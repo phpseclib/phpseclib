@@ -50,6 +50,7 @@ use function basename;
 use function bin2hex;
 use function chr;
 use function defined;
+use function glob;
 use function hex2bin;
 use function implode;
 use function ltrim;
@@ -1484,5 +1485,16 @@ RVJUSU5PTUlTX1VOSVRFX0hPUk9EQVRBR0VfODE2MTBfMDA1MDAwMDQyMA==');
         $this->assertSame('3000', bin2hex(ASN1::encodeDER(['cA' => new Boolean(false)], Maps\BasicConstraints::MAP)));
         $this->assertSame('3000', bin2hex(ASN1::encodeDER(['cA' => false], Maps\BasicConstraints::MAP)));
         $this->assertSame('30030101ff', bin2hex(ASN1::encodeDER(['cA' => new Boolean(true)], Maps\BasicConstraints::MAP)));
+    }
+
+    public function testAllOIDsCanBeLookedUp(): void
+    {
+        // ASN1 only loads the OID classes that it lists, so this makes sure that none in ASN1/OIDs were left out
+        foreach (glob(__DIR__ . '/../../../phpseclib/File/ASN1/OIDs/*.php') as $file) {
+            $class = 'phpseclib4\\File\\ASN1\\OIDs\\' . basename($file, '.php');
+            foreach ($class::OIDs as $name => $oid) {
+                $this->assertNotSame($name, ASN1::getOIDFromName($name), $class);
+            }
+        }
     }
 }

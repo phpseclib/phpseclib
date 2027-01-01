@@ -26,9 +26,12 @@ use phpseclib4\Exception\{
 use phpseclib4\Math\BigInteger;
 
 use function class_exists;
+use function defined;
 use function in_array;
 use function method_exists;
+use function strrpos;
 use function strtolower;
+use function substr;
 
 /**
  * Base Class for all asymmetric cipher classes
@@ -64,6 +67,29 @@ abstract class AsymmetricKey implements \Stringable
      * @see self::initialize_static_variables()
      */
     private static array $plugins = [];
+
+    /**
+     * Built-in plugins
+     *
+     * Only these are loaded from the Formats directories, so other PHP files in those directories are ignored. They're
+     * in the order that load() tries them in.
+     */
+    private const BUILTIN_PLUGINS = [
+        'DH' => [
+            'Keys' => ['PKCS1', 'PKCS8'],
+        ],
+        'DSA' => [
+            'Keys' => ['OpenSSH', 'PKCS1', 'PKCS8', 'PuTTY', 'Raw', 'XML'],
+            'Signature' => ['ASN1', 'Raw', 'SSH2'],
+        ],
+        'EC' => [
+            'Keys' => ['JWK', 'MontgomeryPrivate', 'MontgomeryPublic', 'OpenSSH', 'PKCS1', 'PKCS8', 'PuTTY', 'XML', 'libsodium'],
+            'Signature' => ['ASN1', 'IEEE', 'Raw', 'SSH2'],
+        ],
+        'RSA' => [
+            'Keys' => ['JWK', 'MSBLOB', 'OpenSSH', 'PKCS1', 'PKCS8', 'PSS', 'PuTTY', 'Raw', 'XML'],
+        ],
+    ];
 
     /**
      * @var array<string, list<class-string>>
@@ -318,21 +344,12 @@ abstract class AsymmetricKey implements \Stringable
     {
         if (!isset(self::$plugins[static::ALGORITHM][$format])) {
             self::$plugins[static::ALGORITHM][$format] = [];
-            foreach (new \DirectoryIterator(__DIR__ . '/../' . static::ALGORITHM . '/Formats/' . $format . '/') as $file) {
-                if ($file->getExtension() !== 'php') {
-                    continue;
-                }
-                $name = $file->getBasename('.php');
-                if ($name[0] === '.') {
-                    continue;
-                }
-                $type = 'phpseclib4\Crypt\\' . static::ALGORITHM . '\\Formats\\' . $format . '\\' . $name;
-                $reflect = new \ReflectionClass($type);
-                if ($reflect->isTrait()) {
-                    continue;
-                }
+            // the parent of __NAMESPACE__, ie. phpseclib4\Crypt\
+            $namespace = substr(__NAMESPACE__, 0, strrpos(__NAMESPACE__, '\\') + 1);
+            foreach (self::BUILTIN_PLUGINS[static::ALGORITHM][$format] as $name) {
+                $type = $namespace . static::ALGORITHM . '\\Formats\\' . $format . '\\' . $name;
                 self::$plugins[static::ALGORITHM][$format][strtolower($name)] = $type;
-                if ($reflect->hasConstant('IS_INVISIBLE')) {
+                if (defined($type . '::IS_INVISIBLE')) {
                     self::$invisiblePlugins[static::ALGORITHM][] = $type;
                 }
             }
