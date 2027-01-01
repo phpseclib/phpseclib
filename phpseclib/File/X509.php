@@ -1871,7 +1871,7 @@ class X509 extends NonExpandableStructure implements Signable
 
         $signatureResult = self::validateSignatureHelper(
             $signingCert->getPublicKey(),
-            $this->constructed['signatureAlgorithm']['algorithm'],
+            $this->constructed['signatureAlgorithm'],
             $this->constructed['signature'],
             $this->constructed['tbsCertificate']->getEncoded()
         );

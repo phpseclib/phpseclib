@@ -856,7 +856,7 @@ class CSR extends Structure implements Signable
     {
         return self::validateSignatureHelper(
             $this->getPublicKey(),
-            $this->constructed['signatureAlgorithm']['algorithm'],
+            $this->constructed['signatureAlgorithm'],
             $this->constructed['signature'],
             $this->constructed['certificationRequestInfo']->getEncoded()
         );
