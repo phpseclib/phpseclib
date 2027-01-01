@@ -67,6 +67,7 @@
         "phpstan/phpstan": "2.4.0",
         "phpstan/phpstan-phpunit": "2.1.11",
         "phpunit/phpunit": "13.5.4",
+        "psr/log": "3.0.2",
         "rector/rector": "2.9.7",
         "slevomat/coding-standard": "8.32.0",
         "squizlabs/php_codesniffer": "4.0.4"
@@ -75,7 +76,8 @@
         "ext-sodium": "SSH2/SFTP can make use of some algorithms provided by the libsodium-php extension.",
         "ext-openssl": "Install the OpenSSL extension in order to speed up a wide variety of cryptographic operations.",
         "ext-gmp": "Install the GMP (GNU Multiple Precision) extension in order to speed up arbitrary precision integer arithmetic operations.",
-        "ext-dom": "Install the DOM extension to load XML formatted public keys."
+        "ext-dom": "Install the DOM extension to load XML formatted public keys.",
+        "psr/log": "SSH2/SFTP can log the packets they send and receive to a PSR-3 logger."
     },
     "autoload": {
         "psr-4": {

@@ -2879,12 +2879,8 @@ class SFTP extends SSH2
         $this->send_channel_packet(self::CHANNEL, $packets);
         $stop = hrtime(true);
         $this->pending_replies += count($requests);
-        if (defined('NET_SFTP_LOGGING')) {
-            $packet_type = '-> SSH_FXP_' . SFTPPacketType::getConstantNameByValue($type) .
-                ' (' . round(($stop - $start) / 1e9, 4) . 's)';
-            foreach ($requests as $data) {
-                $this->append_log($packet_type, $data);
-            }
+        foreach ($requests as $data) {
+            $this->log_sftp_packet('->', $type, $data, ($stop - $start) / 1e9);
         }
     }
 
@@ -3015,11 +3011,7 @@ class SFTP extends SSH2
 
         $packet = Strings::shift($this->packet_buffer, $length);
 
-        if (defined('NET_SFTP_LOGGING')) {
-            $packet_type = '<- SSH_FXP_' . SFTPPacketType::getConstantNameByValue($this->packet_type) .
-                ' (' . round(($stop - $start) / 1e9, 4) . 's)';
-            $this->append_log($packet_type, $packet);
-        }
+        $this->log_sftp_packet('<-', $this->packet_type, $packet, ($stop - $start) / 1e9);
 
         if (isset($request_id) && $this->use_request_id && $packet_id != $request_id) {
             // only replies to requests that are still outstanding can arrive before the one that's being waited for
@@ -3035,6 +3027,21 @@ class SFTP extends SSH2
         }
 
         return $packet;
+    }
+
+    private function log_sftp_packet(string $direction, int $type, #[\SensitiveParameter] string $data, int|float $elapsed): void
+    {
+        if (!defined('NET_SFTP_LOGGING') && $this->packet_logger === null) {
+            return;
+        }
+
+        $elapsed = round($elapsed, 4);
+        $message = "$direction SSH_FXP_" . (SFTPPacketType::findConstantNameByValue($type) ?? "UNKNOWN ($type)");
+
+        if (defined('NET_SFTP_LOGGING')) {
+            $this->append_log("$message ({$elapsed}s)", $data);
+        }
+        $this->packet_logger?->debug($message, ['size' => strlen($data), 'elapsed' => $elapsed]);
     }
 
     /**

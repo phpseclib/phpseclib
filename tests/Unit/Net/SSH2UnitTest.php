@@ -30,11 +30,15 @@ use phpseclib4\Net\SSH2\DisconnectReason;
 use phpseclib4\Net\SSH2\MessageType;
 use phpseclib4\Tests\PhpseclibTestCase;
 
+use function array_column;
 use function array_fill;
 use function array_fill_keys;
 use function array_filter;
 use function array_flip;
+use function array_keys;
+use function array_unique;
 use function array_unshift;
+use function array_values;
 use function chr;
 use function count;
 use function debug_backtrace;
@@ -1235,5 +1239,55 @@ final class SSH2UnitTest extends PhpseclibTestCase
 
         $this->expectException(BadMethodCallException::class);
         $ssh->expectServerPublicHostKey('ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAAAgQC7');
+    }
+
+    public function testLogger(): void
+    {
+        $domain = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        [$client, $server] = stream_socket_pair($domain, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        fwrite($server, "Welcome\r\nSSH-2.0-test\r\n");
+        $kexinit = pack('Ca*', MessageType::KEXINIT, str_repeat("\0", 16)) . Strings::packSSH2('s', 'unsupported') . str_repeat("\0", 41);
+        self::writePackets($server, [pack('CN', MessageType::IGNORE, 0), $kexinit]);
+
+        $logger = new RecordingLogger();
+        $ssh = new SSH2($client);
+        $ssh->setLogger($logger);
+        try {
+            $ssh->getServerIdentification();
+            $this->fail('NoSupportedAlgorithmsException should have been thrown');
+        } catch (NoSupportedAlgorithmsException) {
+        }
+        fclose($server);
+
+        $this->assertSame([
+            '-> identification string',
+            '<- identification string',
+            '-> SSH_MSG_KEXINIT',
+            '<- SSH_MSG_IGNORE',
+            '<- SSH_MSG_KEXINIT',
+        ], $logger->getMessages());
+        $this->assertSame(['debug'], array_values(array_unique(array_column($logger->records, 'level'))));
+        $this->assertSame('SSH-2.0-test', $logger->records[1]['context']['identifier']);
+        $this->assertSame(['size', 'since_last', 'elapsed'], array_keys($logger->records[4]['context']));
+        $this->assertSame(strlen($kexinit), $logger->records[4]['context']['size']);
+    }
+
+    public function testLoggerDoesNotGetThePasswordLength(): void
+    {
+        $sizes = [];
+        foreach (['a', 'a much longer password'] as $password) {
+            $logger = new RecordingLogger();
+            $ssh = new SSH2('localhost');
+            $ssh->setLogger($logger);
+            $failure = Strings::packSSH2('CLb', MessageType::USERAUTH_FAILURE, ['password'], false);
+            $server = $this->connectForLogin($ssh, [$failure, pack('C', MessageType::USERAUTH_SUCCESS)]);
+            $this->assertTrue($ssh->login('user', $password));
+            fclose($server);
+
+            $sizes[] = array_column(array_column($logger->records, 'context'), 'size');
+        }
+
+        $this->assertNotEmpty($sizes[0]);
+        $this->assertSame($sizes[0], $sizes[1]);
     }
 }

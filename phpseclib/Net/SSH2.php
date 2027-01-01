@@ -91,6 +91,7 @@ use phpseclib4\Net\SSH2\{
 };
 use phpseclib4\System\SSH\Agent;
 use phpseclib4\System\SSH\Agent\Identity;
+use Psr\Log\LoggerInterface;
 
 use function array_diff;
 use function array_intersect;
@@ -145,7 +146,6 @@ use function preg_split;
 use function random_bytes;
 use function round;
 use function rtrim;
-use function sprintf;
 use function str_ends_with;
 use function str_pad;
 use function str_repeat;
@@ -699,6 +699,13 @@ class SSH2 implements \Stringable
      * @see self::getLog()
      */
     private array $message_log = [];
+
+    /**
+     * Isn't called $logger since subclasses may already have a property with that name
+     *
+     * @see self::setLogger()
+     */
+    protected ?LoggerInterface $packet_logger = null;
 
     /**
      * Bytes the other party can send before it must wait for the window to be adjusted (0x7FFFFFFF = 2GB)
@@ -1255,6 +1262,7 @@ class SSH2 implements \Stringable
             if (defined('NET_SSH2_LOGGING')) {
                 $this->append_log('(stream_socket_client took ' . round($elapsed, 4) . 's)', '');
             }
+            $this->packet_logger?->debug('Connected', ['host' => $this->host, 'port' => $this->port, 'elapsed' => round($elapsed, 4)]);
         }
 
         $this->identifier = $this->generate_identifier();
@@ -1266,6 +1274,7 @@ class SSH2 implements \Stringable
             if (defined('NET_SSH2_LOGGING')) {
                 $this->append_log("-> (network: $elapsed)", $this->identifier . "\r\n");
             }
+            $this->packet_logger?->debug('-> identification string', ['identifier' => $this->identifier, 'elapsed' => $elapsed]);
         }
 
         /* According to the SSH2 specs,
@@ -1337,6 +1346,7 @@ class SSH2 implements \Stringable
         if (defined('NET_SSH2_LOGGING')) {
             $this->append_log('<- (network: ' . round($totalElapsed, 4) . ')', $data);
         }
+        $this->packet_logger?->debug('<- identification string', ['identifier' => rtrim($line, "\r\n"), 'elapsed' => round($totalElapsed, 4)]);
 
         if (feof($this->fsock)) {
             $this->bitmap = 0;
@@ -1377,6 +1387,7 @@ class SSH2 implements \Stringable
             if (defined('NET_SSH2_LOGGING')) {
                 $this->append_log("-> (network: $elapsed)", $this->identifier . "\r\n");
             }
+            $this->packet_logger?->debug('-> identification string', ['identifier' => $this->identifier, 'elapsed' => $elapsed]);
         }
 
         $this->last_packet = hrtime(true);
@@ -2311,7 +2322,7 @@ class SSH2 implements \Stringable
         );
 
         // remove the username and password from the logged packet
-        if (!defined('NET_SSH2_LOGGING')) {
+        if (!defined('NET_SSH2_LOGGING') && $this->packet_logger === null) {
             $logged = null;
         } else {
             $logged = Strings::packSSH2(
@@ -3653,18 +3664,7 @@ class SSH2 implements \Stringable
 
         $this->get_seq_no++;
 
-        if (defined('NET_SSH2_LOGGING')) {
-            $current = hrtime(true);
-            $message_number = sprintf(
-                '<- %s (since last: %s, network: %ss)',
-                ($constantName = MessageType::findConstantNameByValue($value = ord($payload[0])))
-                    ? "SSH_MSG_$constantName"
-                    : "UNKNOWN ($value)",
-                round(($current - $this->last_packet) / 1e9, 4),
-                round($packet->read_time, 4)
-            );
-            $this->append_log($message_number, $payload);
-        }
+        $this->log_packet('<-', $payload, $packet->read_time);
         $this->last_packet = hrtime(true);
 
         if ($this->bytesTransferredSinceLastKEX > $this->doKeyReexchangeAfterXBytes) {
@@ -4371,18 +4371,7 @@ class SSH2 implements \Stringable
         $sent = @fwrite($this->fsock, $packet);
         $stop = hrtime(true);
 
-        if (defined('NET_SSH2_LOGGING')) {
-            $current = hrtime(true);
-            $message_number = sprintf(
-                '-> %s (since last: %s, network: %ss)',
-                ($constantName = MessageType::findConstantNameByValue($value = ord($logged[0])))
-                    ? "SSH_MSG_$constantName"
-                    : "UNKNOWN ($value)",
-                round(($current - $this->last_packet) / 1e9, 4),
-                round(($stop - $start) / 1e9, 4)
-            );
-            $this->append_log($message_number, $logged);
-        }
+        $this->log_packet('->', $logged, ($stop - $start) / 1e9);
         $this->last_packet = hrtime(true);
 
         if (strlen($packet) != $sent) {
@@ -4409,6 +4398,24 @@ class SSH2 implements \Stringable
                 $this->send_binary_packet(pack('CN', MessageType::IGNORE, 0));
             }
         }
+    }
+
+    private function log_packet(string $direction, #[\SensitiveParameter] string $payload, int|float $elapsed): void
+    {
+        if (!defined('NET_SSH2_LOGGING') && $this->packet_logger === null) {
+            return;
+        }
+
+        $since_last = round((hrtime(true) - $this->last_packet) / 1e9, 4);
+        $elapsed = round($elapsed, 4);
+        $type = ord($payload[0]);
+        $constantName = MessageType::findConstantNameByValue($type);
+        $message = $direction . ' ' . ($constantName !== null ? "SSH_MSG_$constantName" : "UNKNOWN ($type)");
+
+        if (defined('NET_SSH2_LOGGING')) {
+            $this->append_log("$message (since last: $since_last, network: {$elapsed}s)", $payload);
+        }
+        $this->packet_logger?->debug($message, ['size' => strlen($payload), 'since_last' => $since_last, 'elapsed' => $elapsed]);
     }
 
     /**
@@ -4644,6 +4651,17 @@ class SSH2 implements \Stringable
         $this->reset_connection();
 
         return false;
+    }
+
+    /**
+     * Sets a PSR-3 logger that gets a debug record for every packet that's sent or received
+     *
+     * The records have the type and size of a packet and how long it took, in seconds, but not its contents, since those
+     * can include passwords and files. This works with or without NET_SSH2_LOGGING and NET_SFTP_LOGGING.
+     */
+    public function setLogger(LoggerInterface $logger): void
+    {
+        $this->packet_logger = $logger;
     }
 
     /**

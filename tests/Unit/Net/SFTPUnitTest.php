@@ -24,6 +24,7 @@ use phpseclib4\Tests\PhpseclibTestCase;
 use function array_fill;
 use function array_keys;
 use function array_merge;
+use function array_search;
 use function array_shift;
 use function array_slice;
 use function count;
@@ -1181,5 +1182,34 @@ final class SFTPUnitTest extends PhpseclibTestCase
                 $this->responses[] = pack('NCNa*', strlen($data) + 5, $type, $id, $data);
             }
         };
+    }
+
+    public function testLogger(): void
+    {
+        $sftp = self::createFileSFTP('file contents');
+        $logger = new RecordingLogger();
+        $sftp->setLogger($logger);
+        $this->assertSame('file contents', $sftp->get('file.txt'));
+
+        $this->assertSame(['-> SSH_FXP_OPEN', '<- SSH_FXP_HANDLE'], array_slice($logger->getMessages(), 0, 2));
+        $this->assertSame(['-> SSH_FXP_CLOSE', '<- SSH_FXP_STATUS'], array_slice($logger->getMessages(), -2));
+        $data = $logger->records[(int) array_search('<- SSH_FXP_DATA', $logger->getMessages(), true)];
+        $this->assertSame('debug', $data['level']);
+        $this->assertSame(['size', 'elapsed'], array_keys($data['context']));
+        $this->assertSame(strlen(Strings::packSSH2('s', 'file contents')), $data['context']['size']);
+    }
+
+    public function testLoggerWithUnknownPacketType(): void
+    {
+        $sftp = self::createScriptedSFTP(3, [pack('NCN', 5, 99, 1)]);
+        $logger = new RecordingLogger();
+        $sftp->setLogger($logger);
+        try {
+            $sftp->stat('file.txt');
+            $this->fail('UnexpectedSFTPPacketException should have been thrown');
+        } catch (UnexpectedSFTPPacketException) {
+        }
+
+        $this->assertSame('<- SSH_FXP_UNKNOWN (99)', $logger->getMessages()[1]);
     }
 }
