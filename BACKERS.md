@@ -1,10 +1,11 @@
 # Backers
 
-phpseclib ongoing development is made possible by [Tidelift](https://tidelift.com/subscription/pkg/packagist-phpseclib-phpseclib?utm_source=packagist-phpseclib-phpseclib&utm_medium=referral&utm_campaign=readme) and by contributions by users like you. Thank you.
+phpseclib ongoing development is made possible by contributions by users like you. Thank you.
 
 ## Backers
 
 - [HeroDevs](https://www.herodevs.com/sustainability-fund)
+- Tidelift
 - Allan Simon
 - [ChargeOver](https://chargeover.com/)
 - Raghu Veer Dendukuri
