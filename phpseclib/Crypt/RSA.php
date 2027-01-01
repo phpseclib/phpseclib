@@ -79,6 +79,7 @@ use function floor;
 use function function_exists;
 use function in_array;
 use function openssl_error_string;
+use function openssl_get_md_methods;
 use function openssl_pkey_export;
 use function openssl_pkey_new;
 use function pack;
@@ -996,7 +997,16 @@ abstract class RSA extends AsymmetricKey
                         if ($func === 'openssl_verify' && strlen($signature) !== $this->k) {
                             return false;
                         }
-                        $hash = $this->hash->getHash();
+                        // OpenSSL calls the SHA-512/t hashes sha512-224 and sha512-256
+                        $hash = str_replace('/', '-', $this->hash->getHash());
+                        // openssl_sign() and openssl_verify() emit a warning for hashes that OpenSSL doesn't support,
+                        // like MD2 in OpenSSL 3.0+
+                        if (!in_array($hash, openssl_get_md_methods(), true)) {
+                            if (self::$forcedEngine === 'OpenSSL') {
+                                throw new BadConfigurationException('Engine OpenSSL is forced but unsupported for RSA / ' . $this->hash->getHash());
+                            }
+                            break;
+                        }
 
                         $result = $this->signaturePadding === self::SIGNATURE_PSS ?
                             $func($message, $signature, $key, $hash, OPENSSL_PKCS1_PSS_PADDING) : // @phpstan-ignore arguments.count (PHPStan targets PHP 8.1; the PHP 8.5-only PSS constant gates the added padding argument.)
