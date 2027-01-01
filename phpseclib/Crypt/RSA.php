@@ -971,6 +971,10 @@ abstract class RSA extends AsymmetricKey
                         "Engine OpenSSL is forced but can't be used because the Hash and MGF Hash do not match",
                     $this->hash->getHash() !== 'sha1' && PHP_VERSION_ID < 80500 =>
                         'Engine OpenSSL is forced but non-sha1 hashes are only supported on PHP 8.5.0+',
+                    // openssl_public_encrypt() and openssl_private_decrypt() emit a warning for hashes that OpenSSL
+                    // doesn't support, like MD2 in OpenSSL 3.0+
+                    !in_array($this->hash->getHash(), openssl_get_md_methods(), true) =>
+                        'Engine OpenSSL is forced but unsupported for RSA / ' . $this->hash->getHash(),
                     $this->label !== '' =>
                         "Engine OpenSSL is forced but can't be used because the label is not the empty string",
                     default => null
