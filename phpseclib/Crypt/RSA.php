@@ -1054,7 +1054,7 @@ abstract class RSA extends AsymmetricKey
                             $result = $func($message, $output, $key, $padding);
                             break;
                         default:
-                            $result = $func($message, $output, $key, OPENSSL_PKCS1_OAEP_PADDING, $hash); // @phpstan-ignore arguments.count (PHPStan targets PHP 8.1; this call is gated to PHP 8.5+, when digest_algo was added to public_encrypt/private_decrypt.)
+                            $result = $func($message, $output, $key, OPENSSL_PKCS1_OAEP_PADDING, $hash);
                     }
                     if ($result) {
                         return $output;
