@@ -4,6 +4,7 @@ phpseclib ongoing development is made possible by contributions by users like yo
 
 ## Backers
 
+- <a href="https://floss.fund"><img src="https://floss.fund/static/badge.svg" alt="FLOSS/fund badge" height="20px" align="absmiddle" /></a>
 - [HeroDevs](https://www.herodevs.com/sustainability-fund)
 - Tidelift
 - Allan Simon
