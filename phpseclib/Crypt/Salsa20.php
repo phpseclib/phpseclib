@@ -383,7 +383,7 @@ class Salsa20 extends StreamCipher
         return $ciphertext;
     }
 
-    protected static function leftRotate(int $x, int $n): int
+    protected static function leftRotate(int|float $x, int $n): int
     {
         if (PHP_INT_SIZE === 8) {
             $r1 = $x << $n;
