@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\File;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\File\ANSI;
 use phpseclib4\Tests\PhpseclibTestCase;
 
@@ -56,6 +57,61 @@ final class ANSITest extends PhpseclibTestCase
         $ansi = new ANSI();
         $ansi->appendString("abc\x1B[3CX");
         $this->assertSame('abc   X', strip_tags($ansi->getScreen()));
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function cursorMoves(): array
+    {
+        return [
+            'shell rubout' => ["abc\x08 \x08\r\nX", "ab \r\nX"],
+            'backspace at left edge' => ["ab\r\x08X", 'Xb'],
+            'backspace after last column' => ["abcd\x08X", 'abXd'],
+            'left after last column' => ["abcd\x1B[1DX", 'abXd'],
+            'up after last column' => ["ab\r\ncdef\x1B[AX", "ab X\r\ncdef"],
+            'down after last column' => ["abcd\x1B[BX", "abcd\r\n   X"],
+            'up' => ["ab\r\ncd\x1B[AX", "abX\r\ncd"],
+            'up with zero' => ["ab\r\ncd\x1B[0AX", "abX\r\ncd"],
+            'up with count' => ["ab\r\ncd\r\nef\x1B[2AX", "abX\r\ncd\r\nef"],
+            'down' => ["ab\x1B[BX", "ab\r\n  X"],
+            'down with zero' => ["ab\x1B[0BX", "ab\r\n  X"],
+            'right' => ["a\x1B[CX", 'a X'],
+            'right with zero' => ["a\x1B[0CX", 'a X'],
+            'left' => ["ab\x1B[DX", 'aX'],
+            'left with zero' => ["ab\x1B[0DX", 'aX'],
+            'top edge' => ["ab\r\nc\x1B[50AX", "aX\r\nc"],
+            'bottom edge' => ["a\x1B[50BX", "a\r\n\r\n X"],
+            'right edge' => ["a\x1B[50CX", 'a  X'],
+            'left edge' => ["ab\x1B[50DX", 'Xb'],
+            'position with row only' => ["a\x1B[3HX", "a\r\n\r\nX"],
+            'position with omitted row' => ["a\r\nb\x1B[;3HX", "a X\r\nb"],
+            'position with omitted column' => ["a\x1B[3;HX", "a\r\n\r\nX"],
+            'position with both omitted' => ["a\r\nb\x1B[;HX", "X\r\nb"],
+            'position with zero row' => ["a\r\nb\x1B[0;3HX", "a X\r\nb"],
+            'position with zero column' => ["a\x1B[3;0HX", "a\r\n\r\nX"],
+            'position beyond edges' => ["a\x1B[50;50HX", "a\r\n\r\n   X"],
+            'alternate position' => ["a\x1B[2;3fX", "a\r\n  X"],
+            'alternate home' => ["a\r\nb\x1B[fX", "X\r\nb"],
+        ];
+    }
+
+    #[DataProvider('cursorMoves')]
+    public function testCursorMoves(string $input, string $expected): void
+    {
+        $ansi = new ANSI();
+        $ansi->setDimensions(4, 3);
+        $ansi->appendString($input);
+        $this->assertSame($expected, strip_tags($ansi->getScreen()));
+    }
+
+    public function testBackspacePreservesCellColor(): void
+    {
+        $ansi = new ANSI();
+        $ansi->appendString("a\x1B[31mb\x1B[0m\x08");
+
+        $this->assertSame('ab', strip_tags($ansi->getScreen()));
+        $this->assertStringContainsString('<span style="color: red">b</span>', $ansi->getScreen());
     }
 
     public function testHistoryLimit(): void

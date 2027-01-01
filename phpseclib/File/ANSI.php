@@ -29,6 +29,7 @@ use function count;
 use function explode;
 use function htmlspecialchars;
 use function max;
+use function min;
 use function ord;
 use function preg_match;
 use function rtrim;
@@ -208,12 +209,6 @@ class ANSI
                 }
                 // http://ascii-table.com/ansi-escape-sequences-vt-100.php
                 switch ($this->ansi) {
-                    case "\x1B[H": // Move cursor to upper left corner
-                        $this->old_x = $this->x;
-                        $this->old_y = $this->y;
-                        $this->x = 0;
-                        $this->y = 0;
-                        break;
                     case "\x1B[J": // Clear screen from cursor down
                         $this->history = array_merge($this->history, array_slice(array_splice($this->screen, $this->y + 1), 0, $this->old_y));
                         $this->screen = array_merge($this->screen, array_fill($this->y, $this->max_y, ''));
@@ -242,26 +237,29 @@ class ANSI
                         break;
                     default:
                         switch (true) {
-                            case preg_match('#\x1B\[(\d+)B#', $this->ansi, $match): // Move cursor down n lines
+                            case preg_match('#\x1B\[(\d*)A#', $this->ansi, $match): // Move cursor up
                                 $this->old_y = $this->y;
-                                $this->y += (int) $match[1];
+                                $this->x = min($this->x, $this->max_x);
+                                $this->y = max(0, $this->y - max(1, (int) $match[1]));
                                 break;
-                            case preg_match('#\x1B\[(\d+);(\d+)H#', $this->ansi, $match): // Move cursor to screen location v,h
+                            case preg_match('#\x1B\[(\d*)B#', $this->ansi, $match): // Move cursor down
+                                $this->old_y = $this->y;
+                                $this->x = min($this->x, $this->max_x);
+                                $this->y = min($this->max_y, $this->y + max(1, (int) $match[1]));
+                                break;
+                            case preg_match('#\x1B\[(\d*)(?:;(\d*))?[Hf]#', $this->ansi, $match): // Move cursor to screen location v,h
                                 $this->old_x = $this->x;
                                 $this->old_y = $this->y;
-                                $this->x = $match[2] - 1;
-                                $this->y = (int) $match[1] - 1;
+                                $this->x = min($this->max_x, max(1, (int) ($match[2] ?? 0)) - 1);
+                                $this->y = min($this->max_y, max(1, (int) $match[1]) - 1);
                                 break;
-                            case preg_match('#\x1B\[(\d+)C#', $this->ansi, $match): // Move cursor right n lines
+                            case preg_match('#\x1B\[(\d*)C#', $this->ansi, $match): // Move cursor right
                                 $this->old_x = $this->x;
-                                $this->x += $match[1];
+                                $this->x = min($this->max_x, $this->x + max(1, (int) $match[1]));
                                 break;
-                            case preg_match('#\x1B\[(\d+)D#', $this->ansi, $match): // Move cursor left n lines
+                            case preg_match('#\x1B\[(\d*)D#', $this->ansi, $match): // Move cursor left
                                 $this->old_x = $this->x;
-                                $this->x -= $match[1];
-                                if ($this->x < 0) {
-                                    $this->x = 0;
-                                }
+                                $this->x = max(0, min($this->x, $this->max_x) - max(1, (int) $match[1]));
                                 break;
                             case preg_match('#\x1B\[(\d+);(\d+)r#', $this->ansi, $match): // Set top and bottom lines of a window
                                 break;
@@ -337,16 +335,7 @@ class ANSI
                     $this->newLine();
                     break;
                 case "\x08": // backspace
-                    if ($this->x) {
-                        $this->x--;
-                        $this->attrs[$this->y][$this->x] = clone $this->base_attr_cell;
-                        $this->screen[$this->y] = substr_replace(
-                            $this->screen[$this->y],
-                            $source[$i],
-                            $this->x,
-                            1
-                        );
-                    }
+                    $this->x = max(0, min($this->x, $this->max_x) - 1);
                     break;
                 case "\x0F": // shift
                     break;
