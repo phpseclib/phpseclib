@@ -2367,6 +2367,8 @@ abstract class SymmetricKey
     protected function createInlineCryptFunction(array $cipher_code): \Closure
     {
         $block_size = $this->block_size;
+        // the generated code is run by eval() so it needs the fully qualified name
+        $strings = '\\' . Strings::class;
 
         // optional
         $init_crypt    = $cipher_code['init_crypt']    ?? '';
@@ -2416,13 +2418,13 @@ abstract class SymmetricKey
                     $_ciphertext = "";
                     $_i = 0;
                     if (strlen($_buffer["ciphertext"])) {
-                        $_ciphertext = $_text ^ \phpseclib4\Common\Functions\Strings::shift($_buffer["ciphertext"], $_len);
+                        $_ciphertext = $_text ^ ' . $strings . '::shift($_buffer["ciphertext"], $_len);
                         $_i = strlen($_ciphertext);
                     }
                     for (; $_i < $_len; $_i+= ' . $block_size . ') {
                         $in = $_xor;
                         ' . $encrypt_block . '
-                        \phpseclib4\Common\Functions\Strings::increment_str($_xor);
+                        ' . $strings . '::increment_str($_xor);
                         $_ciphertext.= substr($_text, $_i, ' . $block_size . ') ^ $in;
                     }
                     if ($this->continuousBuffer) {
@@ -2442,13 +2444,13 @@ abstract class SymmetricKey
                     $_plaintext = "";
                     $_i = 0;
                     if (strlen($_buffer["ciphertext"])) {
-                        $_plaintext = $_text ^ \phpseclib4\Common\Functions\Strings::shift($_buffer["ciphertext"], $_len);
+                        $_plaintext = $_text ^ ' . $strings . '::shift($_buffer["ciphertext"], $_len);
                         $_i = strlen($_plaintext);
                     }
                     for (; $_i < $_len; $_i+= ' . $block_size . ') {
                         $in = $_xor;
                         ' . $encrypt_block . '
-                        \phpseclib4\Common\Functions\Strings::increment_str($_xor);
+                        ' . $strings . '::increment_str($_xor);
                         $_plaintext.= substr($_text, $_i, ' . $block_size . ') ^ $in;
                     }
                     if ($this->continuousBuffer) {
@@ -2653,7 +2655,7 @@ abstract class SymmetricKey
                     $_ciphertext = "";
                     $_i = 0;
                     if (strlen($_buffer["xor"])) {
-                        $_ciphertext = $_text ^ \phpseclib4\Common\Functions\Strings::shift($_buffer["xor"], $_len);
+                        $_ciphertext = $_text ^ ' . $strings . '::shift($_buffer["xor"], $_len);
                         $_i = strlen($_ciphertext);
                     }
                     for (; $_i < $_len; $_i+= ' . $block_size . ') {
@@ -2676,7 +2678,7 @@ abstract class SymmetricKey
                     $_plaintext = "";
                     $_i = 0;
                     if (strlen($_buffer["xor"])) {
-                        $_plaintext = $_text ^ \phpseclib4\Common\Functions\Strings::shift($_buffer["xor"], $_len);
+                        $_plaintext = $_text ^ ' . $strings . '::shift($_buffer["xor"], $_len);
                         $_i = strlen($_plaintext);
                     }
                     for (; $_i < $_len; $_i+= ' . $block_size . ') {
