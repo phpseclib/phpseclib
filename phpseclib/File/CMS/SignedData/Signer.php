@@ -486,9 +486,13 @@ class Signer extends Structure implements Signable
                     if ($checkKeyUsage) {
                         X509::ignoreKeyUsage();
                     }
-                    $cert = $this->getCertificate();
-                    if ($checkKeyUsage) {
-                        X509::checkKeyUsage();
+                    // key usage checking mustn't stay off if getCertificate() throws
+                    try {
+                        $cert = $this->getCertificate();
+                    } finally {
+                        if ($checkKeyUsage) {
+                            X509::checkKeyUsage();
+                        }
                     }
                     if (!isset($cert)) {
                         throw new UnexpectedValueException('Unable to find matching id-aa-signingCertificateV2 certificate');

@@ -202,6 +202,9 @@ trait Extension
                 $map = ['type' => ASN1::TYPE_ANY];
             }
 
+            // the catch can't get this from $ext['extnValue'] since, by then, $ext['extnValue'] may be what couldn't
+            // be decoded. Constructed is decoded lazily so the exception can be thrown when it's read back
+            $raw = $ext['extnValue']->value;
             try {
                 if (isset($map)) {
                     $ext['extnValue'] = ASN1::map(ASN1::decodeBER((string) $ext['extnValue']), $map, $rules);
@@ -211,10 +214,10 @@ trait Extension
                         $ext['extnValue']->key = 'extnValue';
                     }
                 } else {
-                    $ext['extnValue'] = new Element($ext['extnValue']->value);
+                    $ext['extnValue'] = new Element($raw);
                 }
             } catch (\Exception) {
-                $ext['extnValue'] = new Element($ext['extnValue']->value);
+                $ext['extnValue'] = new Element($raw);
             }
         } finally {
             ASN1::enableCacheInvalidation();

@@ -1012,13 +1012,17 @@ class X509 extends NonExpandableStructure implements Signable
         $oldBasicConstraints = self::$checkBasicConstraints;
         self::$checkKeyUsage = false;
         self::$checkBasicConstraints = false;
-        if (!$this->isIssuerOf($this)) {
+        // isIssuerOf() can throw, eg. on a malformed authority key identifier, and the checks mustn't stay off if it
+        // does
+        try {
+            $selfSigned = $this->isIssuerOf($this);
+        } finally {
             self::$checkBasicConstraints = $oldBasicConstraints;
             self::$checkKeyUsage = $oldKeyUsage;
+        }
+        if (!$selfSigned) {
             throw new BadMethodCallException('This method is only available for self signed certificates');
         }
-        self::$checkBasicConstraints = $oldBasicConstraints;
-        self::$checkKeyUsage = $oldKeyUsage;
     }
 
     private function isSelfSigned(): bool
@@ -2065,7 +2069,8 @@ class X509 extends NonExpandableStructure implements Signable
             if (!isset($ext)) {
                 continue;
             }
-            if (!$ext['extnValue'] instanceof Constructed) {
+            $bases = $ext['extnValue'] instanceof Constructed ? self::getConstraintBases($ext['extnValue']) : null;
+            if (!isset($bases)) {
                 return $this->fail(ValidationErrorReason::UndecodableExtension, $count - 1 - $i, 'id-ce-nameConstraints');
             }
             for ($j = $i + 1; $j < $count; $j++) {
@@ -2078,7 +2083,11 @@ class X509 extends NonExpandableStructure implements Signable
                 if ($j < $count - 1 && $cert->getIssuerDN($format) === $cert->getSubjectDN($format)) {
                     continue;
                 }
-                $violation = $cert->getNameConstraintViolation($ext['extnValue']);
+                $names = $cert->getConstrainableNames();
+                if (!isset($names)) {
+                    return $this->fail(ValidationErrorReason::UndecodableExtension, $count - 1 - $j, 'id-ce-subjectAltName');
+                }
+                $violation = $cert->getNameConstraintViolation($bases, $names);
                 if (isset($violation)) {
                     return $this->fail(ValidationErrorReason::NameConstraintViolation, $count - 1 - $j, $violation);
                 }
@@ -2088,20 +2097,21 @@ class X509 extends NonExpandableStructure implements Signable
     }
 
     /**
-     * Returns the name that violates the name constraints, or null if none does
+     * Returns the bases of name constraints, as strings, grouped by subtree and by GeneralName type
+     *
+     * They're in the same form as the names from getConstrainableNames(). Returns null if an iPAddress
+     * constraint couldn't be decoded.
+     *
+     * @return array<string, array<string, list<string>>>|null
      */
-    private function getNameConstraintViolation(Constructed $constraints): ?string
+    private static function getConstraintBases(Constructed $constraints): ?array
     {
-        $names = $this->getConstrainableNames();
-        if (!isset($names)) {
-            return "id-ce-subjectAltName couldn't be decoded";
-        }
-
+        $bases = [];
         foreach (['permittedSubtrees', 'excludedSubtrees'] as $kind) {
+            $bases[$kind] = [];
             if (!isset($constraints[$kind])) {
                 continue;
             }
-            $bases = [];
             foreach ($constraints[$kind] as $subtree) {
                 $type = $subtree['base']->index;
                 $base = $subtree['base']->value;
@@ -2117,7 +2127,7 @@ class X509 extends NonExpandableStructure implements Signable
                         // an address and a mask, from the decoding rule in mapInExtensions(). anything
                         // else stays an OCTET STRING
                         if (!is_array($base)) {
-                            return "an iPAddress constraint couldn't be decoded";
+                            return null;
                         }
                         $base = inet_pton($base[0]) . inet_pton($base[1]);
                         break;
@@ -2125,9 +2135,22 @@ class X509 extends NonExpandableStructure implements Signable
                         // a constraint that can't be checked only matters if there are names of that type
                         $base = '';
                 }
-                $bases[$type][] = $base;
+                $bases[$kind][$type][] = $base;
             }
-            foreach ($bases as $type => $typeBases) {
+        }
+        return $bases;
+    }
+
+    /**
+     * Returns the name that violates the name constraints, or null if none does
+     *
+     * @param array<string, array<string, list<string>>> $bases the bases from getConstraintBases()
+     * @param array<string, list<string>> $names the names from getConstrainableNames()
+     */
+    private function getNameConstraintViolation(array $bases, array $names): ?string
+    {
+        foreach ($bases as $kind => $kindBases) {
+            foreach ($kindBases as $type => $typeBases) {
                 if (!isset($names[$type])) {
                     continue;
                 }

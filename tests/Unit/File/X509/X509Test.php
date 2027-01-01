@@ -1384,6 +1384,58 @@ NRJ4ZFvOV5PmDp13GP+LD5MPnjUO4VSv/cQ=
         $this->assertValidationError($leaf, ValidationErrorReason::UndecodableExtension, 1, 'id-ce-nameConstraints');
     }
 
+    public function testUndecodableIPAddressConstraint(): void
+    {
+        // an address without a mask
+        [$caKey, $ca] = $this->createNameConstraintsCA(['permittedSubtrees' => [['base' => ['iPAddress' => new OctetString("\x0a\x00\x00\x01")]]]]);
+        X509::addCA($ca);
+        $leaf = $this->createLeaf($caKey, 'O=Tenant A, CN=Tenant CA', 'O=Tenant A, CN=svc', [['dNSName' => 'svc.example']]);
+        $this->assertFalse($leaf->validateSignature());
+        $this->assertValidationError($leaf, ValidationErrorReason::UndecodableExtension, 1, 'id-ce-nameConstraints');
+    }
+
+    public function testUndecodableSubjectAltNameUnderNameConstraints(): void
+    {
+        [$caKey, $ca] = $this->createNameConstraintsCA(['permittedSubtrees' => [['base' => ['dNSName' => 'allowed.example']]]]);
+        X509::addCA($ca);
+        $leaf = new X509(EC::createKey('Ed25519')->getPublicKey());
+        $leaf->setSubjectDN('O=Tenant A, CN=svc');
+        $leaf->setIssuerDN('O=Tenant A, CN=Tenant CA');
+        $leaf->setExtension('id-ce-subjectAltName', new Element("\x05\x00"));
+        $caKey->sign($leaf);
+        $leaf = X509::load("$leaf");
+        $this->assertFalse($leaf->validateSignature());
+        $this->assertValidationError($leaf, ValidationErrorReason::UndecodableExtension, 0, 'id-ce-subjectAltName');
+    }
+
+    public function testMalformedAuthorityKeyIdentifier(): void
+    {
+        $key = EC::createKey('Ed25519');
+        $cert = new X509($key->getPublicKey());
+        $cert->setDN('CN=www.example.com');
+        $cert->setSubjectKeyIdentifier("\xaa\xbb");
+        $cert->setAuthorityKeyIdentifier("\xaa\xbb\xcc");
+        $key->sign($cert);
+        // a shorter key identifier followed by a [3], which AuthorityKeyIdentifier doesn't have
+        $der = str_replace("\x30\x05\x80\x03\xaa\xbb\xcc", "\x30\x05\x80\x01\xaa\x83\x00", $cert->toString(['binary' => true]));
+
+        // it can't be decoded, like any other extension that can't be
+        $cert = X509::load($der);
+        $this->assertInstanceOf(Element::class, $cert->getExtension('id-ce-authorityKeyIdentifier')['extnValue']);
+        $this->assertSame($der, $cert->toString(['binary' => true]));
+
+        // the certificate isn't self-signed if it's not known what signed it
+        $this->assertFalse($cert->validateSignature(false));
+        $this->assertValidationError($cert, ValidationErrorReason::IssuerNotFound);
+        try {
+            X509::load($der)->setDN('CN=www.example.org');
+            $this->fail('An exception should have been thrown');
+        } catch (BadMethodCallException) {
+        }
+        $this->assertTrue(X509::isCheckKeyUsageEnabled());
+        $this->assertTrue(X509::isCheckBasicConstraintsEnabled());
+    }
+
     public function testNameConstraintsCanBeIgnored(): void
     {
         [$caKey, $ca] = $this->createNameConstraintsCA(['permittedSubtrees' => [['base' => ['dNSName' => 'allowed.example']]]]);
