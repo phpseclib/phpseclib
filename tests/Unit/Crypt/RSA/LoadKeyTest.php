@@ -407,7 +407,7 @@ Ao8eayMp6FcvNucIpUndo1X8dKMv3Y26ZQIDAQAB
         $rsa = PublicKeyLoader::load($key);
         $this->assertInstanceOf(PublicKey::class, $rsa);
         $rsa = $rsa->asPrivateKey();
-        $this->assertIsString($rsa->sign('zzz'));
+        $this->assertSame(256, strlen($rsa->sign('zzz')));
     }
 
     public function testSSHPubKey(): void
@@ -1244,8 +1244,7 @@ n9dyFZYXxil/cgFG/PDMnuXy1Wcl8hb8iwQag4Y7ohiLXVTJa/0BAgMBAAE=
 -----END RSA PRIVATE KEY-----';
         $key = PublicKeyLoader::load($key);
         $result = $key->toString('PKCS1');
-        // @phpstan-ignore method.alreadyNarrowedType (Preserve the PKCS1 serialization test assertion.)
-        $this->assertIsString($result);
+        $this->assertStringContainsString('BEGIN RSA PUBLIC KEY', $result);
     }
 
     #[Group('github1579')]

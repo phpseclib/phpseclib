@@ -58,6 +58,7 @@ abstract class Montgomery extends Base
         // if it's not, it's even
 
         // find the lowest set bit (eg. the max pow of 2 that divides $n)
+        $j = 0;
         for ($i = 0; $i < count($n->value); ++$i) {
             if ($n->value[$i]) {
                 $temp = decbin($n->value[$i]);
@@ -69,11 +70,9 @@ abstract class Montgomery extends Base
         // at this point, 2^$j * $n/(2^$j) == $n
 
         $mod1 = clone $n;
-        // @phpstan-ignore variable.undefined (powModOuter() rejects a zero modulus, so the loop finds a nonzero limb and sets $j)
         $mod1->rshift($j);
         $mod2 = new $class();
         $mod2->value = [1];
-        // @phpstan-ignore variable.undefined (powModOuter() rejects a zero modulus, so the loop finds a nonzero limb and sets $j)
         $mod2->lshift($j);
 
         $part1 = $mod1->value != [1] ? parent::slidingWindow($x, $e, $mod1, $class) : new $class();

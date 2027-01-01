@@ -129,7 +129,7 @@ abstract class PKCS8 extends Progenitor
         }
 
         $decoded = ASN1::decodeBER((string) $key['privateKey']);
-        $key = ASN1::map($decoded, Maps\ECPrivateKey::MAP)->toArray(); // @phpstan-ignore method.notFound
+        $key = ASN1::mapConstructed($decoded, Maps\ECPrivateKey::MAP)->toArray();
 
         if (isset($key['parameters']) && $params != $key['parameters']) {
             throw new UnexpectedValueException('The PKCS8 parameter field does not match the private key parameter field');

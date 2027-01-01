@@ -81,32 +81,25 @@ final class PublicKey extends RSA implements Common\PublicKey
 
         // EMSA-PKCS1-v1_5 encoding
 
-        $exception = false;
-
         // If the encoding operation outputs "intended encoded message length too short," output "RSA modulus
         // too short" and stop.
         try {
             $em2 = $this->emsa_pkcs1_v1_5_encode($m, $this->k);
             $r1 = hash_equals($em, $em2);
-        } catch (LengthException) {
-            $exception = true;
+        } catch (LengthException $e) {
+            throw new KeyConstraintException('RSA modulus too short', previous: $e);
         }
 
         try {
             $em3 = $this->emsa_pkcs1_v1_5_encode_without_null($m, $this->k);
             $r2 = hash_equals($em, $em3);
-        } catch (LengthException) {
-            $exception = true;
+        } catch (LengthException $e) {
+            throw new KeyConstraintException('RSA modulus too short', previous: $e);
         } catch (UnsupportedAlgorithmException) {
             $r2 = false;
         }
 
-        if ($exception) {
-            throw new KeyConstraintException('RSA modulus too short');
-        }
-
         // Compare
-        // @phpstan-ignore variable.undefined, variable.undefined (A LengthException sets $exception, which throws above; reaching this line means both encode attempts completed their assignments.)
         return boolval($r1 | $r2);
     }
 

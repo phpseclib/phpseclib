@@ -23,7 +23,7 @@ use phpseclib4\Exception\{InvalidStateException, LengthException, UnexpectedValu
 use phpseclib4\File\ASN1;
 use phpseclib4\File\CMS\EncryptedData;
 
-use function array_shift;
+use function array_slice;
 use function count;
 use function hash_equals;
 use function implode;
@@ -49,14 +49,14 @@ trait KeyDerivation
         $aes->disablePadding();
 
         // 1) Initialize variables.
-        $r = $c;
-        $a = array_shift($r);
+        $a = $c[0];
+        $r = array_slice($c, 1);
 
         // 2) Compute intermediate values.
         for ($j = 5; $j >= 0; $j--) {
             for ($i = $n - 1; $i >= 0; $i--) {
                 $t = pack('N2', 0, $n * $j + $i + 1);
-                $b = $aes->decrypt(($a ^ $t) . $r[$i]); // @phpstan-ignore binaryOp.invalid ($inner loop requires at least two 8-byte chunks, so the accumulator initialized by array_shift is a string whenever this XOR runs.)
+                $b = $aes->decrypt(($a ^ $t) . $r[$i]);
                 $a = substr($b, 0, 8);
                 $r[$i] = substr($b, 8);
             }

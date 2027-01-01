@@ -10,9 +10,14 @@ declare(strict_types=1);
 
 namespace phpseclib4\Tests\Unit\Net;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use phpseclib4\Exception\InvalidArgumentException;
 use phpseclib4\Net\SCP;
 use phpseclib4\Tests\PhpseclibTestCase;
+
+use function fwrite;
+use function rewind;
+use function tmpfile;
 
 final class SCPUnitTest extends PhpseclibTestCase
 {
@@ -81,5 +86,59 @@ final class SCPUnitTest extends PhpseclibTestCase
         } catch (InvalidArgumentException) {
         }
         $this->assertSame([], $commands);
+    }
+
+    /**
+     * @return array<string, array{int}>
+     */
+    public static function sourceModes(): array
+    {
+        return [
+            'SOURCE_STRING' => [SCP::SOURCE_STRING],
+            'SOURCE_LOCAL_FILE' => [SCP::SOURCE_LOCAL_FILE],
+        ];
+    }
+
+    #[DataProvider('sourceModes')]
+    public function testPutReadsStreamsAndLeavesThemOpen(int $mode): void
+    {
+        $sent = '';
+        $scp = new class ($sent) extends SCP {
+            private string $sent;
+
+            public function __construct(string &$sent)
+            {
+                parent::__construct('localhost');
+                $this->sent = &$sent;
+                $this->bitmap = self::MASK_CONNECTED | self::MASK_LOGIN;
+                $this->packet_size_client_to_server[self::CHANNEL_EXEC] = 7;
+            }
+
+            protected function initExec(string $command): void
+            {
+            }
+
+            protected function get_channel_packet(int $client_channel, bool $skip_extended = false): string
+            {
+                return "\0";
+            }
+
+            protected function send_channel_packet(int $client_channel, string $data): void
+            {
+                $this->sent .= $data;
+            }
+
+            protected function close_channel(int $client_channel): void
+            {
+            }
+        };
+
+        $fp = tmpfile();
+        fwrite($fp, 'zzzzzzzzzz');
+        rewind($fp);
+        $scp->put('file.txt', $fp, $mode);
+
+        $this->assertSame("C0644 10 file.txt\nzzzzzzzzzz", $sent);
+        $this->assertIsResource($fp);
     }
 }
