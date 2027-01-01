@@ -22,7 +22,7 @@ final class BinaryFieldTest extends PhpseclibTestCase
     {
         return [
             'exponent past the degree' => [[163, 200, 0]],
-            'exponent far past the degree' => [[163, 1 << 40, 0]],
+            'exponent far past the degree' => [[163, PHP_INT_MAX, 0]],
             'negative exponent' => [[163, -100000, 0]],
             'degree 0' => [[0, 0]],
             'negative degree' => [[-5, 1, 0]],

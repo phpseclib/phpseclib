@@ -153,6 +153,10 @@ abstract class TestCase extends PhpseclibTestCase
 
     public function testBcryptPasswordUsesDefaultKeyLength(): void
     {
+        if (PHP_INT_SIZE === 4) {
+            self::markTestSkipped('bcrypt is not supported on 32-bit PHP');
+        }
+
         $encryptor = new AES('ctr');
         $encryptor->setPreferredEngine($this->engine);
         // the default of 16 rounds takes seconds

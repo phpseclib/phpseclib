@@ -365,7 +365,7 @@ final class ASN1Test extends PhpseclibTestCase
             'type' => ASN1::TYPE_SEQUENCE,
             'children' => [
                 'demo' => [
-                    'constant' => 0xFFFFFFFF,
+                    'constant' => PHP_INT_MAX,
                     'optional' => true,
                     'explicit' => true,
                     'default' => 'v1',
@@ -1012,7 +1012,8 @@ RVJUSU5PTUlTX1VOSVRFX0hPUk9EQVRBR0VfODE2MTBfMDA1MDAwMDQyMA==');
     public function testLargeTagNumber(): void
     {
         $this->assertSame(999, ASN1::decodeTag(hex2bin('bf8767'))['tag']);
-        $this->assertSame(PHP_INT_MAX, ASN1::decodeTag(hex2bin('1fffffffffffffffff7f'))['tag']);
+        $maxTag = PHP_INT_SIZE === 8 ? '1fffffffffffffffff7f' : '1f87ffffff7f';
+        $this->assertSame(PHP_INT_MAX, ASN1::decodeTag(hex2bin($maxTag))['tag']);
     }
 
     public function testLengthOverFourOctetsIsNotTruncated(): void
