@@ -15,6 +15,7 @@ namespace phpseclib3\Crypt\EC\Formats\Keys;
 
 use phpseclib3\Common\Functions\Strings;
 use phpseclib3\Crypt\Common\Formats\Keys\JWK as Progenitor;
+use phpseclib3\Crypt\EC;
 use phpseclib3\Crypt\EC\BaseCurves\Base as BaseCurve;
 use phpseclib3\Crypt\EC\BaseCurves\TwistedEdwards as TwistedEdwardsCurve;
 use phpseclib3\Crypt\EC\Curves\Ed25519;
@@ -70,7 +71,7 @@ abstract class JWK extends Progenitor
                 throw new \Exception('Only EC and OKP JWK keys are supported');
         }
 
-        $curve = '\phpseclib3\Crypt\EC\Curves\\' . str_replace('P-', 'nistp', $key->crv);
+        $curve = EC::class . '\Curves\\' . str_replace('P-', 'nistp', $key->crv);
         $curve = new $curve();
 
         if ($curve instanceof TwistedEdwardsCurve) {

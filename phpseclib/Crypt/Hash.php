@@ -420,7 +420,7 @@ class Hash
                     'length' => $this->length,
                     'padding' => $this->paddingType
                 ];
-                $hash = ['phpseclib3\Crypt\Hash', PHP_INT_SIZE == 8 ? 'sha3_64' : 'sha3_32'];
+                $hash = [self::class, PHP_INT_SIZE == 8 ? 'sha3_64' : 'sha3_32'];
             }
         }
 
@@ -449,7 +449,7 @@ class Hash
 
                 $this->parameters = compact('initial');
 
-                $hash = ['phpseclib3\Crypt\Hash', PHP_INT_SIZE == 8 ? 'sha512_64' : 'sha512'];
+                $hash = [self::class, PHP_INT_SIZE == 8 ? 'sha512_64' : 'sha512'];
             }
         }
 

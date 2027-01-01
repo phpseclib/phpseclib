@@ -71,6 +71,31 @@ abstract class AsymmetricKey
     private static $plugins = [];
 
     /**
+     * Built-in plugins
+     *
+     * Only these are loaded from the Formats directories, so other PHP files in those directories are ignored. They're
+     * in the order that load() tries them in.
+     *
+     * @var array
+     */
+    private static $builtinPlugins = [
+        'DH' => [
+            'Keys' => ['PKCS1', 'PKCS8'],
+        ],
+        'DSA' => [
+            'Keys' => ['OpenSSH', 'PKCS1', 'PKCS8', 'PuTTY', 'Raw', 'XML'],
+            'Signature' => ['ASN1', 'Raw', 'SSH2'],
+        ],
+        'EC' => [
+            'Keys' => ['JWK', 'MontgomeryPrivate', 'MontgomeryPublic', 'OpenSSH', 'PKCS1', 'PKCS8', 'PuTTY', 'XML', 'libsodium'],
+            'Signature' => ['ASN1', 'IEEE', 'Raw', 'SSH2'],
+        ],
+        'RSA' => [
+            'Keys' => ['JWK', 'MSBLOB', 'OpenSSH', 'PKCS1', 'PKCS8', 'PSS', 'PuTTY', 'Raw', 'XML'],
+        ],
+    ];
+
+    /**
      * Invisible plugins
      *
      * @see self::initialize_static_variables()
@@ -340,21 +365,12 @@ abstract class AsymmetricKey
     {
         if (!isset(self::$plugins[static::ALGORITHM][$format])) {
             self::$plugins[static::ALGORITHM][$format] = [];
-            foreach (new \DirectoryIterator(__DIR__ . '/../' . static::ALGORITHM . '/Formats/' . $format . '/') as $file) {
-                if ($file->getExtension() != 'php') {
-                    continue;
-                }
-                $name = $file->getBasename('.php');
-                if ($name[0] == '.') {
-                    continue;
-                }
-                $type = 'phpseclib3\Crypt\\' . static::ALGORITHM . '\\Formats\\' . $format . '\\' . $name;
-                $reflect = new \ReflectionClass($type);
-                if ($reflect->isTrait()) {
-                    continue;
-                }
+            // the parent of __NAMESPACE__, ie. phpseclib3\Crypt\
+            $namespace = substr(__NAMESPACE__, 0, strrpos(__NAMESPACE__, '\\') + 1);
+            foreach (self::$builtinPlugins[static::ALGORITHM][$format] as $name) {
+                $type = $namespace . static::ALGORITHM . '\\Formats\\' . $format . '\\' . $name;
                 self::$plugins[static::ALGORITHM][$format][strtolower($name)] = $type;
-                if ($reflect->hasConstant('IS_INVISIBLE')) {
+                if (defined($type . '::IS_INVISIBLE')) {
                     self::$invisiblePlugins[static::ALGORITHM][] = $type;
                 }
             }

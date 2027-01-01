@@ -149,7 +149,7 @@ abstract class EC extends AsymmetricKey
         }
 
         $curveName = self::getCurveCase($curve);
-        $curve = '\phpseclib3\Crypt\EC\Curves\\' . $curveName;
+        $curve = EC::class . '\Curves\\' . $curveName;
 
         if (!class_exists($curve)) {
             throw new UnsupportedCurveException('Named Curve of ' . $curveName . ' is not supported');
@@ -498,7 +498,7 @@ abstract class EC extends AsymmetricKey
     public static function convertPointToPublicKey($curveName, $secret, $toPublicKey = true)
     {
         $curveName = self::getCurveCase($curveName);
-        $curve = '\phpseclib3\Crypt\EC\Curves\\' . $curveName;
+        $curve = EC::class . '\Curves\\' . $curveName;
 
         if (!class_exists($curve)) {
             throw new UnsupportedCurveException('Named Curve of ' . $curveName . ' is not supported');

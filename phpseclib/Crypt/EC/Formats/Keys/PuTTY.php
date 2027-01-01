@@ -33,7 +33,7 @@ abstract class PuTTY extends Progenitor
      *
      * @var string
      */
-    const PUBLIC_HANDLER = 'phpseclib3\Crypt\EC\Formats\Keys\OpenSSH';
+    const PUBLIC_HANDLER = OpenSSH::class;
 
     /**
      * Supported Key Types

@@ -2879,7 +2879,7 @@ class X509
         $altName = [];
 
         if (isset($subject->domains) && count($subject->domains)) {
-            $altName = array_map(['\phpseclib3\File\X509', 'dnsName'], $subject->domains);
+            $altName = array_map([self::class, 'dnsName'], $subject->domains);
         }
 
         if (isset($subject->ipAddresses) && count($subject->ipAddresses)) {

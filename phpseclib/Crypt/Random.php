@@ -141,22 +141,22 @@ abstract class Random
             //
             // http://en.wikipedia.org/wiki/Cryptographically_secure_pseudorandom_number_generator#Designs_based_on_cryptographic_primitives
             switch (true) {
-                case class_exists('\phpseclib3\Crypt\AES'):
+                case class_exists(AES::class):
                     $crypto = new AES('ctr');
                     break;
-                case class_exists('\phpseclib3\Crypt\Twofish'):
+                case class_exists(Twofish::class):
                     $crypto = new Twofish('ctr');
                     break;
-                case class_exists('\phpseclib3\Crypt\Blowfish'):
+                case class_exists(Blowfish::class):
                     $crypto = new Blowfish('ctr');
                     break;
-                case class_exists('\phpseclib3\Crypt\TripleDES'):
+                case class_exists(TripleDES::class):
                     $crypto = new TripleDES('ctr');
                     break;
-                case class_exists('\phpseclib3\Crypt\DES'):
+                case class_exists(DES::class):
                     $crypto = new DES('ctr');
                     break;
-                case class_exists('\phpseclib3\Crypt\RC4'):
+                case class_exists(RC4::class):
                     $crypto = new RC4();
                     break;
                 default:

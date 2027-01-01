@@ -17,6 +17,7 @@ namespace phpseclib3\Crypt\EC\Formats\Keys;
 
 use phpseclib3\Common\Functions\Strings;
 use phpseclib3\Crypt\Common\Formats\Keys\OpenSSH as Progenitor;
+use phpseclib3\Crypt\EC;
 use phpseclib3\Crypt\EC\BaseCurves\Base as BaseCurve;
 use phpseclib3\Crypt\EC\Curves\Ed25519;
 use phpseclib3\Exception\UnsupportedCurveException;
@@ -98,7 +99,7 @@ abstract class OpenSSH extends Progenitor
             if (strlen($parsed['publicKey'])) {
                 throw new \UnexpectedValueException('Unexpected trailing data after the public key (' . strlen($parsed['publicKey']) . ' bytes)');
             }
-            $curveClass = '\phpseclib3\Crypt\EC\Curves\\' . $curveName;
+            $curveClass = EC::class . '\Curves\\' . $curveName;
             if (!class_exists($curveClass)) {
                 throw new UnsupportedCurveException('Named Curve of ' . $curveName . ' is not supported');
             }
