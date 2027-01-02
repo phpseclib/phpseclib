@@ -21,5 +21,5 @@ phpseclib ongoing development is made possible by contributions by users like yo
 - [blakemckeeby](https://github.com/blakemckeeby)
 - [ssddanbrown](https://github.com/ssddanbrown)
 - Stefan Beck
-- [Greg Mayes](https://github.com/GregMay:es)
+- [Greg Mayes](https://github.com/GregMayes)
 - [Association pour le Système d'information du Territoire](https://asit-asso.ch/)
