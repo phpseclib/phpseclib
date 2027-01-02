@@ -3341,10 +3341,10 @@ class SSH2 implements \Stringable
             throw new UnexpectedValueException('Server public host key changed');
         }
 
+        $result = false;
         foreach ($this->auth as $auth) {
             $result = $this->login(...$auth);
         }
-        // @phpstan-ignore variable.undefined (Reachable reconnect paths have recorded authentication attempts, so this loop assigns $result.)
         return $result;
     }
 

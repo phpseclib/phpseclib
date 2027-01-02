@@ -59,10 +59,9 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     {
         $sftp = new SFTP($this->getEnv('SSH_HOSTNAME'));
 
-        // @phpstan-ignore method.alreadyNarrowedType (Preserve the SFTP constructor test assertion.)
-        $this->assertIsObject(
-            $sftp,
-            'Could not construct NET_SFTP object.'
+        $this->assertFalse(
+            $sftp->isConnected(),
+            'Failed asserting that the constructor does not connect.'
         );
 
         return $sftp;
@@ -474,8 +473,8 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     #[Depends('testLinkFile')]
     public function testReadlink(SFTP $sftp): SFTP
     {
-        // @phpstan-ignore method.alreadyNarrowedType (Preserve the readlink return-type test assertion.)
-        $this->assertIsString(
+        $this->assertSame(
+            'file3.txt',
             $sftp->readlink('symlink'),
             "Failed asserting that a symlink's target could be read"
         );
@@ -487,17 +486,15 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     #[Group('github716')]
     public function testStatOnCWD(SFTP $sftp): SFTP
     {
-        $stat = $sftp->stat('.');
-        // @phpstan-ignore method.alreadyNarrowedType (Preserve the stat return-type test assertion.)
-        $this->assertIsArray(
-            $stat,
-            'Failed asserting that stat on . returns an array'
+        $this->assertSame(
+            FileType::DIRECTORY,
+            $sftp->stat('.')['type'],
+            'Failed asserting that stat on . finds a directory'
         );
-        $lstat = $sftp->lstat('.');
-        // @phpstan-ignore method.alreadyNarrowedType (Preserve the lstat return-type test assertion.)
-        $this->assertIsArray(
-            $lstat,
-            'Failed asserting that lstat on . returns an array'
+        $this->assertSame(
+            FileType::DIRECTORY,
+            $sftp->lstat('.')['type'],
+            'Failed asserting that lstat on . finds a directory'
         );
 
         return $sftp;
@@ -616,10 +613,10 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
     public function testDeleteEmptyDir(SFTP $sftp): SFTP
     {
         $sftp->mkdir(self::$scratchDir);
-        // @phpstan-ignore method.alreadyNarrowedType (Preserve the directory-stat test assertion.)
-        $this->assertIsArray(
-            $sftp->stat(self::$scratchDir),
-            'Failed asserting that stat on an existent empty directory returns an array'
+        $this->assertSame(
+            FileType::DIRECTORY,
+            $sftp->stat(self::$scratchDir)['type'],
+            'Failed asserting that stat finds an existent empty directory'
         );
         $sftp->delete(self::$scratchDir);
         try {
@@ -863,29 +860,13 @@ final class SFTPUserStoryTest extends PhpseclibFunctionalTestCase
         $sftp->put('test.txt', 'aaaaa');
         $stat = $sftp->statvfs('test.txt');
 
-        // @phpstan-ignore method.alreadyNarrowedType (Verify the actual server response fields.)
-        $this->assertArrayHasKey('bsize', $stat);
-        // @phpstan-ignore method.alreadyNarrowedType (Verify the actual server response fields.)
-        $this->assertArrayHasKey('frsize', $stat);
-        // @phpstan-ignore method.alreadyNarrowedType (Verify the actual server response fields.)
-        $this->assertArrayHasKey('blocks', $stat);
-        // @phpstan-ignore method.alreadyNarrowedType (Verify the actual server response fields.)
-        $this->assertArrayHasKey('bfree', $stat);
-        // @phpstan-ignore method.alreadyNarrowedType (Verify the actual server response fields.)
-        $this->assertArrayHasKey('bavail', $stat);
-        // @phpstan-ignore method.alreadyNarrowedType (Verify the actual server response fields.)
-        $this->assertArrayHasKey('files', $stat);
-        // @phpstan-ignore method.alreadyNarrowedType (Verify the actual server response fields.)
-        $this->assertArrayHasKey('ffree', $stat);
-        // @phpstan-ignore method.alreadyNarrowedType (Verify the actual server response fields.)
-        $this->assertArrayHasKey('favail', $stat);
-        // @phpstan-ignore method.alreadyNarrowedType (Verify the actual server response fields.)
-        $this->assertArrayHasKey('fsid', $stat);
-        // @phpstan-ignore method.alreadyNarrowedType (Verify the actual server response fields.)
-        $this->assertArrayHasKey('flag', $stat);
-        // @phpstan-ignore method.alreadyNarrowedType (Verify the actual server response fields.)
-        $this->assertArrayHasKey('namemax', $stat);
-
+        $this->assertGreaterThan(0, $stat['bsize']);
+        $this->assertGreaterThan(0, $stat['frsize']);
+        $this->assertGreaterThan(0, $stat['blocks']);
+        $this->assertLessThanOrEqual($stat['blocks'], $stat['bfree']);
+        $this->assertLessThanOrEqual($stat['bfree'], $stat['bavail']);
+        $this->assertLessThanOrEqual($stat['files'], $stat['ffree']);
+        $this->assertLessThanOrEqual($stat['ffree'], $stat['favail']);
         $this->assertSame(255, $stat['namemax']);
     }
 

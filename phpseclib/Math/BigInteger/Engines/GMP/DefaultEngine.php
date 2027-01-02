@@ -19,7 +19,7 @@ use phpseclib4\Math\BigInteger\Engines\GMP;
 
 use function function_exists;
 use function gmp_powm;
-use function gmp_powm_sec; // @phpstan-ignore function.notFound (gmp_powm_sec() is new in PHP 8.6 and PHPStan doesn't know about it yet)
+use function gmp_powm_sec; // @phpstan-ignore function.notFound (new in PHP 8.6, actual usage must have a guard)
 use function gmp_sign;
 use function gmp_testbit;
 

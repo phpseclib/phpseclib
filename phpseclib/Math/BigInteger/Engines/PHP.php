@@ -60,7 +60,7 @@ use function substr;
  *
  * @method self add(self $y)
  * @method self subtract(self $y)
- * @method self multiply(self $x)
+ * @method static multiply(self $x)
  * @method array{self, self} divide(self $y)
  * @method ?self modInverse(self $n)
  */
@@ -1132,6 +1132,7 @@ abstract class PHP extends Engine
             throw new InvalidArgumentException('Zero has no set bits');
         }
 
+        $j = 0;
         $r_value = &$r->value;
         for ($i = 0, $r_length = count($r_value); $i < $r_length; ++$i) {
             $temp = ~$r_value[$i] & static::MAX_DIGIT;
@@ -1142,7 +1143,6 @@ abstract class PHP extends Engine
                 break;
             }
         }
-        // @phpstan-ignore variable.undefined (zero is rejected above, so the loop runs at least once and sets $j)
         $s = static::BASE * $i + $j;
         $r->rshift($s);
         return $s;
@@ -1151,7 +1151,7 @@ abstract class PHP extends Engine
     /**
      * Performs exponentiation.
      */
-    protected function powHelper(PHP $n): PHP
+    protected function powHelper(PHP $n): static
     {
         if ($n->compare(static::$zero[static::class]) == 0) {
             return new static(1);
@@ -1236,6 +1236,7 @@ abstract class PHP extends Engine
 
         $i = 0;
         $overflow = 0;
+        $mask = 0;
         $len = count($val);
         while ($i < $len) {
             if (!$overflow) {
@@ -1261,7 +1262,6 @@ abstract class PHP extends Engine
                 }
                 $newbits = 0;
                 for ($j = count($digit) - 1; $j >= 0; $j--) {
-                    // @phpstan-ignore variable.undefined (Nonzero overflow follows a mask assignment; zero overflow returns to the first arm before another read.)
                     $temp = $digit[$j] & $mask;
                     $digit[$j] = ($digit[$j] >> $overflow) | ($newbits << $remaining);
                     $newbits = $temp;

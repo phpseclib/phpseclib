@@ -212,7 +212,7 @@ trait ASN1AlgorithmIdentifier
                 $meta['meta']['algorithm'] = $algorithm;
 
                 $temp = ASN1::decodeBER((string) $data['parameters']);
-                $params = ASN1::map($temp, Maps\PBEParameter::MAP)->toArray(); // @phpstan-ignore method.notFound (the fixed ASN.1 map determines a Constructed result at runtime)
+                $params = ASN1::mapConstructed($temp, Maps\PBEParameter::MAP)->toArray();
                 $iterationCount = (int) $params['iterationCount']->toString();
                 $cipher->setPassword($password, $kdf, $hash, (string) $params['salt'], $iterationCount);
                 $cipher->setMetaData('meta', $meta);
@@ -221,7 +221,7 @@ trait ASN1AlgorithmIdentifier
                 $meta['meta']['algorithm'] = $algorithm;
 
                 $temp = ASN1::decodeBER((string) $data['parameters']);
-                $params = ASN1::map($temp, Maps\PBES2params::MAP)->toArray(); // @phpstan-ignore method.notFound (the fixed ASN.1 map determines a Constructed result at runtime)
+                $params = ASN1::mapConstructed($temp, Maps\PBES2params::MAP)->toArray();
                 $encryptionScheme = $params['encryptionScheme'];
                 $keyDerivationFunc = $params['keyDerivationFunc'];
 
@@ -232,7 +232,7 @@ trait ASN1AlgorithmIdentifier
                     $cipher->setIV((string) $encryptionScheme['parameters']);
                 } else {
                     $temp = ASN1::decodeBER((string) $encryptionScheme['parameters']);
-                    $rc2params = ASN1::map($temp, Maps\RC2CBCParameter::MAP)->toArray(); // @phpstan-ignore method.notFound (the fixed ASN.1 map determines a Constructed result at runtime)
+                    $rc2params = ASN1::mapConstructed($temp, Maps\RC2CBCParameter::MAP)->toArray();
 
                     // "If the rc2ParameterVersion field is omitted, the "effective key bits" defaults to 32."
                     // -- https://tools.ietf.org/html/rfc8018#appendix-B.2.3
@@ -272,7 +272,7 @@ trait ASN1AlgorithmIdentifier
             case 'id-PBKDF2':
                 $meta = $cipher->hasMetaData('meta') ? $cipher->getMetaData('meta') : [];
                 $temp = ASN1::decodeBER((string) $keyDerivationFunc['parameters']);
-                $params = ASN1::map($temp, Maps\PBKDF2params::MAP)->toArray(); // @phpstan-ignore method.notFound (the fixed ASN.1 map determines a Constructed result at runtime)
+                $params = ASN1::mapConstructed($temp, Maps\PBKDF2params::MAP)->toArray();
                 $prf = $params['prf'] ?? ['algorithm' => 'id-hmacWithSHA1'];
 
                 $meta['meta']['prf'] = $prf['algorithm'];
