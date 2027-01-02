@@ -126,7 +126,7 @@ abstract class PKCS8 extends PKCS
         $meta = [];
 
         try {
-            $decrypted = ASN1::map($decoded, Maps\EncryptedPrivateKeyInfo::MAP)->toArray(); // @phpstan-ignore method.notFound
+            $decrypted = ASN1::mapConstructed($decoded, Maps\EncryptedPrivateKeyInfo::MAP)->toArray();
         } catch (\Exception) {
             $decrypted = false;
         }
@@ -142,7 +142,7 @@ abstract class PKCS8 extends PKCS
         }
 
         try {
-            $private = ASN1::map($decoded, Maps\OneAsymmetricKey::MAP)->toArray(); // @phpstan-ignore method.notFound
+            $private = ASN1::mapConstructed($decoded, Maps\OneAsymmetricKey::MAP)->toArray();
         } catch (\Exception) {
             $private = false;
         }
@@ -178,7 +178,7 @@ abstract class PKCS8 extends PKCS
         // string represents the number of bits in the last byte that are to be ignored but, currently,
         // bit strings wanting a non-zero amount of bits trimmed are not supported
         try {
-            $public = ASN1::map($decoded, Maps\PublicKeyInfo::MAP)->toArray(); // @phpstan-ignore method.notFound
+            $public = ASN1::mapConstructed($decoded, Maps\PublicKeyInfo::MAP)->toArray();
         } catch (\Exception) {
             $public = false;
         }
@@ -384,17 +384,17 @@ abstract class PKCS8 extends PKCS
     {
         $decoded = self::preParse($key);
 
-        $r = ASN1::map($decoded, Maps\EncryptedPrivateKeyInfo::MAP)->toArray(); // @phpstan-ignore method.notFound
+        $r = ASN1::mapConstructed($decoded, Maps\EncryptedPrivateKeyInfo::MAP)->toArray();
 
         if ($r['encryptionAlgorithm']['algorithm'] == 'id-PBES2') {
             $decoded = ASN1::decodeBER((string) $r['encryptionAlgorithm']['parameters']);
-            $r['encryptionAlgorithm']['parameters'] = ASN1::map($decoded, Maps\PBES2params::MAP)->toArray(); // @phpstan-ignore method.notFound
+            $r['encryptionAlgorithm']['parameters'] = ASN1::mapConstructed($decoded, Maps\PBES2params::MAP)->toArray();
 
             $kdf = &$r['encryptionAlgorithm']['parameters']['keyDerivationFunc'];
             switch ($kdf['algorithm']) {
                 case 'id-PBKDF2':
                     $decoded = ASN1::decodeBER((string) $kdf['parameters']);
-                    $kdf['parameters'] = ASN1::map($decoded, Maps\PBKDF2params::MAP)->toArray(); // @phpstan-ignore method.notFound
+                    $kdf['parameters'] = ASN1::mapConstructed($decoded, Maps\PBKDF2params::MAP)->toArray();
             }
         }
 

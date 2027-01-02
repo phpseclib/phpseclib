@@ -16,7 +16,7 @@ declare(strict_types=1);
 namespace phpseclib4\Crypt\EC\BaseCurves;
 
 use phpseclib4\Exception\{InvalidStateException, UnexpectedValueException};
-use phpseclib4\Math\BigInteger;
+use phpseclib4\Math\{BigInteger, BinaryField, PrimeField};
 use phpseclib4\Math\BinaryField\Integer as BinaryInteger;
 use phpseclib4\Math\Common\FiniteField\Integer;
 use phpseclib4\Math\PrimeField\Integer as PrimeInteger;
@@ -26,6 +26,7 @@ use function strlen;
 /**
  * @author  Jim Wigginton <terrafrost@php.net>
  *
+ * @property BinaryField|PrimeField $factory
  * @method array{0: BinaryInteger|PrimeInteger, 1?: BinaryInteger|PrimeInteger} getBasePoint()
  */
 abstract class Base
@@ -39,7 +40,6 @@ abstract class Base
      */
     public function randomInteger(): Integer
     {
-        // @phpstan-ignore property.notFound ($factory belongs to the concrete curve subclass)
         return $this->factory->randomInteger();
     }
 
@@ -50,7 +50,6 @@ abstract class Base
      */
     public function convertInteger(BigInteger $x): Integer
     {
-        // @phpstan-ignore property.notFound ($factory belongs to the concrete curve subclass)
         return $this->factory->newInteger($x);
     }
 
@@ -59,7 +58,6 @@ abstract class Base
      */
     public function getLengthInBytes(): int
     {
-        // @phpstan-ignore property.notFound ($factory belongs to the concrete curve subclass)
         return $this->factory->getLengthInBytes();
     }
 
@@ -68,7 +66,6 @@ abstract class Base
      */
     public function getLength(): int
     {
-        // @phpstan-ignore property.notFound ($factory belongs to the concrete curve subclass)
         return $this->factory->getLength();
     }
 
@@ -162,7 +159,6 @@ abstract class Base
      */
     public function setReduction(\Closure $func): void
     {
-        // @phpstan-ignore property.notFound ($factory belongs to the concrete curve subclass)
         $this->factory->setReduction($func);
     }
 

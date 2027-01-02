@@ -82,7 +82,7 @@ class ANSI
     /**
      * Old Column
      */
-    private int $old_x;
+    private int $old_x; // @phpstan-ignore property.onlyWritten (kept as the counterpart to $old_y, for the escape sequences that aren't implemented yet)
 
     /**
      * Old Row

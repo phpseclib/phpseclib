@@ -174,6 +174,7 @@ abstract class AsymmetricKey implements \Stringable
             }
             try {
                 $components = $format::load($key, $password);
+                $components['format'] = $format;
                 break;
             } catch (PasswordNeededException $e) {
                 throw $e;
@@ -185,8 +186,6 @@ abstract class AsymmetricKey implements \Stringable
             throw new NoKeyLoadedException('Unable to read key');
         }
 
-        // @phpstan-ignore variable.undefined ($format is the loop variable of the successful load iteration; the !isset($components) throw above is only passed after that iteration ran.)
-        $components['format'] = $format;
         $components['secret'] ??= '';
         $comment = $components['comment'] ?? null;
         try {
@@ -197,8 +196,7 @@ abstract class AsymmetricKey implements \Stringable
         if (!$new instanceof static) {
             throw new NoKeyLoadedException('The key that was loaded was not an instance of ' . static::class);
         }
-        // @phpstan-ignore variable.undefined ($format is the loop variable of the successful load iteration; the !isset($components) throw above is only passed after that iteration ran.)
-        $new->format = $format;
+        $new->format = $components['format'];
         $new->comment = $comment;
         return $new instanceof PrivateKey ?
             $new->withPassword($password) :

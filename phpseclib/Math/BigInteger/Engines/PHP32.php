@@ -170,7 +170,6 @@ class PHP32 extends PHP
      */
     public function modInverse(PHP32 $n): ?PHP32
     {
-        // @phpstan-ignore return.type (The shared Engine helper preserves the PHP32 operand family; null represents a non-invertible value.)
         return $this->modInverseHelper($n);
     }
 
@@ -257,7 +256,6 @@ class PHP32 extends PHP
      */
     public function modPow(PHP32 $e, PHP32 $n): ?PHP32
     {
-        // @phpstan-ignore return.type (The shared Engine helper preserves the PHP32 operands and nullable result.)
         return $this->powModOuter($e, $n);
     }
 
@@ -268,7 +266,6 @@ class PHP32 extends PHP
      */
     public function powMod(PHP32 $e, PHP32 $n): ?PHP32
     {
-        // @phpstan-ignore return.type (The shared Engine helper preserves the PHP32 operands and nullable result.)
         return $this->powModOuter($e, $n);
     }
 
@@ -303,7 +300,6 @@ class PHP32 extends PHP
      */
     public function pow(PHP32 $n): PHP32
     {
-        // @phpstan-ignore return.type (The PHP helper clones this PHP32 receiver or constructs PHP32 multiplication results.)
         return $this->powHelper($n);
     }
 

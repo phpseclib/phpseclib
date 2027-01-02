@@ -407,7 +407,6 @@ class GMP extends Engine
      */
     public function modPow(GMP $e, GMP $n): ?GMP
     {
-        // @phpstan-ignore return.type (The shared Engine helper loses the GMP operand/provider family; null is preserved.)
         return $this->powModOuter($e, $n);
     }
 
@@ -418,7 +417,6 @@ class GMP extends Engine
      */
     public function powMod(GMP $e, GMP $n): ?GMP
     {
-        // @phpstan-ignore return.type (The shared Engine helper loses the GMP operand/provider family; null is preserved.)
         return $this->powModOuter($e, $n);
     }
 

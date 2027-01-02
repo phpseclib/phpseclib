@@ -43,8 +43,7 @@ abstract class ASN1
     public static function load(string $sig, ?BaseCurve $curve = null): array
     {
         $decoded = Encoder::decodeBER($sig);
-        $components = Encoder::map($decoded, EcdsaSigValue::MAP);
-        $components = $components->toArray(); // @phpstan-ignore method.notFound
+        $components = Encoder::mapConstructed($decoded, EcdsaSigValue::MAP)->toArray();
 
         // only DER encoded signatures are accepted. if BER encoded signatures were also accepted then a valid signature
         // could be changed into another valid signature by (for example) adding leading zeros to r or s, by using a
@@ -55,7 +54,7 @@ abstract class ASN1
         if (!isset($components['r'], $components['s'])) {
             throw new UnexpectedValueException('Unable to decode signature');
         }
-        if (!$components['r'] instanceof BigInteger || !$components['s'] instanceof BigInteger) {
+        if (!$components['r'] instanceof Integer || !$components['s'] instanceof Integer) {
             throw new UnexpectedValueException('Unable to decode signature');
         }
         // ASN1\Types\Integer objects keep the bytes they were decoded from and ASN1::encodeDER() reuses those bytes

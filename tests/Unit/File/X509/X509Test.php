@@ -2436,9 +2436,9 @@ qzFkAKWjJj4KjfrbZX4C0Spfxw==
         $x509 = new X509($key->getPublicKey());
         $id = $x509->createSubjectKeyIdentifier();
 
-        // @phpstan-ignore method.alreadyNarrowedType (Preserve the key-identifier test assertion.)
-        $this->assertIsString($id);
-        $this->assertInstanceOf(OctetString::class, $x509->getExtension('id-ce-subjectKeyIdentifier')['extnValue']);
+        $keyIdentifier = $x509->getExtension('id-ce-subjectKeyIdentifier')['extnValue'];
+        $this->assertInstanceOf(OctetString::class, $keyIdentifier);
+        $this->assertSame($id, (string) $keyIdentifier);
     }
 
     #[Group('github1665')]
@@ -2496,8 +2496,7 @@ qL1996ArZnIyIcn+OeOgEriypYL9GUkFdJX1jhEHJuZY
         $subject->addDNProp('id-at-organizationName', 'phpseclib demo cert');
         $private->sign($subject);
 
-        // @phpstan-ignore method.alreadyNarrowedType (Keep certificate serialization coverage.)
-        $this->assertIsString("$subject");
+        $this->assertTrue(X509::load("$subject")->validateSignature(false));
     }
 
     #[Group('github1676')]

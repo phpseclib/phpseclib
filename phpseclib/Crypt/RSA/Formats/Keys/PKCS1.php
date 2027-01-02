@@ -69,7 +69,7 @@ abstract class PKCS1 extends Progenitor
         $decoded = ASN1::decodeBER($key);
 
         try {
-            $key = ASN1::map($decoded, Maps\RSAPrivateKey::MAP)->toArray(); // @phpstan-ignore method.notFound
+            $key = ASN1::mapConstructed($decoded, Maps\RSAPrivateKey::MAP)->toArray();
         } catch (\Exception) {
             $key = null;
         }
@@ -93,7 +93,7 @@ abstract class PKCS1 extends Progenitor
             return $components;
         }
 
-        $key = ASN1::map($decoded, Maps\RSAPublicKey::MAP)->toArray(); // @phpstan-ignore method.notFound
+        $key = ASN1::mapConstructed($decoded, Maps\RSAPublicKey::MAP)->toArray();
 
         $components['isPublicKey'] ??= true;
 

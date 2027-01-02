@@ -243,8 +243,15 @@ ybcPA9iklr0wAwYBAAMBAA==
         ]);
         $cms->addSigner($x509);
         $cms = CMS::load("$cms");
-        // @phpstan-ignore method.alreadyNarrowedType (Preserve the postal-address test assertion.)
-        $this->assertIsArray($cms->toArray());
+        $issuer = $cms->toArray()['content']['signerInfos'][0]['sid']['issuerAndSerialNumber']['issuer'];
+        $this->assertEquals(
+            [
+                ['utf8String' => 'John Doe'],
+                ['utf8String' => '111 Anywhere St'],
+                ['utf8String' => 'Anytown, TX, USA'],
+            ],
+            $issuer['rdnSequence'][0][0]['value']
+        );
     }
 
     public function testSubjectKeyID(): void

@@ -169,13 +169,13 @@ abstract class XML
         }
         $xpath = new \DOMXPath($dom);
         $nodes = $xpath->query("//*[namespace::*[.='$ns'] and not(../namespace::*[.='$ns'])]");
-        if (!$nodes->length) {
+        $node = $nodes->item(0);
+        if (!$node instanceof \DOMElement) {
             return null;
         }
-        $node = $nodes->item(0);
         $ns_name = $node->lookupPrefix($ns);
         if ($ns_name) {
-            $node->removeAttributeNS($ns, $ns_name); // @phpstan-ignore method.notFound (XPath selects elements; DOM list typing is broader)
+            $node->removeAttributeNS($ns, $ns_name);
         }
         return $dom->saveXML($node);
     }
@@ -192,17 +192,19 @@ abstract class XML
      */
     private static function extractPointRFC4050(\DOMXPath $xpath, BaseCurve $curve): array
     {
-        $x = self::query($xpath, 'publickey/x');
-        $y = self::query($xpath, 'publickey/y');
-        if ($x->length !== 1 || !$x->item(0)->hasAttribute('Value')) { // @phpstan-ignore method.notFound (XPath selects the X element; DOM list typing is broader)
+        $xNodes = self::query($xpath, 'publickey/x');
+        $yNodes = self::query($xpath, 'publickey/y');
+        $x = $xNodes->item(0);
+        $y = $yNodes->item(0);
+        if ($xNodes->length !== 1 || !$x instanceof \DOMElement || !$x->hasAttribute('Value')) {
             throw new UnexpectedValueException('Exactly one Public Key / X coordinate must be present');
         }
-        if ($y->length !== 1 || !$y->item(0)->hasAttribute('Value')) { // @phpstan-ignore method.notFound (XPath selects the Y element; DOM list typing is broader)
+        if ($yNodes->length !== 1 || !$y instanceof \DOMElement || !$y->hasAttribute('Value')) {
             throw new UnexpectedValueException('Exactly one Public Key / Y coordinate must be present');
         }
         $point = [
-            self::decodeCoordinateRFC4050($curve, $x->item(0)->getAttribute('Value')), // @phpstan-ignore method.notFound (XPath selects the X element; DOM list typing is broader)
-            self::decodeCoordinateRFC4050($curve, $y->item(0)->getAttribute('Value')), // @phpstan-ignore method.notFound (XPath selects the Y element; DOM list typing is broader)
+            self::decodeCoordinateRFC4050($curve, $x->getAttribute('Value')),
+            self::decodeCoordinateRFC4050($curve, $y->getAttribute('Value')),
         ];
         // @phpstan-ignore method.notFound (XML's private loaders construct Prime curves or named Prime/Binary curves from the fixed OID table; these implement verifyPoint().)
         if (!$curve->verifyPoint($point)) {
@@ -239,11 +241,11 @@ abstract class XML
         if ($namedCurve->length > 1) {
             throw new UnexpectedValueException('Exactly one NamedCurve must be present');
         }
-        if ($namedCurve->length === 1) {
+        $namedCurve = $namedCurve->item(0);
+        if ($namedCurve instanceof \DOMElement) {
             // XML Signature 1.1 uses the URI attribute whereas RFC4050 uses URN
-            $namedCurve = $namedCurve->item(0);
-            $attribute = $namedCurve->hasAttribute('URI') ? 'URI' : 'URN'; // @phpstan-ignore method.notFound (XPath selects the NamedCurve element; DOM list typing is broader)
-            $oid = $namedCurve->getAttribute($attribute); // @phpstan-ignore method.notFound (XPath selects the NamedCurve element; DOM list typing is broader)
+            $attribute = $namedCurve->hasAttribute('URI') ? 'URI' : 'URN';
+            $oid = $namedCurve->getAttribute($attribute);
             $oid = preg_replace('#[^\d.]#', '', $oid);
             $name = array_search($oid, Curves::OIDs, true);
             if ($name === false) {
